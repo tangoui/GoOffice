@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gooffice/internal/ooxml/opc"
 	"gooffice/internal/ooxml/xmlx"
@@ -275,6 +276,8 @@ func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) x
 			return *v.state.source
 		}
 		return d.writeImage(parent, v)
+	case *TextBox:
+		return d.writeTextBox(parent, v)
 	default:
 		panic(fmt.Sprintf("unsupported inline %T", inline))
 	}
@@ -377,6 +380,7 @@ func (d *Document) writeRunText(n *xmlx.Node, r *Run, deleted bool) {
 			text += "\n"
 		}
 	}
+	offset := 0
 	for {
 		i := strings.IndexAny(text, "\t\n")
 		if i < 0 {
@@ -388,7 +392,13 @@ func (d *Document) writeRunText(n *xmlx.Node, r *Run, deleted bool) {
 		if text[i] == '\n' {
 			kind = "br"
 		}
-		content = append(content, d.node(n, kind))
+		item := d.node(n, kind)
+		offset += utf8.RuneCountInString(text[:i])
+		if kind == "br" && r.BreakTypes[offset] != "" {
+			d.attr(&item, "type", r.BreakTypes[offset])
+		}
+		offset++
+		content = append(content, item)
 		text = text[i+1:]
 	}
 	used := false

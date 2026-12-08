@@ -31,10 +31,20 @@ const (
 )
 
 type Run struct {
-	Text     string
-	Font     FontSpec
-	SizePt   float64
-	Vertical VerticalAlign
+	Text                        string
+	Font                        FontSpec
+	SizePt                      float64
+	Vertical                    VerticalAlign
+	Color, Highlight, Underline string
+	Strike                      bool
+	RevisionAuthor              string
+	RevisionKind                string
+	CommentIDs                  []int
+	Object                      *InlineObject
+}
+
+type InlineObject struct {
+	Width, Height float64
 }
 
 type ParaProps struct {
@@ -54,10 +64,15 @@ type Para struct {
 }
 
 type ParaBox struct {
-	Runs   []Run
-	Lines  []Line
-	Height float64
+	Runs        []Run
+	Lines       []Line
+	Height      float64
+	X, Y, Width float64
+	Path        []int
+	Images      []ImageBox
 }
+
+func (b ParaBox) Bounds() Rect { return Rect{b.X, b.Y, b.Width, b.Height} }
 
 type Line struct {
 	X, Y, Width, Height float64
@@ -96,9 +111,16 @@ type paragraphLayout struct {
 }
 
 func LayoutPara(p Para, width float64, sh Shaper) ParaBox {
+	return layoutPara(p, width, sh, nil)
+}
+
+// lineArea returns the horizontal interval and baseline area for a line.
+type lineArea func(y, height float64) (left, right, top float64)
+
+func layoutPara(p Para, width float64, sh Shaper, area lineArea) ParaBox {
 	work := newParagraphLayout(p, sh)
 	y := max(0, p.Props.SpaceBefore)
-	box := ParaBox{Runs: p.Runs}
+	box := ParaBox{Runs: p.Runs, Width: width}
 	for start, offset := 0, 0; ; {
 		left := p.Props.LeftIndent
 		var label *Span
@@ -113,7 +135,18 @@ func LayoutPara(p Para, width float64, sh Shaper) ParaBox {
 				}
 			}
 		}
-		available := max(0, width-p.Props.RightIndent-left)
+		right := width - p.Props.RightIndent
+		if area != nil {
+			m := work.metrics[0]
+			areaLeft, areaRight, top := area(y, work.lineHeight(m.ascent+m.descent))
+			left, right, y = left+areaLeft, right-width+areaRight, top
+			if label != nil {
+				copy := *label
+				copy.X += areaLeft
+				label = &copy
+			}
+		}
+		available := max(0, right-left)
 		end, next := work.fit(start, left, available)
 		line := work.makeLine(start, end, offset, left, available, next, label)
 		line.Y = y
@@ -185,10 +218,17 @@ func measureRun(run Run, sh Shaper) runMetrics {
 	}
 	m.ascent = max(0, m.ascent+m.rise)
 	m.descent = max(0, m.descent-m.rise)
+	if run.Object != nil {
+		m.ascent, m.descent = run.Object.Height, 0
+	}
 	return m
 }
 
 func (p *paragraphLayout) addRun(start, run int, sh Shaper) {
+	if object := p.runs[run].Object; object != nil && start < len(p.text) {
+		p.clusters = append(p.clusters, cluster{start: start, end: len(p.text), run: run, width: object.Width})
+		return
+	}
 	for i := start; i < len(p.text); {
 		r := p.text[i]
 		if r == '\t' || isLineSeparator(r) {

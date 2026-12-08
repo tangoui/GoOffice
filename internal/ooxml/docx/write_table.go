@@ -43,6 +43,11 @@ func (d *Document) writeTable(parent *xmlx.Node, table *Table) xmlx.Node {
 	rows := make([]xmlx.Node, 0, len(table.Rows))
 	for _, row := range table.Rows {
 		tr := originalOr(row.state.source, d.node(&n, "tr"))
+		if row.state.source == nil && row.Header {
+			props := d.node(&tr, "trPr")
+			props.Children = append(props.Children, d.node(&props, "tblHeader"))
+			tr.Children = append(tr.Children, props)
+		}
 		cells := make([]xmlx.Node, 0, len(row.Cells))
 		for _, cell := range row.Cells {
 			tc := originalOr(cell.state.source, d.node(&tr, "tc"))

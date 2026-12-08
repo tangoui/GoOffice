@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gooffice/internal/ooxml/dml"
 	"gooffice/internal/ooxml/opc"
@@ -113,13 +114,21 @@ func (d *Document) readPart(ctx context.Context, name string) (*partState, error
 func (d *Document) initMain(body *xmlx.Node) {
 	word := d.words.word
 	d.Body = d.readBlocks(body, d.main, "sectPr")
+	blockEnd := 0
 	for i := range body.Children {
 		child := &body.Children[i]
 		if child.Is(word, "sectPr") {
 			d.Sections = append(d.Sections, d.readSection(child))
-		} else if child.Is(word, "p") {
+			continue
+		}
+		if child.Kind == xmlx.Element {
+			blockEnd++
+		}
+		if child.Is(word, "p") {
 			if section := child.Child(word, "pPr").Child(word, "sectPr"); section != nil {
-				d.Sections = append(d.Sections, d.readSection(section))
+				parsed := d.readSection(section)
+				parsed.EndBlock = blockEnd
+				d.Sections = append(d.Sections, parsed)
 			}
 		}
 	}
@@ -142,7 +151,8 @@ func (d *Document) loadRelated(part *partState, kind, id string) {
 		d.settingsPart = part
 		d.initSettingsWriter(part)
 		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
-			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val")}
+			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val"),
+			EvenAndOddHeaders:   on(root.Child(d.words.word, "evenAndOddHeaders"), d.words.word)}
 	case "header", "footer":
 		container := d.Headers
 		if kind == "footer" {
@@ -284,9 +294,14 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 	}
 	if count == 1 {
 		switch {
-		case only.Is(ns, "drawing"):
-			if img := d.readImage(only, state); img != nil {
-				return img
+		case only.Is(ns, "pict"), only.Is(ns, "drawing"):
+			if box := d.readTextBox(only, state); box != nil {
+				return box
+			}
+			if only.Is(ns, "drawing") {
+				if img := d.readImage(only, state); img != nil {
+					return img
+				}
 			}
 			return &RawInline{Node: *n}
 		case only.Is(ns, "footnoteReference"), only.Is(ns, "endnoteReference"):
@@ -311,6 +326,12 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 			text.WriteByte('\t')
 			r.Tab = true
 		case child.Is(ns, "br"), child.Is(ns, "cr"):
+			if kind := child.Get(ns, "type"); kind == "page" || kind == "column" {
+				if r.BreakTypes == nil {
+					r.BreakTypes = map[int]string{}
+				}
+				r.BreakTypes[utf8.RuneCountInString(text.String())] = kind
+			}
 			text.WriteByte('\n')
 			r.Break = true
 		}
