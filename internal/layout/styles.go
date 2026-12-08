@@ -105,6 +105,9 @@ func mergeRun(base, next docx.RunProps) docx.RunProps {
 	if next.SizeHalfPt > 0 {
 		base.SizeHalfPt = next.SizeHalfPt
 	}
+	if next.SpacingTwips != 0 {
+		base.SpacingTwips = next.SpacingTwips
+	}
 	if next.Color != "" {
 		base.Color = next.Color
 	}

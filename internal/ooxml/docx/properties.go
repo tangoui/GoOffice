@@ -71,7 +71,8 @@ func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 	return RunProps{
 		StyleID: n.Child(ns, "rStyle").Get(ns, "val"), FontASCII: fonts.Get(ns, "ascii"), FontEastAsia: fonts.Get(ns, "eastAsia"),
 		SizeHalfPt: n.Child(ns, "sz").Int(ns, "val"), Bold: on(n.Child(ns, "b"), ns), Italic: on(n.Child(ns, "i"), ns),
-		Strike: on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
+		SpacingTwips: n.Child(ns, "spacing").Int(ns, "val"),
+		Strike:       on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
 		Highlight: n.Child(ns, "highlight").Get(ns, "val"), VertAlign: n.Child(ns, "vertAlign").Get(ns, "val"),
 	}
 }

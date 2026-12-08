@@ -108,6 +108,7 @@ func (e *Editor) clamped(pos Pos) Pos {
 }
 
 func (e *Editor) SetCaret(pos Pos, extend bool) {
+	e.pendingStyle = nil
 	e.groupTime = timeZero
 	e.cancelComposition()
 	e.setCaret(pos, extend)

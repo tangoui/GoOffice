@@ -98,7 +98,8 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 		}
 		word.Runs = append(word.Runs, Run{
 			Text: s, Font: font, SizePt: size, Vertical: VerticalAlign(style.VertAlign),
-			Color: style.Color, Highlight: style.Highlight, Underline: style.Underline, Strike: style.Strike,
+			LetterSpacing: pt(style.SpacingTwips),
+			Color:         style.Color, Highlight: style.Highlight, Underline: style.Underline, Strike: style.Strike,
 			RevisionAuthor: author, RevisionKind: revision, CommentIDs: slices.Clone(comments),
 		})
 		offset += utf8.RuneCountInString(s)

@@ -29,6 +29,14 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 			for _, title := range left {
 				label(c, title, 11.8, p.Ink3)
 			}
+			if word := s.activeDocument(); word != nil && word.editor != nil {
+				words := fmt.Sprintf("字数 %d", word.editor.WordCount().Words)
+				box := ui.Row(c, func() { label(c, words, 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				if buttonHit(c, box, words, false, p.Hover).Clicked {
+					s.wordFormatCommand("d:count", "")
+					c.Invalidate()
+				}
+			}
 			ui.Div(c, layout.Grow(1))
 			for _, title := range indicators {
 				label(c, title, 11.8, p.Ink3)

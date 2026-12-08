@@ -144,6 +144,9 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 		}
 		patch("sz", "val", value)
 	}
+	if before.SpacingTwips != props.SpacingTwips {
+		patch("spacing", "val", strconv.Itoa(props.SpacingTwips))
+	}
 	if before.Highlight != props.Highlight {
 		patch("highlight", "val", props.Highlight)
 	}

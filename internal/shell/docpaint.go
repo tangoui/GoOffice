@@ -2,6 +2,7 @@ package shell
 
 import (
 	"bytes"
+	"fmt"
 	"image"
 	"image/color"
 	_ "image/gif"
@@ -81,6 +82,9 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 				v.editor.SetCaret(pos, event.Mods.Has(input.ModShift))
 				v.dragging, v.dragPage = true, i
 			}
+			if event.Clicks >= 2 && v.editor.ApplyPainter() {
+				s.wordChanged(v)
+			}
 			v.blinkStart = c.Now()
 			c.Invalidate()
 		case input.Move, input.Release:
@@ -92,6 +96,9 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 			}
 			if pos, ok := v.editor.HitTest(i, float64(event.Pos.X-r.X)/float64(g.scale), float64(event.Pos.Y-r.Y)/float64(g.scale)); ok {
 				v.editor.SetCaret(pos, true)
+				if event.Kind == input.Release && v.editor.ApplyPainter() {
+					s.wordChanged(v)
+				}
 				c.Invalidate()
 			}
 		}
@@ -378,6 +385,12 @@ func wordAuthorColor(author string) color.NRGBA {
 	}
 }
 
+type wordRulerDrag struct {
+	active bool
+	handle docview.IndentHandle
+	x      float32
+}
+
 func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float32) {
 	p := s.palette()
 	pw := float32(640) * zoom
@@ -388,8 +401,18 @@ func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float3
 		left = float32(page.Margins.Left) * zoom
 		right = pw - float32(page.Margins.Right)*zoom
 	}
+	var props docx.ParaProps
+	if v.editor != nil {
+		props = v.editor.CurrentParagraph()
+	}
+	bodyLeft := left + float32(props.IndentLeftTwips)*zoom/20
+	handles := [3]float32{
+		bodyLeft, bodyLeft + float32(props.IndentFirstTwips)*zoom/20,
+		right - float32(props.IndentRightTwips)*zoom/20,
+	}
 	ui.Row(c, func() {
-		ui.Div(c, uilayout.Size(min(width, pw), 21)).Paint(func(l *paint.List, r geom.Rect) {
+		box := ui.Div(c, uilayout.Size(min(width, pw), 21))
+		box.Paint(func(l *paint.List, r geom.Rect) {
 			l.Fill(geom.Rect{X: r.X, Y: r.Y, W: left, H: r.H}, geom.Rad(0), p.Panel2)
 			l.Fill(geom.Rect{X: r.X + right, Y: r.Y, W: max(0, r.W-right), H: r.H}, geom.Rad(0), p.Panel2)
 			for i := 0; i <= 42; i++ {
@@ -401,8 +424,69 @@ func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float3
 				}
 				l.Line(geom.Pt(x, r.Y+r.H-h), geom.Pt(x, r.Y+r.H), 1, ink)
 			}
+			for i, x := range handles {
+				if v.ruler.active && v.ruler.handle == docview.IndentHandle(i) {
+					x = v.ruler.x
+				}
+				x += r.X
+				y, tip := r.Y+r.H, r.Y+r.H-7
+				if i == int(docview.FirstIndent) {
+					y, tip = r.Y, r.Y+7
+				}
+				l.Path(paint.NewPath().MoveTo(x-5, y).LineTo(x+5, y).LineTo(x, tip).Close(), s.accent())
+			}
 		})
+		if v.editor == nil {
+			return
+		}
+		r := box.Rect()
+		box.Interact(input.CursorResizeEW)
+		for _, event := range c.PointerEvents() {
+			at := event.Pos.X - r.X
+			switch event.Kind {
+			case input.Press:
+				if !r.Contains(event.Pos) || event.Button != input.ButtonLeft {
+					continue
+				}
+				for i, x := range handles {
+					first := i == int(docview.FirstIndent)
+					upperHalf := event.Pos.Y < r.Y+r.H/2
+					if first == upperHalf && at >= x-8 && at <= x+8 {
+						v.ruler = wordRulerDrag{true, docview.IndentHandle(i), at}
+						break
+					}
+				}
+			case input.Move, input.Release:
+				if !v.ruler.active {
+					continue
+				}
+				v.ruler.x = max(0, min(pw, at))
+				if event.Kind == input.Release {
+					v.editor.SetRulerIndent(v.ruler.handle, wordIndentValue(v.ruler.handle, v.ruler.x, left, right, bodyLeft, zoom))
+					v.ruler.active = false
+					s.wordChanged(v)
+				}
+			}
+			if v.ruler.active || event.Kind == input.Release {
+				c.Invalidate()
+			}
+		}
+		if v.ruler.active {
+			text := fmt.Sprintf("%.1f 磅", wordIndentValue(v.ruler.handle, v.ruler.x, left, right, bodyLeft, zoom))
+			label(c, text, 11, p.Ink2).Layout(uilayout.Abs(max(0, r.X+v.ruler.x-20), 1, uilayout.Unset, uilayout.Unset))
+		}
 	}, uilayout.H(22), uilayout.Center(), uilayout.Shrink(0)).Bg(p.Panel)
+}
+
+func wordIndentValue(h docview.IndentHandle, x, left, right, bodyLeft, zoom float32) float64 {
+	switch h {
+	case docview.FirstIndent:
+		return float64(x-bodyLeft) / float64(zoom)
+	case docview.RightIndent:
+		return float64(right-x) / float64(zoom)
+	default:
+		return float64(x-left) / float64(zoom)
+	}
 }
 
 func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {

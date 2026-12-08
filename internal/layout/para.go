@@ -34,6 +34,7 @@ type Run struct {
 	Text                        string
 	Font                        FontSpec
 	SizePt                      float64
+	LetterSpacing               float64
 	Vertical                    VerticalAlign
 	Color, Highlight, Underline string
 	Strike                      bool
@@ -271,6 +272,10 @@ func (p *paragraphLayout) addClusters(glyphs []Glyph, start, end, run int) {
 			for _, glyph := range glyphs[i:next] {
 				width += max(0, glyph.Advance)
 			}
+			spacing := p.runs[run].LetterSpacing
+			spacing = max(-width, spacing)
+			width += spacing
+			glyphs[i].Advance += spacing
 			p.clusters = append(p.clusters, cluster{
 				start: start + at, end: end, run: run, glyphs: glyphs[i:next], width: width,
 			})

@@ -1,0 +1,254 @@
+package docview
+
+import (
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+
+	"gooffice/internal/ooxml/docx"
+)
+
+func (e *Editor) CurrentFont() docx.RunProps {
+	if e.pendingStyle != nil {
+		return *e.pendingStyle
+	}
+	start, _ := e.Selection.Ordered()
+	p := e.Paragraph(start)
+	if p == nil {
+		return docx.RunProps{}
+	}
+	return styleAt(p.Inlines, start.Offset)
+}
+
+func (e *Editor) CurrentParagraph() docx.ParaProps {
+	if p := e.Paragraph(e.Selection.Focus); p != nil {
+		return p.Props
+	}
+	return docx.ParaProps{}
+}
+
+func (e *Editor) selectedParagraphs() []paragraphRef {
+	a, b := e.Selection.Ordered()
+	start, end := e.positionIndex(a), e.positionIndex(b)
+	if start >= len(e.paragraphs) {
+		return nil
+	}
+	if end > start && b.Offset == 0 {
+		end--
+	}
+	return e.paragraphs[start:min(end+1, len(e.paragraphs))]
+}
+
+func (e *Editor) FormatParagraphs(format func(*docx.ParaProps)) {
+	var edits []action
+	for _, ref := range e.selectedParagraphs() {
+		props := ref.p.Props
+		format(&props)
+		edits = append(edits, e.setParagraph(ref.pos, ref.p, props, ref.p.Inlines))
+	}
+	e.apply(edits, e.Selection, timeZero)
+}
+
+func (e *Editor) FormatText(format func(*docx.RunProps)) {
+	if e.Selection.Empty() {
+		p := e.CurrentFont()
+		format(&p)
+		e.pendingStyle = &p
+		e.groupTime = timeZero
+		return
+	}
+	a, b := e.Selection.Ordered()
+	var edits []action
+	for _, ref := range e.selectedParagraphs() {
+		lo, hi := 0, inlinesSize(ref.p.Inlines)
+		if slices.Equal(ref.pos.Path, a.Path) {
+			lo = a.Offset
+		}
+		if slices.Equal(ref.pos.Path, b.Path) {
+			hi = b.Offset
+		}
+		next := formatInlines(ref.p.Inlines, lo, hi, format)
+		edits = append(edits, e.setParagraph(ref.pos, ref.p, ref.p.Props, next))
+	}
+	e.apply(edits, e.Selection, timeZero)
+}
+
+func formatInlines(inlines []docx.Inline, lo, hi int, format func(*docx.RunProps)) []docx.Inline {
+	next := make([]docx.Inline, 0, len(inlines))
+	offset := 0
+	for _, item := range inlines {
+		n := inlineSize(item)
+		a, b := max(lo-offset, 0), min(hi-offset, n)
+		offset += n
+		if a >= b {
+			next = append(next, item)
+			continue
+		}
+		switch v := item.(type) {
+		case *docx.Run:
+			if a > 0 {
+				next = append(next, docx.RunSlice(v, 0, a, true))
+			}
+			r := docx.RunSlice(v, a, b, a == 0)
+			props := r.Props
+			format(&props)
+			r.SetProps(props)
+			next = append(next, r)
+			if b < n {
+				next = append(next, docx.RunSlice(v, b, n, false))
+			}
+		case *docx.Ins:
+			cp := *v
+			cp.Inlines = formatInlines(v.Inlines, a, b, format)
+			next = append(next, &cp)
+		case *docx.Hyperlink:
+			cp := *v
+			cp.Inlines = formatInlines(v.Inlines, a, b, format)
+			next = append(next, &cp)
+		default:
+			next = append(next, item)
+		}
+	}
+	return next
+}
+
+func (e *Editor) ApplyStyle(styleID string) {
+	s := docx.Style{ID: styleID, Name: styleID, Kind: "paragraph", BasedOn: "Normal", Next: "Normal"}
+	if styleID == "Normal" {
+		s.BasedOn = ""
+		s.Run.SizeHalfPt = 22
+	} else if n, ok := strings.CutPrefix(styleID, "Heading"); ok && len(n) == 1 && n[0] >= '1' && n[0] <= '9' {
+		level := int(n[0] - '1')
+		s.Name = fmt.Sprintf("heading %d", level+1)
+		s.Run.Bold, s.Run.SizeHalfPt = true, max(22, 36-level*4)
+		s.Paragraph.OutlineSet, s.Paragraph.OutlineLevel = true, level
+		s.Paragraph.KeepNext = true
+		s.Paragraph.SpacingBeforeTwips, s.Paragraph.SpacingAfterTwips = 240, 100
+	} else if styleID == "Quote" {
+		s.Run.Color, s.Run.Italic = "4e5969", true
+		s.Paragraph.IndentLeftTwips = 280
+	}
+	e.Document.EnsureStyle(s)
+	var edits []action
+	for _, ref := range e.selectedParagraphs() {
+		props := ref.p.Props
+		props.StyleID, props.OutlineSet, props.OutlineLevel = styleID, false, -1
+		next := formatInlines(ref.p.Inlines, 0, inlinesSize(ref.p.Inlines), func(p *docx.RunProps) {
+			p.StyleID, p.SizeHalfPt, p.Bold, p.Italic = "", 0, false, false
+		})
+		edits = append(edits, e.setParagraph(ref.pos, ref.p, props, next))
+	}
+	e.pendingStyle = nil
+	e.apply(edits, e.Selection, timeZero)
+}
+
+type IndentHandle int
+
+const (
+	LeftIndent IndentHandle = iota
+	FirstIndent
+	RightIndent
+)
+
+func (e *Editor) SetRulerIndent(handle IndentHandle, points float64) {
+	value := int(math.Round(points * 20))
+	e.FormatParagraphs(func(p *docx.ParaProps) {
+		switch handle {
+		case LeftIndent:
+			p.IndentLeftTwips = max(0, value)
+		case RightIndent:
+			p.IndentRightTwips = max(0, value)
+		case FirstIndent:
+			p.IndentFirstTwips = value
+		}
+	})
+}
+
+type painterState struct {
+	font      docx.RunProps
+	paragraph docx.ParaProps
+	sticky    bool
+}
+
+func (e *Editor) StartPainter(sticky bool) {
+	e.painter = &painterState{e.CurrentFont(), e.CurrentParagraph(), sticky}
+}
+
+func (e *Editor) PainterActive() bool { return e.painter != nil }
+func (e *Editor) CancelPainter()      { e.painter = nil }
+
+func (e *Editor) ApplyPainter() bool {
+	p := e.painter
+	if p == nil {
+		return false
+	}
+	var edits []action
+	a, b := e.Selection.Ordered()
+	for _, ref := range e.selectedParagraphs() {
+		lo, hi := 0, inlinesSize(ref.p.Inlines)
+		if !e.Selection.Empty() {
+			if slices.Equal(ref.pos.Path, a.Path) {
+				lo = a.Offset
+			}
+			if slices.Equal(ref.pos.Path, b.Path) {
+				hi = b.Offset
+			}
+		}
+		runs := formatInlines(ref.p.Inlines, lo, hi, func(s *docx.RunProps) { *s = p.font })
+		edits = append(edits, e.setParagraph(ref.pos, ref.p, p.paragraph, runs))
+	}
+	e.apply(edits, e.Selection, timeZero)
+	if !p.sticky {
+		e.CancelPainter()
+	}
+	return true
+}
+
+func (e *Editor) SetList(format, pattern string) {
+	id := 0
+	if format != "" {
+		levels := make([]docx.NumberLevel, 9)
+		for i := range levels {
+			text := strings.ReplaceAll(pattern, "%1", fmt.Sprintf("%%%d", i+1))
+			levels[i] = docx.NumberLevel{Start: 1, Format: format, Text: text,
+				Paragraph: docx.ParaProps{IndentLeftTwips: 720 + 360*i, IndentFirstTwips: -360, TabStopsTwips: []int{720 + 360*i}}}
+		}
+		id = e.Document.AddNumbering(levels)
+	}
+	e.FormatParagraphs(func(p *docx.ParaProps) { p.NumID, p.NumLevel = id, 0 })
+}
+
+type WordStats struct {
+	Words, CJK, Western, Paragraphs int
+	Characters, NonSpace            int
+}
+
+func (e *Editor) WordCount() WordStats {
+	var count WordStats
+	for _, ref := range e.paragraphs {
+		t := visible(ref.p)
+		count.Paragraphs++
+		count.Characters += len(t)
+		latin := false
+		for _, r := range t {
+			if !unicode.IsSpace(r) {
+				count.NonSpace++
+			}
+			word := r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9'
+			if r >= '一' && r <= '鿿' {
+				count.CJK++
+			}
+			if word && !latin {
+				count.Western++
+			}
+			latin = word
+		}
+	}
+	count.Words = count.Western + count.CJK
+	return count
+}
+
+func UTF8TextLength(s string) int { return utf8.RuneCountInString(s) }

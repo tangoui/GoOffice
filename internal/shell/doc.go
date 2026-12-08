@@ -36,6 +36,8 @@ type wordDocument struct {
 	blinkStart       time.Time
 	origin           os.FileInfo
 	imageCache       map[*docx.Image]image.Image
+	format           wordFormatDialog
+	ruler            wordRulerDrag
 }
 
 func newWordDocument() *wordDocument {
@@ -163,6 +165,9 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 			s.drawWordComments(c, view, right)
 		}
 	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
+	if view.editor != nil {
+		s.drawWordFormatDialogs(c, view)
+	}
 }
 
 type wordPageGeometry struct {
@@ -309,6 +314,9 @@ func (s *Shell) documentKey(c *ui.Context, v *wordDocument, key input.KeyEvent) 
 		move = docview.PageUp
 	case input.KeyPageDown:
 		move = docview.PageDown
+	case input.KeyEscape:
+		e.CancelPainter()
+		return true
 	case input.KeyBackspace, input.KeyDelete:
 		e.Delete(key.Key == input.KeyBackspace)
 		return true

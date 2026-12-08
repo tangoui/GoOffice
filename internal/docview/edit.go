@@ -25,6 +25,7 @@ type Editor struct {
 	desiredX                    float64
 	verticalMove                bool
 	pendingStyle                *docx.RunProps
+	painter                     *painterState
 }
 
 func New(d *docx.Document, sh layout.Shaper, opt layout.Options) *Editor {

@@ -105,6 +105,7 @@ type Run struct {
 type RunProps struct {
 	StyleID, FontASCII, FontEastAsia       string
 	SizeHalfPt                             int
+	SpacingTwips                           int
 	Bold, Italic, Strike                   bool
 	Underline, Color, Highlight, VertAlign string
 }
