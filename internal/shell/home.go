@@ -70,7 +70,7 @@ func (s *Shell) homeRail(c *ui.Context) {
 		s.homeNav(c, "最近", "clock", !s.homeStars, "", fmt.Sprint(len(s.st.Recents(kind.Home))), func() { s.homeStars = false })
 		s.homeNav(c, "星标", "star", s.homeStars, "", "", func() { s.homeStars = true })
 		s.homeNav(c, "本机文件", "folder", false, "", "", func() { s.chooseFiles(kind.Home) })
-		s.homeNav(c, "PDF 工具", "box", false, "M1", "", nil)
+		s.homeNav(c, "PDF 工具", "box", false, "", "", func() { s.openPDFTools("merge") })
 		s.homeNav(c, "转给 AI", "ai", false, "M1", "", nil)
 		ui.Div(c, layout.Grow(1))
 		s.homeNav(c, "深浅色", "moon", false, "", "", s.toggleTheme)
@@ -377,11 +377,11 @@ var homeTools = []struct {
 	title, description, icon, stage string
 	k                               kind.Kind
 }{
-	{"合并 PDF", "多个文件拼成一个", "merge", "M1", kind.PDF},
-	{"拆分 PDF", "按页码拆成多个", "split", "M1", kind.PDF},
-	{"压缩 PDF", "图片多的能小一大半", "zip", "M1", kind.PDF},
-	{"PDF 转 Word", "保留排版，可继续编辑", "conv", "M1", kind.DOC},
-	{"扫描件识别", "让扫描件能搜索、复制", "ocr", "M1", kind.XLS},
+	{"合并 PDF", "多个文件拼成一个", "merge", "", kind.PDF},
+	{"拆分 PDF", "按页码拆成多个", "split", "", kind.PDF},
+	{"压缩 PDF", "图片多的能小一大半", "zip", "", kind.PDF},
+	{"PDF 转 Word", "保留排版，可继续编辑", "conv", "M5", kind.DOC},
+	{"扫描件识别", "让扫描件能搜索、复制", "ocr", "M5", kind.XLS},
 	{"签名", "手写签名放到任意页", "sign", "", kind.Home},
 	{"转给 AI", "任何文档转成 Markdown", "ai", "M1", kind.AI},
 }

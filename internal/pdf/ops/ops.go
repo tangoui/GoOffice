@@ -35,11 +35,19 @@ func pageConfig() *model.Configuration {
 
 // Merge joins source documents in caller order.
 func Merge(ctx context.Context, out string, in ...string) error {
+	return MergeWithBookmarks(ctx, out, true, in...)
+}
+
+func MergeWithBookmarks(ctx context.Context, out string, preserve bool, in ...string) error {
 	if len(in) == 0 {
 		return errors.New("pdf: merge requires an input")
 	}
 	cfg := pageConfig()
-	cfg.MergeBookmarkMode = model.MergeBookmarkModePreserve
+	if preserve {
+		cfg.MergeBookmarkMode = model.MergeBookmarkModePreserve
+	} else {
+		cfg.CreateBookmarks = false
+	}
 	return atomicfile.Write(ctx, out, func(w io.Writer) error {
 		return api.Merge(ctx, "", in, w, cfg, false)
 	})

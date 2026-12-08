@@ -47,6 +47,10 @@ type pdfShell struct {
 	openURL                                      func(string) error
 	signAfterOpen                                bool
 	output                                       func(title, name string, folder bool) (string, error)
+	conflict                                     *workspace.Doc
+	conflictOpen, closeAfterSave                 bool
+	print                                        func([]byte, int) error
+	tools                                        pdfToolView
 }
 
 type pdfDocument struct {
@@ -91,6 +95,7 @@ type pdfDocument struct {
 	stampName                string
 	stampOpen                bool
 	pagesDialog              pdfPagesDialog
+	printView                pdfPrintView
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -250,6 +255,7 @@ func (s *Shell) drawPDFPassword(c *ui.Context) {
 }
 
 func (s *Shell) ClosePDFs() {
+	s.cancelPDFTool()
 	s.pdf.loads.Wait()
 	for _, d := range s.ws.Docs() {
 		s.releasePDF(d)

@@ -9,6 +9,7 @@ import (
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/sys/dialog"
+	sysprint "github.com/tangoui/tango/sys/print"
 	systemshell "github.com/tangoui/tango/sys/shell"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/input"
@@ -20,6 +21,9 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.pdf.print = func(data []byte, copies int) error {
+		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
+	}
 	s.pdf.output = func(title, name string, folder bool) (string, error) {
 		opts := dialog.FileOptions{Parent: surface, Title: title, Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}}
 		if !folder {
@@ -145,7 +149,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 		return true
 	}
 	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots {
-		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || pdfTool(view) != "select")
+		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
 		if stop || remove {
 			if key.Down {
@@ -164,7 +168,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 		return true
 	}
 	switch key.Key {
-	case input.KeyZ, input.KeyY, input.KeyO, input.KeyN, input.KeyW, input.KeyS, input.KeyK, input.KeyComma, input.KeyEqual, input.KeyMinus, input.Key0, input.KeyTab:
+	case input.KeyP, input.KeyZ, input.KeyY, input.KeyO, input.KeyN, input.KeyW, input.KeyS, input.KeyK, input.KeyComma, input.KeyEqual, input.KeyMinus, input.Key0, input.KeyTab:
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
 		}
@@ -185,13 +189,15 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || widget.MenuOpen(c) {
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || widget.MenuOpen(c) {
 		return
 	}
 	if view := s.activePDF(); view != nil {
 		switch key.Key {
 		case input.KeyEscape:
-			if view.Reading {
+			if view.printView.open {
+				view.printView.open = false
+			} else if view.Reading {
 				view.Reading = false
 			} else if view.FindOpen {
 				s.closePDFFind(view)
@@ -229,8 +235,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		s.run(c, "new")
 	case input.KeyW:
 		s.run(c, "close")
+	case input.KeyP:
+		s.run(c, "print")
 	case input.KeyS:
-		if !key.Mods.Has(input.ModShift) {
+		if key.Mods.Has(input.ModShift) {
+			s.run(c, "saveas")
+		} else {
 			s.run(c, "save")
 		}
 	case input.KeyK:

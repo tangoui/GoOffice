@@ -105,6 +105,14 @@ func (s *Shell) Draw(c *ui.Context) {
 				return
 			}
 			s.drawTabs(c)
+			if view := s.activePDF(); view != nil && view.printView.open {
+				s.drawPDFPrint(c, view)
+				return
+			}
+			if doc.Kind == kind.Tools {
+				s.drawPDFTools(c)
+				return
+			}
 			if doc.Kind == kind.Home {
 				s.drawHome(c)
 				return
@@ -122,7 +130,11 @@ func (s *Shell) Draw(c *ui.Context) {
 		}
 	}).Highlight(false).Layout(layout.Grow(1))
 	if paths := zone.Dropped(); len(paths) != 0 {
-		s.OpenPaths(paths)
+		if s.ws.Active().Kind == kind.Tools && !s.pdf.tools.busy {
+			s.addPDFToolFiles(paths)
+		} else {
+			s.OpenPaths(paths)
+		}
 		c.Invalidate()
 	}
 	s.drawClose(c)
@@ -130,6 +142,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawMissing(c)
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
+	s.drawPDFSaveConflict(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -218,13 +231,22 @@ func (s *Shell) drawClose(c *ui.Context) {
 		return
 	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "有未保存的修改", OK: "关闭",
+		Title: "有未保存的修改", OK: "保存", Alternate: "不保存",
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Text(c, "“"+s.closeDoc.Title+"”有未保存的修改。").Color(s.palette().Ink)
 			}, layout.Pad(16))
 		},
-		OnOK: func() bool { s.ws.ForceClose(s.closeDoc.ID); s.releasePDF(s.closeDoc); return true },
+		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*pdfDocument); ok {
+				if !s.savePDF(s.closeDoc, v, false, true) {
+					return s.pdf.conflictOpen
+				}
+			}
+			s.finishClose(s.closeDoc)
+			return true
+		},
+		OnAlternate: func() bool { s.finishClose(s.closeDoc); return true },
 	}, &s.closeOpen)
 	if !s.closeOpen {
 		s.closeDoc = nil

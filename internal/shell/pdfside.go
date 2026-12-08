@@ -311,7 +311,7 @@ func (s *Shell) pdfThumbMenu(v *pdfDocument) []widget.MenuItem {
 			pages := v.SelectedPages()
 			s.applyPDFPageOp(v, v.Session.Move(pages, min(len(v.Sizes)+1, pages[len(pages)-1]+2)))
 		}}, {Separator: true},
-		{Label: "提取页面…", Icon: "extract", Run: func() { s.openPDFExtract(v) }}, {Label: "删除页面", Icon: "trash", Run: func() { s.confirmPDFDelete(v) }}, {Separator: true}, {Label: "打印所选页…", Icon: "print", Stage: "M1"},
+		{Label: "提取页面…", Icon: "extract", Run: func() { s.openPDFExtract(v) }}, {Label: "删除页面", Icon: "trash", Run: func() { s.confirmPDFDelete(v) }}, {Separator: true}, {Label: "打印所选页…", Icon: "print", Run: func() { s.openPDFPrint(v, v.SelectedPages()) }},
 	}
 }
 

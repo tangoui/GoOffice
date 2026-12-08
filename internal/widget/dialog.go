@@ -15,15 +15,17 @@ import (
 )
 
 type DialogSpec struct {
-	Title      string
-	Width      int
-	Tabs       []string
-	OK, Cancel string
-	NoFooter   bool
-	NoCancel   bool
-	Centered   bool
-	Body       func(c *ui.Context, tab int)
-	OnOK       func() bool
+	Title       string
+	Width       int
+	Tabs        []string
+	OK, Cancel  string
+	NoFooter    bool
+	NoCancel    bool
+	Centered    bool
+	Body        func(c *ui.Context, tab int)
+	OnOK        func() bool
+	Alternate   string
+	OnAlternate func() bool
 }
 
 type dialogState struct {
@@ -111,6 +113,11 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 					}
 					if !spec.NoCancel && ui.Button(c, cancel).Clicked() {
 						closeDialog()
+					}
+					if spec.Alternate != "" && ui.Button(c, spec.Alternate).Clicked() {
+						if spec.OnAlternate == nil || spec.OnAlternate() {
+							closeDialog()
+						}
 					}
 					if ui.Button(c, ok).Primary().Clicked() {
 						confirm()

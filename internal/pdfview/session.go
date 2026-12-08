@@ -19,6 +19,8 @@ import (
 
 const maxUndo = 60
 
+var ErrExternalChange = errors.New("文件已被其他程序修改")
+
 type Session struct {
 	mu       sync.Mutex
 	eng      engine.Engine
@@ -26,6 +28,7 @@ type Session struct {
 	path     string
 	dir      string
 	password string
+	original os.FileInfo
 	rev      int
 	state    int
 	saved    int
@@ -52,11 +55,16 @@ func Open(ctx context.Context, eng engine.Engine, path, password string) (*Sessi
 		return nil, err
 	}
 	defer in.Close()
+	info, err := in.Stat()
+	if err != nil {
+		return nil, err
+	}
+
 	dir, err := os.MkdirTemp("", "gooffice-pdf-")
 	if err != nil {
 		return nil, err
 	}
-	s := &Session{eng: eng, path: path, dir: dir, password: password}
+	s := &Session{eng: eng, path: path, dir: dir, password: password, original: info}
 	work := filepath.Join(dir, "working.pdf")
 	if err := atomicfile.Write(ctx, work, func(w io.Writer) error {
 		_, err := io.Copy(w, contextReader{ctx: ctx, Reader: in})
@@ -409,6 +417,16 @@ func (s *Session) restore(ctx context.Context, file string) error {
 
 func (s *Session) Save(ctx context.Context) error {
 	return s.WithDoc(func(doc engine.Doc) error {
+		current, err := os.Stat(s.path)
+		if os.IsNotExist(err) {
+			return ErrExternalChange
+		}
+		if err != nil {
+			return err
+		}
+		if s.original == nil || !os.SameFile(current, s.original) || current.Size() != s.original.Size() || !current.ModTime().Equal(s.original.ModTime()) {
+			return ErrExternalChange
+		}
 		return s.save(ctx, doc, s.path)
 	})
 }
@@ -423,7 +441,11 @@ func (s *Session) save(ctx context.Context, doc engine.Doc, path string) error {
 	if err := doc.Save(ctx, path); err != nil {
 		return err
 	}
-	s.path, s.saved = path, s.state
+	info, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	s.path, s.saved, s.original = path, s.state, info
 	return nil
 }
 
@@ -489,4 +511,9 @@ func (s *Session) insertPDFs(ctx context.Context, in, out string, n, after int, 
 		order = append(order, i)
 	}
 	return ops.Reorder(ctx, merged, out, order)
+}
+
+// WriteCopy serializes the current document without updating its save point.
+func (s *Session) WriteCopy(ctx context.Context, path string) error {
+	return s.WithDoc(func(doc engine.Doc) error { return doc.Save(ctx, path) })
 }

@@ -7,7 +7,6 @@ import (
 	"gooffice/internal/command"
 	"gooffice/internal/kind"
 	"gooffice/internal/ribbon"
-	"gooffice/internal/widget"
 )
 
 func RegisterCommands(reg *command.Registry, s *Shell) {
@@ -16,8 +15,9 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 			reg.Register(c)
 		}
 	}
-	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Run: func(string) { widget.Toast("没有需要保存的修改") }})
-	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Stage: "M1"})
+	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.saveActivePDF(false) }})
+	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.saveActivePDF(true) }})
+	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.openPDFPrint(s.activePDF(), nil) }})
 	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.travelPDF(s.activePDF(), false) }})
 	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.travelPDF(s.activePDF(), true) }})
 	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Stage: "M1"})
@@ -58,6 +58,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "stamp", Label: "盖章", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps[0]) }})
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
+	s.registerPDFToolPages(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
 	} {

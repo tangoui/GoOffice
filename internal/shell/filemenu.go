@@ -20,7 +20,7 @@ func (s *Shell) newMenuItems() []widget.MenuItem {
 func (s *Shell) fileMenuItems() []widget.MenuItem {
 	doc := s.ws.Active()
 	stage := stageForKind(doc.Kind)
-	return []widget.MenuItem{
+	items := []widget.MenuItem{
 		{Label: "新建", Icon: "new", Sub: s.newMenuItems},
 		{Label: "打开…", Icon: "open", Shortcut: "⌘O", Run: func() { s.chooseFiles(kind.Home) }},
 		{Label: "最近使用", Icon: "clock", Sub: s.recentMenuItems},
@@ -50,6 +50,16 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "设置", Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
+	if view := s.activePDF(); view != nil {
+		for _, i := range []int{4, 5, 8, 9} {
+			items[i].Stage = ""
+		}
+		items[4].Run = func() { s.saveActivePDF(false) }
+		items[5].Run = func() { s.saveActivePDF(true) }
+		items[8].Run = func() { s.openPDFPrint(view, nil) }
+		items[9].Run = items[8].Run
+	}
+	return items
 }
 
 func (s *Shell) recentMenuItems() []widget.MenuItem {

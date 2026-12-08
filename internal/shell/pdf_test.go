@@ -3,7 +3,9 @@ package shell
 import (
 	"bytes"
 	"context"
+	"errors"
 	"image"
+	"os"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -369,5 +371,109 @@ func TestDeleteConfirm(t *testing.T) {
 	click(t, d, a11y.RoleButton, "删除")
 	if len(v.Sizes) != 2 {
 		t.Fatal("confirmation did not delete the page")
+	}
+}
+
+func TestSaveDetectsExternalChange(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "source.pdf")
+	original, err := os.ReadFile(pdfFixture("simple"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, original, 0600); err != nil {
+		t.Fatal(err)
+	}
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{path})
+	v := s.activePDF()
+	if err := os.WriteFile(path, []byte("another program edited this file"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.Session.Save(t.Context()); !errors.Is(err, pdfview.ErrExternalChange) {
+		t.Fatalf("save = %v", err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != "another program edited this file" {
+		t.Fatalf("external data changed: %q, %v", got, err)
+	}
+}
+
+func TestCloseDirtyPrompts(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	a, _ := buildPDFAnnot("note", engine.Point{X: 20, Y: 20}, engine.Point{}, nil, pdfview.TextSelection{}, defaultPDFInk, 2)
+	s.addPDFAnnot(v, pdfAnnotation{0, a})
+	d := driverFor(s)
+	s.close(s.ws.Active().ID)
+	d.Settle()
+	for _, name := range []string{"保存", "不保存", "取消"} {
+		if _, ok := d.A11yFind(a11y.RoleButton, name); !ok {
+			t.Errorf("missing close option %q", name)
+		}
+	}
+	click(t, d, a11y.RoleButton, "取消")
+	if len(s.ws.Docs()) != 2 {
+		t.Fatal("cancel closed document")
+	}
+	s.close(s.ws.Active().ID)
+	d.Settle()
+	click(t, d, a11y.RoleButton, "不保存")
+	if len(s.ws.Docs()) != 1 {
+		t.Fatal("discard did not close document")
+	}
+}
+
+func TestPrintRangeBuildsPDF(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	s.pdf.print = func(data []byte, copies int) error {
+		e, _ := sharedPDFEngine()
+		d, err := e.OpenBytes(t.Context(), data, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer d.Close()
+		if d.PageCount() != 1 || copies != 2 {
+			t.Fatalf("print pages=%d copies=%d", d.PageCount(), copies)
+		}
+		text, err := d.Text(t.Context(), 0)
+		if err != nil || !strings.Contains(string(text.Runes), "page 2") {
+			t.Fatalf("printed text %q, %v", text.Runes, err)
+		}
+		return nil
+	}
+	if err := s.printPDF(t.Context(), v, []int{2}, false, false, 2); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestToolMergeSplitCompress(t *testing.T) {
+	ctx := t.Context()
+	dir := t.TempDir()
+	path := pdfFixture("simple")
+	merged := filepath.Join(dir, "merged.pdf")
+	if _, err := runPDFTool(ctx, pdfToolJob{mode: "merge", files: []pdfToolFile{{path: path, pages: 3}, {path: path, pages: 3}}, out: merged}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := runPDFTool(ctx, pdfToolJob{mode: "split", files: []pdfToolFile{{path: merged, pages: 6}}, out: dir, ranges: [][2]int{{1, 3}, {4, 6}}}); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(dir, "compressed.pdf")
+	result, err := runPDFTool(ctx, pdfToolJob{mode: "compress", files: []pdfToolFile{{path: merged, pages: 6}}, out: out})
+	if err != nil || result.before <= 0 || result.after > result.before {
+		t.Fatalf("compress = %+v, %v", result, err)
+	}
+	for name, want := range map[string]int{"merged.pdf": 6, "merged-pages-1-3.pdf": 3, "merged-pages-4-6.pdf": 3, "compressed.pdf": 6} {
+		e, _ := sharedPDFEngine()
+		d, err := e.Open(ctx, filepath.Join(dir, name), "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		count := d.PageCount()
+		d.Close()
+		if count != want {
+			t.Fatalf("%s has %d pages, want %d", name, count, want)
+		}
 	}
 }

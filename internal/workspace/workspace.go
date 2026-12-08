@@ -71,6 +71,16 @@ func (w *Workspace) FindPath(absPath string) *Doc {
 	return nil
 }
 
+func (w *Workspace) OpenPanel(k kind.Kind) *Doc {
+	for _, d := range w.docs {
+		if d.Kind == k {
+			w.active = d.ID
+			return d
+		}
+	}
+	return w.append(k, "", k.Label())
+}
+
 func (w *Workspace) New(k kind.Kind) *Doc {
 	title := k.Label()
 	if k == kind.DOC {
