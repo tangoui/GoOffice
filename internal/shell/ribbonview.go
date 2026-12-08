@@ -164,6 +164,10 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if s.activePDF() != nil && title == "形状" {
+		widget.OpenMenu(c, title, s.pdfShapeMenu(), geom.Pt(r.X, r.Y+r.H+3))
+		return
+	}
 	if stage == "" {
 		stage = stageForKind(s.ws.Active().Kind)
 	}

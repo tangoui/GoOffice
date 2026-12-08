@@ -2,6 +2,7 @@ package shell
 
 import (
 	"errors"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -19,6 +20,24 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.pdf.openURL = func(url string) error { return systemshell.OpenURL(app, url) }
+	s.pdf.pickImage = func() ([]byte, error) {
+		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: "添加图片", Filters: []dialog.FileFilter{{Name: "图片", Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
+		if err != nil {
+			return nil, err
+		}
+		if len(files) == 0 {
+			return nil, dialog.ErrCanceled
+		}
+		st, err := os.Stat(files[0])
+		if err != nil {
+			return nil, err
+		}
+		if st.Size() > 32<<20 {
+			return nil, errors.New("图片不能超过 32 MB")
+		}
+		return os.ReadFile(files[0])
+	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
 		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx"}}}
@@ -109,11 +128,15 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 		return true
 	}
-	if view := s.activePDF(); view != nil && (view.Reading || view.FindOpen) && key.Key == input.KeyEscape {
-		if key.Down {
-			s.queuedKeys = append(s.queuedKeys, key)
+	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots {
+		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || pdfTool(view) != "select")
+		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
+		if stop || remove {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
 		}
-		return true
 	}
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
@@ -154,8 +177,11 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		case input.KeyEscape:
 			if view.Reading {
 				view.Reading = false
-			} else {
+			} else if view.FindOpen {
 				s.closePDFFind(view)
+			} else {
+				view.annotGesture = nil
+				s.setPDFTool(view, "select")
 			}
 			c.Invalidate()
 			return
@@ -164,6 +190,10 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 			return
 		case input.KeyC:
 			copyPDFSelection(view, c.Window().WriteClipboard)
+			return
+		case input.KeyDelete, input.KeyBackspace:
+			s.deletePDFAnnot(view, view.SelectedAnnot)
+			c.Invalidate()
 			return
 		}
 	}
@@ -197,5 +227,11 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 			step = -1
 		}
 		s.ws.Activate(docs[(index+step+len(docs))%len(docs)].ID)
+	}
+}
+
+func (s *Shell) pdfDialogError(err error) {
+	if err != nil && !errors.Is(err, dialog.ErrCanceled) {
+		widget.Toast(err.Error())
 	}
 }

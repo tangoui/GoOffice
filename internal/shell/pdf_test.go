@@ -14,6 +14,7 @@ import (
 
 	"gooffice/internal/kind"
 	"gooffice/internal/pdf/engine"
+	"gooffice/internal/pdfview"
 )
 
 func pdfFixture(name string) string { return filepath.Join("..", "pdf", "testdata", name+".pdf") }
@@ -170,5 +171,81 @@ func TestSelectAndCopy(t *testing.T) {
 	copyPDFSelection(v, func(text string) { clipboard = text })
 	if clipboard != "This" || len(v.Selection.Rects) != 1 {
 		t.Fatalf("selection copied %q, boxes = %v", clipboard, v.Selection.Rects)
+	}
+}
+
+func TestEachToolCreatesAnnot(t *testing.T) {
+	start, end := engine.Point{X: 40, Y: 200}, engine.Point{X: 90, Y: 230}
+	selection := pdfview.TextSelection{Page: 0, Rects: []engine.Rect{{Min: start, Max: end}}, Text: "预算"}
+	for _, tt := range []struct{ tool, kind string }{
+		{"select", ""}, {"hand", ""}, {"hl", "highlight"}, {"ul", "underline"}, {"st", "strike"},
+		{"note", "note"}, {"pen", "ink"}, {"rect", "rect"}, {"ellipse", "ellipse"}, {"line", "line"},
+		{"arrow", "arrow"}, {"text", "text"}, {"img", "image"}, {"link", "link"},
+	} {
+		t.Run(tt.tool, func(t *testing.T) {
+			a, ok := buildPDFAnnot(tt.tool, start, end, []engine.Point{start, end}, selection, defaultPDFInk, 2)
+			if ok != (tt.kind != "") || a.Type != tt.kind {
+				t.Fatalf("tool %q created %+v", tt.tool, a)
+			}
+			if ok && (a.Rect.Min.X > start.X || a.Rect.Max.X <= start.X || a.Rect.Max.Y <= a.Rect.Min.Y) {
+				t.Fatalf("invalid placement %+v", a.Rect)
+			}
+		})
+	}
+}
+
+func TestMoveResizeAnnot(t *testing.T) {
+	from, to := engine.Point{X: 20, Y: 40}, engine.Point{X: 80, Y: 90}
+	a, ok := buildPDFAnnot("arrow", from, to, nil, pdfview.TextSelection{}, defaultPDFInk, 2)
+	if !ok {
+		t.Fatal("arrow was not created")
+	}
+	moved := transformPDFAnnot(a, engine.Point{X: 10, Y: 5}, false)
+	if moved.Line[0] != (engine.Point{X: 30, Y: 45}) || moved.Rect.Max.X != a.Rect.Max.X+10 {
+		t.Fatalf("moved arrow %+v", moved)
+	}
+	resized := transformPDFAnnot(moved, engine.Point{X: 20, Y: 30}, true)
+	if resized.Rect.Min != moved.Rect.Min || resized.Line[1].Y <= moved.Line[1].Y {
+		t.Fatalf("resized arrow %+v", resized)
+	}
+}
+
+func TestAnnotOnRotatedPage(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("rotated")})
+	v := s.activePDF()
+	from, to := engine.Point{X: 100, Y: 360}, engine.Point{X: 50, Y: 280}
+	for _, tool := range []string{"rect", "arrow"} {
+		a, ok := buildPDFAnnot(tool, from, to, nil, pdfview.TextSelection{}, defaultPDFInk, 2)
+		if !ok {
+			t.Fatal(tool)
+		}
+		if _, err := v.Session.AddAnnot(t.Context(), 1, a); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "rotated.pdf")
+	if err := v.Session.SaveAs(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	eng, _ := sharedPDFEngine()
+	doc, err := eng.Open(t.Context(), path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	items, err := doc.Annotations(t.Context(), 1)
+	if err != nil || len(items) != 2 || items[1].Line != ([2]engine.Point{from, to}) || items[0].Rect.Min != to {
+		t.Fatalf("rotated annots: %+v, %v", items, err)
+	}
+}
+
+func TestShowHideAnnots(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("annots")})
+	for _, want := range []bool{true, false} {
+		if err := s.reg.Run("pd:showann"); err != nil || s.activePDF().HideAnnots != want {
+			t.Fatalf("show/hide state = %t, error = %v", s.activePDF().HideAnnots, err)
+		}
 	}
 }

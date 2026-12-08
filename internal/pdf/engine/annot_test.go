@@ -191,3 +191,41 @@ func TestEncryptedAnnotSave(t *testing.T) {
 		t.Fatalf("annotations = %+v, %v", ann, err)
 	}
 }
+
+func TestCJKFreeTextAppearance(t *testing.T) {
+	ctx := t.Context()
+	doc := open(t, "simple")
+	bounds := engine.Rect{Min: engine.Point{X: 80, Y: 150}, Max: engine.Point{X: 180, Y: 180}}
+	ann := engine.Annot{Type: "text", Rect: bounds, Contents: "预算报告", Opacity: 1, Color: color.NRGBA{A: 255}}
+	if _, err := doc.AddAnnot(ctx, 0, ann); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "中文.pdf")
+	if err := doc.Save(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := testEngine.Open(ctx, path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	img, err := reopened.Render(ctx, 0, 2, engine.RenderOpt{Annotations: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Four CJK characters should each occupy a full em. The old Helvetica
+	// appearance substitutes narrow question marks and leaves the last cell blank.
+	for _, x := range []int{166, 186, 206, 226} {
+		ink := 0
+		for y := 302; y < 340; y++ {
+			for px := x; px < x+16; px++ {
+				if img.RGBAAt(px, y).R < 150 {
+					ink++
+				}
+			}
+		}
+		if ink < 25 {
+			t.Errorf("Chinese glyph cell at x=%d has only %d dark pixels", x, ink)
+		}
+	}
+}

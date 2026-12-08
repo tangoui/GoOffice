@@ -86,11 +86,16 @@ type Hit struct {
 type Annot struct {
 	ID, Type, Author, Contents string
 	Color                      color.NRGBA
+	Fill                       color.NRGBA
 	Width, Opacity             float64
+	FontSize                   float64
 	Rect                       Rect
+	Line                       [2]Point // zero uses the rectangle diagonal
 	Ink                        [][]Point
 	QuadRects                  []Rect
 	URI                        string
+	Destination                int // one-based, zero for no local destination
+	Comment                    string
 	Image                      []byte
 	Modified                   time.Time
 }

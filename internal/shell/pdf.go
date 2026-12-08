@@ -43,6 +43,8 @@ type pdfShell struct {
 	password                                     string
 	loads                                        sync.WaitGroup
 	sessions                                     sync.Map
+	pickImage                                    func() ([]byte, error)
+	openURL                                      func(string) error
 }
 
 type pdfDocument struct {
@@ -69,6 +71,19 @@ type pdfDocument struct {
 	annotationsRev           int
 	filterType, filterAuthor string
 	exportOpen               bool
+	annotGesture             *pdfGesture
+	annotDraft               *pdfAnnotation
+	annotEditor              string
+	annotEditMode            string
+	annotLinkType            string
+	annotOpen                bool
+	deleteAllAnnots          bool
+	toolInk                  color.NRGBA
+	toolWidth                float64
+	panX, panY               float32
+	panOrigin                geom.Point
+	panning                  bool
+	annotationFieldFocused   bool
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -251,6 +266,7 @@ func (s *Shell) releasePDF(d *workspace.Doc) {
 }
 
 func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
+	view.annotationFieldFocused = false
 	p := s.palette()
 	left, right, _ := s.paperGeometry(c.Size().W, doc.Kind)
 	height := c.Size().H - theme.TabBarHeight - theme.MenuBarHeight - theme.StatusBarHeight
@@ -265,9 +281,10 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 			s.drawPDFDesk(c, view, c.Size().W-left-right, height, doc.Zoom, view.Dual)
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
 		if right > 0 {
-			s.drawPDFInfo(c, view, right)
+			s.drawPDFProperties(c, view, right)
 		}
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
+	s.drawPDFAnnotDialog(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
@@ -305,8 +322,9 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 								l.DrawImage(img, r, geom.Rad(0))
 							}
 							s.paintPDFText(l, view, pb, r)
+							s.paintPDFAnnots(l, view, pb, r)
 						})
-						s.interactPDFText(c, view, pb, box)
+						s.interactPDFPage(c, view, pb, box)
 					})
 				}
 			}, layout.Size(view.Layout.Width, view.Layout.Height), layout.Shrink(0))
@@ -319,6 +337,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 			view.SetScroll(view.ScrollX, y)
 			c.Invalidate()
 		}
+		s.handlePDFPan(c, view, scroll)
 		x, y := scroll.Offset()
 		if float32(x) != view.ScrollX || float32(y) != view.ScrollY {
 			view.SetScroll(float32(x), float32(y))
@@ -338,6 +357,7 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 	p := s.palette()
 	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 	ui.Column(c, func() {
+		s.drawPDFToolOptions(c, view)
 		label(c, "文档信息", 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
 		ui.Column(c, func() {
 			fields := [][2]string{{"标题", view.Metadata.Title}, {"作者", view.Metadata.Author}, {"页数", fmt.Sprintf("%d 页", len(view.Sizes))}, {"生成工具", view.Metadata.Producer}}
@@ -373,7 +393,14 @@ func pdfStatus(doc *workspace.Doc, view *pdfDocument) (left, indicators []string
 	} else {
 		size += fmt.Sprintf(" · %.0f KB", float64(view.bytes)/1024)
 	}
-	return []string{fmt.Sprintf("页面 %d / %d", view.Current+1, len(view.Sizes)), "未选中"}, []string{state, size}
+	selection := "未选中"
+	for _, a := range view.annotations {
+		if a.ID == view.SelectedAnnot {
+			selection = fmt.Sprintf("已选中：%s（第 %d 页）", pdfAnnotLabels[a.Type], a.page+1)
+			break
+		}
+	}
+	return []string{fmt.Sprintf("页面 %d / %d", view.Current+1, len(view.Sizes)), selection}, []string{state, size}
 }
 
 func pdfDeskTitle(c *ui.Context, title string, p theme.Palette) {

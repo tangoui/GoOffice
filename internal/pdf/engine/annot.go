@@ -164,6 +164,17 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 	if alpha, ok := number(p.object(dict["GoOfficeColorAlpha"])); ok {
 		a.Color.A = byteColor(alpha)
 	}
+	if fill := p.numbers(dict["IC"]); len(fill) == 3 {
+		a.Fill = color.NRGBA{R: byteColor(fill[0]), G: byteColor(fill[1]), B: byteColor(fill[2]), A: 255}
+		if alpha, ok := number(p.object(dict["GoOfficeFillAlpha"])); ok {
+			a.Fill.A = byteColor(alpha)
+		}
+	}
+	a.FontSize, _ = number(p.object(dict["GoOfficeFontSize"]))
+	a.Comment = p.text(dict["GoOfficeComment"])
+	if line := p.numbers(dict["L"]); len(line) == 4 {
+		a.Line = [2]Point{p.g.fromPDF(line[0], line[1]), p.g.fromPDF(line[2], line[3])}
+	}
 	border, _ := p.doc.DereferenceDict(dict["BS"])
 	if w, ok := number(p.object(border["W"])); ok {
 		a.Width = w
@@ -188,6 +199,11 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 	}
 	action, _ := p.doc.DereferenceDict(dict["A"])
 	a.URI = p.text(action["URI"])
+	if dest, _ := p.doc.DereferenceArray(dict["Dest"]); len(dest) > 0 {
+		if ref, ok := dest[0].(types.IndirectRef); ok {
+			a.Destination, _ = p.doc.PageNumber(context.Background(), ref.ObjectNumber.Value())
+		}
+	}
 	if stream, _, err := p.doc.DereferenceStreamDict(dict["GoOfficeImage"]); err == nil && stream != nil {
 		if err := stream.DecodeWithLimit(32 << 20); err == nil {
 			a.Image = bytes.Clone(stream.Content)
@@ -373,6 +389,9 @@ func validateAnnot(a Annot) error {
 	if !validRect(a.Rect) || !finite(a.Width) || a.Width < 0 || !finite(a.Opacity) || a.Opacity < 0 || a.Opacity > 1 {
 		return errors.New("pdf: invalid annotation rectangle, width, or opacity")
 	}
+	if !validPoint(a.Line[0]) || !validPoint(a.Line[1]) || !finite(a.FontSize) || a.FontSize < 0 || a.Destination < 0 {
+		return errors.New("pdf: invalid annotation line, font size, or destination")
+	}
 	for _, quad := range a.QuadRects {
 		if !validRect(quad) {
 			return errors.New("pdf: invalid annotation quad")
@@ -434,6 +453,16 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 	dict["Rect"] = pdfArray(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y)
 	dict["C"] = pdfArray(float64(a.Color.R)/255, float64(a.Color.G)/255, float64(a.Color.B)/255)
 	dict["CA"], dict["GoOfficeColorAlpha"] = types.Float(a.Opacity), types.Float(float64(a.Color.A)/255)
+	if a.Type == "rect" || a.Type == "ellipse" {
+		if a.Fill.A == 0 {
+			delete(dict, "IC")
+			delete(dict, "GoOfficeFillAlpha")
+		} else {
+			dict["IC"] = pdfArray(float64(a.Fill.R)/255, float64(a.Fill.G)/255, float64(a.Fill.B)/255)
+			dict["GoOfficeFillAlpha"] = types.Float(float64(a.Fill.A) / 255)
+		}
+	}
+	dict["GoOfficeComment"] = pdfString(a.Comment)
 	border, _ := p.doc.DereferenceDict(dict["BS"])
 	if border == nil {
 		border = types.Dict{"S": types.Name("S")}
@@ -471,17 +500,27 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 		}
 		dict["InkList"] = strokes
 	case "line", "arrow":
-		start, end := p.g.toPDF(a.Rect.Min), p.g.toPDF(a.Rect.Max)
+		line := annotLine(a)
+		start, end := p.g.toPDF(line[0]), p.g.toPDF(line[1])
 		dict["L"] = pdfArray(start.X, start.Y, end.X, end.Y)
 		if a.Type == "arrow" {
 			dict["LE"] = types.Array{types.Name("None"), types.Name("OpenArrow")}
 		}
 	case "link":
-		if a.URI != "" {
+		if a.Destination != 0 {
+			_, ref, _, err := p.doc.PageDict(context.Background(), a.Destination, false)
+			if err != nil {
+				return err
+			}
+			dict["Dest"] = types.Array{*ref, types.Name("Fit")}
+			delete(dict, "A")
+		} else if a.URI != "" {
+			delete(dict, "Dest")
 			dict["A"] = types.Dict{"S": types.Name("URI"), "URI": types.HexLiteral(hex.EncodeToString([]byte(a.URI)))}
 		}
 	case "text":
-		dict["DA"] = types.StringLiteral("/Helv 10 Tf 0 g")
+		dict["DA"] = types.StringLiteral(fmt.Sprintf("/Helv %.3f Tf 0 g", annotFontSize(a)))
+		dict["GoOfficeFontSize"] = types.Float(a.FontSize)
 	}
 	return p.setAppearance(dict, a, r)
 }

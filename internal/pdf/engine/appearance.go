@@ -3,6 +3,12 @@ package engine
 import (
 	"bytes"
 	"fmt"
+	"image/color"
+	"image/png"
+
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
 	"math"
 	"strings"
 
@@ -32,6 +38,12 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 	}
 	r, g, b := float64(a.Color.R)/255, float64(a.Color.G)/255, float64(a.Color.B)/255
 	fmt.Fprintf(&content, "%.5f %.5f %.5f rg %.5f %.5f %.5f RG %.5f w 1 J 1 j\n", r, g, b, r, g, b, a.Width)
+	fillOp := "S"
+	if a.Fill.A > 0 && (a.Type == "rect" || a.Type == "ellipse") {
+		resources["ExtGState"].(types.Dict)["Ink"].(types.Dict)["ca"] = types.Float(a.Opacity * float64(a.Fill.A) / 255)
+		fmt.Fprintf(&content, "%.5f %.5f %.5f rg\n", float64(a.Fill.R)/255, float64(a.Fill.G)/255, float64(a.Fill.B)/255)
+		fillOp = "B"
+	}
 	switch a.Type {
 	case "highlight", "underline", "strike":
 		for _, quad := range a.QuadRects {
@@ -48,8 +60,8 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 		}
 	case "rect", "link":
 		inset := min(a.Width/2, w/2, h/2)
-		if a.Width > 0 {
-			fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f re S\n", inset, inset, w-2*inset, h-2*inset)
+		if a.Width > 0 || a.Fill.A > 0 {
+			fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f re %s\n", inset, inset, w-2*inset, h-2*inset, fillOp)
 		}
 	case "note":
 		fold := min(w, h) / 4
@@ -63,17 +75,18 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 		fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f %.5f %.5f c\n", x+rx, y+k*ry, x+k*rx, y+ry, x, y+ry)
 		fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f %.5f %.5f c\n", x-k*rx, y+ry, x-rx, y+k*ry, x-rx, y)
 		fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f %.5f %.5f c\n", x-rx, y-k*ry, x-k*rx, y-ry, x, y-ry)
-		fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f %.5f %.5f c S\n", x+k*rx, y-ry, x+rx, y-k*ry, x+rx, y)
+		fmt.Fprintf(&content, "%.5f %.5f %.5f %.5f %.5f %.5f c %s\n", x+k*rx, y-ry, x+rx, y-k*ry, x+rx, y, fillOp)
 	case "line", "arrow":
-		inset := min(a.Width/2, w/2, h/2)
-		x, y := w-inset, inset
-		fmt.Fprintf(&content, "%.5f %.5f m %.5f %.5f l S\n", inset, h-inset, x, y)
+		line := annotLine(a)
+		x0, y0 := line[0].X-a.Rect.Min.X, a.Rect.Max.Y-line[0].Y
+		x1, y1 := line[1].X-a.Rect.Min.X, a.Rect.Max.Y-line[1].Y
+		fmt.Fprintf(&content, "%.5f %.5f m %.5f %.5f l S\n", x0, y0, x1, y1)
 		if a.Type == "arrow" {
-			length := min(math.Hypot(w, h)/3, max(6, 3*a.Width))
-			angle := math.Atan2(h, -w)
+			length := min(math.Hypot(x1-x0, y1-y0)/3, max(6, 3*a.Width))
+			angle := math.Atan2(y0-y1, x0-x1)
 			fmt.Fprintf(&content, "%.5f %.5f m %.5f %.5f l %.5f %.5f l S\n",
-				x+length*math.Cos(angle-0.45), y+length*math.Sin(angle-0.45), x, y,
-				x+length*math.Cos(angle+0.45), y+length*math.Sin(angle+0.45))
+				x1+length*math.Cos(angle-0.45), y1+length*math.Sin(angle-0.45), x1, y1,
+				x1+length*math.Cos(angle+0.45), y1+length*math.Sin(angle+0.45))
 		}
 	case "ink":
 		for _, stroke := range a.Ink {
@@ -90,21 +103,8 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 			fmt.Fprintln(&content, "S")
 		}
 	case "text":
-		resources["Font"] = types.Dict{"Helv": types.Dict{"Type": types.Name("Font"), "Subtype": types.Name("Type1"),
-			"BaseFont": types.Name("Helvetica"), "Encoding": types.Name("WinAnsiEncoding")}}
-		lineY := h - 12
-		for _, line := range strings.Split(a.Contents, "\n") {
-			if lineY < 0 {
-				break
-			}
-			display := strings.Map(func(r rune) rune {
-				if r < 32 || r > 126 {
-					return '?'
-				}
-				return r
-			}, line)
-			fmt.Fprintf(&content, "BT /Helv 10 Tf 2 %.5f Td <%x> Tj ET\n", lineY, []byte(display))
-			lineY -= 12
+		if err := p.textAppearance(&content, resources, a, w, h); err != nil {
+			return err
 		}
 	case "image":
 		if err := p.stampImage(dict, resources, a.Image); err != nil {
@@ -139,6 +139,25 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 }
 
 func (p *annotPage) stampImage(dict, resources types.Dict, data []byte) error {
+	if err := p.addAppearanceImage(resources, "StampImage", data); err != nil {
+		return err
+	}
+	src, err := p.doc.NewStreamDictForBuf(data)
+	if err != nil {
+		return err
+	}
+	if err := src.Encode(); err != nil {
+		return err
+	}
+	original, err := p.addObject(*src)
+	if err != nil {
+		return err
+	}
+	dict["GoOfficeImage"] = *original
+	return nil
+}
+
+func (p *annotPage) addAppearanceImage(resources types.Dict, name string, data []byte) error {
 	before := make(map[int]bool)
 	for num, entry := range p.doc.Table {
 		before[num] = !entry.Free
@@ -152,18 +171,49 @@ func (p *annotPage) stampImage(dict, resources types.Dict, data []byte) error {
 			p.doc.Write.ObjNrs = append(p.doc.Write.ObjNrs, num)
 		}
 	}
-	resources["XObject"] = types.Dict{"StampImage": *ref}
-	src, err := p.doc.NewStreamDictForBuf(data)
-	if err != nil {
+	resources["XObject"] = types.Dict{name: *ref}
+	return nil
+}
+
+func annotLine(a Annot) [2]Point {
+	if a.Line[0] == a.Line[1] {
+		return [2]Point{a.Rect.Min, a.Rect.Max}
+	}
+	return a.Line
+}
+
+func annotFontSize(a Annot) float64 {
+	if a.FontSize > 0 {
+		return a.FontSize
+	}
+	return 10
+}
+
+func (p *annotPage) textAppearance(out *strings.Builder, resources types.Dict, a Annot, w, h float64) error {
+	if a.Contents == "" || w <= 4 || h <= 2 {
+		return nil
+	}
+	size := geom.Size{W: float32(w), H: float32(h)}
+	scale := min(3, math.Sqrt(2_000_000/(w*h)))
+	if scale*min(w, h) < 1 {
+		return nil
+	}
+	font := float32(annotFontSize(a))
+	style := text.Style{Size: font, LineHeight: 1.4 * font, Lang: "zh-Hans", FontFamily: "PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif"}
+	layout := text.Shape(a.Contents, style, text.Options{MaxWidth: size.W - 4})
+	var list paint.List
+	list.Glyphs(geom.Pt(2, 1), layout.Glyphs, color.NRGBA{R: a.Color.R, G: a.Color.G, B: a.Color.B, A: 255})
+	cpu := paint.NewCPU()
+	if err := cpu.Render(&list, size, float32(scale)); err != nil {
 		return err
 	}
-	if err := src.Encode(); err != nil {
+	var pngBytes bytes.Buffer
+	if err := png.Encode(&pngBytes, cpu.Image()); err != nil {
 		return err
 	}
-	original, err := p.addObject(*src)
-	if err != nil {
+	if err := p.addAppearanceImage(resources, "TextImage", pngBytes.Bytes()); err != nil {
 		return err
 	}
-	dict["GoOfficeImage"] = *original
+	fmt.Fprintf(out, "%.5f 0 0 %.5f 0 0 cm /TextImage Do\n", w, h)
 	return nil
 }

@@ -133,45 +133,6 @@ func (s *Shell) pdfPageText(v *pdfDocument, page int) engine.PageText {
 	return p
 }
 
-func (s *Shell) interactPDFText(c *ui.Context, v *pdfDocument, pb pdfview.PageBox, box *ui.Box) {
-	if v.Reading {
-		return
-	}
-	r := box.Rect()
-	box.Interact(input.CursorText)
-	for _, e := range c.PointerEvents() {
-		switch e.Kind {
-		case input.Press:
-			if e.Button != input.ButtonLeft || !r.Contains(e.Pos) || widget.MenuOpen(c) {
-				continue
-			}
-			v.selecting, v.selectPage = true, pb.Index
-			v.selectStart = pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)
-			v.Selection = pdfview.TextSelection{}
-			c.Invalidate()
-		case input.Move, input.Release:
-			if !v.selecting || v.selectPage != pb.Index {
-				continue
-			}
-			to := pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)
-			if to != v.selectStart {
-				v.SelectText(pb.Index, s.pdfPageText(v, pb.Index), v.selectStart, to)
-			}
-			if e.Kind == input.Release {
-				v.selecting = false
-			}
-			c.Invalidate()
-		}
-	}
-	if pos, ok := c.ContextMenuFor(box.ID()); ok {
-		widget.OpenMenu(c, "PDF 页面", []widget.MenuItem{
-			{Label: "复制文字", Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
-			{Label: "高亮所选文字", Icon: "hl", Disabled: v.Selection.Text == "", Stage: "M1"},
-			{Separator: true}, {Label: "向右旋转 90°", Icon: "rotate", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{pb.Index + 1}, 90)) }},
-		}, pos)
-	}
-}
-
 func (s *Shell) paintPDFText(l *paint.List, v *pdfDocument, pb pdfview.PageBox, rect geom.Rect) {
 	for i, hit := range v.Hits {
 		if hit.Page != pb.Index {
