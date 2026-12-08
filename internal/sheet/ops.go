@@ -8,6 +8,8 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
+
+	"gooffice/internal/sheet/formula"
 )
 
 type SetCells struct {
@@ -247,27 +249,85 @@ func (w *Workbook) resizeGrid(name string, rows bool, at, n int, insert bool) (O
 			return nil, errors.New("insertion would move data outside the worksheet")
 		}
 	}
+	shift := n
+	if !insert {
+		shift = -n
+	}
+	axis := formula.ColAxis
+	if rows {
+		axis = formula.RowAxis
+	}
 	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
-		switch {
-		case rows && insert:
-			return w.file.InsertRows(s.name, at+1, n)
-		case !rows && insert:
-			return w.file.InsertCols(s.name, columnName(at), n)
-		default:
-			for range n {
-				var err error
+		if err := w.resizeExcelize(s.name, rows, at, n, insert); err != nil {
+			return err
+		}
+		return w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+			newRef := ref
+			if ref.Sheet == s.name {
+				index := &newRef.Col
 				if rows {
-					err = w.file.RemoveRow(s.name, at+1)
-				} else {
-					err = w.file.RemoveCol(s.name, columnName(at))
+					index = &newRef.Row
 				}
+				if !insert && *index >= at && *index < at+n {
+					return ref, expression, false
+				}
+				if (insert && *index >= at) || (!insert && *index >= at+n) {
+					*index += shift
+				}
+			}
+			return newRef, formula.ShiftFrom(expression, ref.Sheet, s.name, axis, at, shift), true
+		})
+	})
+}
+
+func (w *Workbook) resizeExcelize(name string, rows bool, at, n int, insert bool) error {
+	switch {
+	case rows && insert:
+		return w.file.InsertRows(name, at+1, n)
+	case !rows && insert:
+		return w.file.InsertCols(name, columnName(at), n)
+	default:
+		for range n {
+			var err error
+			if rows {
+				err = w.file.RemoveRow(name, at+1)
+			} else {
+				err = w.file.RemoveCol(name, columnName(at))
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+}
+
+func (w *Workbook) rewriteFormulas(rewrite func(Ref, string) (Ref, string, bool)) error {
+	for _, sheet := range w.sheets {
+		for row, cells := range sheet.cells {
+			for col, cell := range cells {
+				if cell.Formula == "" {
+					continue
+				}
+				ref := Ref{Sheet: sheet.name, Row: row, Col: col}
+				dest, expression, keep := rewrite(ref, cell.Formula)
+				if !keep {
+					continue
+				}
+				axis := FormatRef(Ref{Row: dest.Row, Col: dest.Col})
+				current, err := w.file.GetCellFormula(dest.Sheet, axis)
 				if err != nil {
 					return err
 				}
+				if current != expression {
+					if err := w.file.SetCellFormula(dest.Sheet, axis, expression); err != nil {
+						return err
+					}
+				}
 			}
-			return nil
 		}
-	})
+	}
+	return nil
 }
 
 type Merge struct {
@@ -422,7 +482,12 @@ func (op DeleteSheet) Apply(w *Workbook) (Op, error) {
 		return nil, errors.New("cannot delete the last worksheet")
 	}
 	return w.reshape(Change{Structural: true}, [2]string{}, func() error {
-		return w.file.DeleteSheet(s.name)
+		if err := w.file.DeleteSheet(s.name); err != nil {
+			return err
+		}
+		return w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+			return ref, formula.Rename(expression, s.name, ""), ref.Sheet != s.name
+		})
 	})
 }
 
@@ -437,7 +502,15 @@ func (op RenameSheet) Apply(w *Workbook) (Op, error) {
 		return nil, fmt.Errorf("worksheet %q already exists", op.To)
 	}
 	return w.reshape(Change{Structural: true}, [2]string{s.name, op.To}, func() error {
-		return w.file.SetSheetName(s.name, op.To)
+		if err := w.file.SetSheetName(s.name, op.To); err != nil {
+			return err
+		}
+		return w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+			if ref.Sheet == s.name {
+				ref.Sheet = op.To
+			}
+			return ref, formula.Rename(expression, s.name, op.To), true
+		})
 	})
 }
 
