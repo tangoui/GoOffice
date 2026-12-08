@@ -1,0 +1,165 @@
+package workspace
+
+import (
+	"errors"
+	"fmt"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+
+	"gooffice/internal/kind"
+)
+
+var ErrUnsupported = errors.New("暂不支持此格式")
+
+const (
+	MinZoom     = 50
+	MaxZoom     = 200
+	DefaultZoom = 100
+	ZoomStep    = 10
+)
+
+type Doc struct {
+	ID        string
+	Kind      kind.Kind
+	Path      string
+	Title     string
+	Dirty     bool
+	Zoom      int
+	RibbonTab string
+}
+
+type Workspace struct {
+	docs     []*Doc
+	active   string
+	serial   uint64
+	untitled map[kind.Kind]int
+}
+
+func New() *Workspace {
+	return &Workspace{
+		docs:     []*Doc{{ID: "home", Kind: kind.Home, Title: "首页", Zoom: DefaultZoom}},
+		active:   "home",
+		untitled: make(map[kind.Kind]int),
+	}
+}
+
+func (w *Workspace) Open(path string) (*Doc, error) {
+	k, ok := kind.FromPath(path)
+	if !ok {
+		return nil, ErrUnsupported
+	}
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	for _, d := range w.docs {
+		if d.Path == path || runtime.GOOS == "windows" && strings.EqualFold(d.Path, path) {
+			w.active = d.ID
+			return d, nil
+		}
+	}
+	return w.append(k, path, filepath.Base(path)), nil
+}
+
+func (w *Workspace) New(k kind.Kind) *Doc {
+	title := k.Label()
+	if k == kind.DOC {
+		title = "文字文档"
+	}
+	w.untitled[k]++
+	return w.append(k, "", fmt.Sprintf("未命名%s %d", title, w.untitled[k]))
+}
+
+func (w *Workspace) append(k kind.Kind, path, title string) *Doc {
+	w.serial++
+	d := &Doc{ID: fmt.Sprintf("doc-%d", w.serial), Kind: k, Path: path, Title: title, Zoom: DefaultZoom, RibbonTab: "开始"}
+	w.docs = append(w.docs, d)
+	w.active = d.ID
+	return d
+}
+
+func (w *Workspace) Close(id string) (needConfirm bool) {
+	if d := w.find(id); d != nil && d.ID != "home" && d.Dirty {
+		return true
+	}
+	w.ForceClose(id)
+	return false
+}
+
+func (w *Workspace) ForceClose(id string) {
+	i := w.index(id)
+	if i <= 0 {
+		return
+	}
+	w.docs = slices.Delete(w.docs, i, i+1)
+	if id == w.active {
+		w.active = w.docs[min(i, len(w.docs)-1)].ID
+	}
+}
+
+func (w *Workspace) CloseOthers(id string) {
+	if w.find(id) == nil {
+		return
+	}
+	for _, d := range w.Docs() {
+		if d.ID != id {
+			w.Close(d.ID)
+		}
+	}
+}
+
+func (w *Workspace) CloseRight(id string) {
+	i := w.index(id)
+	if i < 0 {
+		return
+	}
+	for _, d := range w.Docs()[i+1:] {
+		w.Close(d.ID)
+	}
+}
+
+func (w *Workspace) Activate(id string) {
+	if w.find(id) != nil {
+		w.active = id
+	}
+}
+
+func (w *Workspace) Move(from, to int) {
+	if from <= 0 || to <= 0 || from >= len(w.docs) || to >= len(w.docs) || from == to {
+		return
+	}
+	d := w.docs[from]
+	if from < to {
+		copy(w.docs[from:to], w.docs[from+1:to+1])
+	} else {
+		copy(w.docs[to+1:from+1], w.docs[to:from])
+	}
+	w.docs[to] = d
+}
+
+func (w *Workspace) Active() *Doc {
+	return w.find(w.active)
+}
+
+func (w *Workspace) Docs() []*Doc {
+	return slices.Clone(w.docs)
+}
+
+func (w *Workspace) SetZoom(id string, v int) {
+	if d := w.find(id); d != nil {
+		d.Zoom = max(MinZoom, min(MaxZoom, v))
+	}
+}
+
+func (w *Workspace) index(id string) int {
+	return slices.IndexFunc(w.docs, func(d *Doc) bool { return d.ID == id })
+}
+
+func (w *Workspace) find(id string) *Doc {
+	if i := w.index(id); i >= 0 {
+		return w.docs[i]
+	}
+	return nil
+}

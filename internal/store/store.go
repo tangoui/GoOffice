@@ -1,0 +1,217 @@
+package store
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/tangoui/tango/service/paths"
+
+	"gooffice/internal/appinfo"
+	"gooffice/internal/kind"
+)
+
+const maxRecents = 50
+
+type Recent struct {
+	Path    string
+	Kind    kind.Kind
+	Opened  time.Time
+	Starred bool
+	Missing bool `json:"-"`
+}
+
+type Settings struct {
+	Theme  string
+	Chrome string
+}
+
+type Store struct {
+	mu       sync.Mutex
+	dir      string
+	recent   []Recent
+	settings Settings
+}
+
+func Open(dir string) (*Store, []error) {
+	s := &Store{dir: dir, settings: Settings{Theme: "system", Chrome: "auto"}}
+	var warnings []error
+	if s.dir == "" {
+		s.dir = os.Getenv("GOOFFICE_DATA_DIR")
+	}
+	if s.dir == "" {
+		path, err := paths.Data(appinfo.ID)
+		if err != nil {
+			return s, []error{err}
+		}
+		s.dir = path
+	}
+
+	var settings Settings
+	if loaded, warning := s.load("settings.json", &settings, func() bool {
+		if settings.Theme == "" {
+			settings.Theme = "system"
+		}
+		if settings.Chrome == "" {
+			settings.Chrome = "auto"
+		}
+		return settings.valid()
+	}); warning != nil {
+		warnings = append(warnings, warning)
+	} else if loaded {
+		s.settings = settings
+	}
+
+	var recent []Recent
+	if loaded, warning := s.load("recent.json", &recent, nil); warning != nil {
+		warnings = append(warnings, warning)
+	} else if loaded {
+		s.recent = recent[:min(len(recent), maxRecents)]
+	}
+	return s, warnings
+}
+
+func (s *Store) load(name string, out any, valid func() bool) (bool, error) {
+	path := filepath.Join(s.dir, name)
+	b, err := os.ReadFile(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("读取 %s：%w", name, err)
+	}
+	err = json.Unmarshal(b, out)
+	if err == nil && (valid == nil || valid()) {
+		return true, nil
+	}
+	if err == nil {
+		err = errors.New("包含不支持的设置")
+	}
+	if backupErr := os.Rename(path, path+".bak"); backupErr != nil {
+		return false, fmt.Errorf("%s 已损坏，备份失败：%w", name, errors.Join(err, backupErr))
+	}
+	return false, fmt.Errorf("%s 已损坏，已备份到 %s.bak：%w", name, name, err)
+}
+
+func (s *Store) Settings() Settings {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.settings
+}
+
+func (v Settings) valid() bool {
+	return (v.Theme == "system" || v.Theme == "light" || v.Theme == "dark") &&
+		(v.Chrome == "auto" || v.Chrome == "mac" || v.Chrome == "win")
+}
+
+func (s *Store) SaveSettings(v Settings) error {
+	if !v.valid() {
+		return errors.New("包含不支持的设置")
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.settings = v // Appearance changes in memory even when storage is unavailable.
+	return s.save("settings.json", v)
+}
+
+func (s *Store) AddRecent(path string) error {
+	k, ok := kind.FromPath(path)
+	if !ok {
+		return nil
+	}
+	path, err := filepath.Abs(path)
+	if err != nil {
+		return err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := Recent{Path: path, Kind: k, Opened: time.Now()}
+	if i := s.index(path); i >= 0 {
+		r.Starred = s.recent[i].Starred
+		s.recent = slices.Delete(s.recent, i, i+1)
+	}
+	s.recent = slices.Insert(s.recent, 0, r)
+	s.recent = s.recent[:min(len(s.recent), maxRecents)]
+	return s.save("recent.json", s.recent)
+}
+
+func (s *Store) Recents(filter kind.Kind) []Recent {
+	s.mu.Lock()
+	recent := slices.Clone(s.recent)
+	s.mu.Unlock()
+	var result []Recent
+	for _, item := range recent {
+		if filter != kind.Home && item.Kind != filter {
+			continue
+		}
+		info, err := os.Stat(item.Path)
+		item.Missing = errors.Is(err, os.ErrNotExist) || err == nil && info.IsDir()
+		result = append(result, item)
+	}
+	return result
+}
+
+func (s *Store) RemoveRecent(path string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if i := s.index(path); i >= 0 {
+		s.recent = slices.Delete(s.recent, i, i+1)
+		return s.save("recent.json", s.recent)
+	}
+	return nil
+}
+
+func (s *Store) SetStarred(path string, v bool) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if i := s.index(path); i >= 0 {
+		s.recent[i].Starred = v
+		return s.save("recent.json", s.recent)
+	}
+	return nil
+}
+
+func (s *Store) index(path string) int {
+	if absolute, err := filepath.Abs(path); err == nil {
+		path = absolute
+	}
+	return slices.IndexFunc(s.recent, func(item Recent) bool {
+		return item.Path == path || runtime.GOOS == "windows" && strings.EqualFold(item.Path, path)
+	})
+}
+
+func (s *Store) save(name string, value any) error {
+	if s.dir == "" {
+		return errors.New("本地存储目录不可用")
+	}
+	if err := os.MkdirAll(s.dir, 0700); err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(s.dir, "."+name+".*")
+	if err != nil {
+		return err
+	}
+	tmp := file.Name()
+	defer os.Remove(tmp)
+
+	encoder := json.NewEncoder(file)
+	encoder.SetIndent("", "  ")
+	err = encoder.Encode(value)
+	if err == nil {
+		err = file.Sync()
+	}
+	if closeErr := file.Close(); err == nil {
+		err = closeErr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Rename(tmp, filepath.Join(s.dir, name))
+}
