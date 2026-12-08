@@ -44,7 +44,7 @@ func (p *Presentation) writeShape(parent *xmlx.Node, shape Shape) xmlx.Node {
 		return p.writeGroup(parent, v)
 	case *RawShape:
 		n := v.Node
-		p.patchIdentity(&n, v.ID, "", nil)
+		p.patchRawShapeID(&n, v.ID)
 		return n
 	}
 	panic("unknown shape")
@@ -57,6 +57,21 @@ func (p *Presentation) addIdentity(parent *xmlx.Node, nvTag, cnvTag string, id i
 	cnv.SetAttr("", "", "name", name)
 	nv.Children = []xmlx.Node{cnv, p.node(&nv, cnvTag), p.node(&nv, "nvPr")}
 	parent.Children = append(parent.Children, nv)
+}
+
+func (p *Presentation) patchRawShapeID(n *xmlx.Node, id int) {
+	oldID, _, _ := p.readIdentity(n)
+	if oldID == id {
+		return
+	}
+	nv := n.Child(p.p, "nvContentPartPr")
+	if cnv := nv.Child(p.p, "cNvPr"); cnv != nil {
+		properties := *nv
+		updated := *cnv
+		dml.SetInt(&updated, "id", int64(oldID), int64(id))
+		dml.ReplaceChild(&properties, cnv, updated)
+		dml.ReplaceChild(n, nv, properties)
+	}
 }
 
 func (p *Presentation) patchIdentity(n *xmlx.Node, id int, name string, ph *PH) {
@@ -198,11 +213,12 @@ func (p *Presentation) writePic(parent *xmlx.Node, pic *Pic) xmlx.Node {
 	fill := dml.Element(&n, oldFill, p.p, "p", "blipFill")
 	oldBlip := fill.Child(p.a, "blip")
 	blip := dml.Element(&fill, oldBlip, p.a, "a", "blip")
-	attr, other := "embed", "link"
-	if pic.Linked {
-		attr, other = other, attr
-	}
-	if blip.Get(p.r, attr) != pic.RelID || blip.Get(p.r, other) != "" {
+	previousID, linked := dml.BlipReference(oldBlip, p.r)
+	if previousID != pic.RelID || linked != pic.Linked {
+		attr, other := "embed", "link"
+		if pic.Linked {
+			attr, other = other, attr
+		}
 		blip.DelAttr(p.r, other)
 		if pic.RelID != "" {
 			blip.SetAttr(p.r, "r", attr, pic.RelID)

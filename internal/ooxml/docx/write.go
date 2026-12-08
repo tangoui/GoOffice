@@ -66,7 +66,11 @@ func (d *Document) AddImage(data []byte, ext string) string {
 		if d.pkg.Part(name) == nil {
 			d.pkg.AddPart(name, kinds[ext], data)
 			target := (&url.URL{Path: "/" + name}).EscapedPath()
-			return d.pkg.AddRel(d.main.name, d.words.rel+"/image", target)
+			id := d.pkg.AddRel(d.main.name, d.words.rel+"/image", target)
+			if id != "" {
+				d.main.dirty = true
+			}
+			return id
 		}
 	}
 }

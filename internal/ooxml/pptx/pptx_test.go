@@ -180,3 +180,39 @@ func TestNotesAndEffectsEdits(t *testing.T) {
 		t.Fatalf("updated effect = %+v", e)
 	}
 }
+
+func TestTouchKeepsEmbeddedPictureFallback(t *testing.T) {
+	p := openFixture(t, "basic.pptx")
+	slide := p.Slides[0]
+	part := p.pkg.Part(slide.part)
+	data := bytes.Replace(part.Data(), []byte(`r:embed="rIdImage"`), []byte(`r:embed="rIdImage" r:link="rIdLinked"`), 1)
+	part.SetData(data)
+	if p.pkg.AddRelationship(slide.part, opc.Rel{ID: "rIdLinked", Type: p.r + "/image", Target: "https://example.test/image.png", External: true}) == "" {
+		t.Fatal("link not added")
+	}
+	root, err := p.readPart(context.Background(), slide.part)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated, err := p.readSlide(context.Background(), root, slide.part)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated.id, updated.relID, updated.listEntry, updated.Layout = slide.id, slide.relID, slide.listEntry, slide.Layout
+	p.Slides[0] = updated
+	updated.Touch()
+	out := saveFixture(t, p)
+	if !bytes.Equal(data, out.pkg.Part(slide.part).Data()) {
+		t.Fatal("unmodified picture data changed")
+	}
+}
+
+func TestRemoveAnimatedShape(t *testing.T) {
+	p := openFixture(t, "basic.pptx")
+	s := p.Slides[0]
+	s.RemoveShape(2)
+	out := saveFixture(t, p)
+	if timing := out.Slides[0].Timing; timing != nil && len(timing.Effects) != 0 {
+		t.Fatal("animation still refers to removed shape")
+	}
+}

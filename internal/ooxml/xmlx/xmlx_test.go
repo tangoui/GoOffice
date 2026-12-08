@@ -79,3 +79,19 @@ func TestCanonicalPrefixesAndAttributes(t *testing.T) {
 		t.Fatalf("canonical forms differ: %q, %q, %v", a, b, err)
 	}
 }
+
+func TestEditedAttributeKeepsOriginalUnknownSpelling(t *testing.T) {
+	n, err := Parse([]byte(`<w:t xmlns:w='urn:word' xmlns:x='urn:ext'  x:a = 'one&#x20;two' w:val="old">unchanged</w:t>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	n.SetAttr("urn:word", "w", "val", "new")
+	var out bytes.Buffer
+	if err := n.Encode(&out); err != nil {
+		t.Fatal(err)
+	}
+	want := `<w:t xmlns:w='urn:word' xmlns:x='urn:ext'  x:a = 'one&#x20;two' w:val="new">unchanged</w:t>`
+	if out.String() != want {
+		t.Fatalf("got %s, want %s", out.String(), want)
+	}
+}

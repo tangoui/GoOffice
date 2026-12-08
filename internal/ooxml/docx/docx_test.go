@@ -182,3 +182,16 @@ func TestCanceledSaveKeepsOriginal(t *testing.T) {
 		t.Fatalf("original changed: %q, %v", b, err)
 	}
 }
+
+func TestAddImageToExistingParagraph(t *testing.T) {
+	d := openFixture(t, "ext.docx")
+	id := d.AddImage([]byte{1, 2, 3}, "png")
+	p := d.Body[0].(*Paragraph)
+	p.Inlines = append(p.Inlines, &Image{RelID: id, WidthEMU: 914400, HeightEMU: 457200})
+	out := savedDocument(t, d)
+	items := out.Body[0].(*Paragraph).Inlines
+	img, ok := items[len(items)-1].(*Image)
+	if id == "" || !ok || img.RelID != id || img.WidthEMU != 914400 {
+		t.Fatalf("new image missing: %+v", items)
+	}
+}

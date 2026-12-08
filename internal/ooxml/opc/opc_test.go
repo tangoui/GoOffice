@@ -130,3 +130,15 @@ func TestAddRemovePart(t *testing.T) {
 		t.Fatal("removed image remains declared")
 	}
 }
+
+func TestXMLWithUTF8BOM(t *testing.T) {
+	p := New()
+	p.AddPart("data.xml", "application/xml", []byte("\xef\xbb\xbf<root/>"))
+	var archive bytes.Buffer
+	if err := p.Save(&archive); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Open(bytes.NewReader(archive.Bytes()), int64(archive.Len())); err != nil {
+		t.Fatal(err)
+	}
+}

@@ -36,12 +36,8 @@ func (p *Presentation) readShape(n *xmlx.Node) Shape {
 			Text: dml.ReadText(n.Child(p.p, "txBody"), p.a), source: n}
 	case n.Is(p.p, "pic"):
 		blip := n.Child(p.p, "blipFill").Child(p.a, "blip")
-		idRel := blip.Get(p.r, "embed")
-		linked := idRel == ""
-		if linked {
-			idRel = blip.Get(p.r, "link")
-		}
-		return &Pic{ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, RelID: idRel, Linked: linked && idRel != "", source: n}
+		idRel, linked := dml.BlipReference(blip, p.r)
+		return &Pic{ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, RelID: idRel, Linked: linked, source: n}
 	case n.Is(p.p, "graphicFrame"):
 		graphic := n.Child(p.a, "graphic").Child(p.a, "graphicData")
 		uri := graphic.Get("", "uri")

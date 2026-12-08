@@ -160,7 +160,12 @@ func (s *Slide) AddShape(shape Shape) {
 	if shape == nil {
 		return
 	}
-	used := map[int]bool{1: true}
+	rootID := 1
+	if s.pres != nil {
+		ns := s.pres.p
+		rootID = s.root.Child(ns, "cSld").Child(ns, "spTree").Child(ns, "nvGrpSpPr").Child(ns, "cNvPr").Int("", "id")
+	}
+	used := map[int]bool{max(1, rootID): true}
 	walkShapes(s.Shapes, func(shape Shape) { used[shapeID(shape)] = true })
 	walkShapes([]Shape{shape}, func(shape Shape) {
 		id := shapeID(shape)
@@ -183,22 +188,33 @@ func (s *Slide) AddShape(shape Shape) {
 
 // RemoveShape removes a shape by ID, including a shape inside a group.
 func (s *Slide) RemoveShape(id int) {
-	if removeShape(&s.Shapes, id) {
-		s.Touch()
+	removed := removeShape(&s.Shapes, id)
+	if removed == nil {
+		return
 	}
+	if s.Timing != nil {
+		ids := map[int]bool{}
+		walkShapes([]Shape{removed}, func(shape Shape) { ids[shapeID(shape)] = true })
+		s.Timing.Effects = slices.DeleteFunc(s.Timing.Effects, func(effect Effect) bool {
+			return ids[effect.Shape]
+		})
+	}
+	s.Touch()
 }
 
-func removeShape(shapes *[]Shape, id int) bool {
+func removeShape(shapes *[]Shape, id int) Shape {
 	for i, shape := range *shapes {
 		if shapeID(shape) == id {
 			*shapes = slices.Delete(*shapes, i, i+1)
-			return true
+			return shape
 		}
-		if group, ok := shape.(*Group); ok && removeShape(&group.Shapes, id) {
-			return true
+		if group, ok := shape.(*Group); ok {
+			if removed := removeShape(&group.Shapes, id); removed != nil {
+				return removed
+			}
 		}
 	}
-	return false
+	return nil
 }
 
 func walkShapes(shapes []Shape, visit func(Shape)) {

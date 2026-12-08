@@ -395,8 +395,15 @@ func (n *Node) encode(ctx context.Context, w *bufio.Writer) error {
 		if _, err := w.WriteString("<" + name); err != nil {
 			return err
 		}
+		spellings := attributeSpellings(n.start, n.originalAttrs)
 		for _, a := range n.Attr {
-			if _, err := w.WriteString(" " + qualified(a.Name) + `="`); err != nil {
+			if raw := spellings[a]; raw != nil {
+				if _, err := w.Write(raw); err != nil {
+					return err
+				}
+				continue
+			}
+			if _, err := w.WriteString(" " + qualified(a.Name) + "=\""); err != nil {
 				return err
 			}
 			if err := xml.EscapeText(w, []byte(a.Value)); err != nil {

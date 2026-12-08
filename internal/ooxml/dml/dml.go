@@ -160,3 +160,13 @@ func ReadTheme(root *xmlx.Node, ns string) *Theme {
 	}
 	return t
 }
+
+// BlipReference returns the embedded relationship, or the linked one when
+// there is no embedded image.
+func BlipReference(blip *xmlx.Node, relNamespace string) (id string, linked bool) {
+	if id = blip.Get(relNamespace, "embed"); id != "" {
+		return id, false
+	}
+	id = blip.Get(relNamespace, "link")
+	return id, id != ""
+}

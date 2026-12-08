@@ -37,7 +37,9 @@ type metadata struct {
 }
 
 func scanXML(ctx context.Context, data []byte, root, ns string) (*metadata, error) {
-	d := xml.NewDecoder(bytes.NewReader(data))
+	input := bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf})
+	offset := len(data) - len(input)
+	d := xml.NewDecoder(bytes.NewReader(input))
 	m := &metadata{original: data, root: root}
 	depth := 0
 	seenRoot := false
@@ -46,7 +48,7 @@ func scanXML(ctx context.Context, data []byte, root, ns string) (*metadata, erro
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		start := int(d.InputOffset())
+		start := offset + int(d.InputOffset())
 		t, err := d.Token()
 		if err == io.EOF {
 			break
@@ -54,7 +56,7 @@ func scanXML(ctx context.Context, data []byte, root, ns string) (*metadata, erro
 		if err != nil {
 			return nil, err
 		}
-		end := int(d.InputOffset())
+		end := offset + int(d.InputOffset())
 		switch t := t.(type) {
 		case xml.StartElement:
 			if depth == 0 {

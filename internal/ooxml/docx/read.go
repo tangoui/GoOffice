@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"gooffice/internal/ooxml/dml"
 	"gooffice/internal/ooxml/opc"
 	"gooffice/internal/ooxml/xmlx"
 )
@@ -15,14 +16,14 @@ import (
 var transitional = namespaces{
 	word:      "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
 	rel:       strings.TrimSuffix(opc.OfficeRel, "/"),
-	draw:      "http://schemas.openxmlformats.org/drawingml/2006/main",
+	draw:      dml.Namespace,
 	placement: "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
 }
 
 var strict = namespaces{
 	word:      "http://purl.oclc.org/ooxml/wordprocessingml/main",
 	rel:       "http://purl.oclc.org/ooxml/officeDocument/relationships",
-	draw:      "http://purl.oclc.org/ooxml/drawingml/main",
+	draw:      dml.StrictNamespace,
 	placement: "http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing",
 }
 
@@ -341,10 +342,7 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 		}
 	}
 	blip := descendant(container, a, "blip")
-	id := blip.Get(d.words.rel, "embed")
-	if id == "" {
-		id = blip.Get(d.words.rel, "link")
-	}
+	id, _ := dml.BlipReference(blip, d.words.rel)
 	if id == "" {
 		return nil
 	}
