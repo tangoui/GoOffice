@@ -1,0 +1,8 @@
+{
+  "$schema": "https://tangoui.github.io/tango/schema/tan.schema.json",
+  "name": "GoOffice",
+  "id": "com.gooffice.desktop",
+  "version": "0.0.1",
+  "icon": "icon.png",
+  "permissions": []
+}
