@@ -3,6 +3,7 @@ package sheet
 import (
 	"slices"
 	"sort"
+	"sync"
 )
 
 // ValueKind identifies the active field of Value.
@@ -33,6 +34,7 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
+	guard                             *sync.RWMutex
 	name                              string
 	cells                             map[int]map[int]Cell
 	colWidths                         map[int]float64
@@ -46,17 +48,23 @@ type Sheet struct {
 }
 
 func newSheet(name string) *Sheet {
-	return &Sheet{name: name, cells: make(map[int]map[int]Cell)}
+	return &Sheet{guard: &sync.RWMutex{}, name: name, cells: make(map[int]map[int]Cell)}
 }
 
 // Name returns the worksheet name.
 func (s *Sheet) Name() string { return s.name }
 
 // Cell returns a copy of the cell at zero-based coordinates.
-func (s *Sheet) Cell(r, c int) Cell { return s.cells[r][c] }
+func (s *Sheet) Cell(r, c int) Cell {
+	s.guard.RLock()
+	defer s.guard.RUnlock()
+	return s.cells[r][c]
+}
 
 // Bounds returns the extent of stored cells, including cells with style only.
 func (s *Sheet) Bounds() (rows, cols int) {
+	s.guard.RLock()
+	defer s.guard.RUnlock()
 	for r, row := range s.cells {
 		rows = max(rows, r+1)
 		for c := range row {
@@ -108,8 +116,11 @@ func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
 	top, left, bottom, right := rng.Limits()
 	for _, r := range keysBetween(s.cells, max(0, top), min(MaxRows-1, bottom)) {
 		row := s.cells[r]
-		for _, c := range keysBetween(row, max(0, left), min(MaxCols-1, right)) {
-			cell := row[c]
+		s.guard.RLock()
+		cols := keysBetween(row, max(0, left), min(MaxCols-1, right))
+		s.guard.RUnlock()
+		for _, c := range cols {
+			cell := s.Cell(r, c)
 			if (cell.Value.Kind != Empty || cell.Formula != "") && !fn(r, c, cell) {
 				return
 			}

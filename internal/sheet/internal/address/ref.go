@@ -36,7 +36,7 @@ func ParseRef(s string) (Ref, error) {
 // ReadRef reads a reference from the start of s and returns its byte length.
 func ReadRef(s string) (Ref, int) {
 	var ref Ref
-	if name, n := readSheet(s); n != 0 {
+	if name, n := ReadSheet(s); n != 0 {
 		ref.Sheet = name
 		s = s[n:]
 		cell, width := readCell(s, ref)
@@ -48,7 +48,8 @@ func ReadRef(s string) (Ref, int) {
 	return readCell(s, ref)
 }
 
-func readSheet(s string) (string, int) {
+// ReadSheet consumes an optional sheet qualifier, including its exclamation mark.
+func ReadSheet(s string) (string, int) {
 	if strings.HasPrefix(s, "'") {
 		var name strings.Builder
 		for i := 1; i < len(s); i++ {

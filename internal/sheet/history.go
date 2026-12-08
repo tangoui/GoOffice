@@ -183,6 +183,7 @@ func (w *Workbook) restore(state workbookState) error {
 	_ = w.file.Close()
 	w.file, w.active, w.styles = file, state.active, nil
 	w.sheets = slices.Clone(state.sheets)
+	w.calc.graph = nil
 	for i, sheet := range w.sheets {
 		*sheet = cloneSheet(&state.model[i])
 	}
@@ -245,5 +246,6 @@ func (w *Workbook) refreshSheets(rename [2]string) error {
 		}
 	}
 	w.sheets, w.active = model.sheets, model.active
+	w.calc.graph = nil
 	return nil
 }

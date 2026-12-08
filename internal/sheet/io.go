@@ -15,13 +15,14 @@ import (
 )
 
 // Workbook owns the editable sheets and original spreadsheet package. Use it
-// and its sheets serially, including Save and Close.
+// and its sheets serially. Recalc may run while the model is read.
 type Workbook struct {
 	file    *excelize.File
 	sheets  []*Sheet
 	styles  map[int]Style
 	active  int
 	history history
+	calc    calculation
 }
 
 // NewWorkbook returns a blank workbook with one worksheet.
@@ -229,6 +230,9 @@ func (w *Workbook) writeCell(s *Sheet, r, c int, cell Cell) error {
 		if err := w.file.SetCellStyle(s.name, axis, axis, cell.StyleID); err != nil {
 			return err
 		}
+	}
+	if before.Formula != cell.Formula {
+		w.calc.graph = nil
 	}
 	s.setCell(r, c, cell)
 	return nil
