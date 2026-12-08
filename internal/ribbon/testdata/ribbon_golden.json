@@ -1,0 +1,3109 @@
+{
+  "RIB": {
+    "pdf": {
+      "开始": [
+        {
+          "k": "b",
+          "l": "选择",
+          "i": "select",
+          "a": "tool:select",
+          "p": "tool:select"
+        },
+        {
+          "k": "b",
+          "l": "抓手",
+          "i": "hand",
+          "a": "tool:hand",
+          "p": "tool:hand"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "高亮",
+          "i": "hl",
+          "a": "tool:hl",
+          "p": "tool:hl"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "下划线",
+              "i": "ul",
+              "a": "tool:ul",
+              "p": "tool:ul"
+            },
+            {
+              "k": "i",
+              "l": "删除线",
+              "i": "strike",
+              "a": "tool:st",
+              "p": "tool:st"
+            },
+            {
+              "k": "i",
+              "l": "便签",
+              "i": "note",
+              "a": "tool:note",
+              "p": "tool:note"
+            }
+          ]
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "文本框",
+              "i": "textbox",
+              "a": "tool:text",
+              "p": "tool:text"
+            },
+            {
+              "k": "i",
+              "l": "画笔",
+              "i": "pen",
+              "a": "tool:pen",
+              "p": "tool:pen"
+            },
+            {
+              "k": "i",
+              "l": "形状",
+              "i": "shape",
+              "a": null,
+              "dd": 1
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "签名",
+          "i": "sign",
+          "a": "sign",
+          "ic": "var(--accent)"
+        },
+        {
+          "k": "b",
+          "l": "盖章",
+          "i": "stamp",
+          "a": "stamp",
+          "ic": "#e5484d",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "查找",
+          "i": "find",
+          "a": "find"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "适合宽度",
+              "i": "fit",
+              "a": "zoomto:fitw"
+            },
+            {
+              "k": "i",
+              "l": "实际大小",
+              "i": "page1",
+              "a": "zoomto:100"
+            },
+            {
+              "k": "i",
+              "l": "双页",
+              "i": "cols",
+              "a": "pd:dual",
+              "p": "pd:dual"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "编辑文字",
+          "i": "text",
+          "a": "pd:et",
+          "p": "pd:et"
+        },
+        {
+          "k": "b",
+          "l": "转给 AI",
+          "i": "ai",
+          "a": "ai",
+          "ic": "var(--md)"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "侧边栏",
+              "i": "side",
+              "a": "flag:pdfSide",
+              "p": "flag:pdfSide"
+            },
+            {
+              "k": "i",
+              "l": "属性栏",
+              "i": "sideR",
+              "a": "flag:pdfRight",
+              "p": "flag:pdfRight"
+            }
+          ]
+        }
+      ],
+      "批注": [
+        {
+          "k": "b",
+          "l": "高亮",
+          "i": "hl",
+          "a": "tool:hl",
+          "p": "tool:hl"
+        },
+        {
+          "k": "b",
+          "l": "下划线",
+          "i": "ul",
+          "a": "tool:ul",
+          "p": "tool:ul"
+        },
+        {
+          "k": "b",
+          "l": "删除线",
+          "i": "strike",
+          "a": "tool:st",
+          "p": "tool:st"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "便签",
+          "i": "note",
+          "a": "tool:note",
+          "p": "tool:note"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox",
+          "a": "tool:text",
+          "p": "tool:text"
+        },
+        {
+          "k": "b",
+          "l": "画笔",
+          "i": "pen",
+          "a": "tool:pen",
+          "p": "tool:pen"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "矩形",
+              "i": "shape",
+              "a": "tool:rect",
+              "p": "tool:rect"
+            },
+            {
+              "k": "i",
+              "l": "椭圆",
+              "i": "shape",
+              "a": "tool:ellipse",
+              "p": "tool:ellipse"
+            },
+            {
+              "k": "i",
+              "l": "箭头",
+              "i": "next",
+              "a": "tool:arrow",
+              "p": "tool:arrow"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "批注列表",
+          "i": "comment",
+          "a": "annlist"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "显示批注",
+              "i": "eye",
+              "a": "pd:showann",
+              "p": "pd:showann"
+            },
+            {
+              "k": "i",
+              "l": "导出批注",
+              "i": "share",
+              "a": "pd:export"
+            },
+            {
+              "k": "i",
+              "l": "全部删除",
+              "i": "trash",
+              "a": "pd:delall"
+            }
+          ]
+        }
+      ],
+      "编辑": [
+        {
+          "k": "b",
+          "l": "编辑文字",
+          "i": "text",
+          "a": "pd:et",
+          "p": "pd:et"
+        },
+        {
+          "k": "b",
+          "l": "添加图片",
+          "i": "image",
+          "a": "tool:img",
+          "p": "tool:img"
+        },
+        {
+          "k": "b",
+          "l": "添加链接",
+          "i": "link",
+          "a": "tool:link",
+          "p": "tool:link"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "水印",
+          "i": "water",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "页眉页脚",
+          "i": "header",
+          "a": "pd:hf",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "页码",
+          "i": "pagenum",
+          "a": "pd:hf:num"
+        },
+        {
+          "k": "b",
+          "l": "背景",
+          "i": "fill",
+          "a": null,
+          "dd": 1
+        }
+      ],
+      "页面": [
+        {
+          "k": "b",
+          "l": "插入页面",
+          "i": "inspage",
+          "a": "pd:pg:blank",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "删除页面",
+          "i": "delpage",
+          "a": "pd:pg:del"
+        },
+        {
+          "k": "b",
+          "l": "提取页面",
+          "i": "extract",
+          "a": "pd:pg:extract"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "旋转",
+          "i": "rotate",
+          "a": "pd:pg:rotr",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "裁剪",
+          "i": "crop",
+          "a": "pd:crop"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上移",
+              "i": "up",
+              "a": "pd:pg:up"
+            },
+            {
+              "k": "i",
+              "l": "下移",
+              "i": "down",
+              "a": "pd:pg:down"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "合并",
+          "i": "merge",
+          "a": "tools:merge"
+        },
+        {
+          "k": "b",
+          "l": "拆分",
+          "i": "split",
+          "a": "tools:split"
+        }
+      ],
+      "转换": [
+        {
+          "k": "b",
+          "l": "转 Word",
+          "i": "conv",
+          "a": "pd:conv:doc",
+          "ic": "var(--doc)"
+        },
+        {
+          "k": "b",
+          "l": "转 Excel",
+          "i": "conv",
+          "a": "pd:conv:xls",
+          "ic": "var(--xls)"
+        },
+        {
+          "k": "b",
+          "l": "转 PPT",
+          "i": "conv",
+          "a": "pd:conv:ppt",
+          "ic": "var(--ppt)"
+        },
+        {
+          "k": "b",
+          "l": "转图片",
+          "i": "image",
+          "a": "pd:conv:img",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "更多转换",
+          "i": "conv",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "扫描件识别",
+          "i": "ocr",
+          "a": "tools:ocr"
+        },
+        {
+          "k": "b",
+          "l": "压缩",
+          "i": "zip",
+          "a": "tools:compress"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "转给 AI",
+          "i": "ai",
+          "a": "ai",
+          "ic": "var(--md)"
+        }
+      ],
+      "保护": [
+        {
+          "k": "b",
+          "l": "加密",
+          "i": "lock",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "密文",
+          "i": "crop",
+          "a": "pd:redact",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "清除隐私",
+          "i": "trash",
+          "a": "pd:priv"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "签名",
+          "i": "sign",
+          "a": "sign",
+          "ic": "var(--accent)"
+        },
+        {
+          "k": "b",
+          "l": "验证签名",
+          "i": "check",
+          "a": "pd:verify"
+        }
+      ]
+    },
+    "xls": {
+      "开始": [
+        {
+          "k": "b",
+          "l": "粘贴",
+          "i": "paste",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "剪切",
+              "i": "cut"
+            },
+            {
+              "k": "i",
+              "l": "复制",
+              "i": "copy"
+            },
+            {
+              "k": "i",
+              "l": "格式刷",
+              "i": "brush",
+              "a": "brush",
+              "p": "brush"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "sel",
+                  "id": "x-font",
+                  "w": 96,
+                  "opts": [
+                    "微软雅黑",
+                    "宋体",
+                    "等线",
+                    "黑体",
+                    "楷体",
+                    "Arial",
+                    "Times New Roman"
+                  ],
+                  "a": "x:font",
+                  "t": "字体"
+                },
+                {
+                  "k": "sel",
+                  "id": "x-size",
+                  "w": 48,
+                  "opts": [
+                    "8",
+                    "9",
+                    "10",
+                    "11",
+                    "12",
+                    "14",
+                    "16",
+                    "18",
+                    "20",
+                    "24",
+                    "28",
+                    "36"
+                  ],
+                  "a": "x:size",
+                  "t": "字号"
+                },
+                {
+                  "k": "t",
+                  "i": "grow",
+                  "l": "增大字号",
+                  "a": "x:grow"
+                },
+                {
+                  "k": "t",
+                  "i": "shrink",
+                  "l": "减小字号",
+                  "a": "x:shrink"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "bold",
+                  "l": "加粗",
+                  "a": "x:bold",
+                  "p": "x:bold"
+                },
+                {
+                  "k": "t",
+                  "i": "italic",
+                  "l": "倾斜",
+                  "a": "x:italic",
+                  "p": "x:italic"
+                },
+                {
+                  "k": "t",
+                  "i": "ul",
+                  "l": "下划线",
+                  "a": "x:u",
+                  "p": "x:u"
+                },
+                {
+                  "k": "t",
+                  "i": "border",
+                  "l": "边框",
+                  "a": "x:border:all",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "i": "fill",
+                  "l": "填充颜色",
+                  "a": "x:fill",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "i": "fcolor",
+                  "l": "字体颜色",
+                  "a": "x:color",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "i": "clear",
+                  "l": "清除格式",
+                  "a": "x:clear"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "launch",
+          "a": "x:fmtdlg:2",
+          "l": "设置单元格格式"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "al",
+                  "l": "左对齐",
+                  "a": "x:al:l",
+                  "p": "x:al:l"
+                },
+                {
+                  "k": "t",
+                  "i": "alc",
+                  "l": "居中",
+                  "a": "x:al:c",
+                  "p": "x:al:c"
+                },
+                {
+                  "k": "t",
+                  "i": "ar",
+                  "l": "右对齐",
+                  "a": "x:al:r",
+                  "p": "x:al:r"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "outdent",
+                  "l": "减少缩进",
+                  "a": "x:indent:-1"
+                },
+                {
+                  "k": "t",
+                  "i": "indent",
+                  "l": "增加缩进",
+                  "a": "x:indent:1"
+                },
+                {
+                  "k": "t",
+                  "i": "wrap",
+                  "l": "自动换行",
+                  "a": "x:wrap",
+                  "p": "x:wrap"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "launch",
+          "a": "x:fmtdlg:1",
+          "l": "设置单元格格式"
+        },
+        {
+          "k": "b",
+          "l": "合并居中",
+          "i": "mergec",
+          "a": "x:merge:center",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "sel",
+                  "id": "x-fmt",
+                  "w": 100,
+                  "opts": [
+                    "常规",
+                    "数值",
+                    "货币",
+                    "会计专用",
+                    "百分比",
+                    "科学记数",
+                    "日期",
+                    "文本"
+                  ],
+                  "a": "x:fmt",
+                  "t": "数字格式"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "cur",
+                  "l": "货币",
+                  "a": "x:fmt:cur"
+                },
+                {
+                  "k": "t",
+                  "i": "pct",
+                  "l": "百分比",
+                  "a": "x:fmt:pct"
+                },
+                {
+                  "k": "t",
+                  "i": "thou",
+                  "l": "千分位",
+                  "a": "x:fmt:num"
+                },
+                {
+                  "k": "t",
+                  "i": "decup",
+                  "l": "增加小数位",
+                  "a": "x:dp:1"
+                },
+                {
+                  "k": "t",
+                  "i": "decdn",
+                  "l": "减少小数位",
+                  "a": "x:dp:-1"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "launch",
+          "a": "x:fmtdlg:0",
+          "l": "设置单元格格式"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "条件格式",
+          "i": "cond",
+          "a": "x:cond",
+          "dd": 1,
+          "p": "flag:xcond"
+        },
+        {
+          "k": "b",
+          "l": "表格样式",
+          "i": "tstyle",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "插入",
+              "i": "insrow",
+              "a": null,
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "删除",
+              "i": "delrow",
+              "a": null,
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "格式",
+              "i": "grid",
+              "a": null,
+              "dd": 1
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "求和",
+          "i": "sum",
+          "a": "x:sum",
+          "dd": 1,
+          "ic": "var(--xls)"
+        },
+        {
+          "k": "b",
+          "l": "筛选",
+          "i": "filter",
+          "a": "x:filter",
+          "p": "x:filter"
+        },
+        {
+          "k": "b",
+          "l": "排序",
+          "i": "sort",
+          "a": "x:sort",
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "填充",
+              "i": "filld",
+              "a": null,
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "查找",
+              "i": "find",
+              "a": "fr:find",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "冻结窗格",
+              "i": "freeze",
+              "a": "flag:xfreeze",
+              "dd": 1,
+              "p": "flag:xfreeze"
+            }
+          ]
+        }
+      ],
+      "插入": [
+        {
+          "k": "b",
+          "l": "数据透视表",
+          "i": "pivot"
+        },
+        {
+          "k": "b",
+          "l": "表格",
+          "i": "table"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "图片",
+          "i": "image",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "形状",
+          "i": "shape",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "柱形图",
+          "i": "chart",
+          "a": "x:chart",
+          "ic": "var(--xls)"
+        },
+        {
+          "k": "b",
+          "l": "饼图",
+          "i": "pie",
+          "a": "x:chart"
+        },
+        {
+          "k": "b",
+          "l": "更多图表",
+          "i": "chart",
+          "a": "x:chart",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox"
+        },
+        {
+          "k": "b",
+          "l": "超链接",
+          "i": "link"
+        },
+        {
+          "k": "b",
+          "l": "批注",
+          "i": "comment"
+        },
+        {
+          "k": "b",
+          "l": "符号",
+          "i": "symbol",
+          "a": null,
+          "dd": 1
+        }
+      ],
+      "页面": [
+        {
+          "k": "b",
+          "l": "页边距",
+          "i": "margin",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "纸张方向",
+          "i": "orient",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "纸张大小",
+          "i": "paper",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "打印区域",
+          "i": "crop"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "页眉页脚",
+          "i": "header"
+        },
+        {
+          "k": "b",
+          "l": "打印标题",
+          "i": "table"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "网格线",
+              "i": "grid",
+              "a": "flag:xgrid",
+              "p": "flag:xgrid"
+            },
+            {
+              "k": "i",
+              "l": "打印预览",
+              "i": "print"
+            }
+          ]
+        }
+      ],
+      "公式": [
+        {
+          "k": "b",
+          "l": "插入函数",
+          "i": "fx",
+          "a": "x:insfx"
+        },
+        {
+          "k": "b",
+          "l": "自动求和",
+          "i": "sum",
+          "a": "x:sum",
+          "dd": 1,
+          "ic": "var(--xls)"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "常用函数",
+          "i": "fx",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "财务",
+          "i": "cur",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "逻辑",
+          "i": "check",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "文本",
+          "i": "text",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "日期时间",
+          "i": "clock",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "查找引用",
+          "i": "find",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "名称管理器",
+          "i": "toc"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "追踪引用",
+              "i": "link"
+            },
+            {
+              "k": "i",
+              "l": "显示公式",
+              "i": "fx",
+              "a": "x:showf",
+              "p": "flag:xshowf"
+            },
+            {
+              "k": "i",
+              "l": "重新计算",
+              "i": "rotate",
+              "a": "x:recalc"
+            }
+          ]
+        }
+      ],
+      "数据": [
+        {
+          "k": "b",
+          "l": "筛选",
+          "i": "filter",
+          "a": "x:filter",
+          "p": "x:filter"
+        },
+        {
+          "k": "b",
+          "l": "排序",
+          "i": "sort",
+          "a": "x:sort",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "重复项",
+          "i": "dup",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "分列",
+          "i": "cols"
+        },
+        {
+          "k": "b",
+          "l": "数据验证",
+          "i": "valid"
+        },
+        {
+          "k": "b",
+          "l": "填充",
+          "i": "filld",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "分组",
+          "i": "group"
+        },
+        {
+          "k": "b",
+          "l": "分类汇总",
+          "i": "sum"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "导入数据",
+          "i": "open",
+          "a": null,
+          "dd": 1
+        }
+      ],
+      "审阅": [
+        {
+          "k": "b",
+          "l": "新建批注",
+          "i": "comment"
+        },
+        {
+          "k": "b",
+          "l": "拼写检查",
+          "i": "check"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "保护工作表",
+          "i": "lock"
+        },
+        {
+          "k": "b",
+          "l": "保护工作簿",
+          "i": "lock"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "比较文件",
+          "i": "compare"
+        }
+      ],
+      "视图": [
+        {
+          "k": "b",
+          "l": "普通",
+          "i": "grid",
+          "a": null,
+          "p": "always"
+        },
+        {
+          "k": "b",
+          "l": "分页预览",
+          "i": "page1"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "编辑栏",
+              "i": "fx",
+              "a": "flag:xfbar",
+              "p": "flag:xfbar"
+            },
+            {
+              "k": "i",
+              "l": "网格线",
+              "i": "grid",
+              "a": "flag:xgrid",
+              "p": "flag:xgrid"
+            },
+            {
+              "k": "i",
+              "l": "显示公式",
+              "i": "fx",
+              "a": "x:showf",
+              "p": "flag:xshowf"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "冻结窗格",
+          "i": "freeze",
+          "a": "flag:xfreeze",
+          "dd": 1,
+          "p": "flag:xfreeze"
+        },
+        {
+          "k": "b",
+          "l": "护眼模式",
+          "i": "eye"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "显示比例",
+          "i": "find",
+          "a": "zoomto:100"
+        }
+      ]
+    },
+    "doc": {
+      "开始": [
+        {
+          "k": "b",
+          "l": "粘贴",
+          "i": "paste",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "剪切",
+              "i": "cut"
+            },
+            {
+              "k": "i",
+              "l": "复制",
+              "i": "copy"
+            },
+            {
+              "k": "i",
+              "l": "格式刷",
+              "i": "brush",
+              "a": "brush",
+              "p": "brush"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "sel",
+                  "id": "d-font",
+                  "w": 96,
+                  "opts": [
+                    "宋体",
+                    "微软雅黑",
+                    "黑体",
+                    "楷体",
+                    "仿宋",
+                    "Arial"
+                  ],
+                  "a": "d:font",
+                  "t": "字体"
+                },
+                {
+                  "k": "sel",
+                  "id": "d-size",
+                  "w": 56,
+                  "opts": [
+                    "五号",
+                    "小四",
+                    "四号",
+                    "三号",
+                    "二号",
+                    "小五"
+                  ],
+                  "a": "d:size",
+                  "t": "字号"
+                },
+                {
+                  "k": "t",
+                  "i": "grow",
+                  "l": "增大字号",
+                  "a": "exec:increaseFontSize"
+                },
+                {
+                  "k": "t",
+                  "i": "shrink",
+                  "l": "减小字号",
+                  "a": "exec:decreaseFontSize"
+                },
+                {
+                  "k": "t",
+                  "i": "clear",
+                  "l": "清除格式",
+                  "a": "exec:removeFormat"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "bold",
+                  "l": "加粗",
+                  "a": "exec:bold",
+                  "p": "exec:bold"
+                },
+                {
+                  "k": "t",
+                  "i": "italic",
+                  "l": "倾斜",
+                  "a": "exec:italic",
+                  "p": "exec:italic"
+                },
+                {
+                  "k": "t",
+                  "i": "ul",
+                  "l": "下划线",
+                  "a": "exec:underline",
+                  "p": "exec:underline"
+                },
+                {
+                  "k": "t",
+                  "i": "strike",
+                  "l": "删除线",
+                  "a": "exec:strikeThrough",
+                  "p": "exec:strikeThrough"
+                },
+                {
+                  "k": "t",
+                  "i": "sup",
+                  "l": "上标",
+                  "a": "exec:superscript",
+                  "p": "exec:superscript"
+                },
+                {
+                  "k": "t",
+                  "i": "sub",
+                  "l": "下标",
+                  "a": "exec:subscript",
+                  "p": "exec:subscript"
+                },
+                {
+                  "k": "t",
+                  "i": "fcolor",
+                  "l": "字体颜色",
+                  "a": "d:fcolor",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "i": "hilite",
+                  "l": "突出显示",
+                  "a": "d:hilite",
+                  "dd": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "launch",
+          "a": "d:fontdlg",
+          "l": "字体…"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "list",
+                  "l": "项目符号",
+                  "a": "exec:insertUnorderedList",
+                  "p": "exec:insertUnorderedList",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "i": "olist",
+                  "l": "编号",
+                  "a": "exec:insertOrderedList",
+                  "p": "exec:insertOrderedList",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "i": "outdent",
+                  "l": "减少缩进",
+                  "a": "exec:outdent"
+                },
+                {
+                  "k": "t",
+                  "i": "indent",
+                  "l": "增加缩进",
+                  "a": "exec:indent"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "al",
+                  "l": "左对齐",
+                  "a": "exec:justifyLeft",
+                  "p": "exec:justifyLeft"
+                },
+                {
+                  "k": "t",
+                  "i": "alc",
+                  "l": "居中",
+                  "a": "exec:justifyCenter",
+                  "p": "exec:justifyCenter"
+                },
+                {
+                  "k": "t",
+                  "i": "ar",
+                  "l": "右对齐",
+                  "a": "exec:justifyRight",
+                  "p": "exec:justifyRight"
+                },
+                {
+                  "k": "t",
+                  "i": "aj",
+                  "l": "两端对齐",
+                  "a": "exec:justifyFull",
+                  "p": "exec:justifyFull"
+                },
+                {
+                  "k": "t",
+                  "i": "spacing",
+                  "l": "行距",
+                  "a": "d:para",
+                  "dd": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "launch",
+          "a": "d:para",
+          "l": "段落…"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "g",
+          "items": [
+            [
+              "正文",
+              "p",
+              "<b>AaBb中文</b>"
+            ],
+            [
+              "标题 1",
+              "h2",
+              "<b style='font-weight:700;font-size:1rem'>AaBb</b>"
+            ],
+            [
+              "标题 2",
+              "h3",
+              "<b style='font-weight:700'>AaBb</b>"
+            ],
+            [
+              "引用",
+              "blockquote",
+              "<b style='color:#86909c;font-style:italic'>AaBb</b>"
+            ]
+          ],
+          "a": "d:block"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "查找替换",
+          "i": "find",
+          "a": "fr:find",
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "选择",
+              "i": "select"
+            },
+            {
+              "k": "i",
+              "l": "文字工具",
+              "i": "text"
+            },
+            {
+              "k": "i",
+              "l": "排版",
+              "i": "layout"
+            }
+          ]
+        }
+      ],
+      "插入": [
+        {
+          "k": "b",
+          "l": "分页",
+          "i": "pagebreak",
+          "a": "d:pagebreak",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "表格",
+          "i": "table",
+          "a": "d:table",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图片",
+          "i": "image",
+          "a": "d:img",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "形状",
+          "i": "shape",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图表",
+          "i": "chart"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox",
+          "a": "d:tb",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "页眉页脚",
+          "i": "header",
+          "a": "d:hdr"
+        },
+        {
+          "k": "b",
+          "l": "页码",
+          "i": "pagenum",
+          "a": "d:num",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "超链接",
+          "i": "link",
+          "a": "dlg:link"
+        },
+        {
+          "k": "b",
+          "l": "公式",
+          "i": "eq",
+          "a": "d:eq",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "符号",
+          "i": "symbol",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "批注",
+          "i": "comment",
+          "a": "d:comment"
+        }
+      ],
+      "页面": [
+        {
+          "k": "b",
+          "l": "页边距",
+          "i": "margin",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "纸张方向",
+          "i": "orient",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "纸张大小",
+          "i": "paper",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "分栏",
+          "i": "cols",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "水印",
+          "i": "water",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "背景",
+          "i": "fill",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "页面边框",
+          "i": "border"
+        }
+      ],
+      "引用": [
+        {
+          "k": "b",
+          "l": "目录",
+          "i": "toc",
+          "a": "d:toc",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "插入脚注",
+          "i": "foot",
+          "a": "d:fn"
+        },
+        {
+          "k": "b",
+          "l": "插入尾注",
+          "i": "foot",
+          "a": "d:en"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "题注",
+          "i": "text"
+        },
+        {
+          "k": "b",
+          "l": "交叉引用",
+          "i": "link"
+        }
+      ],
+      "审阅": [
+        {
+          "k": "b",
+          "l": "字数统计",
+          "i": "count",
+          "a": "d:count"
+        },
+        {
+          "k": "b",
+          "l": "拼写检查",
+          "i": "check"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "插入批注",
+          "i": "comment",
+          "a": "d:comment"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上一条",
+              "i": "up",
+              "a": "d:cmt:prev"
+            },
+            {
+              "k": "i",
+              "l": "下一条",
+              "i": "down",
+              "a": "d:cmt:next"
+            },
+            {
+              "k": "i",
+              "l": "删除批注",
+              "i": "trash",
+              "a": "d:cmt:del",
+              "dd": 1
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "修订",
+          "i": "track",
+          "a": "flag:dtrack",
+          "dd": 1,
+          "p": "flag:dtrack"
+        },
+        {
+          "k": "b",
+          "l": "接受",
+          "i": "check",
+          "a": "d:trk:acc",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "拒绝",
+          "i": "x",
+          "a": "d:trk:rej",
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上一处",
+              "i": "up",
+              "a": "d:trk:prev"
+            },
+            {
+              "k": "i",
+              "l": "下一处",
+              "i": "down",
+              "a": "d:trk:next"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "比较",
+          "i": "compare"
+        },
+        {
+          "k": "b",
+          "l": "限制编辑",
+          "i": "lock"
+        }
+      ],
+      "视图": [
+        {
+          "k": "b",
+          "l": "页面视图",
+          "i": "page1",
+          "a": "d:view:page",
+          "p": "dv:page"
+        },
+        {
+          "k": "b",
+          "l": "阅读模式",
+          "i": "read",
+          "a": "d:view:read"
+        },
+        {
+          "k": "b",
+          "l": "大纲",
+          "i": "olist",
+          "a": "d:view:outline",
+          "p": "dv:outline"
+        },
+        {
+          "k": "b",
+          "l": "Web 版式",
+          "i": "layout",
+          "a": "d:view:web",
+          "p": "dv:web"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "导航窗格",
+              "i": "side",
+              "a": "flag:docSide",
+              "p": "flag:docSide"
+            },
+            {
+              "k": "i",
+              "l": "标尺",
+              "i": "margin",
+              "a": "flag:ruler",
+              "p": "flag:ruler"
+            },
+            {
+              "k": "i",
+              "l": "批注",
+              "i": "comment",
+              "a": "flag:docCmt",
+              "p": "flag:docCmt"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "显示比例",
+          "i": "find",
+          "a": "zoomto:100"
+        },
+        {
+          "k": "b",
+          "l": "单页",
+          "i": "page1",
+          "a": "zoomto:100"
+        },
+        {
+          "k": "b",
+          "l": "页宽",
+          "i": "fit",
+          "a": "zoomto:fitw"
+        }
+      ]
+    },
+    "ppt": {
+      "开始": [
+        {
+          "k": "b",
+          "l": "粘贴",
+          "i": "paste",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "剪切",
+              "i": "cut"
+            },
+            {
+              "k": "i",
+              "l": "复制",
+              "i": "copy"
+            },
+            {
+              "k": "i",
+              "l": "格式刷",
+              "i": "brush",
+              "a": "brush",
+              "p": "brush"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "新建幻灯片",
+          "i": "newslide",
+          "a": "p:new",
+          "dd": 1,
+          "ic": "var(--ppt)"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "版式",
+              "i": "layout",
+              "a": null,
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "重置",
+              "i": "rotate",
+              "a": "p:reset"
+            },
+            {
+              "k": "i",
+              "l": "节",
+              "i": "cols"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "sel",
+                  "id": "p-font",
+                  "w": 96,
+                  "opts": [
+                    "微软雅黑",
+                    "黑体",
+                    "宋体",
+                    "楷体",
+                    "Arial"
+                  ],
+                  "a": "p:font",
+                  "t": "字体"
+                },
+                {
+                  "k": "sel",
+                  "id": "p-size",
+                  "w": 48,
+                  "opts": [
+                    "24",
+                    "12",
+                    "14",
+                    "16",
+                    "18",
+                    "20",
+                    "28",
+                    "32",
+                    "36",
+                    "40",
+                    "48",
+                    "60"
+                  ],
+                  "a": "p:size",
+                  "t": "字号"
+                },
+                {
+                  "k": "t",
+                  "i": "grow",
+                  "l": "增大字号",
+                  "a": "p:grow"
+                },
+                {
+                  "k": "t",
+                  "i": "shrink",
+                  "l": "减小字号",
+                  "a": "p:shrink"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "bold",
+                  "l": "加粗",
+                  "a": "p:b",
+                  "p": "p:b"
+                },
+                {
+                  "k": "t",
+                  "i": "italic",
+                  "l": "倾斜",
+                  "a": "p:i",
+                  "p": "p:i"
+                },
+                {
+                  "k": "t",
+                  "i": "ul",
+                  "l": "下划线",
+                  "a": "p:u",
+                  "p": "p:u"
+                },
+                {
+                  "k": "t",
+                  "i": "strike",
+                  "l": "删除线",
+                  "a": "p:s"
+                },
+                {
+                  "k": "t",
+                  "i": "fcolor",
+                  "l": "字体颜色",
+                  "a": "p:color",
+                  "dd": 1
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "list",
+                  "l": "项目符号",
+                  "a": "p:list"
+                },
+                {
+                  "k": "t",
+                  "i": "olist",
+                  "l": "编号",
+                  "a": "p:olist"
+                },
+                {
+                  "k": "t",
+                  "i": "outdent",
+                  "l": "减少缩进",
+                  "a": "p:outdent"
+                },
+                {
+                  "k": "t",
+                  "i": "indent",
+                  "l": "增加缩进",
+                  "a": "p:indent"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
+                  "i": "al",
+                  "l": "左对齐",
+                  "a": "p:al:left",
+                  "p": "p:al:left"
+                },
+                {
+                  "k": "t",
+                  "i": "alc",
+                  "l": "居中",
+                  "a": "p:al:center",
+                  "p": "p:al:center"
+                },
+                {
+                  "k": "t",
+                  "i": "ar",
+                  "l": "右对齐",
+                  "a": "p:al:right",
+                  "p": "p:al:right"
+                },
+                {
+                  "k": "t",
+                  "i": "aj",
+                  "l": "两端对齐",
+                  "a": "p:al:justify",
+                  "p": "p:al:justify"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox",
+          "a": "p:ins:text",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "形状",
+          "i": "shape",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "排列",
+          "i": "layout",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "从头开始",
+          "i": "play",
+          "a": "p:play",
+          "ic": "var(--ppt)"
+        },
+        {
+          "k": "b",
+          "l": "当页开始",
+          "i": "play",
+          "a": "p:playcur"
+        }
+      ],
+      "插入": [
+        {
+          "k": "b",
+          "l": "新建幻灯片",
+          "i": "newslide",
+          "a": "p:new",
+          "dd": 1,
+          "ic": "var(--ppt)"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "表格",
+          "i": "table",
+          "a": "p:ins:table",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图片",
+          "i": "image",
+          "a": "p:ins:img",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "形状",
+          "i": "shape",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图表",
+          "i": "chart",
+          "a": "p:ins:chart"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox",
+          "a": "p:ins:text",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "艺术字",
+          "i": "text",
+          "a": "p:ins:art"
+        },
+        {
+          "k": "b",
+          "l": "符号",
+          "i": "symbol",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "页眉页脚",
+          "i": "header"
+        },
+        {
+          "k": "b",
+          "l": "音频",
+          "i": "speaker"
+        },
+        {
+          "k": "b",
+          "l": "视频",
+          "i": "play"
+        }
+      ],
+      "设计": [
+        {
+          "k": "g",
+          "items": [
+            [
+              "品牌蓝",
+              "品牌蓝",
+              "<b style='display:block;width:44px;height:26px;border-radius:3px;background:linear-gradient(135deg,#0f2a6b,#5d87ff)'></b>"
+            ],
+            [
+              "简白",
+              "简白",
+              "<b style='display:block;width:44px;height:26px;border-radius:3px;background:#fff;border:1px solid #ddd'></b>"
+            ],
+            [
+              "深夜",
+              "深夜",
+              "<b style='display:block;width:44px;height:26px;border-radius:3px;background:#0f172a'></b>"
+            ],
+            [
+              "暖橙",
+              "暖橙",
+              "<b style='display:block;width:44px;height:26px;border-radius:3px;background:linear-gradient(135deg,#7c2d12,#fb923c)'></b>"
+            ]
+          ],
+          "a": "p:theme"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "配色方案",
+          "i": "fill",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "背景",
+          "i": "image",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "版式",
+          "i": "layout",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "幻灯片大小",
+          "i": "paper",
+          "a": null,
+          "dd": 1
+        }
+      ],
+      "切换": [
+        {
+          "k": "g",
+          "items": [
+            [
+              "无",
+              "无",
+              "<b>—</b>"
+            ],
+            [
+              "淡出",
+              "淡出",
+              "<b>◐</b>"
+            ],
+            [
+              "推入",
+              "推入",
+              "<b>⇥</b>"
+            ],
+            [
+              "擦除",
+              "擦除",
+              "<b>▤</b>"
+            ],
+            [
+              "缩放",
+              "缩放",
+              "<b>⤢</b>"
+            ]
+          ],
+          "a": "p:trans"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "效果选项",
+          "i": "trans",
+          "a": null,
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "预览",
+          "i": "play",
+          "a": "p:tprev"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "声音",
+              "i": "speaker"
+            },
+            {
+              "k": "i",
+              "l": "速度 0.7 秒",
+              "i": "timer"
+            },
+            {
+              "k": "i",
+              "l": "应用到全部",
+              "i": "check",
+              "a": "p:transall"
+            }
+          ]
+        }
+      ],
+      "动画": [
+        {
+          "k": "g",
+          "items": [
+            [
+              "出现",
+              "出现",
+              "<b>✦</b>"
+            ],
+            [
+              "淡入",
+              "淡入",
+              "<b>◐</b>"
+            ],
+            [
+              "飞入",
+              "飞入",
+              "<b>➶</b>"
+            ],
+            [
+              "缩放",
+              "缩放",
+              "<b>⤢</b>"
+            ],
+            [
+              "浮入",
+              "浮入",
+              "<b>⇡</b>"
+            ],
+            [
+              "擦除",
+              "擦除",
+              "<b>▤</b>"
+            ]
+          ],
+          "a": "p:anim"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "预览效果",
+          "i": "play",
+          "a": "p:aprev"
+        },
+        {
+          "k": "b",
+          "l": "动画窗格",
+          "i": "anim",
+          "a": "p:apane",
+          "p": "p:apane"
+        },
+        {
+          "k": "b",
+          "l": "删除动画",
+          "i": "trash",
+          "a": "p:adel"
+        }
+      ],
+      "放映": [
+        {
+          "k": "b",
+          "l": "从头开始",
+          "i": "play",
+          "a": "p:play",
+          "ic": "var(--ppt)"
+        },
+        {
+          "k": "b",
+          "l": "当页开始",
+          "i": "play",
+          "a": "p:playcur"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "演讲者视图",
+          "i": "speaker",
+          "a": "p:speaker"
+        },
+        {
+          "k": "b",
+          "l": "排练计时",
+          "i": "timer",
+          "a": "p:rehearse"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "隐藏幻灯片",
+              "i": "eye",
+              "a": "p:hide",
+              "p": "p:hide"
+            },
+            {
+              "k": "i",
+              "l": "循环放映",
+              "i": "rotate",
+              "a": "flag:ploop",
+              "p": "flag:ploop"
+            },
+            {
+              "k": "i",
+              "l": "放映设置",
+              "i": "gear",
+              "a": "p:showset"
+            }
+          ]
+        }
+      ],
+      "审阅": [
+        {
+          "k": "b",
+          "l": "拼写检查",
+          "i": "check"
+        },
+        {
+          "k": "b",
+          "l": "新建批注",
+          "i": "comment"
+        },
+        {
+          "k": "b",
+          "l": "比较",
+          "i": "compare"
+        }
+      ],
+      "视图": [
+        {
+          "k": "b",
+          "l": "普通",
+          "i": "layout",
+          "a": "p:view:normal",
+          "p": "p:view:normal"
+        },
+        {
+          "k": "b",
+          "l": "幻灯片浏览",
+          "i": "grid",
+          "a": "p:view:sorter",
+          "p": "p:view:sorter"
+        },
+        {
+          "k": "b",
+          "l": "阅读视图",
+          "i": "read",
+          "a": "p:playcur"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "动画窗格",
+          "i": "anim",
+          "a": "p:apane",
+          "p": "p:apane"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "网格线",
+              "i": "grid",
+              "a": "flag:pgrid",
+              "p": "flag:pgrid"
+            },
+            {
+              "k": "i",
+              "l": "智能参考线",
+              "i": "crop",
+              "a": "flag:pguide",
+              "p": "flag:pguide"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "RIB_PPT_CTX": {
+    "绘图工具": [
+      {
+        "k": "b",
+        "l": "形状填充",
+        "i": "fill",
+        "a": "p:fill",
+        "dd": 1
+      },
+      {
+        "k": "b",
+        "l": "形状轮廓",
+        "i": "pen",
+        "a": "p:line",
+        "dd": 1
+      },
+      {
+        "k": "b",
+        "l": "形状效果",
+        "i": "shape",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "上移一层",
+            "i": "up",
+            "a": "p:z:1"
+          },
+          {
+            "k": "i",
+            "l": "下移一层",
+            "i": "down",
+            "a": "p:z:-1"
+          }
+        ]
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "置于顶层",
+            "i": "up",
+            "a": "p:z:top"
+          },
+          {
+            "k": "i",
+            "l": "置于底层",
+            "i": "down",
+            "a": "p:z:bottom"
+          }
+        ]
+      },
+      {
+        "k": "b",
+        "l": "对齐",
+        "i": "layout",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "b",
+        "l": "旋转",
+        "i": "rotate",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "b",
+        "l": "大小和位置",
+        "i": "crop",
+        "a": "p:size2"
+      },
+      {
+        "k": "b",
+        "l": "复制",
+        "i": "dup",
+        "a": "p:dup"
+      },
+      {
+        "k": "b",
+        "l": "删除",
+        "i": "trash",
+        "a": "p:del"
+      }
+    ],
+    "文本工具": [
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "r",
+            "x": [
+              {
+                "k": "sel",
+                "id": "p-font2",
+                "w": 96,
+                "opts": [
+                  "微软雅黑",
+                  "黑体",
+                  "宋体",
+                  "楷体",
+                  "Arial"
+                ],
+                "a": "p:font",
+                "t": "字体"
+              },
+              {
+                "k": "sel",
+                "id": "p-size2",
+                "w": 48,
+                "opts": [
+                  "24",
+                  "12",
+                  "14",
+                  "16",
+                  "18",
+                  "20",
+                  "28",
+                  "32",
+                  "36",
+                  "40",
+                  "48",
+                  "60"
+                ],
+                "a": "p:size",
+                "t": "字号"
+              }
+            ]
+          },
+          {
+            "k": "r",
+            "x": [
+              {
+                "k": "t",
+                "i": "bold",
+                "l": "加粗",
+                "a": "p:b",
+                "p": "p:b"
+              },
+              {
+                "k": "t",
+                "i": "italic",
+                "l": "倾斜",
+                "a": "p:i",
+                "p": "p:i"
+              },
+              {
+                "k": "t",
+                "i": "ul",
+                "l": "下划线",
+                "a": "p:u",
+                "p": "p:u"
+              },
+              {
+                "k": "t",
+                "i": "fcolor",
+                "l": "字体颜色",
+                "a": "p:color",
+                "dd": 1
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "r",
+            "x": [
+              {
+                "k": "t",
+                "i": "al",
+                "l": "左对齐",
+                "a": "p:al:left",
+                "p": "p:al:left"
+              },
+              {
+                "k": "t",
+                "i": "alc",
+                "l": "居中",
+                "a": "p:al:center",
+                "p": "p:al:center"
+              },
+              {
+                "k": "t",
+                "i": "ar",
+                "l": "右对齐",
+                "a": "p:al:right",
+                "p": "p:al:right"
+              }
+            ]
+          },
+          {
+            "k": "r",
+            "x": [
+              {
+                "k": "t",
+                "i": "list",
+                "l": "项目符号",
+                "a": "p:list"
+              },
+              {
+                "k": "t",
+                "i": "olist",
+                "l": "编号",
+                "a": "p:olist"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "b",
+        "l": "文本对齐",
+        "i": "al",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "b",
+        "l": "文字方向",
+        "i": "text",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "b",
+        "l": "艺术字样式",
+        "i": "text",
+        "a": null,
+        "dd": 1
+      }
+    ]
+  },
+  "RIB_DOC_CTX": {
+    "图片工具": [
+      {
+        "k": "b",
+        "l": "嵌入型",
+        "i": "image",
+        "a": "dimg:wrap:inline",
+        "p": "dimg:wrap:inline"
+      },
+      {
+        "k": "b",
+        "l": "四周型",
+        "i": "layout",
+        "a": "dimg:wrap:left",
+        "p": "dimg:wrap:left"
+      },
+      {
+        "k": "b",
+        "l": "上下型",
+        "i": "page1",
+        "a": "dimg:wrap:block",
+        "p": "dimg:wrap:block"
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "左对齐",
+            "i": "al",
+            "a": "dimg:al:left"
+          },
+          {
+            "k": "i",
+            "l": "居中",
+            "i": "alc",
+            "a": "dimg:al:center"
+          },
+          {
+            "k": "i",
+            "l": "右对齐",
+            "i": "ar",
+            "a": "dimg:al:right"
+          }
+        ]
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "b",
+        "l": "大小",
+        "i": "crop",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "b",
+        "l": "边框",
+        "i": "border",
+        "a": "dimg:border",
+        "p": "dimg:border"
+      },
+      {
+        "k": "b",
+        "l": "裁剪",
+        "i": "crop",
+        "a": "dimg:crop"
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "b",
+        "l": "替换图片",
+        "i": "image",
+        "a": "dimg:replace"
+      },
+      {
+        "k": "b",
+        "l": "删除",
+        "i": "trash",
+        "a": "dimg:del"
+      }
+    ],
+    "表格工具": [
+      {
+        "k": "g",
+        "items": [
+          [
+            "普通",
+            "st-plain",
+            "<b style='font-size:.7rem'>▦</b>"
+          ],
+          [
+            "网格",
+            "st-grid",
+            "<b style='font-size:.7rem'>▦</b>"
+          ],
+          [
+            "浅色",
+            "st-light",
+            "<b style='font-size:.7rem;color:#64748b'>▤</b>"
+          ],
+          [
+            "蓝色",
+            "st-blue",
+            "<b style='font-size:.7rem;color:#2b6cf0'>▤</b>"
+          ],
+          [
+            "绿色",
+            "st-green",
+            "<b style='font-size:.7rem;color:#1f9d55'>▤</b>"
+          ]
+        ],
+        "a": "dt"
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "标题行",
+            "i": "check",
+            "a": "dt:hdr",
+            "p": "dt:hdr"
+          },
+          {
+            "k": "i",
+            "l": "镶边行",
+            "i": "check",
+            "a": "dt:band",
+            "p": "dt:band"
+          }
+        ]
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "在上方插入行",
+            "i": "insrow",
+            "a": "dt:above"
+          },
+          {
+            "k": "i",
+            "l": "在下方插入行",
+            "i": "insrow",
+            "a": "dt:below"
+          }
+        ]
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "在左侧插入列",
+            "i": "cols",
+            "a": "dt:left"
+          },
+          {
+            "k": "i",
+            "l": "在右侧插入列",
+            "i": "cols",
+            "a": "dt:right"
+          }
+        ]
+      },
+      {
+        "k": "b",
+        "l": "删除",
+        "i": "delrow",
+        "a": null,
+        "dd": 1
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "b",
+        "l": "合并单元格",
+        "i": "merge",
+        "a": "dt:merge"
+      },
+      {
+        "k": "b",
+        "l": "拆分单元格",
+        "i": "split",
+        "a": "dt:split"
+      },
+      {
+        "k": "sep"
+      },
+      {
+        "k": "s",
+        "x": [
+          {
+            "k": "i",
+            "l": "平均分布各列",
+            "i": "cols",
+            "a": "dt:even"
+          },
+          {
+            "k": "i",
+            "l": "根据内容调整",
+            "i": "fit",
+            "a": "dt:fit"
+          }
+        ]
+      },
+      {
+        "k": "b",
+        "l": "底纹",
+        "i": "fill",
+        "a": null,
+        "dd": 1
+      }
+    ]
+  }
+}
