@@ -72,6 +72,9 @@ func (e *Editor) VisibleLayout() *layout.DocLayout {
 	if e.composition != nil {
 		return e.composition.preview
 	}
+	if e.web != nil {
+		return e.web
+	}
 	return e.Layout
 }
 

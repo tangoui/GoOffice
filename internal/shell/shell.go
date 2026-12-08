@@ -41,6 +41,7 @@ type Shell struct {
 	closeOpen   bool
 	pdf         pdfShell
 	docOpen     map[string]bool
+	docSave     wordSaveState
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
@@ -101,11 +102,19 @@ func (s *Shell) Draw(c *ui.Context) {
 	zone := ui.DropZone(c, func(bool) {
 		root := ui.Column(c, func() {
 			doc := s.ws.Active()
+			if v := s.activeDocument(); v != nil && v.editor != nil && v.mode == wordReading {
+				s.drawWordReading(c, v)
+				return
+			}
 			if view := s.activePDF(); view != nil && view.Reading {
 				s.drawPDFReading(c, doc, view)
 				return
 			}
 			s.drawTabs(c)
+			if v := s.activeDocument(); v != nil && v.print.open {
+				s.drawWordPrint(c, v)
+				return
+			}
 			if view := s.activePDF(); view != nil && view.printView.open {
 				s.drawPDFPrint(c, view)
 				return
@@ -153,6 +162,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
+	s.drawWordSaveConflict(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -248,6 +258,12 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*wordDocument); ok {
+				if !s.saveWord(s.closeDoc, v, false, false, true) {
+					return s.docSave.conflictOpen
+				}
+				return true
+			}
 			if v, ok := s.closeDoc.Payload.(*pdfDocument); ok {
 				if !s.savePDF(s.closeDoc, v, false, true) {
 					return s.pdf.conflictOpen

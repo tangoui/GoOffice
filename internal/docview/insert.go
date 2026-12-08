@@ -212,4 +212,5 @@ func (e *Editor) SetRevisionDisplay(v layout.RevisionView) {
 	}
 	e.options.Revisions = v
 	e.Layout = layout.LayoutDoc(e.Document, e.shaper, e.options)
+	e.refreshWeb()
 }

@@ -15,9 +15,9 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 			reg.Register(c)
 		}
 	}
-	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.saveActivePDF(false) }})
-	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.saveActivePDF(true) }})
-	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.openPDFPrint(s.activePDF(), nil) }})
+	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: s.canTravelDocument, Run: func(string) { s.saveActiveDocument(false) }})
+	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: s.canTravelDocument, Run: func(string) { s.saveActiveDocument(true) }})
+	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: s.canTravelDocument, Run: func(string) { s.printActiveDocument() }})
 	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: s.canTravelDocument, Run: func(string) { s.travelDocument(false) }})
 	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: s.canTravelDocument, Run: func(string) { s.travelDocument(true) }})
 	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Run: func(string) { s.openAI() }})
@@ -66,6 +66,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerWordFormat(add)
 	s.registerWordInsert(add)
 	s.registerWordReview(add)
+	s.registerWordViews(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
 	} {

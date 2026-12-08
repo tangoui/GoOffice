@@ -53,6 +53,7 @@ func (e *Editor) refresh(changed []int, selection Selection) {
 	e.paragraphs = e.paragraphs[:0]
 	paragraphs(e.Document.Body, nil, &e.paragraphs)
 	e.Layout.Relayout(changed)
+	e.refreshWeb()
 	e.Selection = Selection{e.clamped(selection.Anchor), e.clamped(selection.Focus)}
 	e.verticalMove = false
 }

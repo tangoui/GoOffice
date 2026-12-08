@@ -17,10 +17,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	p, accent := s.palette(), s.accent()
 	left, indicators, controls := statusItems(d.Kind)
 	view := s.activePDF()
+	word := s.activeDocument()
 	if view != nil {
 		left, indicators = pdfStatus(d, view)
 	}
-	if word := s.activeDocument(); word != nil {
+	if word != nil {
 		left, indicators = wordStatus(d, word)
 	}
 	ui.Column(c, func() {
@@ -49,6 +50,10 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						selected = i == 0 && !view.Dual || i == 1 && view.Dual
 						stage = ""
 					}
+					if word != nil && word.editor != nil {
+						selected = word.mode == wordViewTitle(i)
+						stage = ""
+					}
 					if selected {
 						ink, stage = accent, ""
 					}
@@ -57,7 +62,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					if selected {
 						box.Bg(p.KindSoft(d.Kind))
 					}
-					hit := buttonHit(c, box, control.label, view == nil, p.Hover)
+					hit := buttonHit(c, box, control.label, view == nil && (word == nil || word.editor == nil), p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
 					if view != nil && hit.Clicked {
 						if i == 2 {
@@ -65,6 +70,10 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						} else {
 							view.Dual = i == 1
 						}
+						c.Invalidate()
+					}
+					if word != nil && word.editor != nil && hit.Clicked {
+						s.setWordView(word, wordViewTitle(i))
 						c.Invalidate()
 					}
 				}

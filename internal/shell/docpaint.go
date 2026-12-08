@@ -122,10 +122,11 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 }
 
 type wordPainter struct {
-	list  *paint.List
-	view  *wordDocument
-	ink   color.NRGBA
-	scale float32
+	list     *paint.List
+	view     *wordDocument
+	ink      color.NRGBA
+	scale    float32
+	printing bool
 }
 
 func (p wordPainter) rect(rect layout.Rect, x, y float32) geom.Rect {
@@ -193,7 +194,7 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 }
 
 func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float32) {
-	if len(box.Path) == 0 || p.view == nil || p.view.editor == nil {
+	if p.printing || len(box.Path) == 0 || p.view == nil || p.view.editor == nil {
 		return
 	}
 	for _, match := range p.view.review.matches {
@@ -249,7 +250,7 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 	w := float32(span.Width) * p.scale
 	h := float32(line.Height) * p.scale
 	baseline := y + float32(line.Ascent-span.Rise)*p.scale
-	if len(run.CommentIDs) != 0 && p.view != nil && p.view.editor != nil {
+	if !p.printing && len(run.CommentIDs) != 0 && p.view != nil && p.view.editor != nil {
 		accent := color.NRGBA{R: 255, G: 184, A: 255}
 		for _, comment := range p.view.editor.Document.Comments {
 			if slices.Contains(run.CommentIDs, comment.ID) {
@@ -400,7 +401,7 @@ func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 		if b.Image.Border {
 			p.list.Stroke(r, geom.Rad(0), 1.5, wordColor("334155", p.ink))
 		}
-		if p.view.insert.image == b.Image {
+		if !p.printing && p.view.insert.image == b.Image {
 			accent := wordColor("5d87ff", p.ink)
 			p.list.Stroke(r, geom.Rad(0), 1.5, accent)
 			p.list.Fill(geom.R(r.X+r.W-5, r.Y+r.H-5, 10, 10), geom.Rad(5), accent)

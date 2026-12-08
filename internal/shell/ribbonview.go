@@ -81,7 +81,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	}
 	if k == kind.DOC && s.wordReady() {
 		switch it.Label {
-		case "分栏", "符号", "大小", "底纹":
+		case "分栏", "符号", "大小", "底纹", "页边距", "纸张方向", "纸张大小":
 			if it.Action == "" && it.Dropdown {
 				enabled, stage = true, ""
 			}
@@ -208,7 +208,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
-	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) {
+	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
 		return
 	}
 	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {

@@ -26,6 +26,8 @@ type Editor struct {
 	verticalMove                bool
 	pendingStyle                *docx.RunProps
 	painter                     *painterState
+	web                         *layout.DocLayout
+	webWidth                    float64
 }
 
 func New(d *docx.Document, sh layout.Shaper, opt layout.Options) *Editor {

@@ -41,6 +41,10 @@ type wordDocument struct {
 	ruler            wordRulerDrag
 	insert           wordInsertState
 	review           wordReviewState
+	mode             wordViewMode
+	folded           map[string]bool
+	pageSetup        wordPageSettings
+	print            pdfPrintView
 }
 
 func newWordDocument() *wordDocument {
@@ -159,7 +163,11 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		}
 		width := c.Size().W - left - right
 		ui.Column(c, func() {
-			if s.flags["ruler"] {
+			if view.mode == wordOutline {
+				s.drawWordOutlineMode(c, view)
+				return
+			}
+			if s.flags["ruler"] && view.mode == wordPage {
 				s.drawWordRuler(c, view, width, float32(tab.Zoom)/100)
 			}
 			s.drawWordPages(c, tab, view, width, height)
@@ -173,6 +181,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordFormatDialogs(c, view)
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordReviewDialogs(c, view)
+		s.drawWordPageSettings(c, view)
 	}
 }
 
@@ -197,8 +206,11 @@ func wordPagePositions(pages []layout.Page, width, zoom float32) ([]wordPageGeom
 
 func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument, width, height float32) {
 	p := s.palette()
-	if s.flags["ruler"] {
+	if s.flags["ruler"] && v.mode == wordPage {
 		height -= 22
+	}
+	if v.mode == wordWeb && v.editor != nil {
+		v.editor.SetWebWidth(float64(min(960, width-40)) * 100 / float64(tab.Zoom))
 	}
 	pages := v.pages()
 	positions, w, h := wordPagePositions(pages, width, float32(tab.Zoom)/100)
@@ -214,8 +226,10 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 				for i := max(0, lo-1); i < min(len(pages), hi+1); i++ {
 					ui.Key(c, i, func() {
 						g := positions[i]
-						box := ui.Div(c, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).
-							Bg(p.Paper).Shadow(paperShadow())
+						box := ui.Div(c, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).Bg(p.Paper)
+						if v.mode != wordWeb {
+							box.Shadow(paperShadow())
+						}
 						s.drawWordPage(c, v, i, pages[i], g, box)
 					})
 				}
