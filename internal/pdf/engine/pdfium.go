@@ -37,6 +37,8 @@ type pdfDoc struct {
 	engine   *pdfEngine
 	worker   *worker
 	ref      references.FPDF_DOCUMENT
+	source   []byte
+	password string
 	count    int
 	pages    map[int]pageGeometry
 	closed   bool
@@ -125,6 +127,7 @@ func (e *pdfEngine) OpenBytes(ctx context.Context, data []byte, password string)
 	count, err := d.worker.FPDF_GetPageCount(&requests.FPDF_GetPageCount{Document: d.ref})
 	if err == nil && count.PageCount > 0 && ctx.Err() == nil {
 		d.count = count.PageCount
+		d.source, d.password = bytes.Clone(data), password
 		return d, nil
 	}
 	d.worker.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: d.ref})
@@ -183,6 +186,7 @@ func (d *pdfDoc) Close() error {
 	}
 	defer release()
 	d.closed = true
+	d.source, d.password = nil, ""
 	d.engine.images.Purge(string(d.ref))
 	_, err = d.worker.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: d.ref})
 	return err
