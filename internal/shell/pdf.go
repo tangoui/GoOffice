@@ -46,6 +46,7 @@ type pdfShell struct {
 	pickImage                                    func() ([]byte, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
+	output                                       func(title, name string, folder bool) (string, error)
 }
 
 type pdfDocument struct {
@@ -89,6 +90,7 @@ type pdfDocument struct {
 	stamp                    pdfStamp
 	stampName                string
 	stampOpen                bool
+	pagesDialog              pdfPagesDialog
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -296,6 +298,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFAnnotDialog(c, view)
 	s.drawPDFSignature(c, view)
 	s.drawPDFStamp(c, view)
+	s.drawPDFPageDialogs(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {

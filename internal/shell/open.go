@@ -20,6 +20,22 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.pdf.output = func(title, name string, folder bool) (string, error) {
+		opts := dialog.FileOptions{Parent: surface, Title: title, Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}}
+		if !folder {
+			return dialog.Save(app, opts)
+		}
+		opts.PickFolders = true
+		opts.Filters = nil
+		paths, err := dialog.Open(app, opts)
+		if err != nil {
+			return "", err
+		}
+		if len(paths) == 0 {
+			return "", dialog.ErrCanceled
+		}
+		return paths[0], nil
+	}
 	s.pdf.openURL = func(url string) error { return systemshell.OpenURL(app, url) }
 	s.pdf.pickImage = func() ([]byte, error) {
 		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: "添加图片", Filters: []dialog.FileFilter{{Name: "图片", Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
@@ -148,7 +164,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 		return true
 	}
 	switch key.Key {
-	case input.KeyO, input.KeyN, input.KeyW, input.KeyS, input.KeyK, input.KeyComma, input.KeyEqual, input.KeyMinus, input.Key0, input.KeyTab:
+	case input.KeyZ, input.KeyY, input.KeyO, input.KeyN, input.KeyW, input.KeyS, input.KeyK, input.KeyComma, input.KeyEqual, input.KeyMinus, input.Key0, input.KeyTab:
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
 		}
@@ -199,6 +215,14 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 	}
 	d := s.ws.Active()
 	switch key.Key {
+	case input.KeyZ:
+		if key.Mods.Has(input.ModShift) {
+			s.run(c, "redo")
+		} else {
+			s.run(c, "undo")
+		}
+	case input.KeyY:
+		s.run(c, "redo")
 	case input.KeyO:
 		s.run(c, "open")
 	case input.KeyN:

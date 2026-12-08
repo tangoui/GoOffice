@@ -84,7 +84,7 @@ func (s *Shell) drawPDFThumbs(c *ui.Context, v *pdfDocument, width float32) {
 			action      func()
 		}{
 			{"向左旋转", "rotate", func() { s.rotatePDFPages(v, -90) }}, {"向右旋转", "rotate", func() { s.rotatePDFPages(v, 90) }},
-			{"插入空白页", "inspage", func() { s.insertPDFBlank(v) }}, {"提取页面", "extract", nil}, {"删除页面", "trash", nil},
+			{"插入空白页", "inspage", func() { s.insertPDFBlank(v) }}, {"提取页面", "extract", func() { s.openPDFExtract(v) }}, {"删除页面", "trash", func() { s.confirmPDFDelete(v) }},
 		}
 		for i, it := range items {
 			if i == 4 {
@@ -173,14 +173,22 @@ func (s *Shell) drawPDFThumb(c *ui.Context, v *pdfDocument, index int, y, width,
 		})
 	}
 	hit := row.Focusable(input.CursorDefault)
-	if hit.Clicked && !v.thumbDragging {
-		var mods input.Modifiers
+	var modifiers input.Modifiers
+	selected := hit.Clicked
+	if hit.Clicked {
 		for _, e := range c.PointerEvents() {
 			if e.Kind == input.Release {
-				mods = e.Mods
+				modifiers = e.Mods
 			}
 		}
-		v.SelectPage(index, mods.Has(input.ModMeta) || mods.Has(input.ModCtrl), mods.Has(input.ModShift))
+	}
+	for _, key := range c.KeysFor(row.ID()) {
+		if key.Down && key.Key == input.KeySpace && key.Mods&(input.ModShift|input.ModCtrl|input.ModMeta) != 0 {
+			selected, modifiers = true, key.Mods
+		}
+	}
+	if selected && !v.thumbDragging {
+		v.SelectPage(index, modifiers.Has(input.ModMeta) || modifiers.Has(input.ModCtrl), modifiers.Has(input.ModShift))
 		c.Invalidate()
 	}
 	if pos, ok := c.ContextMenuFor(row.ID()); ok {
@@ -297,13 +305,13 @@ func (s *Shell) pdfThumb(v *pdfDocument, index int) *image.RGBA {
 func (s *Shell) pdfThumbMenu(v *pdfDocument) []widget.MenuItem {
 	return []widget.MenuItem{
 		{Label: "向右旋转", Icon: "rotate", Run: func() { s.rotatePDFPages(v, 90) }}, {Label: "向左旋转", Icon: "rotate", Run: func() { s.rotatePDFPages(v, -90) }}, {Separator: true},
-		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.insertPDFBlank(v) }}, {Label: "复制页面", Icon: "dup", Stage: "M1"},
+		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.insertPDFBlank(v) }}, {Label: "复制页面", Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
 		{Label: "上移", Icon: "up", Run: func() { pages := v.SelectedPages(); s.applyPDFPageOp(v, v.Session.Move(pages, max(1, pages[0]-1))) }},
 		{Label: "下移", Icon: "down", Run: func() {
 			pages := v.SelectedPages()
 			s.applyPDFPageOp(v, v.Session.Move(pages, min(len(v.Sizes)+1, pages[len(pages)-1]+2)))
 		}}, {Separator: true},
-		{Label: "提取页面…", Icon: "extract", Stage: "M1"}, {Label: "删除页面", Icon: "trash", Stage: "M1"}, {Separator: true}, {Label: "打印所选页…", Icon: "print", Stage: "M1"},
+		{Label: "提取页面…", Icon: "extract", Run: func() { s.openPDFExtract(v) }}, {Label: "删除页面", Icon: "trash", Run: func() { s.confirmPDFDelete(v) }}, {Separator: true}, {Label: "打印所选页…", Icon: "print", Stage: "M1"},
 	}
 }
 

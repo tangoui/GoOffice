@@ -306,3 +306,68 @@ func TestStampPlaced(t *testing.T) {
 	}
 	t.Fatal("stamp has no red pixels")
 }
+
+func TestUndoAcrossPageOps(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	a, _ := buildPDFAnnot("note", engine.Point{X: 33, Y: 45}, engine.Point{}, nil, pdfview.TextSelection{}, defaultPDFInk, 2)
+	s.addPDFAnnot(v, pdfAnnotation{0, a})
+	s.applyPDFPageOp(v, v.Session.DeletePages([]int{1}))
+	if v.Session.Doc().PageCount() != 2 {
+		t.Fatal("delete did not remove the annotated page")
+	}
+	s.travelPDF(v, false)
+	if v.Session.Doc().PageCount() != 3 {
+		t.Fatal("undo did not restore page")
+	}
+	items, err := v.Session.Doc().Annotations(t.Context(), 0)
+	if err != nil || len(items) != 1 {
+		t.Fatalf("restored annotations = %v, %v", items, err)
+	}
+	s.travelPDF(v, false)
+	items, err = v.Session.Doc().Annotations(t.Context(), 0)
+	if err != nil || len(items) != 0 || s.ws.Active().Dirty {
+		t.Fatalf("undo annotation = %v, %v, dirty %t", items, err, s.ws.Active().Dirty)
+	}
+}
+
+func TestExtractRangeParse(t *testing.T) {
+	for _, tt := range []struct {
+		input string
+		want  []int
+	}{
+		{"1,3-5", []int{1, 3, 4, 5}}, {"5-3", []int{3, 4, 5}}, {"1，2, 3 3", []int{1, 2, 3}},
+		{"0,5-1000000000,99,99x", []int{5, 6}}, {"a,8,999999999999999999999999999", nil},
+	} {
+		if got := parsePDFRange(tt.input, 6); !reflect.DeepEqual(got, tt.want) {
+			t.Errorf("%s = %v, want %v", tt.input, got, tt.want)
+		}
+	}
+}
+
+func TestDeleteConfirm(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	d := driverFor(s)
+	v := s.activePDF()
+	if err := s.reg.Run("pd:pg:del"); err != nil {
+		t.Fatal(err)
+	}
+	d.Settle()
+	if _, ok := d.A11yFind(a11y.RoleDialog, "删除页面"); !ok || len(v.Sizes) != 3 {
+		t.Fatal("delete should wait for confirmation")
+	}
+	click(t, d, a11y.RoleButton, "取消")
+	if len(v.Sizes) != 3 {
+		t.Fatal("cancel deleted the page")
+	}
+	if err := s.reg.Run("pd:pg:del"); err != nil {
+		t.Fatal(err)
+	}
+	d.Settle()
+	click(t, d, a11y.RoleButton, "删除")
+	if len(v.Sizes) != 2 {
+		t.Fatal("confirmation did not delete the page")
+	}
+}

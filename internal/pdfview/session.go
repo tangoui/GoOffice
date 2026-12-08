@@ -438,3 +438,55 @@ func (s *Session) Close() error {
 	s.past, s.future, s.password = nil, nil, ""
 	return errors.Join(err, os.RemoveAll(s.dir))
 }
+
+func (s *Session) Duplicate(pages []int) error {
+	return s.editPages(func(ctx context.Context, in, out string) error {
+		n := s.doc.PageCount()
+		if err := validatePages(pages, n); err != nil {
+			return err
+		}
+		selected := filepath.Join(filepath.Dir(out), "selected.pdf")
+		defer os.Remove(selected)
+		if err := ops.Extract(ctx, in, selected, pages); err != nil {
+			return err
+		}
+		return s.insertPDFs(ctx, in, out, n, pages[len(pages)-1], []string{selected})
+	})
+}
+
+func (s *Session) InsertFiles(after int, paths []string) error {
+	return s.editPages(func(ctx context.Context, in, out string) error {
+		n := s.doc.PageCount()
+		if after < 0 || after > n || len(paths) == 0 {
+			return engine.ErrPage
+		}
+		return s.insertPDFs(ctx, in, out, n, after, paths)
+	})
+}
+
+func (s *Session) insertPDFs(ctx context.Context, in, out string, n, after int, paths []string) error {
+	merged := filepath.Join(filepath.Dir(out), "merged.pdf")
+	defer os.Remove(merged)
+	if err := ops.Merge(ctx, merged, append([]string{in}, paths...)...); err != nil {
+		return err
+	}
+	doc, err := s.eng.Open(ctx, merged, "")
+	if err != nil {
+		return err
+	}
+	count := doc.PageCount()
+	if err := doc.Close(); err != nil {
+		return err
+	}
+	order := make([]int, 0, count)
+	for i := 1; i <= after; i++ {
+		order = append(order, i)
+	}
+	for i := n + 1; i <= count; i++ {
+		order = append(order, i)
+	}
+	for i := after + 1; i <= n; i++ {
+		order = append(order, i)
+	}
+	return ops.Reorder(ctx, merged, out, order)
+}

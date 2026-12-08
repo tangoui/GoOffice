@@ -18,8 +18,8 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	}
 	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Run: func(string) { widget.Toast("没有需要保存的修改") }})
 	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Stage: "M1"})
-	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Stage: "M1"})
-	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Stage: "M1"})
+	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.travelPDF(s.activePDF(), false) }})
+	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.travelPDF(s.activePDF(), true) }})
 	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Stage: "M1"})
 	add(command.Command{ID: "share", Label: "分享", Stage: "M5"})
 	add(command.Command{ID: "open", Label: "打开…", Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
@@ -57,6 +57,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "sign", Label: "签名", Run: func(string) { s.openPDFSignature() }})
 	add(command.Command{ID: "stamp", Label: "盖章", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps[0]) }})
 	s.registerPDFTools(add)
+	s.registerPDFPages(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
 	} {
