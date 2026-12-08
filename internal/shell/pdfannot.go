@@ -134,6 +134,10 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 }
 
 func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
+	if g.tool == "stamp" {
+		s.placePDFStamp(v, g.page, g.start, v.stamp)
+		return
+	}
 	if g.before != nil {
 		if g.preview != nil {
 			s.updatePDFAnnot(v, *g.preview)

@@ -54,6 +54,8 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 			s.ws.SetZoom(d.ID, v)
 		}
 	}})
+	add(command.Command{ID: "sign", Label: "签名", Run: func(string) { s.openPDFSignature() }})
+	add(command.Command{ID: "stamp", Label: "盖章", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps[0]) }})
 	s.registerPDFTools(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},

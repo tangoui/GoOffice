@@ -26,7 +26,7 @@ var (
 	annotSubtypes = map[string]string{
 		"highlight": "Highlight", "underline": "Underline", "strike": "StrikeOut",
 		"note": "Text", "ink": "Ink", "rect": "Square", "ellipse": "Circle",
-		"line": "Line", "arrow": "Line", "text": "FreeText", "link": "Link", "image": "Stamp",
+		"line": "Line", "arrow": "Line", "text": "FreeText", "link": "Link", "image": "Stamp", "stamp": "Stamp",
 	}
 )
 
@@ -135,6 +135,11 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 			if name, _ := p.object(end).(types.Name); name == "OpenArrow" || name == "ClosedArrow" || name == "ROpenArrow" || name == "RClosedArrow" {
 				kind = "arrow"
 			}
+		}
+	} else if subtype == "Stamp" {
+		kind = "stamp"
+		if dict["GoOfficeImage"] != nil {
+			kind = "image"
 		}
 	} else {
 		for k, v := range annotSubtypes {
@@ -518,6 +523,8 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 			delete(dict, "Dest")
 			dict["A"] = types.Dict{"S": types.Name("URI"), "URI": types.HexLiteral(hex.EncodeToString([]byte(a.URI)))}
 		}
+	case "stamp":
+		dict["Name"] = types.Name("Approved")
 	case "text":
 		dict["DA"] = types.StringLiteral(fmt.Sprintf("/Helv %.3f Tf 0 g", annotFontSize(a)))
 		dict["GoOfficeFontSize"] = types.Float(a.FontSize)

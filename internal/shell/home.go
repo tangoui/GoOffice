@@ -382,7 +382,7 @@ var homeTools = []struct {
 	{"压缩 PDF", "图片多的能小一大半", "zip", "M1", kind.PDF},
 	{"PDF 转 Word", "保留排版，可继续编辑", "conv", "M1", kind.DOC},
 	{"扫描件识别", "让扫描件能搜索、复制", "ocr", "M1", kind.XLS},
-	{"签名", "手写签名放到任意页", "sign", "M1", kind.Home},
+	{"签名", "手写签名放到任意页", "sign", "", kind.Home},
 	{"转给 AI", "任何文档转成 Markdown", "ai", "M1", kind.AI},
 }
 
@@ -400,8 +400,11 @@ func (s *Shell) homeTools(c *ui.Context, width float32) {
 						label(c, tool.description, 11.5, p.Ink3)
 					})
 				}, layout.H(45), layout.PadVH(5, 8), layout.Middle(), layout.Gap(10)).Radius(7)
-				hit := buttonHit(c, box, tool.title, true, p.Hover)
+				hit := buttonHit(c, box, tool.title, tool.stage != "", p.Hover)
 				s.controlTip(c, box, hit, tool.title, "", tool.stage)
+				if tool.stage == "" && hit.Clicked {
+					s.run(c, tool.icon)
+				}
 			}
 		}, layout.Pad(8)).Bg(p.Panel).Border(1, p.Line).Radius(10)
 		ui.Column(c, func() {

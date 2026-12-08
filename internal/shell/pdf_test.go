@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"bytes"
 	"context"
 	"image"
 	"path/filepath"
@@ -15,6 +16,7 @@ import (
 	"gooffice/internal/kind"
 	"gooffice/internal/pdf/engine"
 	"gooffice/internal/pdfview"
+	"gooffice/internal/store"
 )
 
 func pdfFixture(name string) string { return filepath.Join("..", "pdf", "testdata", name+".pdf") }
@@ -248,4 +250,59 @@ func TestShowHideAnnots(t *testing.T) {
 			t.Fatalf("show/hide state = %t, error = %v", s.activePDF().HideAnnots, err)
 		}
 	}
+}
+
+func TestSignaturePersist(t *testing.T) {
+	dir := t.TempDir()
+	st, warnings := store.Open(dir)
+	if len(warnings) > 0 {
+		t.Fatal(warnings)
+	}
+	image, err := pdfSignaturePNG("张明远", nil, pdfInkColors[4])
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := st.SaveSignature(image); err != nil {
+		t.Fatal(err)
+	}
+	reopened, _ := store.Open(dir)
+	items, err := reopened.Signatures()
+	if err != nil || len(items) != 1 || !bytes.Equal(items[0], image) {
+		t.Fatalf("saved signatures = %d, %v", len(items), err)
+	}
+}
+
+func TestStampPlaced(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	start := engine.Point{X: 190, Y: 280}
+	s.placePDFStamp(v, 0, start, pdfStamps[0])
+	path := filepath.Join(t.TempDir(), "stamp.pdf")
+	if err := v.Session.SaveAs(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	e, _ := sharedPDFEngine()
+	doc, err := e.Open(t.Context(), path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	as, err := doc.Annotations(t.Context(), 0)
+	if err != nil || len(as) != 1 || as[0].Type != "stamp" || as[0].Rect.Min != start || as[0].Contents != "已审核" {
+		t.Fatalf("stamp = %+v, %v", as, err)
+	}
+	img, err := doc.Render(t.Context(), 0, 1, engine.RenderOpt{Annotations: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for y := 280; y < 324; y++ {
+		for x := 190; x < 310; x++ {
+			p := img.RGBAAt(x, y)
+			if int(p.R)-int(p.G) > 100 {
+				return
+			}
+		}
+	}
+	t.Fatal("stamp has no red pixels")
 }

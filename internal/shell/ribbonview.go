@@ -164,6 +164,10 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if view := s.activePDF(); view != nil && title == "盖章" {
+		widget.OpenMenu(c, title, s.pdfStampMenu(view), geom.Pt(r.X, r.Y+r.H+3))
+		return
+	}
 	if s.activePDF() != nil && title == "形状" {
 		widget.OpenMenu(c, title, s.pdfShapeMenu(), geom.Pt(r.X, r.Y+r.H+3))
 		return

@@ -45,6 +45,7 @@ type pdfShell struct {
 	sessions                                     sync.Map
 	pickImage                                    func() ([]byte, error)
 	openURL                                      func(string) error
+	signAfterOpen                                bool
 }
 
 type pdfDocument struct {
@@ -84,6 +85,10 @@ type pdfDocument struct {
 	panOrigin                geom.Point
 	panning                  bool
 	annotationFieldFocused   bool
+	signature                pdfSignature
+	stamp                    pdfStamp
+	stampName                string
+	stampOpen                bool
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -164,6 +169,10 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 			view.id = doc.ID
 			doc.Payload = view
 			s.addRecent(path)
+			if s.pdf.signAfterOpen {
+				s.pdf.signAfterOpen = false
+				s.initPDFSignature(view)
+			}
 		}
 		if post == nil {
 			complete()
@@ -285,6 +294,8 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 		}
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPDFAnnotDialog(c, view)
+	s.drawPDFSignature(c, view)
+	s.drawPDFStamp(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {

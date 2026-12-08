@@ -106,6 +106,10 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 		if err := p.textAppearance(&content, resources, a, w, h); err != nil {
 			return err
 		}
+	case "stamp":
+		if err := p.textAppearance(&content, resources, a, w, h); err != nil {
+			return err
+		}
 	case "image":
 		if err := p.stampImage(dict, resources, a.Image); err != nil {
 			return err
@@ -202,7 +206,17 @@ func (p *annotPage) textAppearance(out *strings.Builder, resources types.Dict, a
 	style := text.Style{Size: font, LineHeight: 1.4 * font, Lang: "zh-Hans", FontFamily: "PingFang SC, Microsoft YaHei, Noto Sans CJK SC, sans-serif"}
 	layout := text.Shape(a.Contents, style, text.Options{MaxWidth: size.W - 4})
 	var list paint.List
-	list.Glyphs(geom.Pt(2, 1), layout.Glyphs, color.NRGBA{R: a.Color.R, G: a.Color.G, B: a.Color.B, A: 255})
+	ink := color.NRGBA{R: a.Color.R, G: a.Color.G, B: a.Color.B, A: 255}
+	at := geom.Pt(2, 1)
+	if a.Type == "stamp" {
+		list.Transform(geom.Translate(size.W/2, size.H/2).Mul(geom.Rotate(-.16)).Mul(geom.Translate(-size.W/2, -size.H/2)))
+		list.Stroke(geom.R(4, 8, size.W-8, size.H-16), geom.Rad(4), 2.5, ink)
+		at = geom.Pt((size.W-layout.Width)/2, (size.H-layout.Height)/2)
+	}
+	list.Glyphs(at, layout.Glyphs, ink)
+	if a.Type == "stamp" {
+		list.Pop()
+	}
 	cpu := paint.NewCPU()
 	if err := cpu.Render(&list, size, float32(scale)); err != nil {
 		return err
