@@ -1,0 +1,67 @@
+package shell
+
+import (
+	"path/filepath"
+
+	"gooffice/internal/kind"
+	"gooffice/internal/widget"
+)
+
+func (s *Shell) newMenuItems() []widget.MenuItem {
+	return []widget.MenuItem{
+		{Label: "文字文档", Icon: "text", Shortcut: "⌘N", Run: func() { s.ws.New(kind.DOC) }},
+		{Label: "表格", Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
+		{Label: "演示", Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
+		{Separator: true},
+		{Label: "从模板新建…", Icon: "box", Stage: "M5"},
+	}
+}
+
+func (s *Shell) fileMenuItems() []widget.MenuItem {
+	doc := s.ws.Active()
+	stage := stageForKind(doc.Kind)
+	return []widget.MenuItem{
+		{Label: "新建", Icon: "new", Sub: s.newMenuItems},
+		{Label: "打开…", Icon: "open", Shortcut: "⌘O", Run: func() { s.chooseFiles(kind.Home) }},
+		{Label: "最近使用", Icon: "clock", Sub: s.recentMenuItems},
+		{Separator: true},
+		{Label: "保存", Icon: "save", Shortcut: "⌘S", Stage: stage},
+		{Label: "另存为…", Icon: "saveas", Shortcut: "⌘⇧S", Stage: stage},
+		{Label: "导出", Icon: "share", Stage: stage, Sub: func() []widget.MenuItem {
+			items := []widget.MenuItem{
+				{Label: "导出为 PDF", Stage: stage},
+				{Label: "导出为图片", Stage: stage},
+				{Label: "导出为 Markdown（给 AI）", Stage: "M1"},
+			}
+			if doc.Kind == kind.PPT {
+				items = append(items, widget.MenuItem{Label: "导出为视频", Stage: "M5"})
+			}
+			return items
+		}},
+		{Separator: true},
+		{Label: "打印预览", Icon: "eye", Stage: stage},
+		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Stage: stage},
+		{Label: "页面设置…", Icon: "margin", Stage: stage},
+		{Separator: true},
+		{Label: "历史版本", Icon: "clock", Stage: "M5"},
+		{Label: "文档加密…", Icon: "lock", Stage: "M5"},
+		{Label: "文档属性", Icon: "info", Stage: stage},
+		{Separator: true},
+		{Label: "设置", Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
+		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
+	}
+}
+
+func (s *Shell) recentMenuItems() []widget.MenuItem {
+	recents := s.st.Recents(kind.Home)
+	var items []widget.MenuItem
+	for _, recent := range recents[:min(10, len(recents))] {
+		items = append(items, widget.MenuItem{
+			Label: filepath.Base(recent.Path), Run: func() { s.openRecent(recent.Path, recent.Missing) },
+		})
+	}
+	if len(items) == 0 {
+		items = append(items, widget.MenuItem{Label: "没有找到匹配的文件", Disabled: true})
+	}
+	return items
+}

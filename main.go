@@ -28,22 +28,24 @@ func main() {
 	quitOnClose := true
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	app.OnReady(func() {
-		_, _, err := uihost.Open(app, uihost.Options{
+		_, surface, err := uihost.Open(app, uihost.Options{
 			Surface: tango.SurfaceOptions{
-				Title:      appinfo.Name,
-				Width:      theme.WindowWidth,
-				Height:     theme.WindowHeight,
-				MinWidth:   theme.MinWindowWidth,
-				MinHeight:  theme.MinWindowHeight,
-				Resizable:  true,
-				Centered:   true,
-				Appearance: tango.Appearance{TitleBar: tango.TitleBarNone},
+				Title:       appinfo.Name,
+				Width:       theme.WindowWidth,
+				Height:      theme.WindowHeight,
+				MinWidth:    theme.MinWindowWidth,
+				MinHeight:   theme.MinWindowHeight,
+				Resizable:   true,
+				Centered:    true,
+				AcceptFiles: true,
+				Appearance:  tango.Appearance{TitleBar: tango.TitleBarNone},
 			},
 			Flavor: shell.NewTangoTheme,
 		}, s.Draw, ui.RunnerOptions{})
 		if err != nil {
 			log.Fatal(err)
 		}
+		s.BindWindow(app, surface)
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

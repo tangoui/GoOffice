@@ -23,9 +23,9 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 			s.symbol(c, "menu", 14, accent)
 			label(c, "文件", 13.4, accent).Weight(text.Weight(600))
 		}, layout.H(26), layout.PadVH(0, 9), layout.Gap(5), layout.Middle(), layout.Shrink(0)).Radius(5)
-		if buttonHit(c, fileButton, "文件", false, p.KindSoft(d.Kind)).Clicked && s.fileMenu != nil {
+		if buttonHit(c, fileButton, "文件", false, p.KindSoft(d.Kind)).Clicked {
 			r := fileButton.Rect()
-			s.fileMenu(c, geom.Pt(r.X, r.Y+r.H+4))
+			widget.OpenMenu(c, "文件", s.fileMenuItems(), geom.Pt(r.X, r.Y+r.H+4))
 		}
 		ui.Row(c, func() {
 			for _, q := range []struct{ icon, label, shortcut string }{
@@ -80,8 +80,8 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 				ui.Row(c, func() { label(c, keys.Label("⌘K", s.chrome), 10.9, p.Ink3).Code() },
 					layout.PadVH(0, 4), layout.Shrink(0)).Bg(p.Panel).Border(1, p.Line).Radius(4)
 			}, layout.Size(searchWidth, 26), layout.PadVH(0, 8), layout.Gap(6), layout.Middle()).Radius(6).Bg(p.Panel2)
-			if buttonHit(c, searchBox, "查找命令、功能", false, p.Hover).Clicked && s.search != nil {
-				s.search()
+			if buttonHit(c, searchBox, "查找命令、功能", false, p.Hover).Clicked {
+				s.openPalette()
 				c.Invalidate()
 			}
 			share := ui.Row(c, func() {

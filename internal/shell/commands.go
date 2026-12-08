@@ -22,6 +22,12 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Stage: "M1"})
 	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Stage: "M1"})
 	add(command.Command{ID: "share", Label: "分享", Stage: "M5"})
+	add(command.Command{ID: "open", Label: "打开…", Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
+	add(command.Command{ID: "settings", Label: "设置", Shortcut: "⌘,", Keywords: "偏好 外观", Run: func(string) { s.openSettings(0) }})
+	add(command.Command{ID: "close", Label: "关闭", Shortcut: "⌘W", Run: func(string) { s.close(s.ws.Active().ID) }})
+	add(command.Command{ID: "new", Label: "文字文档", Shortcut: "⌘N", Keywords: "新建", Run: func(string) { s.ws.New(kind.DOC) }})
+	add(command.Command{ID: "palette", Label: "查找命令", Shortcut: "⌘K", Run: func(string) { s.openPalette() }})
+	add(command.Command{ID: "theme", Label: "切换深色模式", Keywords: "dark 深色 主题", Run: func(string) { s.toggleTheme() }})
 	add(command.Command{ID: "zoomto", Label: "显示比例", Run: func(arg string) {
 		d := s.ws.Active()
 		v, err := strconv.Atoi(arg)
@@ -46,7 +52,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 		visit = func(items []ribbon.Item) {
 			for _, it := range items {
 				if it.Action != "" {
-					add(command.Command{ID: it.Action, Label: it.Label, Stage: actionStage(k, it.Action)})
+					add(command.Command{ID: it.Action, Label: it.Label, Stage: actionStage(k, it.Action), Shortcut: prototypeTips[it.Label][0]})
 				}
 				for _, gallery := range it.Gallery {
 					add(command.Command{ID: it.Action + ":" + gallery.Value, Label: gallery.Label, Stage: stageForKind(k)})

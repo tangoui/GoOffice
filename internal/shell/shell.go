@@ -40,13 +40,20 @@ type Shell struct {
 	closeDoc    *workspace.Doc
 	closeOpen   bool
 
-	homeView    func(*ui.Context)
-	fileMenu    func(*ui.Context, geom.Point)
-	search      func()
-	drawDialogs func(*ui.Context)
-	openPaths   func([]string)
-	keyHandler  func(*ui.Context)
-	revealPath  func(string) error
+	opener       func(kind.Kind) ([]string, error)
+	revealPath   func(string) error
+	queuedKeys   []input.KeyEvent
+	homeFilter   kind.Kind
+	homeQuery    string
+	homeStars    bool
+	settingsOpen bool
+	settingsTab  int
+	paletteOpen  bool
+	paletteNew   bool
+	paletteQuery string
+	paletteIndex int
+	missingPath  string
+	missingOpen  bool
 }
 
 func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell {
@@ -85,17 +92,16 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.lastWidth = c.Size().W
 	p := s.palette()
 	widget.Configure(c, p, s.accent(), s.chrome)
-	if s.keyHandler != nil {
-		s.keyHandler(c)
+	for _, key := range s.queuedKeys {
+		s.handleShortcut(c, key)
 	}
-	body := func() {
-		ui.Column(c, func() {
+	s.queuedKeys = s.queuedKeys[:0]
+	zone := ui.DropZone(c, func(bool) {
+		root := ui.Column(c, func() {
 			s.drawTabs(c)
 			doc := s.ws.Active()
 			if doc.Kind == kind.Home {
-				if s.homeView != nil {
-					s.homeView(c)
-				}
+				s.drawHome(c)
 				return
 			}
 			s.drawMenuBar(c, doc)
@@ -105,21 +111,21 @@ func (s *Shell) Draw(c *ui.Context) {
 			s.drawDocument(c, doc)
 			s.drawStatus(c, doc)
 		}, layout.Grow(1), layout.Stretch()).Bg(p.App)
-	}
-	if s.openPaths == nil {
-		body()
-	} else {
-		zone := ui.DropZone(c, func(bool) { body() }).Highlight(false).Layout(layout.Grow(1))
-		if paths := zone.Dropped(); len(paths) != 0 {
-			s.openPaths(paths)
-			c.Invalidate()
+		root.Focusable(input.CursorDefault)
+		if c.Focused() == 0 {
+			c.SetFocus(root.ID())
 		}
+	}).Highlight(false).Layout(layout.Grow(1))
+	if paths := zone.Dropped(); len(paths) != 0 {
+		s.OpenPaths(paths)
+		c.Invalidate()
 	}
 	s.drawClose(c)
-	if s.drawDialogs != nil {
-		s.drawDialogs(c)
-	}
+	s.drawSettings(c)
+	s.drawMissing(c)
+	s.drawPalette(c)
 	widget.DrawPopups(c)
+	c.TerminalEvents(c.Focused(), s.captureKey)
 }
 
 func NewTangoTheme(dark bool, _ *uitheme.Color) *uitheme.Theme {

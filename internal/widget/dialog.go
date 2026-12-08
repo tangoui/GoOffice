@@ -20,6 +20,8 @@ type DialogSpec struct {
 	Tabs       []string
 	OK, Cancel string
 	NoFooter   bool
+	NoCancel   bool
+	Centered   bool
 	Body       func(c *ui.Context, tab int)
 	OnOK       func() bool
 }
@@ -107,7 +109,7 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 					if ok == "" {
 						ok = "确定"
 					}
-					if ui.Button(c, cancel).Clicked() {
+					if !spec.NoCancel && ui.Button(c, cancel).Clicked() {
 						closeDialog()
 					}
 					if ui.Button(c, ok).Primary().Clicked() {
@@ -120,7 +122,7 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 			Shadow([]paint.Shadow{{Y: 24, Blur: 60, Spread: -20, Color: color.NRGBA{A: 115}}}).
 			Semantics(a11y.RoleDialog, spec.Title)
 		panel.Focusable(input.CursorDefault)
-	}, layout.PadVH(80, 0), layout.Dir(layout.Column)).Bg(color.NRGBA{R: 15, G: 20, B: 30, A: 82})
+	}, dialogMaskLayout(spec.Centered)...).Bg(color.NRGBA{R: 15, G: 20, B: 30, A: 82})
 	c.TrapFocus(mask.ID())
 	if !state.open {
 		c.SetFocus(panel.ID())
@@ -135,4 +137,11 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 			confirm()
 		}
 	}
+}
+
+func dialogMaskLayout(centered bool) []layout.Option {
+	if centered {
+		return []layout.Option{layout.Dir(layout.Column), layout.Center()}
+	}
+	return []layout.Option{layout.Dir(layout.Column), layout.PadVH(80, 0)}
 }
