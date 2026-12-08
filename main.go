@@ -27,14 +27,12 @@ func main() {
 	ws := workspace.New()
 	s := shell.New(reg, ws, st)
 	shell.RegisterCommands(reg, s)
-	if len(os.Args) > 1 {
-		openStartupPaths(ws, s, os.Args[1:])
-	}
+	defer s.ClosePDFs()
 	width, height := startupSize()
 	quitOnClose := true
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	app.OnReady(func() {
-		_, surface, err := uihost.Open(app, uihost.Options{
+		runner, surface, err := uihost.Open(app, uihost.Options{
 			Surface: tango.SurfaceOptions{
 				Title:       appinfo.Name,
 				Width:       width,
@@ -52,6 +50,11 @@ func main() {
 			log.Fatal(err)
 		}
 		s.BindWindow(app, surface)
+		s.BindRunner(runner)
+		configureStartupCapture(surface, runner)
+		if len(os.Args) > 1 {
+			openStartupPaths(ws, s, os.Args[1:])
+		}
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)

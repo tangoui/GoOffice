@@ -16,6 +16,10 @@ import (
 func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	p, accent := s.palette(), s.accent()
 	left, indicators, controls := statusItems(d.Kind)
+	view := s.activePDF()
+	if view != nil {
+		left, indicators = pdfStatus(d, view)
+	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {
@@ -29,16 +33,29 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 			ui.Row(c, func() {
 				for i, control := range controls {
 					ink, stage := p.Ink3, stageForKind(d.Kind)
-					if i == 0 {
+					selected := i == 0
+					if view != nil {
+						selected = i == 0 && !view.Dual || i == 1 && view.Dual
+						stage = ""
+					}
+					if selected {
 						ink, stage = accent, ""
 					}
 					box := ui.Row(c, func() { s.symbol(c, control.icon, 16, ink) },
 						layout.Size(24, 22), layout.Center(), layout.Middle()).Radius(4)
-					if i == 0 {
+					if selected {
 						box.Bg(p.KindSoft(d.Kind))
 					}
-					hit := buttonHit(c, box, control.label, true, p.Hover)
+					hit := buttonHit(c, box, control.label, view == nil, p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
+					if view != nil && hit.Clicked {
+						if i == 2 {
+							view.Reading = true
+						} else {
+							view.Dual = i == 1
+						}
+						c.Invalidate()
+					}
 				}
 			}, layout.Gap(1))
 			ui.Row(c, func() {

@@ -58,11 +58,11 @@ func TestPaletteRunsCommand(t *testing.T) {
 
 func TestPaletteSeparatesOpenFilesFromRecents(t *testing.T) {
 	s := newTestShell(t, kind.Home)
-	s.OpenPaths([]string{"open.pdf", "closed.docx"})
+	s.OpenPaths([]string{filepath.Join("..", "pdf", "testdata", "simple.pdf"), "closed.docx"})
 	s.ws.Close(s.ws.Active().ID)
 	var open, recent int
 	for _, item := range s.paletteItems() {
-		if item.title == "open.pdf" {
+		if item.title == "simple.pdf" {
 			open++
 		}
 		if item.title == "closed.docx" {
@@ -90,7 +90,7 @@ func TestHomeFilter(t *testing.T) {
 
 func TestOpenPathsMixed(t *testing.T) {
 	s := newTestShell(t, kind.Home)
-	s.OpenPaths([]string{"a.pdf", "b.txt", "c.xlsx"})
+	s.OpenPaths([]string{filepath.Join("..", "pdf", "testdata", "simple.pdf"), "b.txt", "c.xlsx"})
 	if len(s.ws.Docs()) != 3 || len(s.st.Recents(kind.Home)) != 2 {
 		t.Fatalf("opened %d tabs, %d recents", len(s.ws.Docs()), len(s.st.Recents(kind.Home)))
 	}
@@ -120,7 +120,7 @@ func TestShortcuts(t *testing.T) {
 	opened := 0
 	s.opener = func(kind.Kind) ([]string, error) {
 		opened++
-		return []string{"a.pdf", "b.xlsx"}, nil
+		return []string{pdfFixture("simple"), "b.xlsx"}, nil
 	}
 	d := driverFor(s)
 	d.Key(input.KeyO, input.ModMeta)

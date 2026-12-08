@@ -3,14 +3,52 @@
 package main
 
 import (
+	"log"
 	"os"
 	"strconv"
 	"strings"
+	"time"
+
+	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/ui"
 
 	"gooffice/internal/shell"
 	"gooffice/internal/theme"
 	"gooffice/internal/workspace"
 )
+
+// A fully occluded background window can stop receiving AppKit display ticks.
+// In screenshot sessions, drive the same runner directly for MCP snapshots.
+func configureStartupCapture(surface *tango.Surface, runner *ui.Runner) {
+	if os.Getenv("GOOFFICE_PARITY_CAPTURE") != "1" {
+		return
+	}
+	done := make(chan struct{})
+	surface.OnClosed(func() { close(done) })
+	go func() {
+		ticker := time.NewTicker(50 * time.Millisecond)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ticker.C:
+			}
+			drawn := make(chan struct{})
+			runner.Post(func() {
+				if err := runner.Frame(); err != nil {
+					log.Printf("capture frame: %v", err)
+				}
+				close(drawn)
+			})
+			select {
+			case <-done:
+				return
+			case <-drawn:
+			}
+		}
+	}()
+}
 
 func startupSize() (int, int) {
 	width, height, ok := strings.Cut(os.Getenv("GOOFFICE_WINDOW_SIZE"), "x")

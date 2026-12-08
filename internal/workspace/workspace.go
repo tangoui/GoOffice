@@ -28,6 +28,7 @@ type Doc struct {
 	Dirty     bool
 	Zoom      int
 	RibbonTab string
+	Payload   any
 }
 
 type Workspace struct {
@@ -54,13 +55,20 @@ func (w *Workspace) Open(path string) (*Doc, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, d := range w.docs {
-		if d.Path == path || runtime.GOOS == "windows" && strings.EqualFold(d.Path, path) {
-			w.active = d.ID
-			return d, nil
-		}
+	if d := w.FindPath(path); d != nil {
+		w.active = d.ID
+		return d, nil
 	}
 	return w.append(k, path, filepath.Base(path)), nil
+}
+
+func (w *Workspace) FindPath(absPath string) *Doc {
+	for _, d := range w.docs {
+		if d.Path == absPath || runtime.GOOS == "windows" && strings.EqualFold(d.Path, absPath) {
+			return d
+		}
+	}
+	return nil
 }
 
 func (w *Workspace) New(k kind.Kind) *Doc {

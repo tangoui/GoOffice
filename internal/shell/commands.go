@@ -28,6 +28,13 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "new", Label: "文字文档", Shortcut: "⌘N", Keywords: "新建", Run: func(string) { s.ws.New(kind.DOC) }})
 	add(command.Command{ID: "palette", Label: "查找命令", Shortcut: "⌘K", Run: func(string) { s.openPalette() }})
 	add(command.Command{ID: "theme", Label: "切换深色模式", Keywords: "dark 深色 主题", Run: func(string) { s.toggleTheme() }})
+	add(command.Command{ID: "pd:dual", Label: "双页", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+		view := s.activePDF()
+		view.Dual = !view.Dual
+	}, Checked: func() bool { return s.activePDF() != nil && s.activePDF().Dual }})
+	add(command.Command{ID: "pd:read", Label: "阅读模式", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+		s.activePDF().Reading = true
+	}})
 	add(command.Command{ID: "zoomto", Label: "显示比例", Run: func(arg string) {
 		d := s.ws.Active()
 		v, err := strconv.Atoi(arg)

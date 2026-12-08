@@ -34,6 +34,7 @@ func newTestShell(t *testing.T, k kind.Kind) *Shell {
 	reg := command.New()
 	s := New(reg, ws, st)
 	RegisterCommands(reg, s)
+	t.Cleanup(s.ClosePDFs)
 	return s
 }
 

@@ -47,6 +47,10 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 func (s *Shell) OpenPaths(paths []string) {
 	var unsupported []string
 	for _, p := range paths {
+		if k, _ := kind.FromPath(p); k == kind.PDF {
+			s.openPDF(p)
+			continue
+		}
 		d, err := s.ws.Open(p)
 		switch {
 		case errors.Is(err, workspace.ErrUnsupported):
@@ -54,13 +58,17 @@ func (s *Shell) OpenPaths(paths []string) {
 		case err != nil:
 			widget.Toast("打开失败：" + err.Error())
 		default:
-			if err := s.st.AddRecent(d.Path); err != nil {
-				widget.Toast("无法保存最近文件：" + err.Error())
-			}
+			s.addRecent(d.Path)
 		}
 	}
 	if len(unsupported) > 0 {
 		widget.Toast("暂不支持此格式：" + strings.Join(unsupported, "、"))
+	}
+}
+
+func (s *Shell) addRecent(path string) {
+	if err := s.st.AddRecent(path); err != nil {
+		widget.Toast("无法保存最近文件：" + err.Error())
 	}
 }
 
@@ -101,6 +109,12 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 		return true
 	}
+	if view := s.activePDF(); view != nil && view.Reading && key.Key == input.KeyEscape {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
 	}
@@ -126,7 +140,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || widget.MenuOpen(c) {
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || widget.MenuOpen(c) {
+		return
+	}
+	if view := s.activePDF(); view != nil && view.Reading && key.Key == input.KeyEscape {
+		view.Reading = false
+		c.Invalidate()
 		return
 	}
 	d := s.ws.Active()

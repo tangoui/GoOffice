@@ -15,6 +15,10 @@ import (
 )
 
 func (s *Shell) drawDocument(c *ui.Context, d *workspace.Doc) {
+	if view := s.activePDF(); view != nil {
+		s.drawPDF(c, d, view)
+		return
+	}
 	p := s.palette()
 	if d.Kind == kind.XLS {
 		s.drawSheet(c, d)

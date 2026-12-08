@@ -39,6 +39,7 @@ type Shell struct {
 	lastWidth   float32
 	closeDoc    *workspace.Doc
 	closeOpen   bool
+	pdf         pdfShell
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
@@ -98,8 +99,12 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.queuedKeys = s.queuedKeys[:0]
 	zone := ui.DropZone(c, func(bool) {
 		root := ui.Column(c, func() {
-			s.drawTabs(c)
 			doc := s.ws.Active()
+			if view := s.activePDF(); view != nil && view.Reading {
+				s.drawPDFReading(c, doc, view)
+				return
+			}
+			s.drawTabs(c)
 			if doc.Kind == kind.Home {
 				s.drawHome(c)
 				return
@@ -124,6 +129,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawSettings(c)
 	s.drawMissing(c)
 	s.drawPalette(c)
+	s.drawPDFPassword(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -195,12 +201,14 @@ func buttonHit(c *ui.Context, box *ui.Box, name string, disabled bool, bg color.
 }
 
 func (s *Shell) close(id string) {
-	if s.ws.Close(id) {
-		for _, d := range s.ws.Docs() {
-			if d.ID == id {
+	for _, d := range s.ws.Docs() {
+		if d.ID == id {
+			if s.ws.Close(id) {
 				s.closeDoc, s.closeOpen = d, true
-				break
+			} else {
+				s.releasePDF(d)
 			}
+			return
 		}
 	}
 }
@@ -216,7 +224,7 @@ func (s *Shell) drawClose(c *ui.Context) {
 				ui.Text(c, "“"+s.closeDoc.Title+"”有未保存的修改。").Color(s.palette().Ink)
 			}, layout.Pad(16))
 		},
-		OnOK: func() bool { s.ws.ForceClose(s.closeDoc.ID); return true },
+		OnOK: func() bool { s.ws.ForceClose(s.closeDoc.ID); s.releasePDF(s.closeDoc); return true },
 	}, &s.closeOpen)
 	if !s.closeOpen {
 		s.closeDoc = nil

@@ -1,0 +1,365 @@
+package shell
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"image/color"
+	"log"
+	"math"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+
+	"gooffice/internal/pdf/cache"
+	"gooffice/internal/pdf/engine"
+	"gooffice/internal/pdfview"
+	"gooffice/internal/theme"
+	"gooffice/internal/widget"
+	"gooffice/internal/workspace"
+)
+
+var sharedPDFEngine = sync.OnceValues(func() (engine.Engine, error) {
+	start := time.Now()
+	eng, err := engine.New(engine.Options{})
+	log.Printf("PDFium initialization: %s", time.Since(start))
+	return eng, err
+})
+
+type pdfShell struct {
+	post                                         func(func())
+	images                                       *cache.Cache
+	opening                                      map[string]bool
+	locked                                       []string
+	passwordOpen, passwordRetry, passwordPending bool
+	password                                     string
+	loads                                        sync.WaitGroup
+	sessions                                     sync.Map
+}
+
+type pdfDocument struct {
+	pdfview.View
+	id          string
+	bytes       int64
+	renderer    pdfRenderer
+	renderError string
+	closed      bool
+}
+
+func (s *Shell) BindRunner(runner *ui.Runner) {
+	s.pdf.post = runner.Post
+}
+
+func (s *Shell) activePDF() *pdfDocument {
+	d, _ := s.ws.Active().Payload.(*pdfDocument)
+	return d
+}
+
+func (s *Shell) openPDF(filename string) {
+	path, err := filepath.Abs(filename)
+	if err != nil {
+		widget.Toast("打开失败：" + err.Error())
+		return
+	}
+	if d := s.ws.FindPath(path); d != nil && d.Payload != nil {
+		s.ws.Activate(d.ID)
+		s.addRecent(path)
+		return
+	}
+	if s.pdf.opening[path] {
+		return
+	}
+	if s.pdf.opening == nil {
+		s.pdf.opening = make(map[string]bool)
+		s.pdf.images = cache.New(144 << 20)
+	}
+	s.tryOpenPDF(path, "", false)
+}
+
+func (s *Shell) tryOpenPDF(path, password string, retry bool) {
+	s.pdf.opening[path] = true
+	post := s.pdf.post
+	work := func() {
+		view, err := loadPDF(path, password)
+		if view != nil {
+			s.pdf.sessions.Store(view.Session, struct{}{})
+		}
+		complete := func() {
+			delete(s.pdf.opening, path)
+			if retry {
+				s.pdf.passwordPending = false
+				s.pdf.password = ""
+				if !s.pdf.passwordOpen {
+					s.finishPDFPassword()
+					if view != nil {
+						s.pdf.sessions.Delete(view.Session)
+						_ = view.Session.Close()
+					}
+					return
+				}
+			}
+			if errors.Is(err, engine.ErrPassword) {
+				if retry {
+					s.pdf.passwordRetry = true
+				} else {
+					s.pdf.locked = append(s.pdf.locked, path)
+					s.pdf.passwordOpen = true
+				}
+				return
+			}
+			if retry {
+				s.finishPDFPassword()
+			}
+			if err != nil {
+				widget.Toast("打开失败：" + err.Error())
+				return
+			}
+			doc, err := s.ws.Open(path)
+			if err != nil {
+				s.pdf.sessions.Delete(view.Session)
+				_ = view.Session.Close()
+				widget.Toast("打开失败：" + err.Error())
+				return
+			}
+			view.id = doc.ID
+			doc.Payload = view
+			s.addRecent(path)
+		}
+		if post == nil {
+			complete()
+		} else {
+			post(complete)
+		}
+	}
+	if post == nil {
+		work()
+	} else {
+		s.pdf.loads.Go(work)
+	}
+}
+
+func loadPDF(path, password string) (*pdfDocument, error) {
+	st, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	eng, err := sharedPDFEngine()
+	if err != nil {
+		return nil, err
+	}
+	session, err := pdfview.Open(context.Background(), eng, path, password)
+	if err != nil {
+		return nil, err
+	}
+	doc := &pdfDocument{View: pdfview.View{Session: session}, bytes: st.Size(), renderer: pdfRenderer{previous: make(map[int]cache.Key)}}
+	if err := doc.LoadPages(); err != nil {
+		_ = session.Close()
+		return nil, err
+	}
+	return doc, nil
+}
+
+func (s *Shell) finishPDFPassword() {
+	s.pdf.locked = s.pdf.locked[1:]
+	s.pdf.passwordOpen = len(s.pdf.locked) != 0
+	s.pdf.passwordRetry = false
+	s.pdf.password = ""
+}
+
+func (s *Shell) drawPDFPassword(c *ui.Context) {
+	if len(s.pdf.locked) == 0 {
+		return
+	}
+	path := s.pdf.locked[0]
+	submit := func() bool {
+		if !s.pdf.passwordPending {
+			s.pdf.passwordPending = true
+			s.tryOpenPDF(path, s.pdf.password, true)
+		}
+		return false
+	}
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: "输入密码", Width: 420, OK: "打开",
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				label(c, filepath.Base(path), 13, s.palette().Ink2)
+				entry := ui.Input(c, &s.pdf.password).Password().A11yLabel("打开密码").Placeholder("打开密码").Layout(layout.Self(layout.AlignStretch))
+				if entry.Submitted() {
+					submit()
+				}
+				if s.pdf.passwordRetry {
+					label(c, "密码不正确，请重试", 12, s.palette().Err)
+				}
+			}, layout.Pad(16), layout.Gap(10))
+		}, OnOK: submit,
+	}, &s.pdf.passwordOpen)
+	if !s.pdf.passwordOpen && len(s.pdf.locked) != 0 && s.pdf.locked[0] == path && !s.pdf.passwordPending {
+		s.finishPDFPassword()
+	}
+}
+
+func (s *Shell) ClosePDFs() {
+	s.pdf.loads.Wait()
+	for _, d := range s.ws.Docs() {
+		s.releasePDF(d)
+	}
+	s.pdf.sessions.Range(func(k, _ any) bool {
+		_ = k.(*pdfview.Session).Close()
+		s.pdf.sessions.Delete(k)
+		return true
+	})
+}
+
+func (s *Shell) releasePDF(d *workspace.Doc) {
+	if view, ok := d.Payload.(*pdfDocument); ok {
+		view.closed = true
+		view.renderer.queue.stop()
+		s.pdf.images.Purge(view.id)
+		_ = view.Session.Close()
+		s.pdf.sessions.Delete(view.Session)
+		d.Payload = nil
+	}
+}
+
+func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
+	p := s.palette()
+	left, right, _ := s.paperGeometry(c.Size().W, doc.Kind)
+	height := c.Size().H - theme.TabBarHeight - theme.MenuBarHeight - theme.StatusBarHeight
+	if !s.collapsed {
+		height -= theme.RibbonHeight
+	}
+	ui.Row(c, func() {
+		if left > 0 {
+			s.drawPDFSide(c, view, left)
+		}
+		s.drawPDFDesk(c, view, c.Size().W-left-right, height, doc.Zoom, view.Dual)
+		if right > 0 {
+			s.drawPDFInfo(c, view, right)
+		}
+	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
+}
+
+func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
+	ui.StackBox(c, func() {
+		zoom := int(math.Round(float64(min(820, c.Size().W*.92)) / 6))
+		s.drawPDFDesk(c, view, c.Size().W, c.Size().H, zoom, false)
+		ui.Row(c, func() {
+			label(c, "阅读模式 · 滚动翻页 · Esc 退出", 12, s.palette().Panel)
+		}, layout.Abs(layout.Unset, layout.Unset, 18, 18), layout.Pad(8)).Bg(s.palette().Ink).Radius(6)
+	}, layout.Fill())
+}
+
+func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height float32, zoom int, dual bool) {
+	p := s.palette()
+	bg := p.Desk
+	if view.Reading {
+		bg = color.NRGBA{R: 43, G: 45, B: 49, A: 255}
+	}
+	view.Place(width, height, zoom, dual)
+	view.SetScroll(view.ScrollX, view.ScrollY)
+	pages := view.Layout.Visible(view.ScrollY, height, 1)
+	s.requestPDFImages(view, pages, c.PixelScale())
+	ui.Key(c, view.id, func() {
+		scroll := ui.Scroll(c, func() {
+			ui.StackBox(c, func() {
+				for _, i := range pages {
+					pb := view.Layout.Pages[i]
+					img := s.pdfImage(view, i)
+					ui.Key(c, i, func() {
+						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper).Shadow(paperShadow())
+						if img != nil {
+							box.Paint(func(l *paint.List, r geom.Rect) { l.DrawImage(img, r, geom.Rad(0)) })
+						}
+					})
+				}
+			}, layout.Size(view.Layout.Width, view.Layout.Height), layout.Shrink(0))
+		}, layout.Grow(1), layout.MinW(0), layout.MinH(0)).Both()
+		scroll.Bg(bg)
+		x, y := scroll.Offset()
+		if float32(x) != view.ScrollX || float32(y) != view.ScrollY {
+			view.SetScroll(float32(x), float32(y))
+			c.Invalidate()
+		}
+	})
+	if view.renderError != "" {
+		widget.Toast(view.renderError)
+		view.renderError = ""
+	}
+}
+
+func (s *Shell) drawPDFSide(c *ui.Context, view *pdfDocument, width float32) {
+	p := s.palette()
+	ui.Column(c, func() {
+		ui.Row(c, func() {
+			for i, title := range []string{"页面", "目录", "批注"} {
+				ink := p.Ink3
+				if i == 0 {
+					ink = p.Ink
+				}
+				tab := ui.Row(c, func() { label(c, title, 12.5, ink) }, layout.H(30), layout.PadVH(0, 9), layout.Middle()).Semantics(a11y.RoleTab, title)
+				if i == 0 {
+					tab.A11yState(a11y.Selected).PaintOver(func(l *paint.List, r geom.Rect) {
+						l.Fill(geom.R(r.X, r.Bottom()-2, r.W, 2), geom.Rad(0), p.PDF)
+					})
+				}
+			}
+		}, layout.PadSE(6, 8, 8), layout.Gap(2))
+		ui.Div(c, layout.H(1)).Bg(p.Line)
+	}, layout.W(width-1), layout.Shrink(0)).Bg(p.Panel)
+	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
+}
+
+func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
+	p := s.palette()
+	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
+	ui.Column(c, func() {
+		label(c, "文档信息", 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
+		ui.Column(c, func() {
+			fields := [][2]string{{"标题", view.Metadata.Title}, {"作者", view.Metadata.Author}, {"页数", fmt.Sprintf("%d 页", len(view.Sizes))}, {"生成工具", view.Metadata.Producer}}
+			if !view.Metadata.Created.IsZero() {
+				fields = append(fields, [2]string{"创建于", view.Metadata.Created.Local().Format("2006-01-02 15:04")})
+			}
+			for _, f := range fields {
+				ui.Row(c, func() {
+					label(c, f[0], 12, p.Ink3).Layout(layout.W(65))
+					label(c, strings.TrimSpace(f[1]), 12, p.Ink2).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+				}, layout.Gap(8), layout.Middle())
+			}
+		}, layout.PadVH(8, 12), layout.Gap(8))
+	}, layout.W(width-1), layout.Shrink(0)).Bg(p.Panel)
+}
+
+func pdfStatus(doc *workspace.Doc, view *pdfDocument) (left, indicators []string) {
+	state := "所有修改已保存"
+	if doc.Dirty {
+		state = "有未保存的修改"
+	}
+	size := ""
+	if view.Current < len(view.Sizes) {
+		w, h := view.Sizes[view.Current][0], view.Sizes[view.Current][1]
+		mm := 25.4 / 72
+		size = fmt.Sprintf("%.0f × %.0f mm", w*mm, h*mm)
+		if math.Abs(min(w, h)*mm-210) < 1 && math.Abs(max(w, h)*mm-297) < 1 {
+			size = "A4"
+		}
+	}
+	if view.bytes >= 1<<20 {
+		size += fmt.Sprintf(" · %.1f MB", float64(view.bytes)/(1<<20))
+	} else {
+		size += fmt.Sprintf(" · %.0f KB", float64(view.bytes)/1024)
+	}
+	return []string{fmt.Sprintf("页面 %d / %d", view.Current+1, len(view.Sizes)), "未选中"}, []string{state, size}
+}
+
+func pdfDeskTitle(c *ui.Context, title string, p theme.Palette) {
+	label(c, title, 12, p.Ink).Weight(text.Weight(600))
+}
