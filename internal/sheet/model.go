@@ -36,6 +36,7 @@ type Cell struct {
 type Sheet struct {
 	filterHidden                      map[int]bool
 	part                              string
+	tabColor                          string
 	filter                            *sheetFilter
 	conditions                        []condition
 	guard                             *sync.RWMutex

@@ -66,7 +66,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		c.Invalidate()
 	}
 	view.grid = grid
-	if !widget.MenuOpen(c) && !x.deleteOpen {
+	if !widget.MenuOpen(c) && !x.deleteOpen && !x.pasteDialog.open && !x.series.open && !x.functions.open {
 		s.xlsGridPointer(c, x, r)
 		s.xlsGridKeys(c, x)
 	}
@@ -90,6 +90,16 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 				continue
 			}
 			row, col, area := v.grid.CellAt(geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y))
+			if area == sheetview.FillHandle && x.edit == nil {
+				if e.Clicks >= 2 {
+					xlsToast(x.fillDoubleClick())
+				} else {
+					v.fill = &xlsFillDrag{source: v.Primary(), pointer: e.Pos}
+					c.SetFocus(x.gridID)
+				}
+				c.Invalidate()
+				continue
+			}
 			if edit := x.edit; edit != nil {
 				if !edit.fromBar && edit.editorRect.Contains(e.Pos) {
 					continue
@@ -121,6 +131,32 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 			}
 			c.Invalidate()
 		case input.Move, input.Release:
+			if f := v.fill; f != nil {
+				p := geom.Pt(max(v.grid.HeaderWidth, min(bounds.W-1, e.Pos.X-bounds.X)),
+					max(v.grid.HeaderHeight, min(bounds.H-1, e.Pos.Y-bounds.Y)))
+				row, col, area := v.grid.CellAt(p)
+				if area == sheetview.Cell {
+					dir, count := fillDirection(f.source, sheet.Ref{Row: row, Col: col})
+					if count != f.count || dir != f.direction {
+						f.count, f.direction = count, dir
+						f.preview = ""
+						if count > 0 {
+							_, f.target = fillRanges(f.source, dir, count)
+							if matrix := x.book.FillSeries(xlsMatrix(ws, f.source), dir, count); len(matrix) > 0 {
+								last := matrix[len(matrix)-1]
+								f.preview = sheetview.EditText(last[len(last)-1], nil)
+							}
+						}
+					}
+				}
+				f.pointer = e.Pos
+				if e.Kind == input.Release && e.Button == input.ButtonLeft {
+					v.fill = nil
+					xlsToast(x.applyFill(f.source, f.direction, f.count))
+				}
+				c.Invalidate()
+				continue
+			}
 			if v.dragArea == sheetview.Outside || v.dragArea == sheetview.Corner {
 				v.dragArea = sheetview.Outside
 				continue
@@ -191,6 +227,10 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 			if mod {
 				continue
 			}
+			if key.Key == input.KeyEnter && x.clip != nil && x.clip.cut {
+				s.pasteXLS(c, x, false)
+				continue
+			}
 			v.Cycle(ws, key.Key == input.KeyEnter, shift)
 		case input.KeyPageUp, input.KeyPageDown:
 			rows := v.grid.Rows()
@@ -205,6 +245,23 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 				continue
 			}
 			v.Select(ws, 0, 0, sheetview.Corner, false, false)
+		case input.KeyC, input.KeyX, input.KeyV:
+			if mod {
+				if key.Key == input.KeyV {
+					s.pasteXLS(c, x, key.Mods.Has(input.ModAlt))
+				} else {
+					s.copyXLS(c, x, key.Key == input.KeyX)
+				}
+			}
+			continue
+		case input.KeyDelete, input.KeyBackspace:
+			xlsToast(x.deleteValues())
+			c.Invalidate()
+			continue
+		case input.KeyEscape:
+			x.clip, v.fill = nil, nil
+			c.Invalidate()
+			continue
 		case input.KeyF2:
 			s.beginXLSEdit(c, x, nil, false)
 			return
@@ -293,14 +350,36 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 		xlsHLine(list, g.HeaderWidth, g.Viewport.W, g.FrozenY, p.Ink3)
 	}
 	paintXLSReferences(list, x, g, ws.Name())
+	marquee, marqueeVisible := x.clip.marquee(ws.Name())
 	for _, rng := range v.Ranges() {
+		if marqueeVisible && marquee == rng {
+			continue
+		}
 		if r := g.RangeRect(rng); !r.Empty() {
 			list.Stroke(r.Inset(geom.All(.5)), geom.Rad(0), 2, p.XLS)
+		}
+	}
+	if marqueeVisible {
+		if rect := g.RangeRect(marquee); !rect.Empty() {
+			list.StrokeDashed(rect.Inset(geom.All(1)), geom.Rad(0), 2, p.XLS, []float32{4, 4})
 		}
 	}
 	if r := g.HandleRect(); !r.Empty() {
 		list.Fill(r, geom.Rad(0), p.Panel)
 		list.Fill(r.Inset(geom.All(1)), geom.Rad(0), p.XLS)
+	}
+	if f := v.fill; f != nil && f.count > 0 {
+		if rect := g.RangeRect(f.target); !rect.Empty() {
+			list.StrokeDashed(rect.Inset(geom.All(.5)), geom.Rad(0), 1.5, p.Ink3, []float32{4, 3})
+		}
+		if f.preview != "" {
+			st := c.TextStyle(12, text.Regular)
+			w := text.Measure(f.preview, st, c.TextOpts(text.Options{NoWrap: true})).W
+			r := geom.R(min(f.pointer.X-bounds.X+14, g.Viewport.W-w-16), min(f.pointer.Y-bounds.Y+16, g.Viewport.H-26), w+16, 24)
+			list.Fill(r, geom.Rad(5), p.Panel2)
+			list.Stroke(r, geom.Rad(5), 1, p.Line)
+			xlsGridText(c, list, f.preview, r, "center", "center", st, p.Ink, false, false, false)
+		}
 	}
 	list.Pop()
 	list.Pop()

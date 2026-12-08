@@ -88,7 +88,7 @@ func Open(ctx context.Context, path string) (*Workbook, error) {
 	if err != nil {
 		return nil, err
 	}
-	file, err := excelize.OpenReader(contextReader{ctx, source})
+	file, err := excelize.OpenReader(contextReader{ctx, source}, excelize.Options{UnzipXMLSizeLimit: 64 << 20})
 	if err != nil {
 		if file != nil {
 			_ = file.Close()

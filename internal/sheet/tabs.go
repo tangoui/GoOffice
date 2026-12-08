@@ -8,11 +8,11 @@ import (
 )
 
 func (w *Workbook) TabColor(name string) string {
-	props, err := w.file.GetSheetProps(name)
-	if err != nil || props.TabColorRGB == nil {
+	ws := w.Sheet(name)
+	if ws == nil {
 		return ""
 	}
-	rgb := *props.TabColorRGB
+	rgb := ws.tabColor
 	if len(rgb) == 8 {
 		return rgb[2:]
 	}

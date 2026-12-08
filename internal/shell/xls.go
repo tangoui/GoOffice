@@ -44,6 +44,9 @@ type xlsDocument struct {
 	calcAgain    bool
 	calcStatus   string
 	pendingEdits []xlsPendingEdit
+	clip         *xlsClipboard
+	pasteDialog  xlsPasteDialog
+	series       xlsSeriesDialog
 }
 
 type xlsSheetView struct {
@@ -51,6 +54,7 @@ type xlsSheetView struct {
 	sheetview.Selection
 	grid     sheetview.Grid
 	dragArea sheetview.Area
+	fill     *xlsFillDrag
 }
 
 func (s *Shell) activeXLS() *xlsDocument {
@@ -254,6 +258,8 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 		s.drawXLSGrid(c, x)
 		s.drawXLSTabs(c, x)
 		s.drawXLSFunctions(c, x)
+		s.drawXLSPaste(c, x)
+		s.drawXLSSeries(c, x)
 	})
 }
 
