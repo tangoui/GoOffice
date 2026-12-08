@@ -85,7 +85,8 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
 			continue
 		}
 		s := newSheet(entry.Name)
-		if err := w.readSheet(ctx, z, rel.part(bookPart), s, shared); err != nil {
+		s.part = rel.part(bookPart)
+		if err := w.readSheet(ctx, z, s.part, s, shared); err != nil {
 			return fmt.Errorf("read worksheet %q: %w", entry.Name, err)
 		}
 		if i == active {
@@ -179,13 +180,20 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 	defer f.Close()
 	d := xml.NewDecoder(contextReader{ctx, f})
 	row := 0
+	var filter *filterXML
+	var conditions [][]string
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		token, err := d.Token()
 		if err == io.EOF {
-			return nil
+			if filter != nil {
+				if err := s.readFilter(*filter); err != nil {
+					return err
+				}
+			}
+			return w.readConditions(s, conditions)
 		}
 		if err != nil {
 			return err
@@ -215,6 +223,18 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 		case "sheetFormatPr":
 			s.defaultRowHeight, _ = strconv.ParseFloat(attribute(start.Attr, "defaultRowHeight"), 64)
 			s.defaultColWidth, _ = strconv.ParseFloat(attribute(start.Attr, "defaultColWidth"), 64)
+		case "autoFilter":
+			var data filterXML
+			if err := d.DecodeElement(&data, &start); err != nil {
+				return err
+			}
+			filter = &data
+		case "conditionalFormatting":
+			ranges := strings.Fields(attribute(start.Attr, "sqref"))
+			if len(ranges) != 0 {
+				conditions = append(conditions, ranges)
+			}
+
 		case "mergeCell":
 			rng, err := ParseRange(attribute(start.Attr, "ref"))
 			if err != nil {

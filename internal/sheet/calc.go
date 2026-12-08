@@ -150,6 +150,7 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 		s.cells[ref.Row][ref.Col] = cell
 	}
 	for _, sheet := range w.sheets {
+		sheet.invalidateConditions()
 		sheet.guard.Unlock()
 	}
 	return nil

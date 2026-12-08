@@ -27,7 +27,9 @@ type Workbook struct {
 
 // NewWorkbook returns a blank workbook with one worksheet.
 func NewWorkbook() *Workbook {
-	return &Workbook{file: excelize.NewFile(), sheets: []*Sheet{newSheet("Sheet1")}}
+	s := newSheet("Sheet1")
+	s.part = "xl/worksheets/sheet1.xml"
+	return &Workbook{file: excelize.NewFile(), sheets: []*Sheet{s}}
 }
 
 // Sheets returns the worksheets in display order.

@@ -261,7 +261,7 @@ func (w *Workbook) resizeGrid(name string, rows bool, at, n int, insert bool) (O
 		if err := w.resizeExcelize(s.name, rows, at, n, insert); err != nil {
 			return err
 		}
-		return w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+		if err := w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
 			newRef := ref
 			if ref.Sheet == s.name {
 				index := &newRef.Col
@@ -276,7 +276,10 @@ func (w *Workbook) resizeGrid(name string, rows bool, at, n int, insert bool) (O
 				}
 			}
 			return newRef, formula.ShiftFrom(expression, ref.Sheet, s.name, axis, at, shift), true
-		})
+		}); err != nil {
+			return err
+		}
+		return w.shiftFilter(s, axis, at, shift)
 	})
 }
 

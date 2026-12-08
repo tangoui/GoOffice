@@ -34,6 +34,9 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
+	part                              string
+	filter                            *sheetFilter
+	conditions                        []condition
 	guard                             *sync.RWMutex
 	name                              string
 	cells                             map[int]map[int]Cell
@@ -151,6 +154,7 @@ func keysBetween[V any](items map[int]V, first, last int) []int {
 }
 
 func (s *Sheet) setCell(r, c int, cell Cell) {
+	s.invalidateConditions()
 	row := s.cells[r]
 	if cell == (Cell{}) {
 		delete(row, c)
@@ -164,4 +168,10 @@ func (s *Sheet) setCell(r, c int, cell Cell) {
 		s.cells[r] = row
 	}
 	row[c] = cell
+}
+
+func (s *Sheet) invalidateConditions() {
+	for i := range s.conditions {
+		s.conditions[i].stats = nil
+	}
 }
