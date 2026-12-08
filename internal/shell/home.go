@@ -71,7 +71,7 @@ func (s *Shell) homeRail(c *ui.Context) {
 		s.homeNav(c, "星标", "star", s.homeStars, "", "", func() { s.homeStars = true })
 		s.homeNav(c, "本机文件", "folder", false, "", "", func() { s.chooseFiles(kind.Home) })
 		s.homeNav(c, "PDF 工具", "box", false, "", "", func() { s.openPDFTools("merge") })
-		s.homeNav(c, "转给 AI", "ai", false, "M1", "", nil)
+		s.homeNav(c, "转给 AI", "ai", false, "", "", s.openAI)
 		ui.Div(c, layout.Grow(1))
 		s.homeNav(c, "深浅色", "moon", false, "", "", s.toggleTheme)
 		s.homeNav(c, "设置", "gear", false, "", "", func() { s.openSettings(0) })
@@ -383,7 +383,7 @@ var homeTools = []struct {
 	{"PDF 转 Word", "保留排版，可继续编辑", "conv", "M5", kind.DOC},
 	{"扫描件识别", "让扫描件能搜索、复制", "ocr", "M5", kind.XLS},
 	{"签名", "手写签名放到任意页", "sign", "", kind.Home},
-	{"转给 AI", "任何文档转成 Markdown", "ai", "M1", kind.AI},
+	{"转给 AI", "任何文档转成 Markdown", "ai", "", kind.AI},
 }
 
 func (s *Shell) homeTools(c *ui.Context, width float32) {

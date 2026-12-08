@@ -20,7 +20,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.openPDFPrint(s.activePDF(), nil) }})
 	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.travelPDF(s.activePDF(), false) }})
 	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.travelPDF(s.activePDF(), true) }})
-	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Stage: "M1"})
+	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Run: func(string) { s.openAI() }})
 	add(command.Command{ID: "share", Label: "分享", Stage: "M5"})
 	add(command.Command{ID: "open", Label: "打开…", Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
 	add(command.Command{ID: "settings", Label: "设置", Shortcut: "⌘,", Keywords: "偏好 外观", Run: func(string) { s.openSettings(0) }})

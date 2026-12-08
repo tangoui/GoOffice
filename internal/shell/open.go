@@ -24,6 +24,9 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.pdf.print = func(data []byte, copies int) error {
 		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
 	}
+	s.pdf.markdownOutput = func(name string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为 .md", Filename: name, Filters: []dialog.FileFilter{{Name: "Markdown", Patterns: []string{"*.md"}}}})
+	}
 	s.pdf.output = func(title, name string, folder bool) (string, error) {
 		opts := dialog.FileOptions{Parent: surface, Title: title, Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}}
 		if !folder {

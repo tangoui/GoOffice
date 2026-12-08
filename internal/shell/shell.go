@@ -109,6 +109,10 @@ func (s *Shell) Draw(c *ui.Context) {
 				s.drawPDFPrint(c, view)
 				return
 			}
+			if doc.Kind == kind.AI {
+				s.drawAI(c)
+				return
+			}
 			if doc.Kind == kind.Tools {
 				s.drawPDFTools(c)
 				return
@@ -130,9 +134,14 @@ func (s *Shell) Draw(c *ui.Context) {
 		}
 	}).Highlight(false).Layout(layout.Grow(1))
 	if paths := zone.Dropped(); len(paths) != 0 {
-		if s.ws.Active().Kind == kind.Tools && !s.pdf.tools.busy {
-			s.addPDFToolFiles(paths)
-		} else {
+		switch s.ws.Active().Kind {
+		case kind.Tools:
+			if !s.pdf.tools.busy {
+				s.addPDFToolFiles(paths)
+			}
+		case kind.AI:
+			s.convertAI(paths[0])
+		default:
 			s.OpenPaths(paths)
 		}
 		c.Invalidate()

@@ -1,0 +1,41 @@
+package markdown
+
+import (
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestConvertFixtures(t *testing.T) {
+	for _, tc := range []struct {
+		file string
+		want []string
+	}{
+		{"pdf/testdata/annots.pdf", []string{"<!-- 第 1 页 -->", "GoOffice PDF fixture", "> 批注", "Existing highlight"}},
+		{"sheet/testdata/basic.xlsx", []string{"## ", "| --- |"}},
+		{"ooxml/testdata/basic.docx", []string{"# Heading", "***Formatted***", "![图片]", "| --- |"}},
+		{"ooxml/testdata/basic.pptx", []string{"## 幻灯片 1", "> Speaker notes for slide 1", "## 幻灯片 3"}},
+	} {
+		t.Run(tc.file, func(t *testing.T) {
+			output, err := Convert(t.Context(), filepath.Join("../..", tc.file), Options{IncludeAnnots: true, PageMarkers: true})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range tc.want {
+				if !strings.Contains(output, want) {
+					t.Errorf("output lacks %q\n%s", want, output)
+				}
+			}
+		})
+	}
+}
+
+func TestSheetRowLimit(t *testing.T) {
+	output, err := Convert(t.Context(), "../../sheet/testdata/big.xlsx", Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(output, "已截断") || strings.Count(output, "\n|") > 1001 {
+		t.Fatal("worksheet did not apply the 1000 row limit")
+	}
+}

@@ -51,6 +51,8 @@ type pdfShell struct {
 	conflictOpen, closeAfterSave                 bool
 	print                                        func([]byte, int) error
 	tools                                        pdfToolView
+	ai                                           aiView
+	markdownOutput                               func(string) (string, error)
 }
 
 type pdfDocument struct {
@@ -256,6 +258,9 @@ func (s *Shell) drawPDFPassword(c *ui.Context) {
 
 func (s *Shell) ClosePDFs() {
 	s.cancelPDFTool()
+	if s.pdf.ai.cancel != nil {
+		s.pdf.ai.cancel()
+	}
 	s.pdf.loads.Wait()
 	for _, d := range s.ws.Docs() {
 		s.releasePDF(d)
