@@ -28,7 +28,7 @@ func (d *pdfDoc) Text(ctx context.Context, i int) (PageText, error) {
 	if err != nil {
 		return PageText{}, err
 	}
-	var out PageText
+	out := PageText{rotation: g.rotation}
 	for j := range count.Count {
 		if err := ctx.Err(); err != nil {
 			return PageText{}, err
@@ -106,7 +106,7 @@ func (p PageText) Rects(start, end int) []Rect {
 		}
 		if !newLine {
 			last := &rects[len(rects)-1]
-			if overlap := min(last.Max.Y, box.Max.Y) - max(last.Min.Y, box.Min.Y); overlap > 0 {
+			if shareLine(*last, box, p.rotation) {
 				last.Min = Point{min(last.Min.X, box.Min.X), min(last.Min.Y, box.Min.Y)}
 				last.Max = Point{max(last.Max.X, box.Max.X), max(last.Max.Y, box.Max.Y)}
 				continue
@@ -116,6 +116,13 @@ func (p PageText) Rects(start, end int) []Rect {
 		newLine = false
 	}
 	return rects
+}
+
+func shareLine(a, b Rect, rotation int) bool {
+	if rotation == 90 || rotation == 270 {
+		return min(a.Max.X, b.Max.X) > max(a.Min.X, b.Min.X)
+	}
+	return min(a.Max.Y, b.Max.Y) > max(a.Min.Y, b.Min.Y)
 }
 
 func (d *pdfDoc) Search(ctx context.Context, q string, opt SearchOpt) ([]Hit, error) {

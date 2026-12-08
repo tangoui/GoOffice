@@ -87,3 +87,13 @@ func TestSearch(t *testing.T) {
 		}
 	}
 }
+
+func TestRectsOnRotatedPage(t *testing.T) {
+	p, err := open(t, "rotated").Text(t.Context(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := p.Rects(8, 12); len(got) != 1 {
+		t.Errorf("rectangles for one word on a rotated page = %+v", got)
+	}
+}

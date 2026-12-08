@@ -193,3 +193,22 @@ func TestReorderPreservesOutline(t *testing.T) {
 		}
 	})
 }
+
+func TestRotateInPlace(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "rotate.pdf")
+	data, err := os.ReadFile(fixture("simple"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := ops.Rotate(t.Context(), path, path, []int{1}, 90); err != nil {
+		t.Fatal(err)
+	}
+	checkDoc(t, path, 3, func(doc engine.Doc) {
+		if doc.PageRotation(0) != 90 {
+			t.Error("in-place rotate did not publish the new PDF")
+		}
+	})
+}

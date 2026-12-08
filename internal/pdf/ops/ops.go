@@ -231,7 +231,11 @@ func selected(ctx context.Context, in, out string, pages []int, all bool, transf
 		nums = append(nums, strconv.Itoa(page))
 	}
 	return atomicfile.Write(ctx, out, func(w io.Writer) error {
-		return transform(f, w, nums)
+		if err := transform(f, w, nums); err != nil {
+			return err
+		}
+		// Windows requires the input handle to be closed before replacement.
+		return f.Close()
 	})
 }
 
@@ -264,7 +268,7 @@ func Compress(ctx context.Context, in, out string) (before, after int64, err err
 		}
 		after = optimized.Size()
 		if after <= before {
-			return nil
+			return f.Close()
 		}
 		if err := dest.Truncate(0); err != nil {
 			return err
@@ -276,7 +280,10 @@ func Compress(ctx context.Context, in, out string) (before, after int64, err err
 			return err
 		}
 		after, err = io.Copy(dest, checkedReader{ctx, f})
-		return err
+		if err != nil {
+			return err
+		}
+		return f.Close()
 	})
 	if err != nil {
 		return before, 0, err

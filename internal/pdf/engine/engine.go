@@ -71,8 +71,9 @@ type RenderOpt struct {
 }
 
 type PageText struct {
-	Runes []rune
-	Boxes []Rect
+	Runes    []rune
+	Boxes    []Rect
+	rotation int
 }
 
 type SearchOpt struct{ MatchCase, WholeWord bool }
