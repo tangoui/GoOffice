@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"image/color"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 
 	"gooffice/internal/command"
+	"gooffice/internal/keys"
 	"gooffice/internal/kind"
 	"gooffice/internal/ribbon"
 	"gooffice/internal/store"
@@ -104,6 +106,75 @@ func TestNarrowWindowNoOverlap(t *testing.T) {
 	if last, ok := d.A11yFind(a11y.RoleButton, "冻结窗格"); !ok || last.Bounds.X+last.Bounds.W > 1024 {
 		t.Fatalf("last ribbon button could not scroll into view: %+v", last)
 	}
+}
+
+func TestTabBarEmptySpaceHasNoScrollbar(t *testing.T) {
+	s := newTestShell(t, kind.PDF)
+	s.SetTheme("light")
+	s.SetChrome(keys.Mac)
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1400, Height: 900, Accessibility: true})
+	d.Settle()
+	tab, ok := d.A11yFind(a11y.RoleTab, s.ws.Active().Title)
+	if !ok {
+		t.Fatal("document tab missing")
+	}
+	add, ok := d.A11yFind(a11y.RoleButton, "新建标签")
+	if !ok {
+		t.Fatal("new tab button missing")
+	}
+	d.Move(geom.Pt(add.Bounds.X-8, theme.TabHeight/2))
+	d.Advance(time.Second)
+	image := d.Settle()
+	for y := 0; y < theme.TabBarHeight-1; y++ {
+		for x := int(tab.Bounds.X+tab.Bounds.W) + 8; x < int(add.Bounds.X)-1; x++ {
+			if got := image.At(x, y); got != image.At(0, y) {
+				t.Fatalf("unexpected drawing between tab and add button at (%d, %d): %v", x, y, got)
+			}
+		}
+	}
+}
+
+func TestTabBarSeparatesOnlyIdleNeighbors(t *testing.T) {
+	s := newTestShell(t, kind.PDF)
+	docs := []*workspace.Doc{s.ws.Active(), s.ws.New(kind.XLS), s.ws.New(kind.DOC)}
+	s.ws.Activate("home")
+	s.SetTheme("light")
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1400, Height: 900, Accessibility: true})
+	d.Settle()
+	var tabs []*a11y.Node
+	for _, doc := range docs {
+		tab, ok := d.A11yFind(a11y.RoleTab, doc.Title)
+		if !ok {
+			t.Fatalf("tab %q missing", doc.Title)
+		}
+		tabs = append(tabs, tab)
+	}
+	check := func(index int, want bool) {
+		t.Helper()
+		image := d.Settle()
+		bounds := tabs[index].Bounds
+		x, y := int(bounds.X)-1, int(bounds.Y+bounds.H/2)
+		painted := false
+		for px := x - 1; px <= x+1; px++ {
+			pixel := color.RGBAModel.Convert(image.At(px, y)).(color.RGBA)
+			if pixel.R >= 211 && pixel.R <= 215 && pixel.G >= 214 && pixel.G <= 218 && pixel.B >= 220 && pixel.B <= 224 {
+				painted = true
+			}
+		}
+		if painted != want {
+			t.Errorf("separator before %q visible = %t, want %t", docs[index].Title, painted, want)
+		}
+	}
+	check(0, false)
+	check(1, true)
+	check(2, true)
+	d.Move(center(tabs[1].Bounds))
+	check(1, false)
+	check(2, false)
+	d.Click(center(tabs[1].Bounds))
+	d.Move(geom.Pt(800, 500))
+	check(1, false)
+	check(2, false)
 }
 
 func TestLongTitleEllipsis(t *testing.T) {

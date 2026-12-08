@@ -2,14 +2,14 @@ package widget
 
 import (
 	"image/color"
+	"strconv"
 
 	"github.com/tangoui/tango/ui"
-	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
-	"github.com/tangoui/tango/ui/input"
-	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/icon"
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
+	uitheme "github.com/tangoui/tango/ui/theme"
 
 	"gooffice/internal/icons"
 	"gooffice/internal/keys"
@@ -24,17 +24,8 @@ type MenuItem struct {
 	Run                                  func()
 }
 
-type menuPanel struct {
-	items    []MenuItem
-	selected int
-	opener   int
-	anchor   geom.Rect
-	geometry geom.Rect
-}
-
 type popups struct {
-	id       string
-	layers   []menuPanel
+	owner    ui.ID
 	platform keys.Platform
 	palette  theme.Palette
 	accent   color.NRGBA
@@ -57,219 +48,101 @@ func Configure(c *ui.Context, p theme.Palette, accent color.NRGBA, platform keys
 	state.palette, state.accent, state.platform = p, accent, platform
 }
 
-func OpenMenu(c *ui.Context, id string, items []MenuItem, at geom.Point) {
+func OpenMenu(c *ui.Context, _ string, items []MenuItem, at geom.Point) {
 	state := popupState(c)
-	state.id = id
-	state.layers = []menuPanel{{items: items, selected: -1, opener: -1, anchor: geom.R(at.X, at.Y-1, 1, 1)}}
-	c.Invalidate()
-}
-
-func MenuOpen(c *ui.Context) bool {
-	return len(popupState(c).layers) > 0
-}
-
-func CloseMenu(c *ui.Context) {
-	popupState(c).layers = nil
-	c.Invalidate()
-}
-
-func DrawPopups(c *ui.Context) {
-	state := popupState(c)
-	if len(state.layers) != 0 {
-		rects := make([]geom.Rect, 0, len(state.layers))
-		for _, panel := range state.layers {
-			rects = append(rects, panel.geometry)
-		}
-		if rects[0].W != 0 && c.PointerDownOutside(rects...) {
-			CloseMenu(c)
-		}
+	if !MenuOpen(c) {
+		state.owner = c.Focused()
 	}
-	for depth := 0; depth < len(state.layers); depth++ {
-		ui.Key(c, state.id+"/"+string(rune(depth)), func() { drawMenu(c, state, depth) })
-	}
-	drawToast(c, state.palette)
-}
-
-func (it MenuItem) blocked() bool {
-	return it.Disabled || it.Stage != "" || it.Header || it.Separator
-}
-
-func stepMenu(panel *menuPanel, direction int) {
-	n := len(panel.items)
-	at := panel.selected
-	if at < 0 && direction < 0 {
-		at = 0
-	}
-	for range n {
-		at = (at + direction + n) % n
-		if !panel.items[at].blocked() {
-			panel.selected = at
-			return
-		}
-	}
-}
-
-func enterMenu(c *ui.Context, state *popups, depth, index int, r geom.Rect, keyboard bool) {
-	item := state.layers[depth].items[index]
-	if item.Sub != nil {
-		if depth+1 < len(state.layers) && state.layers[depth+1].opener == index {
-			return
-		}
-		child := menuPanel{items: item.Sub(), selected: -1, opener: index, anchor: r}
-		child.anchor.Y -= 5
-		if keyboard {
-			stepMenu(&child, 1)
-		}
-		state.layers = append(state.layers[:depth+1], child)
-		c.Invalidate()
-		return
-	}
-	if item.Run != nil {
-		CloseMenu(c)
-		item.Run()
-	}
-}
-
-func drawMenu(c *ui.Context, state *popups, depth int) {
-	panel := &state.layers[depth]
+	icons.Register()
+	actions := make(map[string]func())
+	native := menuItems(items, state.platform, actions, "")
 	p := state.palette
+	dark := p.Panel == theme.Dark().Panel
+	tint := state.accent
+	tint.A = 31
+	components := uitheme.Components{Dropdown: uitheme.DropdownToken{
+		PopupBg: p.Panel, PopupBorderColor: p.Line, PopupRadius: 9,
+		PopupShadow:  popupShadow(dark),
+		PaddingBlock: 5, PaddingInline: 5, ItemHeight: 30, ItemPaddingInline: 6,
+		ItemBorderRadius: 6, ItemColor: p.Ink, ItemHoverBg: tint, ItemHoverColor: p.Ink,
+		ItemSelectedBg: tint, ItemSelectedColor: p.Ink, ItemIconColor: p.Ink2, IconSize: 15,
+		GroupTitleFontSize: 11, GroupTitleColor: p.Ink3, DividerColor: p.Line,
+		ShortcutColor: p.Ink3, ShortcutFontSize: 11.5, ShortcutGap: 22, SubmenuArrowColor: p.Ink3,
+	}}
 	width := float32(184) // .menu min-width
-	for _, item := range panel.items {
+	for _, item := range native {
 		label := text.Measure(item.Label, c.TextStyle(13, text.Regular), c.TextOpts(text.Options{})).W
-		shortcut := text.Measure(keys.Label(item.Shortcut, state.platform), c.TextStyle(11.5, text.Regular), c.TextOpts(text.Options{})).W
+		shortcut := text.Measure(item.Shortcut, c.TextStyle(11.5, text.Regular), c.TextOpts(text.Options{})).W
 		if shortcut > 0 {
 			shortcut += 22
 		}
-		if item.Sub != nil {
+		if len(item.Children) != 0 {
 			shortcut += 20
 		}
 		width = max(width, 52+label+shortcut)
 	}
-	width = min(width, c.Size().W-12)
-	opts := ui.OverlayOptions{Place: ui.BottomStart, AnchorRect: panel.anchor, Margin: 6}
-	if depth > 0 {
-		opts.Place, opts.Offset = ui.RightStart, 2
-	}
-	items := panel.items
-	rows := make([]geom.Rect, len(items))
-	var focus *ui.Box
-	var hoveredTip func()
-	parentHovered := false
-	layer := ui.Overlay(c, opts, func() {
-		focus = ui.Column(c, func() {
-			for i, item := range items {
-				switch {
-				case item.Separator:
-					ui.Div(c, layout.H(1), layout.Margin(geom.VH(4, 6))).Bg(p.Line)
-				case item.Header:
-					ui.Text(c, item.Label).Size(11).Color(p.Ink3).Layout(layout.Margin(geom.Insets{Top: 6, Bottom: 3, Left: 10}))
-				default:
-					row := menuRow(c, state, panel, i, item)
-					r := row.Rect()
-					rows[i] = r
-					hit := row.Interact(input.CursorDefault)
-					point, inside := c.Pointer()
-					if inside && r.Contains(point) {
-						parentHovered = true
-					}
-					if hit.Hovered {
-						if item.Stage != "" {
-							hoveredTip = func() { TipAt(c, r, item.Label, item.Shortcut, StageHint(item.Stage)) }
-						}
-						if !item.blocked() {
-							if len(c.PointerEvents()) != 0 && panel.selected != i {
-								panel.selected = i
-								c.Invalidate()
-							}
-							if item.Sub != nil {
-								enterMenu(c, state, depth, i, r, false)
-							} else if depth+1 < len(state.layers) {
-								state.layers = state.layers[:depth+1]
-								c.Invalidate()
-							}
-						}
-					}
-					if !item.blocked() && hit.Clicked {
-						enterMenu(c, state, depth, i, r, false)
-					}
-				}
+	ui.ConfigProvider(c).Dark(dark).Components(components).Body(func() {
+		ui.ContextMenuAtWith(c, state.owner, at, native, func(key string) {
+			if run := actions[key]; run != nil {
+				run()
 			}
-		}, layout.Pad(5), layout.W(width)).Semantics(a11y.RoleMenu, state.id)
-		focus.Focusable(input.CursorDefault)
-	}, layout.W(width)).Bg(p.Panel).Radius(9).Border(1, p.Line).Shadow(popupShadow(c.Theme.Dark))
-	panel.geometry = layer.Rect()
-	if hoveredTip != nil {
-		hoveredTip()
-	}
-	if depth != len(state.layers)-1 {
-		return
-	}
-	if c.Focused() != focus.ID() && !parentHovered {
-		c.SetFocus(focus.ID())
-	}
-	c.ClaimEscape(focus.ID())
-	for _, event := range c.KeysFor(focus.ID()) {
-		if !event.Down {
-			continue
-		}
-		switch event.Key {
-		case input.KeyDown:
-			stepMenu(panel, 1)
-		case input.KeyUp:
-			stepMenu(panel, -1)
-		case input.KeyEscape, input.KeyLeft:
-			if depth > 0 || event.Key == input.KeyEscape {
-				state.layers = state.layers[:depth]
-			}
-		case input.KeyEnter, input.KeyRight:
-			if i := panel.selected; i >= 0 && (event.Key == input.KeyEnter || items[i].Sub != nil) {
-				enterMenu(c, state, depth, i, rows[i], true)
-			}
-		}
-		c.Invalidate()
-	}
+		}, ui.ContextMenuOptions{NoAutoSelect: true, Width: width})
+	})
 }
 
-func menuRow(c *ui.Context, state *popups, panel *menuPanel, index int, item MenuItem) *ui.Box {
-	p := state.palette
-	row := ui.Row(c, func() {
-		lead := ui.Div(c, layout.Size(18, 16))
-		switch {
-		case item.Swatch != nil:
-			lead.Paint(func(l *paint.List, r geom.Rect) {
-				l.Fill(geom.R(r.X+2, r.Y+1, 14, 14), geom.Rad(3), *item.Swatch)
-			})
-		case item.Checked || item.Icon != "":
-			name := item.Icon
-			if item.Checked {
-				name = "check"
+func menuItems(items []MenuItem, platform keys.Platform, actions map[string]func(), prefix string) []ui.MenuItem {
+	native := make([]ui.MenuItem, 0, len(items))
+	for i := 0; i < len(items); i++ {
+		item := items[i]
+		key := prefix + strconv.Itoa(i)
+		if item.Header {
+			end := i + 1
+			for end < len(items) && !items[end].Header && !items[end].Separator {
+				end++
 			}
-			lead.Paint(func(l *paint.List, r geom.Rect) {
-				icons.Draw(l, name, geom.R(r.X+1.5, r.Y+.5, 15, 15), p.Ink2, state.accent, color.NRGBA{}, false)
+			native = append(native, ui.MenuItem{
+				Key: key, Label: item.Label, Group: true,
+				Children: menuItems(items[i+1:end], platform, actions, key+"/"),
 			})
+			i = end - 1
+			continue
 		}
-		ui.Text(c, item.Label).Size(13).Color(p.Ink).Ellipsis().Layout(layout.Grow(1))
-		if item.Shortcut != "" {
-			ui.Text(c, keys.Label(item.Shortcut, state.platform)).Size(11.5).Color(p.Ink3).Code().NoWrap().
-				Layout(layout.Margin(geom.Insets{Left: 14}))
+		row := ui.MenuItem{
+			Key: key, Label: item.Label, Shortcut: keys.Label(item.Shortcut, platform),
+			Disabled: item.Disabled || item.Stage != "", Divider: item.Separator,
 		}
-		if item.Sub != nil {
-			ui.Text(c, "›").Size(15).Color(p.Ink3).Layout(layout.W(8))
+		if item.Swatch != nil {
+			row.Swatch = *item.Swatch
+		} else if item.Icon != "" && !item.Checked {
+			row.Icon = icon.ByName(item.Icon)
 		}
-	}, layout.H(30), layout.Gap(8), layout.Middle(), layout.PadSE(0, 6, 10)).Radius(6)
-	row.Semantics(a11y.RoleMenuItem, item.Label)
-	if item.blocked() {
-		row.A11yState(a11y.Disabled).Opacity(.4)
+		if item.Checked {
+			checked := true
+			row.Radio = &checked
+		}
+		if item.Stage != "" {
+			row.Tip = item.Label + "\n" + StageHint(item.Stage)
+		}
+		if item.Sub != nil && !row.Disabled {
+			row.Children = menuItems(item.Sub(), platform, actions, key+"/")
+		} else if item.Run != nil && !row.Disabled && !row.Divider {
+			actions[key] = item.Run
+		}
+		native = append(native, row)
 	}
-	if item.Checked {
-		row.A11yState(a11y.Checked)
-	}
-	if panel.selected == index {
-		tint := state.accent
-		tint.A = 31
-		row.Bg(tint).A11yState(a11y.Selected)
-	}
-	return row
+	return native
+}
+
+func MenuOpen(c *ui.Context) bool {
+	return ui.ContextMenuOpen(c, popupState(c).owner)
+}
+
+func CloseMenu(c *ui.Context) {
+	ui.CloseContextMenu(c, popupState(c).owner)
+}
+
+func DrawPopups(c *ui.Context) {
+	drawToast(c, popupState(c).palette)
 }
 
 func popupShadow(dark bool) []paint.Shadow {

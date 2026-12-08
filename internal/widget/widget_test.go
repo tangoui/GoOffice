@@ -60,7 +60,7 @@ func TestMenuDisabledSkipped(t *testing.T) {
 	}
 }
 
-func TestMenuEscapeClosesOneLevel(t *testing.T) {
+func TestMenuEscapeClosesAllLevels(t *testing.T) {
 	d := menuDriver([]MenuItem{{Label: "新建", Sub: func() []MenuItem {
 		return []MenuItem{{Label: "文字文档"}}
 	}}})
@@ -75,13 +75,8 @@ func TestMenuEscapeClosesOneLevel(t *testing.T) {
 	if _, ok := d.A11yFind(a11y.RoleMenuItem, "文字文档"); ok {
 		t.Error("Escape left submenu open")
 	}
-	if _, ok := d.A11yFind(a11y.RoleMenuItem, "新建"); !ok {
-		t.Error("first Escape closed the root menu")
-	}
-	d.Key(input.KeyEscape, 0)
-	d.Settle()
 	if _, ok := d.A11yFind(a11y.RoleMenuItem, "新建"); ok {
-		t.Error("second Escape left the root menu open")
+		t.Error("Escape left the root menu open")
 	}
 }
 

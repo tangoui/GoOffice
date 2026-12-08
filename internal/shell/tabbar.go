@@ -8,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/keys"
@@ -36,10 +37,23 @@ func (s *Shell) drawTabs(c *ui.Context) {
 				tabWidth = min(tabWidth, max(theme.TabMinWidth, (width-78)/float32(len(docs)-1)-1))
 			}
 			ui.ScrollH(c, func() {
+				previousEmphasized := false
+				separatorColor := p.Line2
+				separatorColor.A = 179 // .tab::before opacity
 				for i, doc := range docs {
-					ui.Key(c, doc.ID, func() { s.drawTab(c, i, doc, tabWidth) })
+					var emphasized bool
+					if i > 0 {
+						before := previousEmphasized
+						ui.Div(c, layout.Size(1, theme.TabHeight), layout.Shrink(0)).Paint(func(l *paint.List, r geom.Rect) {
+							if !before && !emphasized {
+								l.Fill(geom.R(r.X, r.Y+10, r.W, r.H-20), geom.Rad(0), separatorColor)
+							}
+						})
+					}
+					ui.Key(c, doc.ID, func() { emphasized = s.drawTab(c, i, doc, tabWidth) })
+					previousEmphasized = emphasized
 				}
-			}, layout.H(theme.TabHeight-1), layout.W(width), layout.AlignItems(layout.AlignEnd), layout.Gap(1)).
+			}, layout.H(theme.TabBarHeight-1), layout.W(width), layout.AlignItems(layout.AlignEnd)).
 				Semantics(a11y.RoleTabList, "文档标签")
 			add := ui.Row(c, func() { label(c, "＋", 16.8, p.Ink3) }, layout.Size(28, 28), layout.Center(), layout.Middle()).Radius(6)
 			if buttonHit(c, add, "新建标签", false, p.Hover).Clicked {
@@ -49,12 +63,12 @@ func (s *Shell) drawTabs(c *ui.Context) {
 			if s.chrome == keys.Win {
 				s.windowControls(c, frame)
 			}
-		}, layout.H(theme.TabHeight-1), layout.PadVH(0, 8), layout.Middle(), layout.Gap(2))
+		}, layout.H(theme.TabBarHeight-1), layout.PadVH(0, 8), layout.Middle(), layout.Gap(2))
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 	}, layout.H(theme.TabBarHeight), layout.Shrink(0)).Bg(p.Panel2)
 }
 
-func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32) {
+func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32) bool {
 	p := s.palette()
 	active := s.ws.Active() == doc
 	ink := p.Ink2
@@ -128,6 +142,7 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 		s.ws.Activate(doc.ID)
 		c.Invalidate()
 	}
+	return active || hit.Hovered
 }
 
 func (s *Shell) drawBadge(c *ui.Context, k kind.Kind, w, h, size float32) {
