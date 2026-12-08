@@ -24,10 +24,18 @@ import (
 )
 
 func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {
+	ui.StackBox(c, func() {
+		s.drawXLSGridBody(c, x)
+		ws, view := x.current()
+		s.drawXLSCellEditor(c, x, ws, view)
+	}, layout.Grow(1), layout.MinH(0)).Clip()
+}
+
+func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	ws, view := x.current()
 	p := s.palette()
 	zoom := x.doc.Zoom
-	box := ui.Div(c, layout.Grow(1), layout.MinH(0)).Bg(p.Panel).Clip()
+	box := ui.Div(c, layout.Fill()).Bg(p.Panel).Clip()
 	box.Semantics(a11y.RoleGrid, "工作表网格").A11y(func(node *a11y.Node) {
 		node.Value = view.Address()
 		node.RowCount, node.ColCount = sheet.MaxRows, sheet.MaxCols
@@ -65,6 +73,11 @@ func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {
 	box.Paint(func(l *paint.List, bounds geom.Rect) {
 		view.grid = view.Layout(ws, bounds.Size(), zoom).WithFillHandle(view.Primary())
 		paintXLSGrid(c, l, bounds, p, x, ws, view)
+		if c.Focused() == box.ID() && x.edit == nil {
+			active := view.Active()
+			cell := view.grid.RectOf(active.Row, active.Col).Offset(bounds.X, bounds.Y)
+			c.WantTextInput(geom.R(cell.X+6, cell.Y+3, 1, max(16, cell.H-6)))
+		}
 	})
 }
 
@@ -77,6 +90,25 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 				continue
 			}
 			row, col, area := v.grid.CellAt(geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y))
+			if edit := x.edit; edit != nil {
+				if !edit.fromBar && edit.editorRect.Contains(e.Pos) {
+					continue
+				}
+				if area == sheetview.Cell {
+					ref := sheet.Ref{Row: row, Col: col}
+					rng := sheet.Range{Start: ref, End: ref}
+					if merge, ok := v.grid.MergeAt(row, col); ok {
+						rng = merge
+					}
+					if edit.insertRef(ws.Name(), rng) {
+						edit.pointed = ref
+						c.SetFocus(edit.editorID)
+						c.Invalidate()
+						continue
+					}
+				}
+				s.finishXLSEdit(c, x, true)
+			}
 			if area < sheetview.Cell || area > sheetview.Corner {
 				continue
 			}
@@ -84,6 +116,9 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 			v.dragArea = area
 			c.SetFocus(x.gridID)
 			x.updateSelection()
+			if area == sheetview.Cell && e.Clicks >= 2 {
+				s.beginXLSEdit(c, x, nil, false)
+			}
 			c.Invalidate()
 		case input.Move, input.Release:
 			if v.dragArea == sheetview.Outside || v.dragArea == sheetview.Corner {
@@ -122,6 +157,21 @@ func xlsModifier(mods input.Modifiers) bool {
 }
 
 func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
+	if x.edit != nil {
+		return
+	}
+	if composing, _ := c.CompositionFor(x.gridID); composing != "" {
+		value := ""
+		s.beginXLSEdit(c, x, &value, false)
+		return
+	}
+	if committed := c.TextFor(x.gridID); len(committed) > 0 {
+		value := strings.Join(committed, "")
+		if value != "\t" && value != "\n" && value != "" {
+			s.beginXLSEdit(c, x, &value, false)
+			return
+		}
+	}
 	ws, v := x.current()
 	for _, key := range c.KeysFor(x.gridID) {
 		if !key.Down {
@@ -155,6 +205,15 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 				continue
 			}
 			v.Select(ws, 0, 0, sheetview.Corner, false, false)
+		case input.KeyF2:
+			s.beginXLSEdit(c, x, nil, false)
+			return
+		case input.KeyF3:
+			if shift {
+				x.openFunctions("")
+				c.Invalidate()
+			}
+			continue
 		default:
 			continue
 		}
@@ -233,6 +292,7 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 	if g.FrozenY > g.HeaderHeight {
 		xlsHLine(list, g.HeaderWidth, g.Viewport.W, g.FrozenY, p.Ink3)
 	}
+	paintXLSReferences(list, x, g, ws.Name())
 	for _, rng := range v.Ranges() {
 		if r := g.RangeRect(rng); !r.Empty() {
 			list.Stroke(r.Inset(geom.All(.5)), geom.Rad(0), 2, p.XLS)

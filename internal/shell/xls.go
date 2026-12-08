@@ -37,6 +37,13 @@ type xlsDocument struct {
 	renameFocus  bool
 	deleteTab    string
 	deleteOpen   bool
+	edit         *xlsEditing
+	functions    xlsFunctions
+	calcPost     func(func())
+	calculating  bool
+	calcAgain    bool
+	calcStatus   string
+	pendingEdits []xlsPendingEdit
 }
 
 type xlsSheetView struct {
@@ -72,6 +79,9 @@ func (x *xlsDocument) updateSelection() {
 }
 
 func (x *xlsDocument) mutate(ops ...sheet.Op) error {
+	if x.calculating {
+		return fmt.Errorf("正在重新计算，请稍后重试")
+	}
 	if err := x.book.Do(ops...); err != nil {
 		return err
 	}
@@ -106,8 +116,14 @@ func (x *xlsDocument) tabPosition(at int) int {
 }
 
 func (x *xlsDocument) switchSheet(name string) error {
+	if x.calculating {
+		return fmt.Errorf("正在重新计算，请稍后重试")
+	}
 	if err := x.book.SetActiveSheet(name); err != nil {
 		return err
+	}
+	if x.edit != nil && !strings.EqualFold(x.edit.sheetName, name) {
+		x.edit.fromBar, x.edit.focus = true, true
 	}
 	x.updateSelection()
 	return nil
@@ -231,10 +247,13 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 		}, layout.Grow(1), layout.Center(), layout.Middle()).Bg(s.palette().Panel)
 		return
 	}
+	x.calcPost = s.pdf.post
+	s.xlsEditCommands(c, x)
 	ui.Key(c, d.ID, func() {
 		s.drawXLSFormulaBar(c, x)
 		s.drawXLSGrid(c, x)
 		s.drawXLSTabs(c, x)
+		s.drawXLSFunctions(c, x)
 	})
 }
 
@@ -263,21 +282,32 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 				layout.W(17), layout.Center(), layout.Middle())
 		}, layout.W(96), layout.H(24), layout.Shrink(0))
 		ui.Row(c, func() {
-			for _, icon := range []string{"x", "check", "fx"} {
-				ui.Row(c, func() {
+			for i, icon := range []string{"x", "check", "fx"} {
+				button := ui.Row(c, func() {
 					if icon == "fx" {
 						label(c, "fx", 14.7, p.Ink3).FontFamily("Georgia, serif").Italic()
 					} else {
 						s.symbol(c, icon, 14, p.Ink3)
 					}
 				}, layout.Size(22, 22), layout.Center(), layout.Middle())
+				hit := buttonHit(c, button, []string{"取消", "输入", "fx"}[i], i < 2 && x.edit == nil, p.Hover)
+				if i == 2 {
+					s.controlTip(c, button, hit, "插入函数", "⇧F3", "")
+				}
+				if hit.Clicked {
+					switch i {
+					case 0:
+						s.finishXLSEdit(c, x, false)
+					case 1:
+						s.finishXLSEdit(c, x, true)
+					case 2:
+						x.openFunctions("")
+					}
+				}
 			}
 			ui.Div(c, layout.Size(1, 22)).Bg(p.Line)
 		}, layout.Gap(1), layout.PadVH(0, 4), layout.Middle())
-		active := view.Active()
-		cell := ws.Cell(active.Row, active.Col)
-		value := xlsRawText(cell)
-		label(c, value, 12.8, p.Ink).FontFamily("monospace").Layout(layout.Grow(1), layout.MinW(0), layout.Margin(geom.Insets{Left: 6}))
+		s.drawXLSFormulaField(c, x, ws, view)
 	}, layout.H(34), layout.Shrink(0), layout.Middle(), layout.Gap(6), layout.PadVH(0, 8)).
 		Bg(p.Panel).PaintOver(func(l *paint.List, r geom.Rect) {
 		l.Fill(geom.R(r.X, r.Bottom()-1, r.W, 1), geom.Rad(0), p.Line)

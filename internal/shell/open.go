@@ -151,6 +151,13 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 		return true
 	}
+	if x := s.activeXLS(); x != nil {
+		if captured, editing := x.captureEditKey(key); editing {
+			if captured || key.Key == input.KeyZ || key.Key == input.KeyY {
+				return captured
+			}
+		}
+	}
 	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots {
 		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
