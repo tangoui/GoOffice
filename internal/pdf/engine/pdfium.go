@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"gooffice/internal/pdf/cache"
+
 	pdfium "github.com/klippa-app/go-pdfium"
 	pdfiumerr "github.com/klippa-app/go-pdfium/errors"
 	"github.com/klippa-app/go-pdfium/references"
@@ -20,6 +22,7 @@ import (
 
 type pdfEngine struct {
 	pool    pdfium.Pool
+	images  *cache.Cache
 	workers []worker
 	next    atomic.Uint64
 	mu      sync.RWMutex // Guards pool lifetime.
@@ -31,12 +34,13 @@ type worker struct {
 }
 
 type pdfDoc struct {
-	engine *pdfEngine
-	worker *worker
-	ref    references.FPDF_DOCUMENT
-	count  int
-	pages  map[int]pageGeometry
-	closed bool
+	engine   *pdfEngine
+	worker   *worker
+	ref      references.FPDF_DOCUMENT
+	count    int
+	pages    map[int]pageGeometry
+	closed   bool
+	revision int
 }
 
 type pageGeometry struct {
@@ -57,7 +61,7 @@ func New(opts Options) (Engine, error) {
 	if err != nil {
 		return nil, err
 	}
-	e := &pdfEngine{pool: pool, workers: make([]worker, n)}
+	e := &pdfEngine{pool: pool, images: cache.New(renderCacheBytes), workers: make([]worker, n)}
 	for i := range e.workers {
 		instance, err := pool.GetInstanceWithContext(context.Background())
 		if err != nil {
@@ -76,6 +80,7 @@ func (e *pdfEngine) Close() error {
 	}
 	err := e.pool.Close()
 	e.pool = nil
+	e.images = nil
 	return err
 }
 
@@ -178,6 +183,7 @@ func (d *pdfDoc) Close() error {
 	}
 	defer release()
 	d.closed = true
+	d.engine.images.Purge(string(d.ref))
 	_, err = d.worker.FPDF_CloseDocument(&requests.FPDF_CloseDocument{Document: d.ref})
 	return err
 }
