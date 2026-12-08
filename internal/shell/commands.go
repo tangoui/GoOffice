@@ -1,0 +1,91 @@
+package shell
+
+import (
+	"strconv"
+	"strings"
+
+	"gooffice/internal/command"
+	"gooffice/internal/kind"
+	"gooffice/internal/ribbon"
+	"gooffice/internal/widget"
+)
+
+func RegisterCommands(reg *command.Registry, s *Shell) {
+	add := func(c command.Command) {
+		if _, exists := reg.Lookup(c.ID); !exists {
+			reg.Register(c)
+		}
+	}
+	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Run: func(string) { widget.Toast("没有需要保存的修改") }})
+	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Stage: "M1"})
+	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Stage: "M1"})
+	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Stage: "M1"})
+	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Stage: "M1"})
+	add(command.Command{ID: "share", Label: "分享", Stage: "M5"})
+	add(command.Command{ID: "zoomto", Label: "显示比例", Run: func(arg string) {
+		d := s.ws.Active()
+		v, err := strconv.Atoi(arg)
+		if arg == "fitw" {
+			v, err = s.fitWidth(d), nil
+		}
+		if err == nil {
+			s.ws.SetZoom(d.ID, v)
+		}
+	}})
+	for _, flag := range []struct{ id, label string }{
+		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
+	} {
+		add(command.Command{
+			ID: "flag:" + flag.id, Label: flag.label,
+			Run:     func(string) { s.flags[flag.id] = !s.flags[flag.id] },
+			Checked: func() bool { return s.flags[flag.id] },
+		})
+	}
+	for _, k := range []kind.Kind{kind.PDF, kind.XLS, kind.DOC, kind.PPT} {
+		var visit func([]ribbon.Item)
+		visit = func(items []ribbon.Item) {
+			for _, it := range items {
+				if it.Action != "" {
+					add(command.Command{ID: it.Action, Label: it.Label, Stage: actionStage(k, it.Action)})
+				}
+				for _, gallery := range it.Gallery {
+					add(command.Command{ID: it.Action + ":" + gallery.Value, Label: gallery.Label, Stage: stageForKind(k)})
+				}
+				visit(it.Children)
+			}
+		}
+		for _, tab := range ribbon.For(k) {
+			visit(tab.Items)
+		}
+		for _, name := range []string{"绘图工具", "文本工具", "图片工具", "表格工具"} {
+			visit(ribbon.Contextual(k, name))
+		}
+		for _, action := range ribbon.Actions(k) {
+			add(command.Command{ID: action, Stage: actionStage(k, action)})
+		}
+	}
+}
+
+func stageForKind(k kind.Kind) string {
+	switch k {
+	case kind.XLS:
+		return "M2"
+	case kind.DOC:
+		return "M3"
+	case kind.PPT:
+		return "M4"
+	}
+	return "M1"
+}
+
+func actionStage(k kind.Kind, action string) string {
+	switch {
+	case strings.HasPrefix(action, "tools:ocr"), strings.HasPrefix(action, "pd:conv"),
+		strings.HasPrefix(action, "pd:hf"), action == "pd:priv", action == "pd:verify",
+		action == "pd:et", action == "pd:redact":
+		return "M5"
+	case action == "brush":
+		return "M3"
+	}
+	return stageForKind(k)
+}

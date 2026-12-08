@@ -1,33 +1,46 @@
 package main
 
 import (
-	"image/color"
 	"log"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
-	"github.com/tangoui/tango/ui/theme"
 	"github.com/tangoui/tango/uihost"
 
 	"gooffice/internal/appinfo"
+	"gooffice/internal/command"
+	"gooffice/internal/shell"
+	"gooffice/internal/store"
+	"gooffice/internal/theme"
+	"gooffice/internal/widget"
+	"gooffice/internal/workspace"
 )
 
 func main() {
-	style := theme.AntDesign()
-	style.BgLayout = color.NRGBA{R: 0xf7, G: 0xf8, B: 0xfa, A: 0xff}
-
+	st, warnings := store.Open("")
+	for _, warning := range warnings {
+		log.Print(warning)
+		widget.Toast(warning.Error())
+	}
+	reg := command.New()
+	s := shell.New(reg, workspace.New(), st)
+	shell.RegisterCommands(reg, s)
 	quitOnClose := true
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	app.OnReady(func() {
-		_, _, err := uihost.Open(app, uihost.Options{Surface: tango.SurfaceOptions{
-			Title:     appinfo.Name,
-			Width:     1400,
-			Height:    900,
-			MinWidth:  1024,
-			MinHeight: 680,
-			Resizable: true,
-			Centered:  true,
-		}}, func(*ui.Context) {}, ui.RunnerOptions{Theme: style})
+		_, _, err := uihost.Open(app, uihost.Options{
+			Surface: tango.SurfaceOptions{
+				Title:      appinfo.Name,
+				Width:      theme.WindowWidth,
+				Height:     theme.WindowHeight,
+				MinWidth:   theme.MinWindowWidth,
+				MinHeight:  theme.MinWindowHeight,
+				Resizable:  true,
+				Centered:   true,
+				Appearance: tango.Appearance{TitleBar: tango.TitleBarNone},
+			},
+			Flavor: shell.NewTangoTheme,
+		}, s.Draw, ui.RunnerOptions{})
 		if err != nil {
 			log.Fatal(err)
 		}

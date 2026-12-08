@@ -1,0 +1,239 @@
+package shell
+
+import (
+	"image/color"
+	"regexp"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+
+	"gooffice/internal/kind"
+	"gooffice/internal/ribbon"
+	"gooffice/internal/theme"
+	"gooffice/internal/widget"
+	"gooffice/internal/workspace"
+)
+
+func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
+	p := s.palette()
+	var items []ribbon.Item
+	for _, tab := range ribbon.For(d.Kind) {
+		if tab.Name == d.RibbonTab {
+			items = tab.Items
+			break
+		}
+	}
+	ui.Column(c, func() {
+		ui.Div(c, layout.H(1)).Bg(p.Hair)
+		ui.Key(c, d.ID+"/"+d.RibbonTab, func() {
+			ui.ScrollH(c, func() { s.drawRibbonItems(c, d.Kind, items) },
+				layout.H(theme.RibbonHeight-2), layout.PadVH(0, 10), layout.Gap(1), layout.Middle(), layout.Shrink(0)).
+				Label("功能区")
+		})
+		ui.Div(c, layout.H(1)).Bg(p.Line)
+	}, layout.H(theme.RibbonHeight), layout.Shrink(0)).Bg(p.Panel)
+}
+
+func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item) {
+	p := s.palette()
+	for i, item := range items {
+		ui.Key(c, i, func() {
+			switch item.Kind {
+			case ribbon.Separator:
+				ui.Div(c, layout.Size(1, 58), layout.Margin(geom.VH(0, 8)), layout.Shrink(0)).Bg(p.Line)
+			case ribbon.Row:
+				ui.Row(c, func() { s.drawRibbonItems(c, k, item.Children) },
+					layout.H(24), layout.Gap(2), layout.Middle(), layout.Shrink(0))
+			case ribbon.Stack:
+				opts := []layout.Option{layout.H(72), layout.Shrink(0), layout.PadVH(1, 0), layout.Between(), layout.NoStretch()}
+				if len(item.Children) > 0 && item.Children[0].Kind == ribbon.Row {
+					opts = append(opts, layout.Center(), layout.Gap(9))
+				} else if len(item.Children) == 2 {
+					opts = append(opts, layout.JustifyContent(layout.JustifyStart), layout.Gap(2))
+				}
+				ui.Column(c, func() { s.drawRibbonItems(c, k, item.Children) }, opts...)
+			case ribbon.Gallery:
+				s.drawGallery(c, k, item)
+			default:
+				s.drawRibbonButton(c, k, item)
+			}
+		})
+	}
+}
+
+func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
+	p := s.palette()
+	enabled, checked, stage := s.reg.State(it.Action)
+	if stage == "" && it.Action == "" {
+		stage = stageForKind(k)
+		if k == kind.PDF && (it.Label == "加密" || it.Label == "水印" || it.Label == "背景" || it.Label == "更多转换") {
+			stage = "M5"
+		}
+	}
+	if it.Pressed == "always" {
+		checked = true
+	}
+	ink := p.Ink2
+	if checked {
+		ink = s.accent()
+	}
+	if it.IconColor != "" {
+		ink = s.ribbonIconColor(it.IconColor, ink)
+	}
+	var box *ui.Box
+	switch it.Kind {
+	case ribbon.Big:
+		w := text.Measure(it.Label, c.TextStyle(12, text.Regular), c.TextOpts(text.Options{})).W + 14
+		if it.Dropdown {
+			w += 10
+		}
+		box = ui.Column(c, func() {
+			s.symbol(c, it.Icon, 26, ink)
+			ui.Div(c, layout.Grow(1))
+			ui.Row(c, func() {
+				label(c, it.Label, 12, p.Ink).LineHeight(16)
+				if it.Dropdown {
+					chevron(c, p.Ink3)
+				}
+			}, layout.Middle(), layout.Gap(2))
+		}, layout.Size(max(theme.RibbonBigWidth, w), theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
+			layout.AlignItems(layout.AlignCenter), layout.Shrink(0))
+	case ribbon.Small:
+		box = ui.Row(c, func() {
+			s.symbol(c, it.Icon, 16, ink)
+			label(c, it.Label, 12, p.Ink)
+			if it.Dropdown {
+				chevron(c, p.Ink3)
+			}
+		}, layout.H(22), layout.PadSE(0, 5, 7), layout.Gap(6), layout.Middle(), layout.Shrink(0))
+	case ribbon.Tiny:
+		if it.Dropdown {
+			ui.Row(c, func() {
+				split := it
+				split.Dropdown = false
+				s.drawRibbonButton(c, k, split)
+				arrow := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.Size(12, 24), layout.Center(), layout.Middle())
+				hit := buttonHit(c, arrow, it.Label+"选项", false, p.Hover)
+				s.controlTip(c, arrow, hit, it.Label, "", stage)
+				if hit.Clicked {
+					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
+				}
+			}, layout.H(24), layout.Shrink(0)).Radius(5)
+			return
+		}
+		box = ui.Row(c, func() { s.symbol(c, it.Icon, 16, ink) },
+			layout.Size(24, 24), layout.Center(), layout.Middle(), layout.Shrink(0))
+	case ribbon.Launcher:
+		box = ui.Row(c, func() {
+			ui.Div(c, layout.Size(9, 9)).Paint(func(l *paint.List, r geom.Rect) {
+				l.Line(geom.Pt(r.X+2, r.Y+2), geom.Pt(r.X+7, r.Y+7), 1.1, ink)
+				l.Line(geom.Pt(r.X+3, r.Y+7), geom.Pt(r.X+7, r.Y+7), 1.1, ink)
+				l.Line(geom.Pt(r.X+7, r.Y+3), geom.Pt(r.X+7, r.Y+7), 1.1, ink)
+			})
+		}, layout.Size(12, 16), layout.Self(layout.AlignEnd), layout.Center(), layout.Middle(), layout.Shrink(0))
+	case ribbon.Select:
+		box = ui.Row(c, func() {
+			label(c, selectValue(it), 12, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+			chevron(c, p.Ink3)
+		}, layout.Size(float32(it.Width), 24), layout.PadSE(0, 7, 5), layout.Middle(), layout.Shrink(0),
+			layout.Margin(geom.Insets{Right: 3})).Border(1, p.Line)
+	}
+	if box == nil {
+		return
+	}
+	box.Radius(5)
+	if checked {
+		box.Bg(p.KindSoft(k))
+	}
+	hit := buttonHit(c, box, it.Label, !enabled && !it.Dropdown, p.Hover)
+	if it.Dropdown && !enabled {
+		box.Opacity(.45)
+	}
+	s.controlTip(c, box, hit, it.Label, "", stage)
+	if hit.Clicked {
+		if it.Dropdown {
+			s.openRibbonDropdown(c, box.Rect(), it.Label, stage)
+		} else if enabled {
+			s.run(c, it.Action)
+		}
+	}
+}
+
+func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if stage == "" {
+		stage = stageForKind(s.ws.Active().Kind)
+	}
+	widget.OpenMenu(c, title, []widget.MenuItem{{Label: title, Stage: stage}}, geom.Pt(r.X, r.Y+r.H+3))
+}
+
+func chevron(c *ui.Context, col color.NRGBA) {
+	ui.Div(c, layout.Size(7, 7), layout.Shrink(0)).Paint(func(l *paint.List, r geom.Rect) {
+		a, b, end := geom.Pt(r.X+1, r.Y+2.5), geom.Pt(r.X+3.5, r.Y+5), geom.Pt(r.X+6, r.Y+2.5)
+		l.Line(a, b, 1.2, col)
+		l.Line(b, end, 1.2, col)
+	})
+}
+
+var tags = regexp.MustCompile(`<[^>]*>`)
+
+func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
+	p := s.palette()
+	ui.Row(c, func() {
+		for _, item := range it.Gallery {
+			box := ui.Column(c, func() {
+				preview := tags.ReplaceAllString(item.Preview, "")
+				if preview != "" {
+					label(c, preview, 14, p.Ink).FontFamily("Songti SC, SimSun, serif")
+				} else {
+					ui.Div(c, layout.Size(44, 26)).Bg(p.DOC).Radius(3)
+				}
+				label(c, item.Label, 10.6, p.Ink3)
+			}, layout.W(68), layout.AlignItems(layout.AlignCenter), layout.Center(), layout.Gap(1), layout.Shrink(0)).Radius(4)
+			hit := buttonHit(c, box, item.Label, true, p.Hover)
+			s.controlTip(c, box, hit, item.Label, "", stageForKind(k))
+		}
+		button := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.W(16), layout.Center(), layout.Middle())
+		hit := buttonHit(c, button, "更多样式", false, p.Hover)
+		s.controlTip(c, button, hit, "更多样式", "", stageForKind(k))
+		if hit.Clicked {
+			s.openRibbonDropdown(c, button.Rect(), "更多样式", stageForKind(k))
+		}
+	}, layout.H(64), layout.Gap(3), layout.Pad(3), layout.Shrink(0)).
+		Bg(p.Panel).Radius(6).Border(1, p.Line)
+}
+
+func selectValue(it ribbon.Item) string {
+	if strings.HasPrefix(it.ID, "x-size") {
+		return "11"
+	}
+	if strings.HasPrefix(it.ID, "d-size") {
+		return "小四"
+	}
+	if len(it.Options) > 0 {
+		return it.Options[0]
+	}
+	return ""
+}
+
+func (s *Shell) ribbonIconColor(value string, fallback color.NRGBA) color.NRGBA {
+	p := s.palette()
+	switch value {
+	case "var(--accent)":
+		return p.Accent
+	case "var(--xls)":
+		return p.XLS
+	case "var(--doc)":
+		return p.DOC
+	case "var(--ppt)":
+		return p.PPT
+	case "var(--md)":
+		return p.MD
+	case "#e5484d":
+		return color.NRGBA{R: 229, G: 72, B: 77, A: 255}
+	}
+	return fallback
+}
