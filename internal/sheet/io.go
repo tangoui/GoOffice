@@ -1,0 +1,316 @@
+package sheet
+
+import (
+	"archive/zip"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/xuri/excelize/v2"
+)
+
+// Workbook owns the editable sheets and original spreadsheet package. Use it
+// and its sheets serially. Recalc may run while the model is read.
+type Workbook struct {
+	file    *excelize.File
+	sheets  []*Sheet
+	styles  map[int]Style
+	active  int
+	history history
+	calc    calculation
+}
+
+// NewWorkbook returns a blank workbook with one worksheet.
+func NewWorkbook() *Workbook {
+	s := newSheet("Sheet1")
+	s.part = "xl/worksheets/sheet1.xml"
+	return &Workbook{file: excelize.NewFile(), sheets: []*Sheet{s}}
+}
+
+// Sheets returns the worksheets in display order.
+func (w *Workbook) Sheets() []*Sheet { return slices.Clone(w.sheets) }
+
+// Sheet looks up a worksheet by its case-insensitive Excel name.
+func (w *Workbook) Sheet(name string) *Sheet {
+	for _, s := range w.sheets {
+		if strings.EqualFold(s.name, name) {
+			return s
+		}
+	}
+	return nil
+}
+
+// ActiveSheet returns the sheet used for CSV export.
+func (w *Workbook) ActiveSheet() *Sheet { return w.sheets[w.active] }
+
+// SetActiveSheet changes the current worksheet.
+func (w *Workbook) SetActiveSheet(name string) error {
+	for i, s := range w.sheets {
+		if strings.EqualFold(s.name, name) {
+			w.active = i
+			index, err := w.file.GetSheetIndex(s.name)
+			if err != nil {
+				return err
+			}
+			w.file.SetActiveSheet(index)
+			return nil
+		}
+	}
+	return fmt.Errorf("unknown worksheet %q", name)
+}
+
+// Close releases temporary storage used by the workbook.
+func (w *Workbook) Close() error { return w.file.Close() }
+
+// Open opens an XLSX-family workbook or a CSV. The source file is opened read-only.
+func Open(ctx context.Context, path string) (*Workbook, error) {
+	if strings.EqualFold(filepath.Ext(path), ".csv") {
+		return OpenCSV(ctx, path)
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	source, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer source.Close()
+	info, err := source.Stat()
+	if err != nil {
+		return nil, err
+	}
+	z, err := zip.NewReader(source, info.Size())
+	if err != nil {
+		return nil, err
+	}
+	file, err := excelize.OpenReader(contextReader{ctx, source})
+	if err != nil {
+		if file != nil {
+			_ = file.Close()
+		}
+		return nil, err
+	}
+	book := &Workbook{file: file}
+	if err := book.readPackage(ctx, z); err != nil {
+		_ = book.Close()
+		return nil, err
+	}
+	return book, nil
+}
+
+// Save writes a file in the destination directory, then atomically replaces
+// the destination. A .csv destination exports the current worksheet's values.
+func (w *Workbook) Save(ctx context.Context, path string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	mode := os.FileMode(0600)
+	if info, err := os.Stat(path); err == nil {
+		mode = info.Mode().Perm()
+	}
+	f, err := os.CreateTemp(filepath.Dir(path), ".gooffice-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	defer f.Close()
+	out := contextWriter{ctx, f}
+	if strings.EqualFold(filepath.Ext(path), ".csv") {
+		err = w.writeCSV(out)
+	} else {
+		if err := w.syncFilterRows(ctx); err != nil {
+			return err
+		}
+		parts, cacheErr := w.cachedParts(ctx)
+		if cacheErr != nil {
+			return cacheErr
+		}
+		previous := w.file.ZipWriter
+		w.file.SetZipWriter(func(writer io.Writer) excelize.ZipWriter {
+			return &cacheZipWriter{ctx: ctx, Writer: zip.NewWriter(contextWriter{ctx, writer}), parts: parts}
+		})
+		defer w.file.SetZipWriter(previous)
+		err = w.file.Write(out)
+	}
+	if err != nil {
+		return err
+	}
+	if err := f.Chmod(mode); err != nil {
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	if err := os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	w.history.saved = w.history.revision
+	return nil
+}
+
+type contextReader struct {
+	ctx context.Context
+	io.Reader
+}
+
+func (r contextReader) Read(p []byte) (int, error) {
+	if err := r.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return r.Reader.Read(p)
+}
+
+type contextWriter struct {
+	ctx context.Context
+	io.Writer
+}
+
+func (w contextWriter) Write(p []byte) (int, error) {
+	if err := w.ctx.Err(); err != nil {
+		return 0, err
+	}
+	return w.Writer.Write(p)
+}
+
+func (w *Workbook) writeCell(s *Sheet, r, c int, cell Cell) error {
+	ref := Ref{Row: r, Col: c}
+	if !ref.Valid() {
+		return fmt.Errorf("cell coordinates outside worksheet: %d, %d", r, c)
+	}
+	axis := FormatRef(ref)
+	before := s.Cell(r, c)
+	if before.Value != cell.Value || before.Formula != cell.Formula {
+		var err error
+		switch cell.Value.Kind {
+		case Empty:
+			err = w.file.SetCellValue(s.name, axis, nil)
+		case Number:
+			err = w.file.SetCellFloat(s.name, axis, cell.Value.Num, -1, 64)
+		case String:
+			if cell.Formula == "" {
+				err = w.file.SetCellStr(s.name, axis, cell.Value.Str)
+			} else {
+				err = w.file.SetCellDefault(s.name, axis, cell.Value.Str)
+			}
+		case Bool:
+			err = w.file.SetCellBool(s.name, axis, cell.Value.Bool)
+		case Error:
+			err = w.file.SetCellDefault(s.name, axis, cell.Value.Str)
+		default:
+			return errors.New("unknown spreadsheet value kind")
+		}
+		if err != nil {
+			return err
+		}
+		if cell.Formula != "" {
+			if err := w.file.SetCellFormula(s.name, axis, cell.Formula); err != nil {
+				return err
+			}
+		}
+	}
+	if before.StyleID != cell.StyleID {
+		if err := w.file.SetCellStyle(s.name, axis, axis, cell.StyleID); err != nil {
+			return err
+		}
+	}
+	if before.Formula != cell.Formula {
+		w.calc.graph = nil
+	}
+	s.setCell(r, c, cell)
+	return nil
+}
+
+type Font struct {
+	Name      string
+	Size      float64
+	Bold      bool
+	Italic    bool
+	Underline string
+	Strike    bool
+	Color     string
+}
+
+type BorderSide struct {
+	Style int
+	Color string
+}
+
+// Style describes display formatting. Colors are RGB hex, and borders are
+// ordered left, right, top, bottom.
+type Style struct {
+	Font   Font
+	Fill   string
+	Border [4]BorderSide
+	HAlign string
+	VAlign string
+	Wrap   bool
+	NumFmt string
+}
+
+var borderNames = [...]string{"left", "right", "top", "bottom"}
+
+// Style returns the display format for a workbook-local style ID.
+func (w *Workbook) Style(id int) Style {
+	if s, ok := w.styles[id]; ok {
+		return s
+	}
+	xs, err := w.file.GetStyle(id)
+	if err != nil || xs == nil {
+		return Style{}
+	}
+	s := Style{}
+	if xs.Font != nil {
+		f := xs.Font
+		s.Font = Font{f.Family, f.Size, f.Bold, f.Italic, f.Underline, f.Strike,
+			w.file.GetBaseColor(f.Color, f.ColorIndexed, f.ColorTheme)}
+	}
+	if len(xs.Fill.Color) > 0 {
+		s.Fill = xs.Fill.Color[0]
+	}
+	for _, b := range xs.Border {
+		if i := slices.Index(borderNames[:], b.Type); i >= 0 {
+			s.Border[i] = BorderSide{b.Style, b.Color}
+		}
+	}
+	if a := xs.Alignment; a != nil {
+		s.HAlign, s.VAlign, s.Wrap = a.Horizontal, a.Vertical, a.WrapText
+	}
+	if xs.CustomNumFmt != nil {
+		s.NumFmt = *xs.CustomNumFmt
+	} else {
+		s.NumFmt = standardNumberFormats[xs.NumFmt]
+	}
+	if w.styles == nil {
+		w.styles = make(map[int]Style)
+	}
+	w.styles[id] = s
+	return s
+}
+
+var standardNumberFormats = map[int]string{
+	0: "General", 1: "0", 2: "0.00", 3: "#,##0", 4: "#,##0.00",
+	9: "0%", 10: "0.00%", 11: "0.00E+00", 12: "# ?/?", 13: "# ??/??",
+	14: "mm-dd-yy", 15: "d-mmm-yy", 16: "d-mmm", 17: "mmm-yy",
+	18: "h:mm AM/PM", 19: "h:mm:ss AM/PM", 20: "h:mm", 21: "h:mm:ss",
+	22: "m/d/yy h:mm", 37: "#,##0 ;(#,##0)", 38: "#,##0 ;[Red](#,##0)",
+	39: "#,##0.00;(#,##0.00)", 40: "#,##0.00;[Red](#,##0.00)",
+	45: "mm:ss", 46: "[h]:mm:ss", 47: "mmss.0", 48: "##0.0E+0", 49: "@",
+}
+
+func setIndex[V any](m *map[int]V, i int, value V) {
+	if *m == nil {
+		*m = make(map[int]V)
+	}
+	(*m)[i] = value
+}

@@ -1,0 +1,358 @@
+package sheet
+
+import (
+	"archive/zip"
+	"context"
+	"encoding/xml"
+	"fmt"
+	"io"
+	"path"
+	"strconv"
+	"strings"
+)
+
+type relationship struct {
+	ID     string `xml:"Id,attr"`
+	Type   string `xml:"Type,attr"`
+	Target string `xml:"Target,attr"`
+	Mode   string `xml:"TargetMode,attr"`
+}
+
+func (r relationship) kind() string { return path.Base(r.Type) }
+
+func (r relationship) part(from string) string {
+	if strings.HasPrefix(r.Target, "/") {
+		return path.Clean(strings.TrimPrefix(r.Target, "/"))
+	}
+	return path.Join(path.Dir(from), r.Target)
+}
+
+func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
+	var root struct {
+		Rels []relationship `xml:"Relationship"`
+	}
+	if err := decodePart(ctx, z, "_rels/.rels", &root); err != nil {
+		return err
+	}
+	var bookPart string
+	for _, rel := range root.Rels {
+		if rel.kind() == "officeDocument" && rel.Mode != "External" {
+			bookPart = rel.part("")
+			break
+		}
+	}
+	if bookPart == "" {
+		return fmt.Errorf("XLSX package has no workbook relationship")
+	}
+
+	var book struct {
+		Sheets []struct {
+			Name string `xml:"name,attr"`
+			ID   string `xml:"id,attr"`
+		} `xml:"sheets>sheet"`
+	}
+	if err := decodePart(ctx, z, bookPart, &book); err != nil {
+		return err
+	}
+	var bookRels struct {
+		Rels []relationship `xml:"Relationship"`
+	}
+	if err := decodePart(ctx, z, path.Join(path.Dir(bookPart), "_rels", path.Base(bookPart)+".rels"), &bookRels); err != nil {
+		return err
+	}
+	relationships := make(map[string]relationship, len(bookRels.Rels))
+	var shared []string
+	for _, rel := range bookRels.Rels {
+		if rel.Mode == "External" {
+			continue
+		}
+		relationships[rel.ID] = rel
+		if rel.kind() == "sharedStrings" {
+			var err error
+			shared, err = readSharedStrings(ctx, z, rel.part(bookPart))
+			if err != nil {
+				return err
+			}
+		}
+	}
+	active := w.file.GetActiveSheetIndex()
+	for i, entry := range book.Sheets {
+		rel, ok := relationships[entry.ID]
+		if !ok {
+			return fmt.Errorf("worksheet %q has no relationship", entry.Name)
+		}
+		if rel.kind() != "worksheet" {
+			continue
+		}
+		s := newSheet(entry.Name)
+		s.part = rel.part(bookPart)
+		if err := w.readSheet(ctx, z, s.part, s, shared); err != nil {
+			return fmt.Errorf("read worksheet %q: %w", entry.Name, err)
+		}
+		if i == active {
+			w.active = len(w.sheets)
+		}
+		w.sheets = append(w.sheets, s)
+	}
+	if len(w.sheets) == 0 {
+		return fmt.Errorf("XLSX package has no worksheets")
+	}
+	return nil
+}
+
+func decodePart(ctx context.Context, z *zip.Reader, name string, target any) error {
+	f, err := z.Open(name)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	return xml.NewDecoder(contextReader{ctx, f}).Decode(target)
+}
+
+type stringXML struct {
+	Text string `xml:"t"`
+	Runs []struct {
+		Text string `xml:"t"`
+	} `xml:"r"`
+}
+
+func (s stringXML) text() string {
+	if len(s.Runs) == 0 {
+		return s.Text
+	}
+	var text strings.Builder
+	for _, run := range s.Runs {
+		text.WriteString(run.Text)
+	}
+	return text.String()
+}
+
+func readSharedStrings(ctx context.Context, z *zip.Reader, name string) ([]string, error) {
+	f, err := z.Open(name)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	d := xml.NewDecoder(contextReader{ctx, f})
+	var values []string
+	for {
+		token, err := d.Token()
+		if err == io.EOF {
+			return values, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+		if start, ok := token.(xml.StartElement); ok && start.Name.Local == "si" {
+			var value stringXML
+			if err := d.DecodeElement(&value, &start); err != nil {
+				return nil, err
+			}
+			values = append(values, value.text())
+		}
+	}
+}
+
+type cellXML struct {
+	Address string    `xml:"r,attr"`
+	Kind    string    `xml:"t,attr"`
+	Style   int       `xml:"s,attr"`
+	Value   string    `xml:"v"`
+	Inline  stringXML `xml:"is"`
+	Formula *struct {
+		Kind string `xml:"t,attr"`
+		Text string `xml:",chardata"`
+	} `xml:"f"`
+}
+
+type rowXML struct {
+	Row    int       `xml:"r,attr"`
+	Height *float64  `xml:"ht,attr"`
+	Hidden bool      `xml:"hidden,attr"`
+	Cells  []cellXML `xml:"c"`
+}
+
+func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s *Sheet, shared []string) error {
+	f, err := z.Open(name)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	d := xml.NewDecoder(contextReader{ctx, f})
+	row := 0
+	var data rowXML
+	var filter *filterXML
+	var conditions [][]string
+	for {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		token, err := d.Token()
+		if err == io.EOF {
+			if filter != nil {
+				if err := s.readFilter(*filter); err != nil {
+					return err
+				}
+			}
+			return w.readConditions(s, conditions)
+		}
+		if err != nil {
+			return err
+		}
+		start, ok := token.(xml.StartElement)
+		if !ok {
+			continue
+		}
+		switch start.Name.Local {
+		case "row":
+			clear(data.Cells)
+			data = rowXML{Cells: data.Cells[:0]}
+			if err := d.DecodeElement(&data, &start); err != nil {
+				return err
+			}
+			if data.Row != 0 {
+				row = data.Row - 1
+			}
+			if row < 0 || row >= MaxRows {
+				return fmt.Errorf("invalid row %d", row+1)
+			}
+			if err := w.readSheetRow(s, row, data, shared); err != nil {
+				return err
+			}
+			row++
+		case "col":
+			s.readColumn(start.Attr)
+		case "sheetFormatPr":
+			s.defaultRowHeight, _ = strconv.ParseFloat(attribute(start.Attr, "defaultRowHeight"), 64)
+			s.defaultColWidth, _ = strconv.ParseFloat(attribute(start.Attr, "defaultColWidth"), 64)
+		case "autoFilter":
+			var data filterXML
+			if err := d.DecodeElement(&data, &start); err != nil {
+				return err
+			}
+			filter = &data
+		case "conditionalFormatting":
+			ranges := strings.Fields(attribute(start.Attr, "sqref"))
+			if len(ranges) != 0 {
+				conditions = append(conditions, ranges)
+			}
+
+		case "mergeCell":
+			rng, err := ParseRange(attribute(start.Attr, "ref"))
+			if err != nil {
+				return err
+			}
+			s.merges = append(s.merges, rng)
+		case "pane":
+			state := attribute(start.Attr, "state")
+			if state == "frozen" || state == "frozenSplit" {
+				s.frozenRows, _ = strconv.Atoi(attribute(start.Attr, "ySplit"))
+				s.frozenCols, _ = strconv.Atoi(attribute(start.Attr, "xSplit"))
+			}
+		}
+	}
+}
+
+func (s *Sheet) readColumn(attrs []xml.Attr) {
+	first, _ := strconv.Atoi(attribute(attrs, "min"))
+	last, _ := strconv.Atoi(attribute(attrs, "max"))
+	width, widthErr := strconv.ParseFloat(attribute(attrs, "width"), 64)
+	hidden, hiddenErr := strconv.ParseBool(attribute(attrs, "hidden"))
+	for i := max(1, first) - 1; i < min(last, MaxCols); i++ {
+		if widthErr == nil {
+			setIndex(&s.colWidths, i, width)
+		}
+		if hiddenErr == nil {
+			setIndex(&s.hiddenCols, i, hidden)
+		}
+	}
+}
+
+func attribute(attrs []xml.Attr, key string) string {
+	for _, attr := range attrs {
+		if attr.Name.Local == key {
+			return attr.Value
+		}
+	}
+	return ""
+}
+
+func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string) error {
+	if data.Height != nil {
+		setIndex(&s.rowHeights, row, *data.Height)
+	}
+	if data.Hidden {
+		setIndex(&s.hiddenRows, row, true)
+	}
+	col := 0
+	cells := s.cells[row]
+	for _, item := range data.Cells {
+		if item.Address != "" {
+			ref, err := ParseRef(item.Address)
+			if err != nil {
+				return err
+			}
+			col = ref.Col
+		}
+		if col >= MaxCols {
+			return fmt.Errorf("row %d exceeds column limit", row+1)
+		}
+		value, err := item.typedValue(shared)
+		if err != nil {
+			return err
+		}
+		cell := Cell{Value: value, StyleID: item.Style}
+		if item.Formula != nil {
+			cell.Formula = strings.TrimPrefix(item.Formula.Text, "=")
+			if cell.Formula == "" && item.Formula.Kind == "shared" {
+				cell.Formula, err = w.file.GetCellFormula(s.name, FormatRef(Ref{Row: row, Col: col}))
+				if err != nil {
+					return err
+				}
+			}
+		}
+		if cell != (Cell{}) {
+			if cells == nil {
+				cells = make(map[int]Cell, len(data.Cells))
+				s.cells[row] = cells
+			}
+			cells[col] = cell
+		}
+		col++
+	}
+	return nil
+}
+
+func (c cellXML) typedValue(shared []string) (Value, error) {
+	v := c.Value
+	switch c.Kind {
+	case "s":
+		i, err := strconv.Atoi(v)
+		if err != nil || i < 0 || i >= len(shared) {
+			return Value{}, fmt.Errorf("invalid shared string ID %q", v)
+		}
+		return Value{Kind: String, Str: shared[i]}, nil
+	case "inlineStr":
+		return Value{Kind: String, Str: c.Inline.text()}, nil
+	case "str", "d":
+		if c.Formula != nil && v == "" {
+			return Value{}, nil
+		}
+		return Value{Kind: String, Str: v}, nil
+	case "b":
+		return Value{Kind: Bool, Bool: v == "1" || v == "true"}, nil
+	case "e":
+		return Value{Kind: Error, Str: v}, nil
+	default:
+		if v == "" {
+			return Value{}, nil
+		}
+		if n, ok := numberValue(v); ok {
+			return n, nil
+		}
+		if strings.HasPrefix(v, "#") {
+			return Value{Kind: Error, Str: v}, nil
+		}
+		return Value{Kind: String, Str: v}, nil
+	}
+}

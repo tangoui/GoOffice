@@ -1,0 +1,574 @@
+package sheet
+
+import (
+	"errors"
+	"fmt"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/xuri/excelize/v2"
+
+	"gooffice/internal/sheet/formula"
+)
+
+type SetCells struct {
+	Sheet string
+	At    Ref
+	Cells [][]Cell
+}
+
+type cellEdit struct {
+	row, col int
+	cell     Cell
+}
+
+type cellEdits struct {
+	sheet string
+	edits []cellEdit
+}
+
+func (op SetCells) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	if !op.At.Valid() || len(op.Cells) > MaxRows-op.At.Row {
+		return nil, errors.New("paste starts or ends outside the worksheet")
+	}
+	edits := cellEdits{sheet: s.name}
+	for r, row := range op.Cells {
+		if len(row) > MaxCols-op.At.Col {
+			return nil, errors.New("paste ends outside the worksheet")
+		}
+		for c, cell := range row {
+			cell.Formula = strings.TrimPrefix(cell.Formula, "=")
+			edits.edits = append(edits.edits, cellEdit{op.At.Row + r, op.At.Col + c, cell})
+		}
+	}
+	return edits.Apply(w)
+}
+
+func (op cellEdits) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.sheet)
+	if err != nil {
+		return nil, err
+	}
+	styleIDs := make(map[int]bool)
+	for _, edit := range op.edits {
+		if edit.cell.Value.Kind > Error || (edit.cell.Value.Kind == Number && (math.IsNaN(edit.cell.Value.Num) || math.IsInf(edit.cell.Value.Num, 0))) {
+			return nil, errors.New("invalid spreadsheet value")
+		}
+		if id := edit.cell.StyleID; id != 0 && !styleIDs[id] {
+			if _, err := w.file.GetStyle(id); err != nil {
+				return nil, err
+			}
+			styleIDs[id] = true
+		}
+	}
+	inverse := cellEdits{sheet: s.name, edits: make([]cellEdit, 0, len(op.edits))}
+	top, left, bottom, right := MaxRows, MaxCols, -1, -1
+	for _, edit := range op.edits {
+		r, c := edit.row, edit.col
+		before := s.Cell(r, c)
+		if before == edit.cell {
+			continue
+		}
+		inverse.edits = append(inverse.edits, cellEdit{r, c, before})
+		if err := w.writeCell(s, r, c, edit.cell); err != nil {
+			for i := len(inverse.edits) - 1; i >= 0; i-- {
+				undo := inverse.edits[i]
+				err = errors.Join(err, w.writeCell(s, undo.row, undo.col, undo.cell))
+			}
+			return nil, err
+		}
+		top, left, bottom, right = min(top, r), min(left, c), max(bottom, r), max(right, c)
+	}
+	if bottom < 0 {
+		return nil, nil
+	}
+	w.changed(Change{Sheet: s.name, Rng: rectangle(top, left, bottom, right)})
+	return inverse, nil
+}
+
+// StylePatch sets only fields with non-nil pointers.
+type StylePatch struct {
+	FontName  *string
+	FontSize  *float64
+	Bold      *bool
+	Italic    *bool
+	Underline *string
+	Strike    *bool
+	FontColor *string
+	Fill      *string
+	Border    *[4]BorderSide
+	HAlign    *string
+	VAlign    *string
+	Wrap      *bool
+	NumFmt    *string
+}
+
+type SetStyle struct {
+	Sheet string
+	Rng   Range
+	Patch StylePatch
+}
+
+func (op SetStyle) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	rng, err := localRange(op.Rng, s)
+	if err != nil {
+		return nil, err
+	}
+	edits := cellEdits{sheet: s.name}
+	ids := make(map[int]int)
+	for r := rng.Start.Row; r <= rng.End.Row; r++ {
+		for c := rng.Start.Col; c <= rng.End.Col; c++ {
+			cell := s.Cell(r, c)
+			id, ok := ids[cell.StyleID]
+			if !ok {
+				style, err := w.file.GetStyle(cell.StyleID)
+				if err != nil {
+					return nil, err
+				}
+				op.Patch.apply(style)
+				id, err = w.file.NewStyle(style)
+				if err != nil {
+					return nil, err
+				}
+				ids[cell.StyleID] = id
+			}
+			cell.StyleID = id
+			edits.edits = append(edits.edits, cellEdit{r, c, cell})
+		}
+	}
+	return edits.Apply(w)
+}
+
+func (patch StylePatch) apply(s *excelize.Style) {
+	if s.Font == nil {
+		s.Font = &excelize.Font{}
+	}
+	if s.Alignment == nil {
+		s.Alignment = &excelize.Alignment{}
+	}
+	setIf(&s.Font.Family, patch.FontName)
+	setIf(&s.Font.Size, patch.FontSize)
+	setIf(&s.Font.Bold, patch.Bold)
+	setIf(&s.Font.Italic, patch.Italic)
+	setIf(&s.Font.Underline, patch.Underline)
+	setIf(&s.Font.Strike, patch.Strike)
+	if patch.FontColor != nil {
+		s.Font.Color, s.Font.ColorTheme, s.Font.ColorIndexed, s.Font.ColorTint = *patch.FontColor, nil, 0, 0
+	}
+	setIf(&s.Alignment.Horizontal, patch.HAlign)
+	setIf(&s.Alignment.Vertical, patch.VAlign)
+	setIf(&s.Alignment.WrapText, patch.Wrap)
+	if patch.Fill != nil {
+		s.Fill = excelize.Fill{}
+		if *patch.Fill != "" {
+			s.Fill = excelize.Fill{Type: "pattern", Pattern: 1, Color: []string{*patch.Fill}}
+		}
+	}
+	if patch.Border != nil {
+		s.Border = nil
+		for i, b := range patch.Border {
+			if b.Style != 0 {
+				s.Border = append(s.Border, excelize.Border{Type: borderNames[i], Color: b.Color, Style: b.Style})
+			}
+		}
+	}
+	if patch.NumFmt != nil {
+		s.NumFmt, s.CustomNumFmt = 0, nil
+		if *patch.NumFmt != "" && *patch.NumFmt != "General" {
+			s.CustomNumFmt = patch.NumFmt
+		}
+	}
+}
+
+func setIf[T any](dst, src *T) {
+	if src != nil {
+		*dst = *src
+	}
+}
+
+type InsertRows struct {
+	Sheet string
+	At, N int
+}
+
+type DeleteRows struct {
+	Sheet string
+	At, N int
+}
+
+type InsertCols struct {
+	Sheet string
+	At, N int
+}
+
+type DeleteCols struct {
+	Sheet string
+	At, N int
+}
+
+func (op InsertRows) Apply(w *Workbook) (Op, error) {
+	return w.resizeGrid(op.Sheet, true, op.At, op.N, true)
+}
+
+func (op DeleteRows) Apply(w *Workbook) (Op, error) {
+	return w.resizeGrid(op.Sheet, true, op.At, op.N, false)
+}
+
+func (op InsertCols) Apply(w *Workbook) (Op, error) {
+	return w.resizeGrid(op.Sheet, false, op.At, op.N, true)
+}
+
+func (op DeleteCols) Apply(w *Workbook) (Op, error) {
+	return w.resizeGrid(op.Sheet, false, op.At, op.N, false)
+}
+
+func (w *Workbook) resizeGrid(name string, rows bool, at, n int, insert bool) (Op, error) {
+	s, err := w.requireSheet(name)
+	if err != nil {
+		return nil, err
+	}
+	limit := MaxCols
+	if rows {
+		limit = MaxRows
+	}
+	if at < 0 || at >= limit || n <= 0 || n > limit-at {
+		return nil, errors.New("row or column edit exceeds worksheet limits")
+	}
+	if insert {
+		usedRows, usedCols := s.Bounds()
+		if (rows && usedRows > limit-n && usedRows > at) || (!rows && usedCols > limit-n && usedCols > at) {
+			return nil, errors.New("insertion would move data outside the worksheet")
+		}
+	}
+	shift := n
+	if !insert {
+		shift = -n
+	}
+	axis := formula.ColAxis
+	if rows {
+		axis = formula.RowAxis
+	}
+	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
+		if err := w.resizeExcelize(s.name, rows, at, n, insert); err != nil {
+			return err
+		}
+		if err := w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+			newRef := ref
+			if ref.Sheet == s.name {
+				index := &newRef.Col
+				if rows {
+					index = &newRef.Row
+				}
+				if !insert && *index >= at && *index < at+n {
+					return ref, expression, false
+				}
+				if (insert && *index >= at) || (!insert && *index >= at+n) {
+					*index += shift
+				}
+			}
+			return newRef, formula.ShiftFrom(expression, ref.Sheet, s.name, axis, at, shift), true
+		}); err != nil {
+			return err
+		}
+		return w.shiftFilter(s, axis, at, shift)
+	})
+}
+
+func (w *Workbook) resizeExcelize(name string, rows bool, at, n int, insert bool) error {
+	switch {
+	case rows && insert:
+		return w.file.InsertRows(name, at+1, n)
+	case !rows && insert:
+		return w.file.InsertCols(name, columnName(at), n)
+	default:
+		for range n {
+			var err error
+			if rows {
+				err = w.file.RemoveRow(name, at+1)
+			} else {
+				err = w.file.RemoveCol(name, columnName(at))
+			}
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+}
+
+func (w *Workbook) rewriteFormulas(rewrite func(Ref, string) (Ref, string, bool)) error {
+	for _, sheet := range w.sheets {
+		for row, cells := range sheet.cells {
+			for col, cell := range cells {
+				if cell.Formula == "" {
+					continue
+				}
+				ref := Ref{Sheet: sheet.name, Row: row, Col: col}
+				dest, expression, keep := rewrite(ref, cell.Formula)
+				if !keep {
+					continue
+				}
+				axis := FormatRef(Ref{Row: dest.Row, Col: dest.Col})
+				current, err := w.file.GetCellFormula(dest.Sheet, axis)
+				if err != nil {
+					return err
+				}
+				if current != expression {
+					if err := w.file.SetCellFormula(dest.Sheet, axis, expression); err != nil {
+						return err
+					}
+				}
+			}
+		}
+	}
+	return nil
+}
+
+type Merge struct {
+	Sheet string
+	Rng   Range
+}
+
+type Unmerge struct {
+	Sheet string
+	Rng   Range
+}
+
+func (op Merge) Apply(w *Workbook) (Op, error) {
+	return w.merge(op.Sheet, op.Rng, true)
+}
+
+func (op Unmerge) Apply(w *Workbook) (Op, error) {
+	return w.merge(op.Sheet, op.Rng, false)
+}
+
+func (w *Workbook) merge(name string, rng Range, merge bool) (Op, error) {
+	s, err := w.requireSheet(name)
+	if err != nil {
+		return nil, err
+	}
+	rng, err = localRange(rng, s)
+	if err != nil {
+		return nil, err
+	}
+	if merge && rng.Start == rng.End {
+		return nil, errors.New("merging requires multiple cells")
+	}
+	return w.reshape(Change{Sheet: s.name, Rng: rng, Structural: true}, [2]string{}, func() error {
+		if merge {
+			return w.file.MergeCell(s.name, FormatRef(rng.Start), FormatRef(rng.End))
+		}
+		return w.file.UnmergeCell(s.name, FormatRef(rng.Start), FormatRef(rng.End))
+	})
+}
+
+type SetColWidth struct {
+	Sheet string
+	Col   int
+	Width float64
+}
+
+func (op SetColWidth) Apply(w *Workbook) (Op, error) {
+	if op.Col < 0 || op.Col >= MaxCols || math.IsNaN(op.Width) || op.Width < 0 || op.Width > 255 {
+		return nil, errors.New("invalid column or width")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		col := columnName(op.Col)
+		return w.file.SetColWidth(name, col, col, op.Width)
+	})
+}
+
+type SetRowHeight struct {
+	Sheet  string
+	Row    int
+	Height float64
+}
+
+func (op SetRowHeight) Apply(w *Workbook) (Op, error) {
+	if op.Row < 0 || op.Row >= MaxRows || math.IsNaN(op.Height) || op.Height < 0 || op.Height > 409 {
+		return nil, errors.New("invalid row or height")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		return w.file.SetRowHeight(name, op.Row+1, op.Height)
+	})
+}
+
+type SetHidden struct {
+	Sheet  string
+	IsRow  bool
+	Index  int
+	Hidden bool
+}
+
+func (op SetHidden) Apply(w *Workbook) (Op, error) {
+	limit := MaxCols
+	if op.IsRow {
+		limit = MaxRows
+	}
+	if op.Index < 0 || op.Index >= limit {
+		return nil, errors.New("row or column index outside worksheet")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		if op.IsRow {
+			return w.file.SetRowVisible(name, op.Index+1, !op.Hidden)
+		}
+		return w.file.SetColVisible(name, columnName(op.Index), !op.Hidden)
+	})
+}
+
+type SetFreeze struct {
+	Sheet      string
+	Rows, Cols int
+}
+
+func (op SetFreeze) Apply(w *Workbook) (Op, error) {
+	ref := Ref{Row: op.Rows, Col: op.Cols}
+	if !ref.Valid() {
+		return nil, errors.New("freeze boundary outside worksheet")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		pane := excelize.Panes{}
+		if op.Rows != 0 || op.Cols != 0 {
+			pane = excelize.Panes{Freeze: true, XSplit: op.Cols, YSplit: op.Rows, TopLeftCell: FormatRef(ref)}
+			switch {
+			case op.Cols == 0:
+				pane.ActivePane = "bottomLeft"
+			case op.Rows == 0:
+				pane.ActivePane = "topRight"
+			default:
+				pane.ActivePane = "bottomRight"
+			}
+		}
+		return w.file.SetPanes(name, &pane)
+	})
+}
+
+func (w *Workbook) sheetLayout(name string, fn func(string) error) (Op, error) {
+	s, err := w.requireSheet(name)
+	if err != nil {
+		return nil, err
+	}
+	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
+		return fn(s.name)
+	})
+}
+
+type AddSheet struct{ Name string }
+
+func (op AddSheet) Apply(w *Workbook) (Op, error) {
+	if w.Sheet(op.Name) != nil {
+		return nil, fmt.Errorf("worksheet %q already exists", op.Name)
+	}
+	return w.reshape(Change{Structural: true}, [2]string{}, func() error {
+		_, err := w.file.NewSheet(op.Name)
+		return err
+	})
+}
+
+type DeleteSheet struct{ Name string }
+
+func (op DeleteSheet) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Name)
+	if err != nil {
+		return nil, err
+	}
+	if len(w.sheets) <= 1 {
+		return nil, errors.New("cannot delete the last worksheet")
+	}
+	return w.reshape(Change{Structural: true}, [2]string{}, func() error {
+		if err := w.file.DeleteSheet(s.name); err != nil {
+			return err
+		}
+		return w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+			return ref, formula.Rename(expression, s.name, ""), ref.Sheet != s.name
+		})
+	})
+}
+
+type RenameSheet struct{ From, To string }
+
+func (op RenameSheet) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.From)
+	if err != nil {
+		return nil, err
+	}
+	if old := w.Sheet(op.To); old != nil && old != s {
+		return nil, fmt.Errorf("worksheet %q already exists", op.To)
+	}
+	return w.reshape(Change{Structural: true}, [2]string{s.name, op.To}, func() error {
+		if err := w.file.SetSheetName(s.name, op.To); err != nil {
+			return err
+		}
+		return w.rewriteFormulas(func(ref Ref, expression string) (Ref, string, bool) {
+			if ref.Sheet == s.name {
+				ref.Sheet = op.To
+			}
+			return ref, formula.Rename(expression, s.name, op.To), true
+		})
+	})
+}
+
+type MoveSheet struct {
+	Name  string
+	Index int
+}
+
+func (op MoveSheet) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Name)
+	if err != nil {
+		return nil, err
+	}
+	if op.Index < 0 || op.Index >= len(w.sheets) {
+		return nil, errors.New("worksheet index outside workbook")
+	}
+	from := slices.Index(w.sheets, s)
+	if op.Index == from {
+		return nil, nil
+	}
+	return w.reshape(Change{Structural: true}, [2]string{}, func() error {
+		if op.Index < from {
+			return w.file.MoveSheet(s.name, w.sheets[op.Index].name)
+		}
+		for _, next := range w.sheets[from+1 : op.Index+1] {
+			if err := w.file.MoveSheet(next.name, s.name); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (w *Workbook) requireSheet(name string) (*Sheet, error) {
+	s := w.Sheet(name)
+	if s == nil {
+		return nil, fmt.Errorf("unknown worksheet %q", name)
+	}
+	return s, nil
+}
+
+func localRange(rng Range, sheet *Sheet) (Range, error) {
+	for _, ref := range []Ref{rng.Start, rng.End} {
+		if !ref.Valid() || (ref.Sheet != "" && !strings.EqualFold(ref.Sheet, sheet.name)) {
+			return Range{}, errors.New("range is outside the worksheet")
+		}
+	}
+	return rectangle(rng.Limits()), nil
+}
+
+func rectangle(top, left, bottom, right int) Range {
+	return Range{Start: Ref{Row: top, Col: left}, End: Ref{Row: bottom, Col: right}}
+}
+
+func columnName(c int) string {
+	name, _ := excelize.ColumnNumberToName(c + 1)
+	return name
+}
