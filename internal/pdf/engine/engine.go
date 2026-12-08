@@ -69,6 +69,7 @@ type RenderOpt struct {
 	Annotations bool
 	Background  color.NRGBA
 	MaxPixels   int
+	PixelSize   image.Point // Optional exact raster size, subject to the pixel limit.
 }
 
 type PageText struct {
@@ -97,6 +98,8 @@ type Annot struct {
 	URI                        string
 	Destination                int // one-based, zero for no local destination
 	Comment                    string
+	ReplyTo                    string // Existing annotation ID when creating a reply.
+	ReplyCount                 int    // Number of direct replies when reading the parent.
 	Image                      []byte
 	Modified                   time.Time
 }

@@ -9,6 +9,10 @@ import (
 	"sync"
 	"time"
 
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/paint"
+	"image/color"
+
 	"gooffice/internal/pdf/cache"
 	"gooffice/internal/pdf/engine"
 )
@@ -66,7 +70,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 	for _, page := range pages {
 		p := d.Layout.Pages[page]
 		scale := float64(p.W*pixelScale) / d.Sizes[page][0]
-		keys = append(keys, cache.Key{DocID: d.id, Page: page, ScaleQ: max(1, int(math.Round(scale*1000))), Rev: d.Revision, Annotations: !d.HideAnnots})
+		keys = append(keys, cache.Key{DocID: d.id, Page: page, ScaleQ: max(1, int(math.Round(scale*1000))), Rev: d.Revision, Annotations: !d.HideAnnots, Width: pdfPixel(p.W, pixelScale), Height: pdfPixel(p.H, pixelScale)})
 	}
 	if slices.Equal(keys, d.renderer.lastKeys) {
 		return
@@ -91,7 +95,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 		var img *image.RGBA
 		err := d.Session.WithDoc(func(doc engine.Doc) error {
 			var err error
-			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels})
+			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels, PixelSize: image.Pt(key.Width, key.Height)})
 			return err
 		})
 		if ctx.Err() != nil {
@@ -163,4 +167,30 @@ func (s *Shell) readPDFGeometry(d *pdfDocument) {
 			})
 		}
 	}()
+}
+
+func pdfPixel(v, scale float32) int {
+	return int(math.Round(float64(v * scale)))
+}
+
+// Rasterize at the device dimensions on the render worker. Pixel-aligned
+// placement keeps scrolling on Tango's one-texel sampling path.
+func drawPDFBitmap(l *paint.List, img *image.RGBA, r geom.Rect, scale float32) {
+	if img.Bounds().Dx() == pdfPixel(r.W, scale) && img.Bounds().Dy() == pdfPixel(r.H, scale) {
+		r = geom.R(float32(pdfPixel(r.X, scale))/scale, float32(pdfPixel(r.Y, scale))/scale,
+			float32(img.Bounds().Dx())/scale, float32(img.Bounds().Dy())/scale)
+	}
+	l.DrawImage(img, r, geom.Rad(0))
+}
+
+// A paper edge only casts a narrow shadow outside the opaque page. Painting
+// the strips avoids compositing a page-sized blur underneath that page.
+func paintPDFPaperEdge(l *paint.List, r geom.Rect) {
+	for i, alpha := range []uint8{21, 13, 7, 4, 2} {
+		d := float32(i)
+		ink := color.NRGBA{A: alpha}
+		l.Fill(geom.R(r.X-d-1, r.Y, 1, r.H), geom.Rad(0), ink)
+		l.Fill(geom.R(r.Right()+d, r.Y, 1, r.H), geom.Rad(0), ink)
+		l.Fill(geom.R(r.X-d-1, r.Bottom()+d, r.W+2*d+2, 1), geom.Rad(0), ink)
+	}
 }

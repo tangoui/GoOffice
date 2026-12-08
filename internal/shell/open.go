@@ -155,10 +155,28 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 		return true
 	}
-	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots {
+	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
 		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
 		if stop || remove {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
+		}
+	}
+	if view := s.activePDF(); view != nil {
+		if view.inlineText != nil {
+			if key.Key == input.KeyEscape || key.Key == input.KeyS && (key.Mods.Has(input.ModMeta) || key.Mods.Has(input.ModCtrl)) {
+				if key.Down {
+					s.queuedKeys = append(s.queuedKeys, key)
+				}
+				return true
+			}
+			return false
+		}
+		toolKey := key.Mods == 0 && (key.Key == input.KeyV || key.Key == input.KeyH || key.Key == input.KeyN)
+		if toolKey && !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.signature.open && !view.stampOpen && !view.pagesDialog.extractOpen && !view.pagesDialog.deleteOpen && !view.exportOpen && !view.printView.open && !view.infoOpen {
 			if key.Down {
 				s.queuedKeys = append(s.queuedKeys, key)
 			}
@@ -200,6 +218,26 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		return
 	}
 	if view := s.activePDF(); view != nil {
+		if view.inlineText != nil {
+			s.finishPDFInlineText(view)
+			c.Invalidate()
+			if key.Key == input.KeyEscape {
+				return
+			}
+		}
+		if key.Mods == 0 {
+			switch key.Key {
+			case input.KeyV:
+				s.run(c, "tool:select")
+				return
+			case input.KeyH:
+				s.run(c, "tool:hand")
+				return
+			case input.KeyN:
+				s.run(c, "tool:note")
+				return
+			}
+		}
 		switch key.Key {
 		case input.KeyEscape:
 			if view.printView.open {

@@ -8,10 +8,15 @@ import (
 	"image/png"
 	"math"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"gooffice/internal/pdf/engine"
 )
 
@@ -226,6 +231,118 @@ func TestCJKFreeTextAppearance(t *testing.T) {
 		}
 		if ink < 25 {
 			t.Errorf("Chinese glyph cell at x=%d has only %d dark pixels", x, ink)
+		}
+	}
+}
+
+func TestSavedPDFValidates(t *testing.T) {
+	t.Run("classic PDF 1.4", func(t *testing.T) { testSavedPDFValidates(t, []byte(simpleStrictPDF)) })
+	t.Run("budget fixture", func(t *testing.T) {
+		source, err := os.ReadFile(fixture("2026 年度预算报告"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		testSavedPDFValidates(t, source)
+	})
+}
+
+func testSavedPDFValidates(t *testing.T, source []byte) {
+	t.Helper()
+	ctx := t.Context()
+	doc, err := testEngine.OpenBytes(ctx, source, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	a := engine.Annot{Type: "text", Contents: "预算报告", Color: color.NRGBA{A: 255}, Opacity: 1,
+		Rect: engine.Rect{Min: engine.Point{X: 80, Y: 150}, Max: engine.Point{X: 180, Y: 185}}}
+	id, err := doc.AddAnnot(ctx, 0, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.ID, a.Contents = id, "年度预算"
+	if err := doc.UpdateAnnot(ctx, 0, a); err != nil {
+		t.Fatal(err)
+	}
+	out := filepath.Join(t.TempDir(), "saved.pdf")
+	if err := doc.Save(ctx, out); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	conf := model.NewStatelessConfiguration()
+	conf.ValidationMode = model.ValidationStrict
+	if err := api.Validate(ctx, bytes.NewReader(data), conf, nil); err != nil {
+		t.Fatalf("strict pdfcpu validation: %v", err)
+	}
+	if bin, err := exec.LookPath("qpdf"); err == nil {
+		if output, err := exec.CommandContext(ctx, bin, "--check", out).CombinedOutput(); err != nil {
+			t.Fatalf("qpdf: %v\n%s", err, output)
+		}
+	}
+	tail := data[bytes.LastIndex(data, []byte("startxref"))+len("startxref"):]
+	offset, err := strconv.Atoi(strings.Fields(string(tail))[0])
+	if err != nil || offset < 0 || offset >= len(data) || !bytes.HasPrefix(data[offset:], []byte("xref")) {
+		t.Fatalf("classic xref file should retain a classic xref revision at offset %d", offset)
+	}
+}
+
+const simpleStrictPDF = "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << >> >>\nendobj\nxref\n0 4\n0000000000 65535 f \n0000000009 00000 n \n0000000058 00000 n \n0000000115 00000 n \ntrailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n203\n%%EOF\n"
+
+func TestAnnotationRepliesCountTowardParent(t *testing.T) {
+	doc := open(t, "simple")
+	ctx := t.Context()
+	rect := engine.Rect{Min: engine.Point{X: 11, Y: 12}, Max: engine.Point{X: 41, Y: 42}}
+	a := engine.Annot{Type: "note", Color: color.NRGBA{R: 255, A: 255}, Opacity: 1, Rect: rect}
+	id, err := doc.AddAnnot(ctx, 0, a)
+	if err != nil {
+		t.Fatal(err)
+	}
+	a.ReplyTo, a.Contents = id, "收到"
+	if _, err := doc.AddAnnot(ctx, 0, a); err != nil {
+		t.Fatal(err)
+	}
+	items, err := doc.Annotations(ctx, 0)
+	if err != nil || len(items) != 1 || items[0].ReplyCount != 1 {
+		t.Fatalf("threaded annotations: %+v, %v", items, err)
+	}
+}
+
+func TestBudgetFixtureMatchesPrototype(t *testing.T) {
+	doc := open(t, "2026 年度预算报告")
+	if doc.PageCount() != 3 || doc.Metadata().Title != "2026 年度预算报告" {
+		t.Fatalf("budget fixture has %d pages and title %q", doc.PageCount(), doc.Metadata().Title)
+	}
+	type annotation struct {
+		kind, author string
+		replies      int
+	}
+	want := [][]annotation{
+		{{"highlight", "张明远", 1}, {"underline", "李婷", 0}},
+		{{"note", "张明远", 0}, {"highlight", "李婷", 0}},
+		nil,
+	}
+	for page, list := range want {
+		items, err := doc.Annotations(t.Context(), page)
+		if err != nil || len(items) != len(list) {
+			t.Fatalf("page %d annotations: %+v, %v", page+1, items, err)
+		}
+		for i, a := range items {
+			if (annotation{a.Type, a.Author, a.ReplyCount}) != list[i] {
+				t.Fatalf("page %d annotation %d = %+v", page+1, i, a)
+			}
+		}
+	}
+	page, err := doc.Text(t.Context(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := string(page.Runes)
+	for _, snippet := range []string{"2026 年度预算报告", "分季度收入", "四季度"} {
+		if !strings.Contains(body, snippet) {
+			t.Fatalf("budget text missing %q", snippet)
 		}
 	}
 }

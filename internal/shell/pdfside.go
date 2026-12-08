@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/pdf/cache"
 	"gooffice/internal/pdf/engine"
@@ -67,7 +68,7 @@ func (s *Shell) drawPDFSide(c *ui.Context, v *pdfDocument, width float32) {
 					s.drawPDFOutline(c, v, v.Outline, 0)
 				}, layout.Grow(1), layout.MinH(0), layout.Pad(6))
 			case 2:
-				s.drawPDFAnnots(c, v)
+				s.drawPDFAnnots(c, v, width-1)
 			}
 		})
 	}, layout.W(width-1), layout.Shrink(0)).Bg(p.Panel)
@@ -142,10 +143,17 @@ func (s *Shell) drawPDFThumb(c *ui.Context, v *pdfDocument, index int, y, width,
 	name := fmt.Sprintf("第 %d 页", index+1)
 	row := ui.Column(c, func() {
 		img := s.pdfThumb(v, index)
-		thumb := ui.Div(c, layout.Size(w, h), layout.Shrink(0)).Bg(p.Paper).Radius(3).Shadow(paperShadow())
+		thumb := ui.Div(c, layout.Size(w, h), layout.Shrink(0)).Bg(p.Paper).Radius(3)
 		if img != nil {
-			thumb.Paint(func(l *paint.List, r geom.Rect) { l.DrawImage(img, r, geom.Rad(3)) })
+			thumb.Semantics(a11y.RoleImage, fmt.Sprintf("PDF 缩略图第 %d 页", index+1))
 		}
+		pixelScale := c.PixelScale()
+		thumb.Paint(func(l *paint.List, r geom.Rect) {
+			paintPDFPaperEdge(l, r)
+			if img != nil {
+				drawPDFBitmap(l, img, r, pixelScale)
+			}
+		})
 		if v.Current == index {
 			thumb.PaintOver(func(l *paint.List, r geom.Rect) { l.Stroke(r, geom.Rad(3), 2, p.PDF) })
 		}
@@ -255,7 +263,7 @@ func (s *Shell) requestPDFThumbs(v *pdfDocument, pages []int, scale float32) {
 		if v.Rotations[i]%180 != 0 {
 			w = 150
 		}
-		keys = append(keys, cache.Key{DocID: v.id, Page: i, ScaleQ: max(1, int(w*scale*1000/float32(v.Sizes[i][0]))), Rev: v.Revision, Annotations: true, Width: 132})
+		keys = append(keys, cache.Key{DocID: v.id, Page: i, ScaleQ: max(1, int(w*scale*1000/float32(v.Sizes[i][0]))), Rev: v.Revision, Annotations: true, Width: pdfPixel(w, scale), Height: pdfPixel(w*float32(v.Sizes[i][1]/v.Sizes[i][0]), scale)})
 	}
 	if slices.Equal(keys, v.thumbs.lastKeys) {
 		return
@@ -278,7 +286,7 @@ func (s *Shell) requestPDFThumbs(v *pdfDocument, pages []int, scale float32) {
 		var img *image.RGBA
 		err := v.Session.WithDoc(func(doc engine.Doc) error {
 			var err error
-			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: true, MaxPixels: 260_000})
+			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: true, MaxPixels: 260_000, PixelSize: image.Pt(key.Width, key.Height)})
 			return err
 		})
 		if err == nil && ctx.Err() == nil {
@@ -406,7 +414,7 @@ func (s *Shell) loadPDFAnnots(v *pdfDocument) {
 	v.annotations, v.annotationsRev = list, v.Revision
 }
 
-func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument) {
+func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 	p := s.palette()
 	types, authors := []ui.Option{{Label: "全部类型"}}, []ui.Option{{Label: "全部作者"}}
 	seenType, seenAuthor := make(map[string]bool), make(map[string]bool)
@@ -433,20 +441,42 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument) {
 			}
 			shown++
 			title := pdfAnnotLabels[a.Type]
-			row := ui.Column(c, func() {
-				ui.Row(c, func() {
-					ui.Div(c, layout.Size(8, 8), layout.Shrink(0)).Bg(a.Color).Radius(4)
-					pdfDeskTitle(c, title, p)
-					label(c, fmt.Sprintf("第 %d 页 · %s", a.page+1, a.Author), 10.5, p.Ink3).Ellipsis()
-				}, layout.Middle(), layout.Gap(5))
-				if a.Contents != "" {
-					label(c, a.Contents, 12, p.Ink2).Ellipsis()
-				}
-			}, layout.Gap(4), layout.Pad(8)).Radius(6)
-			if v.SelectedAnnot == a.ID {
-				row.Bg(p.KindSoft(s.ws.Active().Kind))
+			row := ui.Row(c, func() {
+				swatch := a.Color
+				// The list uses a solid stripe even when the page highlight is translucent.
+				swatch.A = 255
+				ui.Div(c, layout.W(4), layout.Shrink(0)).Bg(swatch).Radius(2)
+				ui.Column(c, func() {
+					ui.Row(c, func() {
+						pdfDeskTitle(c, title, p)
+						label(c, fmt.Sprintf("第 %d 页 · %s", a.page+1, a.Author), 10.5, p.Ink3).Ellipsis()
+					}, layout.Gap(6), layout.Middle())
+					body := a.Comment
+					if body == "" {
+						body = a.Contents
+					}
+					if body != "" {
+						const fontSize, lineHeight = 12.5, 17
+						bodyWidth := width - 51
+						style := c.TextStyle(fontSize, text.Regular)
+						style.LineHeight = lineHeight
+						// Tango measures ellipsized labels at their natural width.
+						// Reserve the wrapped height so replies stay below the comment.
+						space := text.Measure(body, style, c.TextOpts(text.Options{MaxWidth: bodyWidth, MaxLines: 2, Ellipsis: true}))
+						ui.Text(c, body).Size(fontSize).Color(p.Ink2).LineHeight(lineHeight).Lines(2).
+							Layout(layout.Size(bodyWidth, space.H), layout.Shrink(0))
+					}
+					if a.ReplyCount > 0 {
+						label(c, fmt.Sprintf("%d 条答复", a.ReplyCount), 12, p.Ink3)
+					}
+				}, layout.Grow(1), layout.MinW(0), layout.Gap(2))
+			}, layout.Pad(9), layout.Gap(9), layout.Stretch()).Radius(8)
+			selected := v.SelectedAnnot == a.ID
+			hit := buttonHit(c, row, title+"批注", false, p.Hover)
+			if selected {
+				row.Bg(p.AccentSoft).Border(1, p.Accent).A11yState(a11y.Selected)
 			}
-			if buttonHit(c, row, title, false, p.Hover).Clicked {
+			if hit.Clicked {
 				v.SelectedAnnot = a.ID
 				s.flags["pdfRight"] = true
 				v.Jump(a.page, a.Rect.Min.Y, true)

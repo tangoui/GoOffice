@@ -97,6 +97,12 @@ func (s *Shell) Draw(c *ui.Context) {
 		s.handleShortcut(c, key)
 	}
 	s.queuedKeys = s.queuedKeys[:0]
+	if view := s.activePDF(); view != nil && view.inlineText != nil {
+		if bounds, ok := c.RectOf(view.inlineText.field); ok && c.PointerDownOutside(bounds) {
+			s.finishPDFInlineText(view)
+			c.Invalidate()
+		}
+	}
 	zone := ui.DropZone(c, func(bool) {
 		root := ui.Column(c, func() {
 			doc := s.ws.Active()

@@ -41,6 +41,9 @@ func (d *pdfDoc) Render(ctx context.Context, i int, scale float64, opt RenderOpt
 		cap = min(cap, opt.MaxPixels)
 	}
 	w, h, scaleQ := renderSize(g.width, g.height, scale, cap)
+	if px := opt.PixelSize; px.X > 0 && px.Y > 0 && px.X <= cap/px.Y {
+		w, h = px.X, px.Y
+	}
 	bg := opt.Background
 	if bg == (color.NRGBA{}) {
 		bg = color.NRGBA{255, 255, 255, 255}

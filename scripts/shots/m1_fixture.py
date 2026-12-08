@@ -6,7 +6,7 @@ import subprocess
 import sys
 import tempfile
 
-from capture import EDGE, PRODUCT
+from capture import EDGE, PRODUCT, ROOT
 
 
 def budget_fixture(output):
@@ -34,6 +34,10 @@ body > :not(#print-fixture) { display: none !important }
       const article = document.createElement('article');
       article.className = 'pg';
       article.innerHTML = html;
+      article.querySelectorAll('.pin[data-ann]').forEach(pin => pin.remove());
+      article.querySelectorAll('mark[data-ann],u[data-ann]').forEach(mark => {
+        mark.replaceWith(document.createTextNode(mark.textContent));
+      });
       fixture.append(article);
     });
     document.body.append(fixture);
@@ -42,11 +46,23 @@ body > :not(#print-fixture) { display: none !important }
 ''', encoding='utf-8')
         args = [os.getenv('EDGE_BIN', EDGE), '--headless=new', '--disable-background-networking',
                 '--no-first-run', '--no-pdf-header-footer', '--generate-pdf-document-outline',
-                f'--user-data-dir={scratch / "edge"}', f'--print-to-pdf={output}', page.as_uri()]
+                f'--user-data-dir={scratch / "edge"}', f'--print-to-pdf={scratch / "pages.pdf"}', page.as_uri()]
         subprocess.run(args, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, timeout=35)
-        if not output.read_bytes().startswith(b'%PDF-'):
+        pages = scratch / 'pages.pdf'
+        raw = pages.read_bytes()
+        if not raw.startswith(b'%PDF-'):
             raise RuntimeError('Edge did not produce a PDF fixture')
+        # Edge emits Type 3 font descriptors despite its PDF 1.4 header.
+        # The version fields have equal length, so object offsets stay valid.
+        if raw.startswith(b'%PDF-1.4'):
+            pages.write_bytes(b'%PDF-1.7' + raw[len(b'%PDF-1.4'):])
+        annotate_fixture(pages, output)
     return output
+
+
+def annotate_fixture(source, output, variant='budget'):
+    subprocess.run(['go', 'run', './internal/pdf/testdata/budget', '-variant', variant,
+                    str(source), str(output)], cwd=ROOT, check=True, timeout=45)
 
 
 if __name__ == '__main__':

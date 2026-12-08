@@ -84,7 +84,7 @@ type pdfDocument struct {
 	annotGesture             *pdfGesture
 	annotDraft               *pdfAnnotation
 	annotEditor              string
-	annotEditMode            string
+	inlineText               *pdfInlineText
 	annotLinkType            string
 	annotOpen                bool
 	deleteAllAnnots          bool
@@ -349,7 +349,8 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 		view.SetScroll(view.ScrollX, view.ScrollY)
 	}
 	pages := view.Layout.Visible(view.ScrollY, height, 1)
-	s.requestPDFImages(view, pages, c.PixelScale())
+	pixelScale := c.PixelScale()
+	s.requestPDFImages(view, pages, pixelScale)
 	ui.Key(c, view.id, func() {
 		scroll := ui.Scroll(c, func() {
 			ui.StackBox(c, func() {
@@ -357,13 +358,14 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 					pb := view.Layout.Pages[i]
 					img := s.pdfImage(view, i)
 					ui.Key(c, i, func() {
-						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper).Shadow(paperShadow())
+						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper)
 						if img != nil {
 							box.Semantics(a11y.RoleImage, fmt.Sprintf("PDF 第 %d 页", i+1))
 						}
 						box.Paint(func(l *paint.List, r geom.Rect) {
+							paintPDFPaperEdge(l, r)
 							if img != nil {
-								l.DrawImage(img, r, geom.Rad(0))
+								drawPDFBitmap(l, img, r, pixelScale)
 							}
 							s.paintPDFText(l, view, pb, r)
 							s.paintPDFAnnots(l, view, pb, r)
@@ -371,6 +373,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 						s.interactPDFPage(c, view, pb, box)
 					})
 				}
+				s.drawPDFInlineText(c, view)
 			}, layout.Size(view.Layout.Width, view.Layout.Height), layout.Shrink(0))
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0)).Both()
 		scroll.Bg(bg)
@@ -415,6 +418,16 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 				}, layout.Gap(8), layout.Middle())
 			}
 		}, layout.PadVH(8, 12), layout.Gap(8))
+		ui.Column(c, func() {
+			ui.Text(c, "点页面上的高亮、下划线或便签，这里会显示颜色和评论。选“高亮”后拖选文字即可加高亮。").Size(12.5).Color(p.Ink2).LineHeight(18).
+				Layout(layout.W(width - 45))
+			ui.Row(c, func() {
+				for _, shortcut := range [][2]string{{"V", "选择"}, {"H", "抓手"}, {"N", "便签"}} {
+					ui.Row(c, func() { label(c, shortcut[0], 11, p.Ink2).Code() }, layout.PadVH(2, 4)).Bg(p.Panel).Border(1, p.Line).Radius(4)
+					label(c, shortcut[1], 12, p.Ink2)
+				}
+			}, layout.Gap(5), layout.Middle())
+		}, layout.Pad(10), layout.Margin(geom.VH(5, 12)), layout.Gap(12)).Bg(p.Panel2).Radius(8)
 	}, layout.W(width-1), layout.Shrink(0)).Bg(p.Panel)
 }
 
