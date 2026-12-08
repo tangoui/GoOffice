@@ -33,15 +33,16 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
-	name       string
-	cells      map[int]map[int]Cell
-	colWidths  map[int]float64
-	rowHeights map[int]float64
-	hiddenRows map[int]bool
-	hiddenCols map[int]bool
-	merges     []Range
-	frozenRows int
-	frozenCols int
+	name                              string
+	cells                             map[int]map[int]Cell
+	colWidths                         map[int]float64
+	rowHeights                        map[int]float64
+	hiddenRows                        map[int]bool
+	hiddenCols                        map[int]bool
+	merges                            []Range
+	frozenRows                        int
+	frozenCols                        int
+	defaultColWidth, defaultRowHeight float64
 }
 
 func newSheet(name string) *Sheet {
@@ -70,6 +71,9 @@ func (s *Sheet) ColWidth(c int) float64 {
 	if width, ok := s.colWidths[c]; ok {
 		return width
 	}
+	if s.defaultColWidth > 0 {
+		return s.defaultColWidth
+	}
 	return 8.43
 }
 
@@ -77,6 +81,9 @@ func (s *Sheet) ColWidth(c int) float64 {
 func (s *Sheet) RowHeight(r int) float64 {
 	if height, ok := s.rowHeights[r]; ok {
 		return height
+	}
+	if s.defaultRowHeight > 0 {
+		return s.defaultRowHeight
 	}
 	return 15
 }
