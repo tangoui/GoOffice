@@ -2,6 +2,7 @@ package sheet
 
 import (
 	"context"
+	"path/filepath"
 	"slices"
 	"testing"
 	"time"
@@ -105,3 +106,32 @@ func mustDo(t testing.TB, w *Workbook, ops ...Op) {
 }
 
 func numeric(n float64) Cell { return Cell{Value: Value{Kind: Number, Num: n}} }
+
+func TestSaveRecalculatedValues(t *testing.T) {
+	w := NewWorkbook()
+	defer w.Close()
+	mustDo(t, w, SetCells{Sheet: "Sheet1", Cells: [][]Cell{{
+		numeric(3), {Formula: "A1*2"}, {Formula: "A1>2"}, {Formula: `"001"`},
+		{Formula: "1/0"}, {Formula: "A1-1"}, {Value: Value{Kind: Error, Str: "#N/A"}},
+	}}})
+	if err := w.Recalc(t.Context(), nil); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "calculated.xlsx")
+	if err := w.Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	copy, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer copy.Close()
+	for col, want := range []Value{
+		{Kind: Number, Num: 3}, {Kind: Number, Num: 6}, {Kind: Bool, Bool: true}, {Kind: String, Str: "001"},
+		{Kind: Error, Str: "#DIV/0!"}, {Kind: Number, Num: 2}, {Kind: Error, Str: "#N/A"},
+	} {
+		if got := copy.ActiveSheet().Cell(0, col).Value; got != want {
+			t.Errorf("reopened column %d = %+v, want %+v", col, got, want)
+		}
+	}
+}

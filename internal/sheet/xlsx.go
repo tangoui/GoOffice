@@ -180,6 +180,7 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 	defer f.Close()
 	d := xml.NewDecoder(contextReader{ctx, f})
 	row := 0
+	var data rowXML
 	var filter *filterXML
 	var conditions [][]string
 	for {
@@ -204,7 +205,8 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 		}
 		switch start.Name.Local {
 		case "row":
-			var data rowXML
+			clear(data.Cells)
+			data = rowXML{Cells: data.Cells[:0]}
 			if err := d.DecodeElement(&data, &start); err != nil {
 				return err
 			}
@@ -283,6 +285,7 @@ func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string)
 		setIndex(&s.hiddenRows, row, true)
 	}
 	col := 0
+	cells := s.cells[row]
 	for _, item := range data.Cells {
 		if item.Address != "" {
 			ref, err := ParseRef(item.Address)
@@ -308,7 +311,13 @@ func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string)
 				}
 			}
 		}
-		s.setCell(row, col, cell)
+		if cell != (Cell{}) {
+			if cells == nil {
+				cells = make(map[int]Cell, len(data.Cells))
+				s.cells[row] = cells
+			}
+			cells[col] = cell
+		}
 		col++
 	}
 	return nil

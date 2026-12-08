@@ -123,9 +123,16 @@ func (w *Workbook) Save(ctx context.Context, path string) error {
 	if strings.EqualFold(filepath.Ext(path), ".csv") {
 		err = w.writeCSV(out)
 	} else {
+		if err := w.syncFilterRows(ctx); err != nil {
+			return err
+		}
+		parts, cacheErr := w.cachedParts(ctx)
+		if cacheErr != nil {
+			return cacheErr
+		}
 		previous := w.file.ZipWriter
 		w.file.SetZipWriter(func(writer io.Writer) excelize.ZipWriter {
-			return &contextZipWriter{ctx, zip.NewWriter(contextWriter{ctx, writer})}
+			return &cacheZipWriter{ctx: ctx, Writer: zip.NewWriter(contextWriter{ctx, writer}), parts: parts}
 		})
 		defer w.file.SetZipWriter(previous)
 		err = w.file.Write(out)
@@ -174,22 +181,6 @@ func (w contextWriter) Write(p []byte) (int, error) {
 		return 0, err
 	}
 	return w.Writer.Write(p)
-}
-
-type contextZipWriter struct {
-	ctx context.Context
-	*zip.Writer
-}
-
-func (w *contextZipWriter) Create(path string) (io.Writer, error) {
-	if err := w.ctx.Err(); err != nil {
-		return nil, err
-	}
-	part, err := w.Writer.Create(path)
-	if err != nil {
-		return nil, err
-	}
-	return contextWriter{w.ctx, part}, nil
 }
 
 func (w *Workbook) writeCell(s *Sheet, r, c int, cell Cell) error {

@@ -34,6 +34,7 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
+	filterHidden                      map[int]bool
 	part                              string
 	filter                            *sheetFilter
 	conditions                        []condition
@@ -117,10 +118,11 @@ func (s *Sheet) Freeze() (rows, cols int) { return s.frozenRows, s.frozenCols }
 // Iter stops when fn returns false. The callback must not edit the workbook.
 func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
 	top, left, bottom, right := rng.Limits()
-	for _, r := range keysBetween(s.cells, max(0, top), min(MaxRows-1, bottom)) {
+	var rowScratch, colScratch [64]int
+	for _, r := range keysBetween(rowScratch[:0], s.cells, max(0, top), min(MaxRows-1, bottom)) {
 		row := s.cells[r]
 		s.guard.RLock()
-		cols := keysBetween(row, max(0, left), min(MaxCols-1, right))
+		cols := keysBetween(colScratch[:0], row, max(0, left), min(MaxCols-1, right))
 		s.guard.RUnlock()
 		for _, c := range cols {
 			cell := s.Cell(r, c)
@@ -131,11 +133,10 @@ func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
 	}
 }
 
-func keysBetween[V any](items map[int]V, first, last int) []int {
+func keysBetween[V any](keys []int, items map[int]V, first, last int) []int {
 	if first > last {
 		return nil
 	}
-	keys := make([]int, 0, min(len(items), last-first+1))
 	if last-first+1 <= len(items) {
 		for i := first; i <= last; i++ {
 			if _, ok := items[i]; ok {

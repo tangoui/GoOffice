@@ -3,6 +3,7 @@ package sheet
 import (
 	"bytes"
 	"cmp"
+	"context"
 	"encoding/xml"
 	"errors"
 	"fmt"
@@ -156,7 +157,7 @@ func (op SetFilter) Apply(w *Workbook) (Op, error) {
 		}
 		for r := start; r <= end; r++ {
 			visible := !s.Hidden(true, r) && filter.match(s, r)
-			if visible != s.RowVisible(r) {
+			if visible != (!s.hiddenRows[r] && !s.filterHidden[r]) {
 				if err := w.file.SetRowVisible(s.name, r+1, visible); err != nil {
 					return err
 				}
@@ -244,6 +245,7 @@ func (s *Sheet) readFilter(src filterXML) error {
 	}
 	for row := range s.hiddenRows {
 		if !s.filter.match(s, row) {
+			setIndex(&s.filterHidden, row, true)
 			delete(s.hiddenRows, row)
 		}
 	}
@@ -370,4 +372,32 @@ func shiftedIndex(index, at, shift int) (int, bool) {
 		return 0, false
 	}
 	return index + shift, true
+}
+
+// syncFilterRows updates XLSX's explicit hidden-row flags when edits changed
+// which rows match an existing value filter.
+func (w *Workbook) syncFilterRows(ctx context.Context) error {
+	for _, s := range w.sheets {
+		if s.filter == nil || len(s.filter.allowed) == 0 {
+			continue
+		}
+		for row := s.filter.rng.Start.Row + 1; row <= s.filter.rng.End.Row; row++ {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
+			filtered := !s.filter.match(s, row)
+			if filtered == s.filterHidden[row] || s.hiddenRows[row] {
+				continue
+			}
+			if err := w.file.SetRowVisible(s.name, row+1, !filtered); err != nil {
+				return err
+			}
+			if filtered {
+				setIndex(&s.filterHidden, row, true)
+			} else {
+				delete(s.filterHidden, row)
+			}
+		}
+	}
+	return nil
 }

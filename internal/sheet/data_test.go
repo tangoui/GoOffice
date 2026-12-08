@@ -200,3 +200,26 @@ func TestFillSeriesExcelDate(t *testing.T) {
 		t.Errorf("Jan 31, Feb 29 should fill Mar 31 with the date format: %+v", got)
 	}
 }
+
+func TestSaveUpdatesFilteredRowsAfterEdit(t *testing.T) {
+	w := NewWorkbook()
+	defer w.Close()
+	const name = "Sheet1"
+	mustDo(t, w,
+		SetCells{Sheet: name, Cells: [][]Cell{{literal("group")}, {literal("a")}, {literal("b")}}},
+		SetFilter{Sheet: name, Rng: rectangle(0, 0, 2, 0), Col: 0, Allowed: []string{"a"}},
+		SetCells{Sheet: name, At: Ref{Row: 2}, Cells: [][]Cell{{literal("a")}}},
+	)
+	path := filepath.Join(t.TempDir(), "filter.xlsx")
+	if err := w.Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	copy, err := Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer copy.Close()
+	if !copy.ActiveSheet().RowVisible(2) {
+		t.Fatal("row stayed hidden after its value began matching the filter")
+	}
+}

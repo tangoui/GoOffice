@@ -167,6 +167,7 @@ func cloneSheet(s *Sheet) Sheet {
 	model.colWidths = maps.Clone(s.colWidths)
 	model.rowHeights = maps.Clone(s.rowHeights)
 	model.hiddenRows = maps.Clone(s.hiddenRows)
+	model.filterHidden = maps.Clone(s.filterHidden)
 	model.hiddenCols = maps.Clone(s.hiddenCols)
 	model.merges = slices.Clone(s.merges)
 	model.conditions = slices.Clone(s.conditions)
