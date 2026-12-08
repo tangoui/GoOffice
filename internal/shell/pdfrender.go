@@ -108,6 +108,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 			images.Put(key, img)
 			d.renderer.previous[key.Page] = key
 			d.renderError = ""
+			s.readPDFGeometry(d)
 		})
 	})
 }
@@ -119,4 +120,47 @@ func (s *Shell) pdfImage(d *pdfDocument, page int) *image.RGBA {
 	}
 	img, _ := s.pdf.images.Get(key)
 	return img
+}
+
+func (s *Shell) readPDFGeometry(d *pdfDocument) {
+	if !d.geometryPending || s.pdf.post == nil {
+		return
+	}
+	d.geometryPending = false
+	ctx, cancel := context.WithCancel(context.Background())
+	d.geometryCancel = cancel
+	count, post := len(d.Sizes), s.pdf.post
+	go func() {
+		for start := 1; start < count; start += 12 {
+			if ctx.Err() != nil {
+				return
+			}
+			end := min(start+12, count)
+			sizes := make([][2]float64, end-start)
+			rotations := make([]int, end-start)
+			err := d.Session.WithDoc(func(doc engine.Doc) error {
+				for i := start; i < end; i++ {
+					if err := ctx.Err(); err != nil {
+						return err
+					}
+					sizes[i-start][0], sizes[i-start][1] = doc.PageSize(i)
+					rotations[i-start] = doc.PageRotation(i)
+				}
+				return nil
+			})
+			if err != nil {
+				return
+			}
+			post(func() {
+				if d.closed || ctx.Err() != nil {
+					return
+				}
+				if !slices.Equal(d.Sizes[start:end], sizes) || !slices.Equal(d.Rotations[start:end], rotations) {
+					copy(d.Sizes[start:end], sizes)
+					copy(d.Rotations[start:end], rotations)
+					d.Zoom = 0
+				}
+			})
+		}
+	}()
 }

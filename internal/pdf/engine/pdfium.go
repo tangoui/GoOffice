@@ -18,6 +18,9 @@ import (
 	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/klippa-app/go-pdfium/webassembly"
+	"github.com/tetratelabs/wazero"
+	"github.com/tetratelabs/wazero/api"
+	"github.com/tetratelabs/wazero/experimental"
 )
 
 type pdfEngine struct {
@@ -59,7 +62,11 @@ func New(opts Options) (Engine, error) {
 	if n == 0 {
 		n = 2
 	}
-	pool, err := webassembly.Init(webassembly.Config{MaxTotal: n, MaxIdle: n})
+	config := webassembly.Config{MaxTotal: n, MaxIdle: n}
+	if opts.Interpreter {
+		config.RuntimeConfig = wazero.NewRuntimeConfigInterpreter().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling)
+	}
+	pool, err := webassembly.Init(config)
 	if err != nil {
 		return nil, err
 	}

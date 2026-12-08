@@ -113,3 +113,27 @@ func (s *Shell) finishClose(d *workspace.Doc) {
 	s.ws.ForceClose(d.ID)
 	s.releasePDF(d)
 }
+
+func (s *Shell) closePDFTabGroup(keep string, rightOnly bool) {
+	seen := false
+	var confirm string
+	for _, d := range s.ws.Docs() {
+		if d.ID == keep {
+			seen = true
+			continue
+		}
+		if d.ID == "home" || rightOnly && !seen {
+			continue
+		}
+		if d.Dirty {
+			if confirm == "" {
+				confirm = d.ID
+			}
+			continue
+		}
+		s.finishClose(d)
+	}
+	if confirm != "" {
+		s.close(confirm)
+	}
+}

@@ -51,13 +51,14 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
-		for _, i := range []int{4, 5, 8, 9} {
+		for _, i := range []int{4, 5, 8, 9, 14} {
 			items[i].Stage = ""
 		}
 		items[4].Run = func() { s.saveActivePDF(false) }
 		items[5].Run = func() { s.saveActivePDF(true) }
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
+		items[14].Run = func() { view.infoOpen = true }
 	}
 	return items
 }

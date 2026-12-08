@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
@@ -29,7 +30,7 @@ import (
 
 var sharedPDFEngine = sync.OnceValues(func() (engine.Engine, error) {
 	start := time.Now()
-	eng, err := engine.New(engine.Options{})
+	eng, err := engine.New(engine.Options{Interpreter: true})
 	log.Printf("PDFium initialization: %s", time.Since(start))
 	return eng, err
 })
@@ -53,6 +54,7 @@ type pdfShell struct {
 	tools                                        pdfToolView
 	ai                                           aiView
 	markdownOutput                               func(string) (string, error)
+	exportOutput                                 func(name, ext string) (string, error)
 }
 
 type pdfDocument struct {
@@ -98,6 +100,10 @@ type pdfDocument struct {
 	stampOpen                bool
 	pagesDialog              pdfPagesDialog
 	printView                pdfPrintView
+	geometryPending          bool
+	geometryCancel           context.CancelFunc
+	exportFormat             string
+	infoOpen                 bool
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -134,7 +140,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 	s.pdf.opening[path] = true
 	post := s.pdf.post
 	work := func() {
-		view, err := loadPDF(path, password)
+		view, err := loadPDF(path, password, post != nil)
 		if view != nil {
 			s.pdf.sessions.Store(view.Session, struct{}{})
 		}
@@ -196,7 +202,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 	}
 }
 
-func loadPDF(path, password string) (*pdfDocument, error) {
+func loadPDF(path, password string, quick bool) (*pdfDocument, error) {
 	st, err := os.Stat(path)
 	if err != nil {
 		return nil, err
@@ -210,10 +216,15 @@ func loadPDF(path, password string) (*pdfDocument, error) {
 		return nil, err
 	}
 	doc := &pdfDocument{View: pdfview.View{Session: session}, bytes: st.Size(), renderer: pdfRenderer{previous: make(map[int]cache.Key)}}
-	if err := doc.LoadPages(); err != nil {
+	load := doc.LoadPages
+	if quick {
+		load = doc.LoadFirstPage
+	}
+	if err := load(); err != nil {
 		_ = session.Close()
 		return nil, err
 	}
+	doc.geometryPending = quick && len(doc.Sizes) > 1
 	return doc, nil
 }
 
@@ -276,6 +287,9 @@ func (s *Shell) releasePDF(d *workspace.Doc) {
 	if view, ok := d.Payload.(*pdfDocument); ok {
 		view.closed = true
 		view.renderer.queue.stop()
+		if view.geometryCancel != nil {
+			view.geometryCancel()
+		}
 		view.thumbs.queue.stop()
 		if view.findCancel != nil {
 			view.findCancel()
@@ -307,9 +321,11 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 		}
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPDFAnnotDialog(c, view)
+	s.drawPDFExport(c, view)
 	s.drawPDFSignature(c, view)
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
+	s.drawPDFInfoDialog(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
@@ -342,6 +358,9 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 					img := s.pdfImage(view, i)
 					ui.Key(c, i, func() {
 						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper).Shadow(paperShadow())
+						if img != nil {
+							box.Semantics(a11y.RoleImage, fmt.Sprintf("PDF 第 %d 页", i+1))
+						}
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							if img != nil {
 								l.DrawImage(img, r, geom.Rad(0))

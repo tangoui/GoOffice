@@ -430,6 +430,27 @@ func (s *Shell) pdfPageMenu(c *ui.Context, v *pdfDocument, page int) []widget.Me
 				s.addPDFAnnot(v, pdfAnnotation{v.Selection.Page, a})
 			}
 		}},
-		{Separator: true}, {Label: "向右旋转 90°", Icon: "rotate", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, 90)) }},
+		{Separator: true},
+		{Label: "选择工具", Icon: "select", Checked: pdfTool(v) == "select", Run: func() { s.setPDFTool(v, "select") }},
+		{Label: "抓手工具", Icon: "hand", Checked: pdfTool(v) == "hand", Run: func() { s.setPDFTool(v, "hand") }},
+		{Label: "添加便签", Icon: "note", Run: func() { s.setPDFTool(v, "note") }},
+		{Label: "添加文本框", Icon: "textbox", Run: func() { s.setPDFTool(v, "text") }},
+		{Separator: true},
+		{Label: fmt.Sprintf("旋转第 %d 页", page+1), Icon: "rotate", Sub: func() []widget.MenuItem {
+			return []widget.MenuItem{
+				{Label: "顺时针 90°", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, 90)) }},
+				{Label: "逆时针 90°", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, -90)) }},
+			}
+		}},
+		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.applyPDFPageOp(v, v.Session.InsertBlank(page+1)) }},
+		{Label: fmt.Sprintf("提取第 %d 页…", page+1), Icon: "extract", Run: func() {
+			v.pagesDialog = pdfPagesDialog{extractOpen: true, rangeText: strconv.Itoa(page + 1)}
+		}},
+		{Label: fmt.Sprintf("删除第 %d 页", page+1), Icon: "delpage", Disabled: len(v.Sizes) <= 1, Run: func() {
+			v.pagesDialog = pdfPagesDialog{deleteOpen: true, pages: []int{page + 1}}
+		}},
+		{Separator: true},
+		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
+		{Label: "文档属性", Icon: "info", Run: func() { v.infoOpen = true }},
 	}
 }

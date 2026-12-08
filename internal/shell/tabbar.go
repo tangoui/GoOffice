@@ -157,8 +157,8 @@ func (s *Shell) tabMenu(c *ui.Context, i int, d *workspace.Doc) []widget.MenuIte
 	k := stageForKind(d.Kind)
 	return []widget.MenuItem{
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(d.ID) }},
-		{Label: "关闭其他标签", Disabled: n <= 2, Run: func() { s.ws.CloseOthers(d.ID) }},
-		{Label: "关闭右侧标签", Disabled: i >= n-1, Run: func() { s.ws.CloseRight(d.ID) }},
+		{Label: "关闭其他标签", Disabled: n <= 2, Run: func() { s.closePDFTabGroup(d.ID, false) }},
+		{Label: "关闭右侧标签", Disabled: i >= n-1, Run: func() { s.closePDFTabGroup(d.ID, true) }},
 		{Separator: true},
 		{Label: "复制文件路径", Icon: "copy", Disabled: d.Path == "", Run: func() { c.Window().WriteClipboard(d.Path) }},
 		{Label: s.finderLabel(), Icon: "folder", Disabled: d.Path == "" || s.revealPath == nil, Run: func() { s.reveal(d.Path) }},

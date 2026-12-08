@@ -14,6 +14,7 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
 
 	"gooffice/internal/kind"
 	"gooffice/internal/pdf/engine"
@@ -475,5 +476,48 @@ func TestToolMergeSplitCompress(t *testing.T) {
 		if count != want {
 			t.Fatalf("%s has %d pages, want %d", name, count, want)
 		}
+	}
+}
+
+func TestPDFSelectAllShortcut(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	d := driverFor(s)
+	d.Key(input.KeyA, input.ModMeta)
+	d.Key(input.KeyC, input.ModMeta)
+	if !strings.Contains(d.Clipboard(), "page 1 of the GoOffice PDF fixture") {
+		t.Fatalf("selected text copied %q", d.Clipboard())
+	}
+}
+
+func TestCloseOtherTabsReleasesPDFSession(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	pdf := s.ws.Active()
+	s.OpenPaths([]string{"leave-open.docx"})
+	d := driverFor(s)
+	s.closePDFTabGroup(s.ws.Active().ID, false)
+	d.Settle()
+	if pdf.Payload != nil || len(s.ws.Docs()) != 2 {
+		t.Fatal("closing other tabs left the PDF session open")
+	}
+}
+
+func TestExportPDFAnnotationFormats(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("annots")})
+	v := s.activePDF()
+	s.loadPDFAnnots(v)
+	markdown := pdfAnnotationSummary(v.annotations, true)
+	if !strings.Contains(markdown, "### 第 1 页") || !strings.Contains(markdown, "Existing highlight") {
+		t.Fatalf("Markdown summary = %q", markdown)
+	}
+	xlsx, err := pdfAnnotationWorkbook(v.annotations)
+	if err != nil || !bytes.HasPrefix(xlsx, []byte("PK")) {
+		t.Fatalf("XLSX export = %d bytes, %v", len(xlsx), err)
+	}
+	fdf, err := engine.ExportFDF(t.Context(), v.Session.Doc())
+	if err != nil || !bytes.HasPrefix(fdf, []byte("%FDF-")) || !bytes.Contains(fdf, []byte("/Page 0")) {
+		t.Fatalf("FDF export = %q, %v", fdf, err)
 	}
 }

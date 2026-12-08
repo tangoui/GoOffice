@@ -50,6 +50,20 @@ func (v *View) LoadPages() error {
 	})
 }
 
+func (v *View) LoadFirstPage() error {
+	return v.Session.WithDoc(func(doc engine.Doc) error {
+		v.Sizes = make([][2]float64, doc.PageCount())
+		v.Rotations = make([]int, len(v.Sizes))
+		w, h := doc.PageSize(0)
+		for i := range v.Sizes {
+			v.Sizes[i] = [2]float64{w, h}
+		}
+		v.Rotations[0] = doc.PageRotation(0)
+		v.Metadata, v.Outline = doc.Metadata(), doc.Outline()
+		return nil
+	})
+}
+
 func (v *View) Place(width, height float32, zoom int, dual bool) {
 	if v.Zoom != zoom || v.ViewportW != width || v.layoutDual != dual {
 		v.Layout = Compute(v.Sizes, v.Rotations, zoom, dual, width)

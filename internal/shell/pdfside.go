@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"image"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/tangoui/tango/ui"
@@ -73,7 +72,6 @@ func (s *Shell) drawPDFSide(c *ui.Context, v *pdfDocument, width float32) {
 		})
 	}, layout.W(width-1), layout.Shrink(0)).Bg(p.Panel)
 	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
-	s.drawPDFExport(c, v)
 }
 
 func (s *Shell) drawPDFThumbs(c *ui.Context, v *pdfDocument, width float32) {
@@ -339,6 +337,10 @@ func (s *Shell) applyPDFPageOp(v *pdfDocument, err error) {
 		return
 	}
 	v.renderer.queue.stop()
+	v.geometryPending = false
+	if v.geometryCancel != nil {
+		v.geometryCancel()
+	}
 	v.thumbs.queue.stop()
 	v.renderer.lastKeys = nil
 	v.thumbs.lastKeys = nil
@@ -459,30 +461,4 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument) {
 		v.exportOpen = true
 		c.Invalidate()
 	}
-}
-
-func (s *Shell) drawPDFExport(c *ui.Context, v *pdfDocument) {
-	if !v.exportOpen {
-		return
-	}
-	var entries []string
-	for _, a := range v.annotations {
-		row := fmt.Sprintf("第 %d 页 · %s · %s", a.page+1, pdfAnnotLabels[a.Type], a.Author)
-		if a.Contents != "" {
-			row += "\n  评论：" + a.Contents
-		}
-		entries = append(entries, row)
-	}
-	summary := strings.Join(entries, "\n\n")
-	widget.Dialog(c, &widget.DialogSpec{Title: "导出批注", OK: "复制", Body: func(c *ui.Context, _ int) {
-		text := summary
-		if text == "" {
-			text = "（没有批注）"
-		}
-		ui.TextArea(c, &text).ReadOnly().Layout(layout.H(240), layout.Margin(geom.VH(12, 16)))
-	}, OnOK: func() bool {
-		c.Window().WriteClipboard(summary)
-		widget.Toast(fmt.Sprintf("已复制 %d 条批注", len(entries)))
-		return true
-	}}, &v.exportOpen)
 }

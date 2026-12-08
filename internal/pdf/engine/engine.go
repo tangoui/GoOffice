@@ -17,7 +17,8 @@ var (
 )
 
 type Options struct {
-	Instances int // Maximum simultaneous PDFium operations. Zero defaults to 2.
+	Instances   int  // Maximum simultaneous PDFium operations. Zero defaults to 2.
+	Interpreter bool // Minimize cold start time for interactive viewers.
 }
 
 // Engine may be used by multiple goroutines. Close releases all open documents.

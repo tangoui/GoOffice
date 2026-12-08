@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/kind"
+	"gooffice/internal/pdfview"
 	"gooffice/internal/widget"
 	"gooffice/internal/workspace"
 )
@@ -23,6 +24,9 @@ import (
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.pdf.print = func(data []byte, copies int) error {
 		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
+	}
+	s.pdf.exportOutput = func(name, ext string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "导出批注", Filename: name, Filters: []dialog.FileFilter{{Name: strings.ToUpper(ext[1:]), Patterns: []string{"*" + ext}}}})
 	}
 	s.pdf.markdownOutput = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为 .md", Filename: name, Filters: []dialog.FileFilter{{Name: "Markdown", Patterns: []string{"*.md"}}}})
@@ -164,7 +168,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
 	}
-	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || key.Key == input.KeyC && !view.FindOpen && view.Selection.Text != "") {
+	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.printView.open && (key.Key == input.KeyA || key.Key == input.KeyC && view.Selection.Text != "")) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
 		}
@@ -215,6 +219,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 			return
 		case input.KeyC:
 			copyPDFSelection(view, c.Window().WriteClipboard)
+			return
+		case input.KeyA:
+			page := s.pdfPageText(view, view.Current)
+			view.Selection = pdfview.TextSelection{Page: view.Current, Text: string(page.Runes), Rects: page.Rects(0, len(page.Runes))}
+			view.SelectedAnnot = ""
+			c.Invalidate()
 			return
 		case input.KeyDelete, input.KeyBackspace:
 			s.deletePDFAnnot(view, view.SelectedAnnot)
