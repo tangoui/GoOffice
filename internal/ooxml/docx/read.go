@@ -223,6 +223,9 @@ func (d *Document) readBlocks(parent *xmlx.Node, part *partState, skip ...string
 		switch {
 		case n.Is(ns, "p"):
 			p := &Paragraph{Props: d.readParaProps(n.Child(ns, "pPr")), state: state}
+			if end := n.Child(ns, "pPr").Child(ns, "rPr").Child(ns, "del"); end != nil {
+				p.EndDeletion = &Revision{ID: end.Int(ns, "id"), Kind: RevisionDelete, Author: end.Get(ns, "author"), Date: readDate(end.Get(ns, "date"))}
+			}
 			p.Inlines = d.readInlines(n, part, "pPr")
 			for _, item := range p.Inlines {
 				if raw, ok := item.(*RawInline); ok {

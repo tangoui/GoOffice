@@ -196,20 +196,27 @@ func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float3
 	if len(box.Path) == 0 || p.view == nil || p.view.editor == nil {
 		return
 	}
-	a, b := p.view.editor.Selection.Ordered()
+	for _, match := range p.view.review.matches {
+		p.paintWordRange(box, line, x, y, match, color.NRGBA{R: 255, G: 196, B: 48, A: 85})
+	}
+	p.paintWordRange(box, line, x, y, p.view.editor.Selection, color.NRGBA{R: 93, G: 135, B: 255, A: 56})
+}
+
+func (p wordPainter) paintWordRange(box layout.ParaBox, line layout.Line, x, y float32, selected docview.Selection, fill color.NRGBA) {
+	a, b := selected.Ordered()
 	if docview.Compare(a, b) == 0 || slices.Compare(box.Path, a.Path) < 0 || slices.Compare(box.Path, b.Path) > 0 {
 		return
 	}
 	start, end := line.Start, line.End
 	if slices.Equal(box.Path, a.Path) {
-		start = max(start, a.Offset)
+		start = max(start, p.view.editor.DisplayOffset(box, a.Offset))
 	}
 	if slices.Equal(box.Path, b.Path) {
-		end = min(end, b.Offset)
+		end = min(end, p.view.editor.DisplayOffset(box, b.Offset))
 	}
 	if start < end {
 		startX, endX := linePosition(line, start), linePosition(line, end)
-		p.list.Fill(geom.Rect{X: x + float32(startX)*p.scale, Y: y, W: float32(endX-startX) * p.scale, H: float32(line.Height) * p.scale}, geom.Rad(0), color.NRGBA{R: 93, G: 135, B: 255, A: 56})
+		p.list.Fill(geom.Rect{X: x + float32(startX)*p.scale, Y: y, W: float32(endX-startX) * p.scale, H: float32(line.Height) * p.scale}, geom.Rad(0), fill)
 	}
 }
 
@@ -242,9 +249,20 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 	w := float32(span.Width) * p.scale
 	h := float32(line.Height) * p.scale
 	baseline := y + float32(line.Ascent-span.Rise)*p.scale
-	if len(run.CommentIDs) != 0 {
-		p.list.Fill(geom.Rect{X: x, Y: y, W: w, H: h}, geom.Rad(0), color.NRGBA{R: 255, G: 184, A: 46})
-		p.list.Line(geom.Pt(x, y+h), geom.Pt(x+w, y+h), 1.5, color.NRGBA{R: 255, G: 184, A: 255})
+	if len(run.CommentIDs) != 0 && p.view != nil && p.view.editor != nil {
+		accent := color.NRGBA{R: 255, G: 184, A: 255}
+		for _, comment := range p.view.editor.Document.Comments {
+			if slices.Contains(run.CommentIDs, comment.ID) {
+				accent = wordAuthorColor(comment.Author)
+				break
+			}
+		}
+		fill := accent
+		fill.A = 46
+		height := min(h, float32(span.SizePt*1.3)*p.scale)
+		bottom := baseline + 2
+		p.list.Fill(geom.Rect{X: x, Y: bottom - height, W: w, H: height}, geom.Rad(0), fill)
+		p.list.Line(geom.Pt(x, bottom), geom.Pt(x+w, bottom), 1.5, accent)
 	}
 	if run.Highlight != "" && run.Highlight != "none" {
 		if hColor, ok := wordHighlights[run.Highlight]; ok {
@@ -523,33 +541,4 @@ func wordIndentValue(h docview.IndentHandle, x, left, right, bodyLeft, zoom floa
 	default:
 		return float64(x-left) / float64(zoom)
 	}
-}
-
-func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
-	p := s.palette()
-	ui.Scroll(c, func() {
-		for _, comment := range v.editor.Document.Comments {
-			ui.Key(c, comment.ID, func() {
-				card := ui.Column(c, func() {
-					ui.Row(c, func() {
-						initial := []rune(comment.Author)
-						if len(initial) > 0 {
-							ui.Row(c, func() { label(c, string(initial[0]), 10, p.Panel) }, uilayout.Size(20, 20), uilayout.Middle(), uilayout.Center()).
-								Bg(wordAuthorColor(comment.Author)).Radius(10)
-						}
-						label(c, comment.Author, 12, p.Ink)
-						ui.Div(c, uilayout.Grow(1))
-						if !comment.Date.IsZero() {
-							label(c, comment.Date.Format("1月2日"), 11, p.Ink3)
-						}
-					}, uilayout.Middle(), uilayout.Gap(6))
-					ui.Paragraph(c, comment.Text).Size(12).Color(p.Ink2)
-					label(c, "答复    解决", 11, p.Ink3)
-				}, uilayout.Pad(9), uilayout.Gap(5)).Bg(p.Panel).Border(1, p.Line).Radius(8)
-				card.Paint(func(l *paint.List, r geom.Rect) {
-					l.Line(geom.Pt(r.X+1, r.Y+6), geom.Pt(r.X+1, r.Y+r.H-6), 3, wordColor("ffb800", p.Warn))
-				})
-			})
-		}
-	}, uilayout.Grow(1), uilayout.Pad(10), uilayout.Gap(8))
 }

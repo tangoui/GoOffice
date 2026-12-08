@@ -62,8 +62,9 @@ func (s *nodeState) touch() {
 type Block interface{ isBlock() }
 
 type Paragraph struct {
-	Props   ParaProps
-	Inlines []Inline
+	Props       ParaProps
+	Inlines     []Inline
+	EndDeletion *Revision
 	// Raw lists unknown children in original order. Their positions are also
 	// reflected by RawInline entries in Inlines.
 	Raw   []xmlx.Node

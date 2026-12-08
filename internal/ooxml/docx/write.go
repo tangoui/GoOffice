@@ -180,6 +180,7 @@ func (d *Document) writeParagraph(parent *xmlx.Node, p *Paragraph) xmlx.Node {
 			}
 		}
 	}
+	d.writeParagraphEndDeletion(&out, p)
 	return out
 }
 

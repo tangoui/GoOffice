@@ -3,6 +3,7 @@ package docview
 import (
 	"math"
 	"slices"
+	"unicode/utf8"
 
 	"gooffice/internal/layout"
 )
@@ -38,7 +39,7 @@ func (e *Editor) HitTest(page int, x, y float64) (Pos, bool) {
 		dy := max(0, p.Y-y, y-p.Y-p.Height)
 		d := dx*dx + dy*dy
 		if d < distance {
-			best = Pos{p.Path, p.HitTest(x-p.X, y-p.Y)}
+			best = Pos{p.Path, e.modelOffset(p, p.HitTest(x-p.X, y-p.Y))}
 			distance = d
 		}
 	})
@@ -48,14 +49,15 @@ func (e *Editor) HitTest(page int, x, y float64) (Pos, bool) {
 func (e *Editor) VisualCaret(pos Pos) (page int, rect layout.Rect, line layout.Line, ok bool) {
 	for i, p := range e.VisibleLayout().Pages {
 		walkBoxes(p.Body, 0, 0, func(box layout.ParaBox) {
+			offset := e.screenOffset(box, pos.Offset)
 			if len(box.Lines) == 0 || !slices.Equal(pos.Path, box.Path) ||
-				pos.Offset < box.Lines[0].Start {
+				offset < box.Lines[0].Start {
 				return
 			}
-			if ok && pos.Offset > box.Lines[len(box.Lines)-1].End {
+			if ok && offset > box.Lines[len(box.Lines)-1].End {
 				return
 			}
-			r := box.CaretRect(pos.Offset)
+			r := box.CaretRect(offset)
 			for _, ln := range box.Lines {
 				if ln.Y == r.Y {
 					line = ln
@@ -116,9 +118,53 @@ func (e *Editor) closestLine(page int, y float64, direction int) (Pos, bool) {
 			side := max(0, box.X-e.desiredX, e.desiredX-box.X-box.Width)
 			if d > 0.01 && (!found || d < delta || d == delta && side < horizontal) {
 				delta, horizontal, found = d, side, true
-				pos = Pos{box.Path, box.HitTest(e.desiredX-box.X, line.Y+line.Height/2)}
+				pos = Pos{box.Path, e.modelOffset(box, box.HitTest(e.desiredX-box.X, line.Y+line.Height/2))}
 			}
 		}
 	})
 	return pos, found
+}
+
+func (e *Editor) modelOffset(box layout.ParaBox, offset int) int {
+	if e.composition != nil || e.options.Revisions != layout.Markup {
+		return offset
+	}
+	var inModel, inLayout int
+	for _, run := range box.Runs {
+		n := utf8.RuneCountInString(run.Text)
+		if run.RevisionKind == "delete" {
+			if offset <= inLayout+n {
+				return inModel
+			}
+		} else {
+			if offset <= inLayout+n {
+				return inModel + max(0, offset-inLayout)
+			}
+			inModel += n
+		}
+		inLayout += n
+	}
+	return inModel
+}
+
+func (e *Editor) screenOffset(box layout.ParaBox, offset int) int {
+	if e.composition != nil || e.options.Revisions != layout.Markup {
+		return offset
+	}
+	var inModel, inLayout int
+	for _, run := range box.Runs {
+		n := utf8.RuneCountInString(run.Text)
+		if run.RevisionKind != "delete" {
+			if offset <= inModel+n {
+				return inLayout + max(0, offset-inModel)
+			}
+			inModel += n
+		}
+		inLayout += n
+	}
+	return inLayout
+}
+
+func (e *Editor) DisplayOffset(box layout.ParaBox, offset int) int {
+	return e.screenOffset(box, offset)
 }

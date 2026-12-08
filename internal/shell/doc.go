@@ -40,10 +40,12 @@ type wordDocument struct {
 	format           wordFormatDialog
 	ruler            wordRulerDrag
 	insert           wordInsertState
+	review           wordReviewState
 }
 
 func newWordDocument() *wordDocument {
-	return &wordDocument{editor: docview.New(docx.New(), docShaper{}, layout.Options{Revisions: layout.Markup})}
+	return &wordDocument{editor: docview.New(docx.New(), docShaper{}, layout.Options{Revisions: layout.Markup}),
+		review: wordReviewState{mode: layout.Markup}}
 }
 
 func (s *Shell) activeDocument() *wordDocument {
@@ -98,7 +100,7 @@ func (s *Shell) openDocument(name string) {
 			}
 			return
 		}
-		view := &wordDocument{origin: info}
+		view := &wordDocument{origin: info, review: wordReviewState{mode: layout.Markup}}
 		opt := layout.Options{Revisions: layout.Markup}
 		if post != nil {
 			opt.OnPage = func(i int, page layout.Page) {
@@ -170,6 +172,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	if view.editor != nil {
 		s.drawWordFormatDialogs(c, view)
 		s.drawWordInsertDialogs(c, view)
+		s.drawWordReviewDialogs(c, view)
 	}
 }
 
@@ -395,7 +398,13 @@ func (s *Shell) drawWordComments(c *ui.Context, v *wordDocument, width float32) 
 		ui.Row(c, func() {
 			label(c, "批注", 11.5, p.Ink3)
 			ui.Div(c, uilayout.Grow(1))
-			label(c, fmt.Sprint(count), 11.5, p.Ink3)
+			summary := fmt.Sprint(count)
+			if v.editor != nil {
+				if n := len(v.editor.Document.Revisions()); n > 0 {
+					summary += fmt.Sprintf(" · 修订 %d", n)
+				}
+			}
+			label(c, summary, 11.5, p.Ink3)
 		}, uilayout.H(40), uilayout.Middle(), uilayout.Pad(12))
 		if v.editor != nil {
 			s.drawWordCommentCards(c, v)

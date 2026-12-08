@@ -208,7 +208,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
-	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) {
+	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) {
 		return
 	}
 	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {

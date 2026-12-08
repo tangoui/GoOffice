@@ -87,6 +87,10 @@ func (e *Editor) replaceText(text string, t time.Time) {
 	if strings.ContainsRune(text, '\n') && !t.IsZero() {
 		t = timeZero
 	}
+	if e.Document.Settings.TrackChanges {
+		e.trackedReplace(a, b, text, t)
+		return
+	}
 	if !slices.Equal(a.Path, b.Path) {
 		e.replaceAcross(a, b, text)
 		return

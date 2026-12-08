@@ -244,13 +244,30 @@ func walkInlines(inlines []Inline, visit func(Inline)) {
 // in related parts.
 func (d *Document) Revisions() []Revision {
 	var out []Revision
+	ends := map[int]bool{}
+	d.walkParagraphs(func(p *Paragraph) {
+		if p.EndDeletion != nil {
+			ends[p.EndDeletion.ID] = true
+		}
+	})
+	groups := map[int]int{}
+	add := func(r Revision) {
+		if r.Kind == RevisionDelete && ends[r.ID] {
+			if i, ok := groups[r.ID]; ok {
+				out[i].Text += r.Text
+				return
+			}
+			groups[r.ID] = len(out)
+		}
+		out = append(out, r)
+	}
 	d.walkParagraphs(func(p *Paragraph) {
 		walkInlines(p.Inlines, func(n Inline) {
 			switch v := n.(type) {
 			case *Ins:
-				out = append(out, revisionOf(v, RevisionInsert))
+				add(revisionOf(v, RevisionInsert))
 			case *Del:
-				out = append(out, revisionOf((*Ins)(v), RevisionDelete))
+				add(revisionOf((*Ins)(v), RevisionDelete))
 			case *Run:
 				if v.format != nil {
 					r := v.format.revision
@@ -259,6 +276,11 @@ func (d *Document) Revisions() []Revision {
 				}
 			}
 		})
+		if p.EndDeletion != nil {
+			r := *p.EndDeletion
+			r.Text = "\n"
+			add(r)
+		}
 	})
 	return out
 }
@@ -281,6 +303,26 @@ func (d *Document) resolveChanges(id int, all, accept bool) {
 			p.state.touch()
 		}
 	})
+	for i := 0; i < len(d.Body); i++ {
+		p, ok := d.Body[i].(*Paragraph)
+		if !ok {
+			continue
+		}
+		for p.EndDeletion != nil && (all || p.EndDeletion.ID == id) {
+			p.EndDeletion = nil
+			p.state.touch()
+			if !accept || i+1 >= len(d.Body) {
+				break
+			}
+			q, ok := d.Body[i+1].(*Paragraph)
+			if !ok {
+				break
+			}
+			p.Inlines = append(slices.Clone(p.Inlines), q.Inlines...)
+			p.EndDeletion = q.EndDeletion
+			d.ReplaceBlocks(i+1, i+2, nil)
+		}
+	}
 }
 
 func (d *Document) resolveInlines(inlines []Inline, id int, all, accept bool) ([]Inline, bool) {

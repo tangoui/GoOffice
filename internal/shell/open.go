@@ -168,6 +168,12 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
 	}
+	if s.wordReady() && (key.Key == input.KeyF || key.Key == input.KeyH) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
 	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || key.Key == input.KeyC && !view.FindOpen && view.Selection.Text != "") {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
@@ -228,6 +234,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 	}
 	d := s.ws.Active()
 	switch key.Key {
+	case input.KeyF:
+		s.run(c, "find")
+	case input.KeyH:
+		if s.wordReady() {
+			s.run(c, "fr:replace")
+		}
 	case input.KeyZ:
 		if key.Mods.Has(input.ModShift) {
 			s.run(c, "redo")

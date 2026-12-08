@@ -35,7 +35,11 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "pd:read", Label: "阅读模式", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		s.activePDF().Reading = true
 	}})
-	add(command.Command{ID: "find", Label: "查找", Shortcut: "⌘F", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "find", Label: "查找", Shortcut: "⌘F", Enabled: func() bool { return s.activePDF() != nil || s.wordReady() }, Run: func(string) {
+		if s.wordReady() {
+			s.wordReviewCommand("fr:find")
+			return
+		}
 		view := s.activePDF()
 		view.FindOpen, view.findFocus = true, true
 	}})
@@ -61,6 +65,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerPDFToolPages(add)
 	s.registerWordFormat(add)
 	s.registerWordInsert(add)
+	s.registerWordReview(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
 	} {
