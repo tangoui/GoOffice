@@ -11,6 +11,8 @@ func inlineSize(item docx.Inline) int {
 	switch v := item.(type) {
 	case *docx.Run:
 		return utf8.RuneCountInString(v.VisibleText())
+	case *docx.Equation:
+		return utf8.RuneCountInString(v.Text)
 	case *docx.Ins:
 		return inlinesSize(v.Inlines)
 	case *docx.Hyperlink:
@@ -46,9 +48,17 @@ func splitInlines(inlines []docx.Inline, at int) (head, tail []docx.Inline) {
 		case pos+n <= at:
 			head = append(head, item)
 		default:
-			left, right := splitInline(item, at-pos, n)
-			head = append(head, left)
-			tail = append(tail, right)
+			if _, readOnly := item.(*docx.Equation); readOnly {
+				if (at-pos)*2 >= n {
+					head = append(head, item)
+				} else {
+					tail = append(tail, item)
+				}
+			} else {
+				left, right := splitInline(item, at-pos, n)
+				head = append(head, left)
+				tail = append(tail, right)
+			}
 		}
 		pos += n
 	}

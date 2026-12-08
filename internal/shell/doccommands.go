@@ -279,10 +279,13 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 				*p = docx.RunProps{}
 			case "exec:bold":
 				p.Bold = !active.Bold
+				p.BoldOff = active.Bold
 			case "exec:italic":
 				p.Italic = !active.Italic
+				p.ItalicOff = active.Italic
 			case "exec:strikeThrough":
 				p.Strike = !active.Strike
+				p.StrikeOff = active.Strike
 			case "exec:underline":
 				switch {
 				case arg != "":
@@ -558,6 +561,7 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 		OnOK: func() bool {
 			p.font.SizeHalfPt = max(2, wordHalfPoints(p.fontSize))
 			p.font.Bold, p.font.Italic = strings.Contains(p.fontShape, "加粗"), strings.Contains(p.fontShape, "倾斜")
+			p.font.BoldOff, p.font.ItalicOff, p.font.StrikeOff = !p.font.Bold, !p.font.Italic, !p.font.Strike
 			p.font.Underline = p.fontUnder
 			p.font.SpacingTwips = int(math.Round(parseWordNumber(p.fontSpacing) * 20))
 			e.FormatText(func(props *docx.RunProps) { *props = p.font })

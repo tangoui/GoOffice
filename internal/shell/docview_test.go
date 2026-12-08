@@ -14,6 +14,7 @@ import (
 
 	"gooffice/internal/kind"
 	"gooffice/internal/ooxml/docx"
+	"gooffice/internal/pdf/engine"
 )
 
 func TestOutlineView(t *testing.T) {
@@ -117,7 +118,20 @@ func TestPrintUsesLayout(t *testing.T) {
 	if err != nil || len(dims) != 1 || dims[0].Width != 390 || dims[0].Height != 545 {
 		t.Fatalf("PDF paper dimensions = %+v, error = %v", dims, err)
 	}
-	image, err := renderWordPrintPage(pages[0], 1, false)
+	pdfPath := filepath.Join(t.TempDir(), "打印预览.pdf")
+	if err := os.WriteFile(pdfPath, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	pdfEngine, err := sharedPDFEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	pdf, err := pdfEngine.Open(t.Context(), pdfPath, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pdf.Close()
+	image, err := pdf.Render(t.Context(), 0, 1, engine.RenderOpt{MaxPixels: 1_000_000})
 	if err != nil {
 		t.Fatal(err)
 	}

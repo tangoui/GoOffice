@@ -163,8 +163,13 @@ func (s *Shell) drawWordOutlineMode(c *ui.Context, v *wordDocument) {
 				}
 				c.Invalidate()
 			}
-		}, uilayout.Pad(8), uilayout.Gap(6)).Bg(p.Panel)
+		}, uilayout.Pad(8), uilayout.Gap(6), uilayout.Self(uilayout.AlignCenter)).Bg(p.Panel).Radius(6)
 		ui.Scroll(c, func() {
+			if len(e.Document.Body) > 0 {
+				if title, ok := e.Document.Body[0].(*docx.Paragraph); ok && title.Props.StyleID == "Title" {
+					ui.Row(c, func() { label(c, title.Text(), 22, p.PaperInk).FontFamily(docEastAsiaFonts).Strong() }, uilayout.Center(), uilayout.PadVH(8, 0))
+				}
+			}
 			hiddenUnder := 0
 			for _, h := range e.Layout.Headings {
 				if hiddenUnder != 0 && h.Level > hiddenUnder {
@@ -193,8 +198,8 @@ func (s *Shell) drawWordOutlineMode(c *ui.Context, v *wordDocument) {
 					}, uilayout.Gap(10), uilayout.PadSE(0, float32(20*h.Level), 8), uilayout.Middle(), uilayout.H(34))
 				})
 			}
-		}, uilayout.Grow(1), uilayout.Pad(20))
-	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Paper)
+		}, uilayout.Grow(1), uilayout.W(min(640, c.Size().W*.62)), uilayout.Self(uilayout.AlignCenter), uilayout.Pad(20))
+	}, uilayout.Grow(1), uilayout.MinH(0), uilayout.Pad(12)).Bg(p.Desk)
 }
 
 var wordPapers = []struct {

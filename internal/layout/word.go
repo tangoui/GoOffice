@@ -116,6 +116,9 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			addText(strconv.Itoa(max(1, fields.pages)), base)
 		case "TOC":
 			m.toc = true
+			word.Props.TabStops = []float64{max(20, width-20)}
+			word.Props.SpaceAfter = max(word.Props.SpaceAfter, 10)
+			base.SizeHalfPt = 22
 			first, last := tocLevels(parts)
 			var entries []string
 			for _, h := range fields.headings {
@@ -183,6 +186,10 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 					object.Width, object.Height = box.Frame.W, box.Frame.H
 				}
 				word.Runs[len(word.Runs)-1].Object = object
+			case *docx.Equation:
+				style := base
+				style.FontASCII, style.Italic = "Cambria Math", true
+				addText(v.Text, style)
 			case *docx.Hyperlink:
 				walk(v.Inlines)
 			case *docx.TextBox:
@@ -232,6 +239,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 		area = floatingArea(width, append(slices.Clone(exclusions), m.floats...))
 	}
 	m.box = layoutPara(word, width, sh, area)
+	m.box.TOC = m.toc
 	for _, line := range m.box.Lines {
 		for _, span := range line.Spans {
 			if image, ok := inlineImages[span.Run]; ok {

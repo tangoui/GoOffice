@@ -68,11 +68,16 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 	ns := d.words.word
 	fonts := n.Child(ns, "rFonts")
+	off := func(name string) bool {
+		node := n.Child(ns, name)
+		return node != nil && !on(node, ns)
+	}
 	return RunProps{
 		StyleID: n.Child(ns, "rStyle").Get(ns, "val"), FontASCII: fonts.Get(ns, "ascii"), FontEastAsia: fonts.Get(ns, "eastAsia"),
 		SizeHalfPt: n.Child(ns, "sz").Int(ns, "val"), Bold: on(n.Child(ns, "b"), ns), Italic: on(n.Child(ns, "i"), ns),
 		SpacingTwips: n.Child(ns, "spacing").Int(ns, "val"),
-		Strike:       on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
+		BoldOff:      off("b"), ItalicOff: off("i"), StrikeOff: off("strike"),
+		Strike: on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
 		Highlight: n.Child(ns, "highlight").Get(ns, "val"), VertAlign: n.Child(ns, "vertAlign").Get(ns, "val"),
 	}
 }

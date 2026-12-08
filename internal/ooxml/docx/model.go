@@ -108,6 +108,7 @@ type RunProps struct {
 	SizeHalfPt                             int
 	SpacingTwips                           int
 	Bold, Italic, Strike                   bool
+	BoldOff, ItalicOff, StrikeOff          bool
 	Underline, Color, Highlight, VertAlign string
 }
 
@@ -306,6 +307,8 @@ func appendText(text *strings.Builder, inlines []Inline) {
 			if v.Break && !strings.Contains(v.Text, "\n") {
 				text.WriteByte('\n')
 			}
+		case *Equation:
+			text.WriteString(v.Text)
 		case *Ins:
 			appendText(text, v.Inlines)
 		case *Hyperlink:

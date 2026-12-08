@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strings"
 	"unicode"
-	"unicode/utf8"
 
+	"gooffice/internal/layout"
 	"gooffice/internal/ooxml/docx"
 )
 
@@ -20,7 +20,7 @@ func (e *Editor) CurrentFont() docx.RunProps {
 	if p == nil {
 		return docx.RunProps{}
 	}
-	return styleAt(p.Inlines, start.Offset)
+	return layout.EffectiveRunProps(e.Document, p, styleAt(p.Inlines, start.Offset))
 }
 
 func (e *Editor) CurrentParagraph() docx.ParaProps {
@@ -138,6 +138,7 @@ func (e *Editor) ApplyStyle(styleID string) {
 		props.StyleID, props.OutlineSet, props.OutlineLevel = styleID, false, -1
 		next := formatInlines(ref.p.Inlines, 0, inlinesSize(ref.p.Inlines), func(p *docx.RunProps) {
 			p.StyleID, p.SizeHalfPt, p.Bold, p.Italic = "", 0, false, false
+			p.BoldOff, p.ItalicOff = false, false
 		})
 		edits = append(edits, e.setParagraph(ref.pos, ref.p, props, next))
 	}
@@ -250,5 +251,3 @@ func (e *Editor) WordCount() WordStats {
 	count.Words = count.Western + count.CJK
 	return count
 }
-
-func UTF8TextLength(s string) int { return utf8.RuneCountInString(s) }

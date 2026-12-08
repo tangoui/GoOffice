@@ -121,15 +121,20 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 		patch("rFonts", "eastAsia", props.FontEastAsia)
 	}
 	for _, toggle := range []struct {
-		name          string
-		before, after bool
+		name                string
+		before, after       bool
+		beforeOff, afterOff bool
 	}{
-		{"b", before.Bold, props.Bold}, {"i", before.Italic, props.Italic}, {"strike", before.Strike, props.Strike},
+		{"b", before.Bold, props.Bold, before.BoldOff, props.BoldOff},
+		{"i", before.Italic, props.Italic, before.ItalicOff, props.ItalicOff},
+		{"strike", before.Strike, props.Strike, before.StrikeOff, props.StrikeOff},
 	} {
-		if toggle.before != toggle.after {
-			value := "0"
+		if toggle.before != toggle.after || toggle.beforeOff != toggle.afterOff {
+			value := ""
 			if toggle.after {
 				value = "1"
+			} else if toggle.afterOff {
+				value = "0"
 			}
 			patch(toggle.name, "val", value)
 		}

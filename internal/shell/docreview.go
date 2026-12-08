@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -386,12 +387,12 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 						}
 					}
 					tag := map[string]string{"ins": "插入", "del": "删除", "format": "格式"}[string(rev.Kind)]
-					wordReviewCard(c, s, rev.Author, rev.Date.Format("1月2日"), tag+"  "+strings.ReplaceAll(rev.Text, "\n", " "), r.hasRevision && r.revisionID == rev.ID, wordAuthorColor(rev.Author), selectRev, func() {
-						if ui.Button(c, "接受修订").Size(ui.Small).Clicked() {
+					wordReviewCard(c, s, rev.Author, wordReviewDate(rev.Date), tag+"  "+strings.ReplaceAll(rev.Text, "\n", " "), r.hasRevision && r.revisionID == rev.ID, wordAuthorColor(rev.Author), selectRev, func() {
+						if ui.Button(c, "接受").A11yLabel("接受修订").Text().Size(ui.Small).Clicked() {
 							e.ResolveRevision(rev.ID, false, true)
 							s.wordChanged(v)
 						}
-						if ui.Button(c, "拒绝修订").Size(ui.Small).Clicked() {
+						if ui.Button(c, "拒绝").A11yLabel("拒绝修订").Text().Size(ui.Small).Clicked() {
 							e.ResolveRevision(rev.ID, false, false)
 							s.wordChanged(v)
 						}
@@ -408,17 +409,17 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 		for _, comment := range e.Document.Comments {
 			ui.Key(c, comment.ID, func() {
 				selected := r.hasComment && r.commentID == comment.ID
-				wordReviewCard(c, s, comment.Author, comment.Date.Format("1月2日"), comment.Text, selected, wordAuthorColor(comment.Author),
+				wordReviewCard(c, s, comment.Author, wordReviewDate(comment.Date), comment.Text, selected, wordAuthorColor(comment.Author),
 					func() { s.selectWordComment(v, comment.ID) }, func() {
 						for _, name := range []string{"答复", "解决"} {
 							box := ui.Row(c, func() { label(c, name, 11, p.Ink3) }, uilayout.H(20), uilayout.Middle())
 							hit := buttonHit(c, box, name, true, p.Hover)
 							s.controlTip(c, box, hit, name, "", "M5")
 						}
-						if ui.Button(c, "编辑").Size(ui.Small).Clicked() {
+						if ui.Button(c, "编辑").Text().Size(ui.Small).Clicked() {
 							r.hasComment, r.commentID, r.commentEdit, r.commentOpen, r.commentText = true, comment.ID, true, true, comment.Text
 						}
-						if ui.Button(c, "删除").Size(ui.Small).Clicked() {
+						if ui.Button(c, "删除").Text().Size(ui.Small).Clicked() {
 							e.DeleteComment(comment.ID)
 							r.hasComment = false
 							s.wordChanged(v)
@@ -454,4 +455,11 @@ func wordReviewCard(c *ui.Context, s *Shell, author, date, content string, selec
 	card.Paint(func(l *paint.List, r geom.Rect) {
 		l.Line(geom.Pt(r.X+1, r.Y+6), geom.Pt(r.X+1, r.Y+r.H-6), 3, accent)
 	})
+}
+
+func wordReviewDate(value time.Time) string {
+	if value.IsZero() {
+		return ""
+	}
+	return value.Format("1月2日")
 }

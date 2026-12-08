@@ -37,6 +37,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					s.wordFormatCommand("d:count", "")
 					c.Invalidate()
 				}
+				check := ui.Row(c, func() { label(c, "拼写检查", 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				hit := buttonHit(c, check, "拼写检查", true, p.Hover)
+				s.controlTip(c, check, hit, "拼写检查", "", "M5")
 			}
 			ui.Div(c, layout.Grow(1))
 			for _, title := range indicators {

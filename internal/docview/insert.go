@@ -180,22 +180,6 @@ func (e *Editor) NoteLocation(id int, endnote bool) (page int, anchor Pos, found
 	return
 }
 
-func (e *Editor) NotesAt(pos Pos) []docx.FootnoteRef {
-	var result []docx.FootnoteRef
-	p := e.Paragraph(pos)
-	if p == nil {
-		return result
-	}
-	offset := 0
-	for _, in := range p.Inlines {
-		if note, ok := in.(*docx.FootnoteRef); ok && (pos.Offset == offset || pos.Offset == offset+1) {
-			result = append(result, *note)
-		}
-		offset += inlineSize(in)
-	}
-	return result
-}
-
 func (e *Editor) InsertTOC(levels int) {
 	i := e.Selection.Focus.Path[0] + 1
 	para := &docx.Paragraph{Inlines: []docx.Inline{&docx.Field{
@@ -213,4 +197,24 @@ func (e *Editor) SetRevisionDisplay(v layout.RevisionView) {
 	e.options.Revisions = v
 	e.Layout = layout.LayoutDoc(e.Document, e.shaper, e.options)
 	e.refreshWeb()
+}
+
+type NoteAnchor struct {
+	ID      int
+	Endnote bool
+	Pos     Pos
+}
+
+func (e *Editor) NoteAnchors() []NoteAnchor {
+	var out []NoteAnchor
+	for _, ref := range e.paragraphs {
+		offset := 0
+		for _, item := range ref.p.Inlines {
+			if note, ok := item.(*docx.FootnoteRef); ok {
+				out = append(out, NoteAnchor{note.ID, note.Endnote, Pos{ref.pos.Path, offset}})
+			}
+			offset += inlineSize(item)
+		}
+	}
+	return out
 }

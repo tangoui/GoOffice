@@ -48,6 +48,8 @@ func appendVisible(text []rune, inline []docx.Inline) []rune {
 		switch v := item.(type) {
 		case *docx.Run:
 			text = append(text, []rune(v.VisibleText())...)
+		case *docx.Equation:
+			text = append(text, []rune(v.Text)...)
 		case *docx.Ins:
 			text = appendVisible(text, v.Inlines)
 		case *docx.Hyperlink:

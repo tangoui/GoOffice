@@ -262,6 +262,9 @@ func (d *Document) readInlines(parent *xmlx.Node, part *partState, skip ...strin
 func (d *Document) readInline(n *xmlx.Node, part *partState) Inline {
 	ns := d.words.word
 	state := nodeState{source: n, part: part}
+	if eq := readEquation(n); eq != nil {
+		return eq
+	}
 	switch {
 	case n.Is(ns, "r"):
 		return d.readRun(n, part)

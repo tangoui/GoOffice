@@ -68,3 +68,20 @@ func TestReplaceAllUndo(t *testing.T) {
 		t.Fatalf("case-sensitive wildcard matches = %d", len(m))
 	}
 }
+
+func TestOriginalViewCaretUsesEditableOffset(t *testing.T) {
+	e := editor("甲乙丙")
+	e.Document.SetTrackChanges(true)
+	e.SetCaret(at(0, 1), false)
+	e.SetCaret(at(0, 2), true)
+	e.Type("新词", timeZero)
+	e.SetRevisionDisplay(layout.Original)
+	page, caret, _, ok := e.VisualCaret(at(0, 4))
+	if !ok {
+		t.Fatal("no visual caret in original view")
+	}
+	pos, ok := e.HitTest(page, caret.X, caret.Y+caret.H/2)
+	if !ok || Compare(pos, at(0, 4)) != 0 {
+		t.Fatalf("original-view hit = %+v", pos)
+	}
+}

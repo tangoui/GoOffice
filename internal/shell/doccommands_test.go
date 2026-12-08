@@ -4,9 +4,12 @@ import (
 	"testing"
 
 	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
 
 	"gooffice/internal/kind"
 	"gooffice/internal/ribbon"
+	"gooffice/internal/theme"
 )
 
 func TestEveryDocHomeCommandWired(t *testing.T) {
@@ -36,5 +39,32 @@ func TestEveryDocHomeCommandWired(t *testing.T) {
 	click(t, driver, a11y.RoleButton, "标题 1")
 	if got := s.activeDocument().editor.Paragraph(s.activeDocument().editor.Selection.Focus).Props.StyleID; got != "Heading1" {
 		t.Fatalf("gallery selected %q", got)
+	}
+}
+
+func TestRulerIndentDragUI(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	d := driverFor(s)
+	v := s.activeDocument()
+	pages := v.pages()
+	width := float32(pages[0].Size.W)
+	x := float32(200) + (950-width)/2 + float32(pages[0].Margins.Left)
+	y := float32(theme.TabBarHeight + theme.MenuBarHeight + theme.RibbonHeight + 4)
+	at := geom.Pt(x, y)
+	d.Inject(input.Pointer{Kind: input.Press, Button: input.ButtonLeft, Pos: at})
+	d.Frame()
+	if !v.ruler.active {
+		t.Fatal("first-line ruler handle did not grab the pointer")
+	}
+	at.X += 32
+	d.Inject(input.Pointer{Kind: input.Move, Pos: at})
+	d.Frame()
+	if got := v.ruler.x; got == 0 {
+		t.Fatal("drag did not move the handle")
+	}
+	d.Inject(input.Pointer{Kind: input.Release, Button: input.ButtonLeft, Pos: at})
+	d.Settle()
+	if got := v.editor.CurrentParagraph().IndentFirstTwips; got != 640 {
+		t.Fatalf("drag committed %d twips, want 640", got)
 	}
 }

@@ -104,3 +104,26 @@ func roundTrip(t *testing.T, e *Editor) *docx.Document {
 	}
 	return d
 }
+
+func TestTableRectangularMergeRoundTrip(t *testing.T) {
+	e := editor("正文")
+	e.InsertTable(3, 3, false)
+	e.SetCaret(Pos{Path: []int{1, 0, 0, 0}}, false)
+	e.Type("左上", timeZero)
+	e.SetCaret(Pos{Path: []int{1, 1, 1, 0}}, false)
+	e.Type("右下", timeZero)
+	e.SetCaret(Pos{Path: []int{1, 0, 0, 0}}, false)
+	e.SetCaret(Pos{Path: []int{1, 1, 1, 0}, Offset: 2}, true)
+	e.TableCommand("merge")
+	table := roundTrip(t, e).Body[1].(*docx.Table)
+	if table.Rows[0].Cells[0].VMerge != "restart" || table.Rows[1].Cells[0].VMerge != "continue" ||
+		table.Rows[0].Cells[0].GridSpan != 2 || table.Rows[1].Cells[0].GridSpan != 2 {
+		t.Fatalf("merge did not produce a 2×2 region: %+v", table.Rows)
+	}
+	e.SetCaret(Pos{Path: []int{1, 0, 0, 0}}, false)
+	e.TableCommand("split")
+	table = roundTrip(t, e).Body[1].(*docx.Table)
+	if len(table.Rows[0].Cells) != 3 || len(table.Rows[1].Cells) != 3 || table.Rows[1].Cells[0].VMerge != "" {
+		t.Fatalf("split did not restore the rectangular grid: %+v", table.Rows)
+	}
+}

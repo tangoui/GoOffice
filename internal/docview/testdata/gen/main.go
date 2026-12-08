@@ -70,16 +70,17 @@ func main() {
 	goal := paragraph("")
 	goal.Inlines = []docx.Inline{run("本项目的目标是", 28), run("在 2027 年第一季度上线统一会员系统", 28), run("，打通三个渠道的会员身份、积分和优惠券，并为后续的精准营销提供数据基础。", 28)}
 	review := listItem("")
+	revisionDate := time.Date(2026, time.December, 4, 12, 0, 0, 0, time.Local)
 	review.Inlines = []docx.Inline{run("•    三个渠道的会员身份合并率达到 ", 28),
-		&docx.Del{ID: 1, Author: "王磊", Inlines: []docx.Inline{run("95%", 28)}},
-		&docx.Ins{ID: 2, Author: "王磊", Inlines: []docx.Inline{run("98%", 28)}}, run(" 以上", 28)}
+		&docx.Del{ID: 1, Author: "王磊", Date: revisionDate, Inlines: []docx.Inline{run("95%", 28)}},
+		&docx.Ins{ID: 2, Author: "王磊", Date: revisionDate, Inlines: []docx.Inline{run("98%", 28)}}, run(" 以上", 28)}
 	page2 := heading("3　功能需求", "Heading1", 34, 400, 150)
 	page2.Props.PageBreakBefore = true
 	identity := paragraph("")
 	identity.Inlines = []docx.Inline{run("系统以手机号作为主键合并会员。手机号相同但姓名不同时，保留最近一次更新的资料，并在后台标记为待人工确认。", 28),
 		run("已注销的会员不参与合并", 28), run("，其历史积分按规则清零。", 28)}
 	milestone := paragraph("需求评审 12 月 10 日，技术方案评审 12 月 20 日，开发及联调 2027 年 1 月至 2 月，3 月第一周灰度上线")
-	milestone.Inlines = append(milestone.Inlines, &docx.Ins{ID: 3, Author: "陈静", Inlines: []docx.Inline{run("，灰度范围先选华东 20 家门店", 28)}}, run("。", 28))
+	milestone.Inlines = append(milestone.Inlines, &docx.Ins{ID: 3, Author: "陈静", Date: revisionDate, Inlines: []docx.Inline{run("，灰度范围先选华东 20 家门店", 28)}}, run("。", 28))
 	table := &docx.Table{Grid: []int{2200, 6000, 1800}}
 	for i, values := range [][3]string{
 		{"角色", "典型场景", "优先级"},

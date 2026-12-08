@@ -275,6 +275,9 @@ func (p *paginator) addEndnotes() {
 			boxes, h = p.noteStack(key, width, fieldText(len(p.Pages), len(p.Pages)))
 		}
 		p.page().Body = append(p.page().Body, moveBoxes(boxes, x, p.y)...)
+		if h > 0 {
+			p.page().NoteLocations = append(p.page().NoteLocations, NoteLocation{ID: key.id, Endnote: true, Frame: Rect{X: x, Y: p.y, W: width, H: h}})
+		}
 		p.y += h
 	}
 }

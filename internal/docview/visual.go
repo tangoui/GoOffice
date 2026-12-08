@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"gooffice/internal/layout"
+	"gooffice/internal/ooxml/docx"
 )
 
 func walkBoxes(boxes []layout.Box, x, y float64, visit func(layout.ParaBox)) {
@@ -49,9 +50,11 @@ func (e *Editor) HitTest(page int, x, y float64) (Pos, bool) {
 func (e *Editor) VisualCaret(pos Pos) (page int, rect layout.Rect, line layout.Line, ok bool) {
 	for i, p := range e.VisibleLayout().Pages {
 		walkBoxes(p.Body, 0, 0, func(box layout.ParaBox) {
+			if len(box.Lines) == 0 || !slices.Equal(pos.Path, box.Path) {
+				return
+			}
 			offset := e.screenOffset(box, pos.Offset)
-			if len(box.Lines) == 0 || !slices.Equal(pos.Path, box.Path) ||
-				offset < box.Lines[0].Start {
+			if offset < box.Lines[0].Start {
 				return
 			}
 			if ok && offset > box.Lines[len(box.Lines)-1].End {
@@ -126,6 +129,9 @@ func (e *Editor) closestLine(page int, y float64, direction int) (Pos, bool) {
 }
 
 func (e *Editor) modelOffset(box layout.ParaBox, offset int) int {
+	if e.composition == nil && e.options.Revisions == layout.Original {
+		return e.originalOffset(box.Path, offset, true)
+	}
 	if e.composition != nil || e.options.Revisions != layout.Markup {
 		return offset
 	}
@@ -148,6 +154,9 @@ func (e *Editor) modelOffset(box layout.ParaBox, offset int) int {
 }
 
 func (e *Editor) screenOffset(box layout.ParaBox, offset int) int {
+	if e.composition == nil && e.options.Revisions == layout.Original {
+		return e.originalOffset(box.Path, offset, false)
+	}
 	if e.composition != nil || e.options.Revisions != layout.Markup {
 		return offset
 	}
@@ -163,6 +172,69 @@ func (e *Editor) screenOffset(box layout.ParaBox, offset int) int {
 		inLayout += n
 	}
 	return inLayout
+}
+
+func (e *Editor) originalOffset(path []int, offset int, toModel bool) int {
+	p := e.Paragraph(Pos{Path: path})
+	if p == nil {
+		return offset
+	}
+	var source, target int
+	result := -1
+	var visit func([]docx.Inline)
+	visit = func(inlines []docx.Inline) {
+		for _, in := range inlines {
+			if result >= 0 {
+				return
+			}
+			model, original := inlineSize(in), inlineSize(in)
+			switch item := in.(type) {
+			case *docx.Ins:
+				original = 0
+			case *docx.Del:
+				original = originalLength(item.Inlines)
+			case *docx.Hyperlink:
+				visit(item.Inlines)
+				continue
+			case *docx.Field:
+				visit(item.Inlines)
+				continue
+			}
+			from, to := model, original
+			if toModel {
+				from, to = original, model
+			}
+			if from > 0 && offset < source+from {
+				result = target + min(to, max(0, offset-source))
+				return
+			}
+			source += from
+			target += to
+		}
+	}
+	visit(p.Inlines)
+	if result < 0 {
+		return target
+	}
+	return result
+}
+
+func originalLength(inlines []docx.Inline) int {
+	length := 0
+	for _, in := range inlines {
+		switch item := in.(type) {
+		case *docx.Ins:
+		case *docx.Del:
+			length += originalLength(item.Inlines)
+		case *docx.Hyperlink:
+			length += originalLength(item.Inlines)
+		case *docx.Field:
+			length += originalLength(item.Inlines)
+		default:
+			length += inlineSize(in)
+		}
+	}
+	return length
 }
 
 func (e *Editor) DisplayOffset(box layout.ParaBox, offset int) int {

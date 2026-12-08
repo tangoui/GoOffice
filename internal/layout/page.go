@@ -31,18 +31,25 @@ type Heading struct {
 	Path  []int
 }
 
+type NoteLocation struct {
+	ID      int
+	Endnote bool
+	Frame   Rect
+}
+
 type Page struct {
-	Size         Size
-	Margins      Margins
-	Columns      int
-	Section      int
-	Header       []Box
-	Footer       []Box
-	Body         []Box
-	Footnotes    []Box
-	sectionStart bool
-	notes        []noteKey
-	noteHeight   float64
+	Size          Size
+	Margins       Margins
+	Columns       int
+	Section       int
+	Header        []Box
+	Footer        []Box
+	Body          []Box
+	Footnotes     []Box
+	NoteLocations []NoteLocation
+	sectionStart  bool
+	notes         []noteKey
+	noteHeight    float64
 }
 
 type Options struct {
@@ -90,6 +97,8 @@ func LayoutDoc(d *docx.Document, sh Shaper, opt Options) *DocLayout {
 	l := &DocLayout{doc: d, sh: sh, options: opt, cache: map[paraKey]paragraphMaterial{}}
 	l.scan()
 	l.paginate(0, fieldContext{})
+	l.options.OnPage = nil
+	l.wordContext.options.OnPage = nil
 	l.resolveFields()
 	return l
 }
@@ -261,6 +270,7 @@ func (l *DocLayout) paginate(start int, fields fieldContext) {
 		l.Pages = l.Pages[:c.pages]
 		page := p.page()
 		page.Body, page.notes = page.Body[:c.body], page.notes[:c.notes]
+		page.NoteLocations = nil
 		page.noteHeight = c.noteHeight
 		p.section, p.column, p.y = c.section, c.column, c.y
 		p.restoreFloats()
@@ -465,9 +475,11 @@ func (l *DocLayout) decoratePages() {
 		p.Header = moveBoxes(header, p.Margins.Left, headerY)
 		p.Footer = moveBoxes(footer, p.Margins.Left, p.Size.H-footerY-fh)
 		p.Footnotes = nil
+		p.NoteLocations = slices.DeleteFunc(p.NoteLocations, func(note NoteLocation) bool { return !note.Endnote })
 		y := p.Size.H - p.Margins.Bottom - p.noteHeight
 		for _, key := range p.notes {
 			items, h := l.noteStack(key, width, fields)
+			p.NoteLocations = append(p.NoteLocations, NoteLocation{ID: key.id, Frame: Rect{X: p.Margins.Left, Y: y, W: width, H: h}})
 			p.Footnotes = append(p.Footnotes, moveBoxes(items, p.Margins.Left, y)...)
 			y += h
 		}

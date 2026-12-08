@@ -1,10 +1,12 @@
 package layout
 
 import (
+	"bytes"
 	"path/filepath"
 	"testing"
 
 	"gooffice/internal/ooxml/docx"
+	"gooffice/internal/ooxml/xmlx"
 )
 
 func TestWordFlowRoundTrip(t *testing.T) {
@@ -33,5 +35,43 @@ func TestWordFlowRoundTrip(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("text box was not laid out on its anchor page")
+	}
+}
+
+func TestExistingEquationIsVisibleAndKeepsXML(t *testing.T) {
+	const source = `<m:oMath xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math"><m:sSup><m:e><m:r><m:t>x</m:t></m:r></m:e><m:sup><m:r><m:t>2</m:t></m:r></m:sup></m:sSup></m:oMath>`
+	node, err := xmlx.Parse([]byte(source))
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := docx.New()
+	d.InsertParagraph(0, &docx.Paragraph{Inlines: []docx.Inline{&docx.RawInline{Node: *node}}})
+	path := filepath.Join(t.TempDir(), "equation.docx")
+	if err = d.Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	d, err = docx.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := d.Body[0].(*docx.Paragraph)
+	if got := bodyText(LayoutDoc(d, fakeShaper{}, Options{}).Pages[0]); got != "x²" {
+		t.Fatalf("equation display = %q", got)
+	}
+	p.SetText("公式 ")
+	if err = d.Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	d, err = docx.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eq := d.Body[0].(*docx.Paragraph).Inlines[1].(*docx.Equation)
+	var xml bytes.Buffer
+	if err = eq.Node.Encode(&xml); err != nil {
+		t.Fatal(err)
+	}
+	if got := xml.String(); got != source {
+		t.Fatalf("equation XML differs: %s", got)
 	}
 }

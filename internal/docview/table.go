@@ -156,26 +156,10 @@ func (e *Editor) TableCommand(action string) {
 				}
 			}
 		case "merge":
-			last := c + 1
-			if len(start.Path) > 3 && len(end.Path) > 3 && start.Path[0] == end.Path[0] && start.Path[1] == end.Path[1] {
-				c, last = start.Path[2], max(start.Path[2]+1, end.Path[2])
-			}
-			if last < len(t.Rows[r].Cells) {
-				cells := t.Rows[r].Cells
-				merged := &cells[c]
-				for _, next := range cells[c+1 : last+1] {
-					merged.GridSpan = max(1, merged.GridSpan) + max(1, next.GridSpan)
-					merged.Blocks = append(slices.Clone(merged.Blocks), next.Blocks...)
-				}
-				t.Rows[r].Cells = slices.Delete(cells, c+1, last+1)
-			}
+			mergeTableSelection(t, r, c, start, end)
 		case "split":
-			cell := &t.Rows[r].Cells[c]
-			if cell.GridSpan > 1 {
-				extra := emptyRow(cell.GridSpan - 1)
-				cell.GridSpan = 1
-				t.Rows[r].Cells = slices.Insert(t.Rows[r].Cells, c+1, extra.Cells...)
-			}
+			splitTableCell(t, r, c)
+
 		case "st-plain", "st-grid", "st-light", "st-blue", "st-green":
 			style := map[string]string{"st-plain": "", "st-grid": "TableGrid", "st-light": "LightShading", "st-blue": "LightShading-Accent1", "st-green": "LightShading-Accent6"}
 			t.Props.StyleID = style[action]
@@ -230,4 +214,101 @@ func (e *Editor) ResizeTableColumn(column int, twips int) {
 			t.Grid[column] = max(120, twips)
 		}
 	})
+}
+
+func mergeTableSelection(t *docx.Table, row, col int, start, end Pos) {
+	top, bottom := row, row
+	first, last := cellGridStart(t.Rows[row], col), cellGridStart(t.Rows[row], col+1)
+	if len(start.Path) >= 4 && len(end.Path) >= 4 && start.Path[0] == end.Path[0] && Compare(start, end) != 0 {
+		top, bottom = start.Path[1], end.Path[1]
+		a, b := t.Rows[top], t.Rows[bottom]
+		first = min(cellGridStart(a, start.Path[2]), cellGridStart(b, end.Path[2]))
+		last = max(cellGridStart(a, start.Path[2]+1), cellGridStart(b, end.Path[2]+1))
+	} else if col+1 < len(t.Rows[row].Cells) {
+		last = cellGridStart(t.Rows[row], col+2)
+	}
+	type selectedColumns struct{ left, right int }
+	var ranges []selectedColumns
+	for r := top; r <= bottom; r++ {
+		left, right := gridCellIndex(t.Rows[r], first), gridCellIndex(t.Rows[r], last)
+		if left < 0 || right <= left {
+			return
+		}
+		for _, cell := range t.Rows[r].Cells[left:right] {
+			if cell.VMerge != "" {
+				return
+			}
+		}
+		ranges = append(ranges, selectedColumns{left, right})
+	}
+	owner := t.Rows[top].Cells[ranges[0].left]
+	owner.Blocks = nil
+	owner.GridSpan = last - first
+	for i, region := range ranges {
+		cells := t.Rows[top+i].Cells
+		for _, cell := range cells[region.left:region.right] {
+			owner.Blocks = append(owner.Blocks, cell.Blocks...)
+		}
+		merged := cells[region.left]
+		merged.GridSpan = last - first
+		if i > 0 {
+			merged.VMerge = "continue"
+			merged.Blocks = []docx.Block{&docx.Paragraph{}}
+		}
+		t.Rows[top+i].Cells = slices.Replace(cells, region.left, region.right, merged)
+	}
+	if bottom > top {
+		owner.VMerge = "restart"
+	}
+	t.Rows[top].Cells[ranges[0].left] = owner
+}
+
+func splitTableCell(t *docx.Table, row, col int) {
+	grid := cellGridStart(t.Rows[row], col)
+	span := max(1, t.Rows[row].Cells[col].GridSpan)
+	for row > 0 && t.Rows[row].Cells[col].VMerge == "continue" {
+		above := gridCellIndex(t.Rows[row-1], grid)
+		if above < 0 || above >= len(t.Rows[row-1].Cells) ||
+			(t.Rows[row-1].Cells[above].VMerge != "restart" && t.Rows[row-1].Cells[above].VMerge != "continue") {
+			break
+		}
+		row, col = row-1, above
+	}
+	vertical := t.Rows[row].Cells[col].VMerge == "restart"
+	for r := row; r < len(t.Rows); r++ {
+		i := gridCellIndex(t.Rows[r], grid)
+		if i < 0 || i >= len(t.Rows[r].Cells) {
+			break
+		}
+		cells := t.Rows[r].Cells
+		if r > row && (!vertical || cells[i].VMerge != "continue" || cells[i].GridSpan != span) {
+			break
+		}
+		cells[i].GridSpan, cells[i].VMerge = 1, ""
+		if span > 1 {
+			t.Rows[r].Cells = slices.Insert(cells, i+1, emptyRow(span-1).Cells...)
+		}
+	}
+}
+
+func cellGridStart(r docx.Row, index int) int {
+	grid := 0
+	for _, c := range r.Cells[:min(index, len(r.Cells))] {
+		grid += max(1, c.GridSpan)
+	}
+	return grid
+}
+
+func gridCellIndex(r docx.Row, column int) int {
+	grid := 0
+	for i, c := range r.Cells {
+		if grid == column {
+			return i
+		}
+		grid += max(1, c.GridSpan)
+	}
+	if grid == column {
+		return len(r.Cells)
+	}
+	return -1
 }

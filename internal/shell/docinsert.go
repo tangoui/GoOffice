@@ -16,6 +16,7 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/command"
+	"gooffice/internal/docview"
 	"gooffice/internal/kind"
 	"gooffice/internal/layout"
 	"gooffice/internal/ooxml/docx"
@@ -34,6 +35,9 @@ type wordInsertState struct {
 	section                                                                    int
 	image                                                                      *docx.Image
 	drag                                                                       *wordObjectDrag
+	inlineHeader, inlineFocus                                                  bool
+	inlinePage                                                                 int
+	returnNote                                                                 *docview.Pos
 }
 
 type wordObjectDrag struct {
@@ -423,7 +427,7 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	}}, &p.textDialog)
 }
 
-func (s *Shell) wordPointerObject(c *ui.Context, v *wordDocument, page layout.Page, r geom.Rect, g wordPageGeometry, event input.Pointer) bool {
+func (s *Shell) wordPointerObject(c *ui.Context, v *wordDocument, pageIndex int, page layout.Page, r geom.Rect, g wordPageGeometry, event input.Pointer) bool {
 	e, p := v.editor, &v.insert
 	point := event.Pos
 	x, y := float64(point.X-r.X)/float64(g.scale), float64(point.Y-r.Y)/float64(g.scale)
@@ -437,7 +441,7 @@ func (s *Shell) wordPointerObject(c *ui.Context, v *wordDocument, page layout.Pa
 					col := cell.Column + cell.ColumnSpan - 1
 					if col < len(table.Table.Grid) && math.Abs(frame.X+frame.W-x) < 4 &&
 						y >= frame.Y && y <= frame.Y+frame.H {
-						if pos, ok := e.HitTest(v.page, frame.X+frame.W/2, y); ok {
+						if pos, ok := e.HitTest(pageIndex, frame.X+frame.W/2, y); ok {
 							e.SetCaret(pos, false)
 							p.drag = &wordObjectDrag{start: point, current: point, column: col, gridWidth: table.Table.Grid[col], scale: g.scale}
 							c.Invalidate()
@@ -471,6 +475,8 @@ func (s *Shell) wordPointerObject(c *ui.Context, v *wordDocument, page layout.Pa
 		if event.Clicks >= 2 {
 			if y < page.Margins.Top || y > page.Size.H-page.Margins.Bottom && len(page.Footnotes) == 0 {
 				s.openWordHeader(v, page.Section, y > page.Size.H-page.Margins.Bottom, false)
+				p.headerDialog = false
+				p.inlineHeader, p.inlineFocus, p.inlinePage = true, true, pageIndex
 				c.Invalidate()
 				return true
 			}
@@ -515,4 +521,97 @@ func (s *Shell) wordPointerObject(c *ui.Context, v *wordDocument, page layout.Pa
 
 func wordContains(r layout.Rect, x, y float64) bool {
 	return x >= r.X && x <= r.X+r.W && y >= r.Y && y <= r.Y+r.H
+}
+
+func (s *Shell) drawWordInlineHeader(c *ui.Context, v *wordDocument, i int, page layout.Page, g wordPageGeometry) {
+	state := &v.insert
+	if !state.inlineHeader || state.inlinePage != i {
+		return
+	}
+	title := "编辑页眉"
+	lines := page.Header
+	y := page.Margins.Top / 2
+	if state.footer {
+		title = "编辑页脚"
+		lines = page.Footer
+		y = page.Size.H - page.Margins.Bottom/2 - 23
+	}
+	if len(lines) > 0 {
+		y = lines[0].Bounds().Y - 8
+	}
+	x := g.x + float32(page.Margins.Left)*g.scale
+	width := float32(page.Size.W-page.Margins.Left-page.Margins.Right) * g.scale
+	ui.Row(c, func() {
+		field := ui.Input(c, &state.headerText).A11yLabel(title).Layout(uilayout.Grow(1), uilayout.H(25))
+		if state.inlineFocus {
+			field.Focus()
+			state.inlineFocus = false
+		}
+		c.ClaimEscape(field.ID())
+		if c.EscapeAt(field.ID()) {
+			state.inlineHeader = false
+			c.Invalidate()
+			return
+		}
+		r, ok := c.RectOf(field.ID())
+		if field.Submitted() || ok && c.PointerDownOutside(r) {
+			if err := v.editor.SetHeaderFooter(state.section, "default", state.footer, state.headerText, state.pageNumber); err != nil {
+				widget.Toast(err.Error())
+				return
+			}
+			state.inlineHeader = false
+			s.wordChanged(v)
+			c.Invalidate()
+		}
+	}, uilayout.Abs(x, g.y+float32(y)*g.scale, uilayout.Unset, uilayout.Unset), uilayout.W(width))
+}
+
+func (s *Shell) wordJumpNote(v *wordDocument, anchor docview.NoteAnchor) {
+	for i, page := range v.pages() {
+		for _, note := range page.NoteLocations {
+			if note.ID == anchor.ID && note.Endnote == anchor.Endnote {
+				at := anchor.Pos
+				v.insert.returnNote = &at
+				v.jump, v.jumpPage, v.jumpOffset = true, i, float32(max(0, note.Frame.Y-200))
+				return
+			}
+		}
+	}
+}
+
+func (s *Shell) drawWordNoteLinks(c *ui.Context, v *wordDocument, page layout.Page, g wordPageGeometry, i int) {
+	if v.editor == nil {
+		return
+	}
+	for _, anchor := range v.editor.NoteAnchors() {
+		current, rect, _, found := v.editor.VisualCaret(anchor.Pos)
+		if !found || current != i {
+			continue
+		}
+		title := "转到脚注"
+		if anchor.Endnote {
+			title = "转到尾注"
+		}
+		name := fmt.Sprintf("%s %d", title, anchor.ID)
+		link := ui.Div(c, uilayout.Size(14, 14),
+			uilayout.Abs(g.x+float32(rect.X)*g.scale, g.y+float32(rect.Y)*g.scale, uilayout.Unset, uilayout.Unset))
+		if hit := buttonHit(c, link, name, false, s.palette().AccentSoft); hit.Clicked {
+			s.wordJumpNote(v, anchor)
+			c.Invalidate()
+		}
+	}
+	if v.insert.returnNote == nil {
+		return
+	}
+	for _, note := range page.NoteLocations {
+		frame := note.Frame
+		link := ui.Div(c, uilayout.Size(18, 16),
+			uilayout.Abs(g.x+float32(frame.X)*g.scale, g.y+float32(frame.Y)*g.scale, uilayout.Unset, uilayout.Unset))
+		if hit := buttonHit(c, link, "返回正文", false, s.palette().AccentSoft); hit.Clicked {
+			at := *v.insert.returnNote
+			v.insert.returnNote = nil
+			s.revealWordSelection(v, docview.Selection{Anchor: at, Focus: at})
+			c.Invalidate()
+		}
+	}
 }

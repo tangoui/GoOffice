@@ -71,6 +71,7 @@ type ParaBox struct {
 	X, Y, Width float64
 	Path        []int
 	Images      []ImageBox
+	TOC         bool
 }
 
 func (b ParaBox) Bounds() Rect { return Rect{b.X, b.Y, b.Width, b.Height} }

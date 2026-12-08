@@ -4,6 +4,13 @@ import (
 	"gooffice/internal/ooxml/docx"
 )
 
+// EffectiveRunProps resolves the paragraph style and the character style.
+func EffectiveRunProps(d *docx.Document, p *docx.Paragraph, direct docx.RunProps) docx.RunProps {
+	context := wordContext{doc: d}
+	_, base := context.styles(p)
+	return context.runStyle(base, direct)
+}
+
 func (w wordContext) styles(p *docx.Paragraph) (docx.ParaProps, docx.RunProps) {
 	props := docx.ParaProps{OutlineLevel: -1}
 	var run docx.RunProps
@@ -120,8 +127,8 @@ func mergeRun(base, next docx.RunProps) docx.RunProps {
 	if next.VertAlign != "" {
 		base.VertAlign = next.VertAlign
 	}
-	base.Bold = base.Bold || next.Bold
-	base.Italic = base.Italic || next.Italic
-	base.Strike = base.Strike || next.Strike
+	base.Bold = !next.BoldOff && (base.Bold || next.Bold)
+	base.Italic = !next.ItalicOff && (base.Italic || next.Italic)
+	base.Strike = !next.StrikeOff && (base.Strike || next.Strike)
 	return base
 }

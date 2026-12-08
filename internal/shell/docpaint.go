@@ -49,6 +49,10 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 			list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
 		}
 		painter.boxes(page.Body, r.X, r.Y)
+		if len(page.Footnotes) > 0 {
+			first := painter.rect(page.Footnotes[0].Bounds(), r.X, r.Y)
+			list.Line(geom.Pt(first.X, first.Y-4), geom.Pt(first.X+r.W*.29, first.Y-4), 1, wordColor("9ca3af", painter.ink))
+		}
 		painter.boxes(page.Footnotes, r.X, r.Y)
 		painter.boxes(page.Footer, r.X, r.Y)
 		if caret.H > 0 {
@@ -63,7 +67,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	}
 	box.Interact(input.CursorText)
 	for _, event := range c.PointerEvents() {
-		if s.wordPointerObject(c, v, page, r, g, event) {
+		if s.wordPointerObject(c, v, i, page, r, g, event) {
 			continue
 		}
 		switch event.Kind {
@@ -76,19 +80,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 				continue
 			}
 			c.SetFocus(v.focus)
-			if notes := v.editor.NotesAt(pos); len(notes) > 0 && event.Clicks >= 2 {
-				n := notes[0]
-				if pageIndex, anchor, ok := v.editor.NoteLocation(n.ID, n.Endnote); ok {
-					v.editor.SetCaret(anchor, false)
-					v.jump, v.jumpPage = true, pageIndex
-					notes := v.pages()[pageIndex].Footnotes
-					if len(notes) > 0 {
-						v.jumpOffset = float32(max(0, notes[0].Bounds().Y-180))
-					}
-					c.Invalidate()
-					continue
-				}
-			}
+
 			switch {
 			case event.Clicks >= 3:
 				v.editor.SelectParagraph(pos)
@@ -167,6 +159,10 @@ func (p wordPainter) boxes(boxes []layout.Box, x, y float32) {
 
 func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 	frame := p.rect(b.Bounds(), x, y)
+	if b.TOC {
+		p.list.Fill(frame, geom.Rad(0), wordColor("f8fafc", p.ink))
+		p.list.Stroke(frame, geom.Rad(0), 1, wordColor("e5e7eb", p.ink))
+	}
 	starts := make([]int, len(b.Runs))
 	for i := 1; i < len(b.Runs); i++ {
 		starts[i] = starts[i-1] + utf8.RuneCountInString(b.Runs[i-1].Text)
@@ -184,6 +180,19 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 		for _, span := range line.Spans {
 			run := b.Runs[span.Run]
 			if run.Object == nil {
+				if b.TOC {
+					x := frame.X + float32(span.X)*p.scale
+					for _, glyph := range span.Glyphs {
+						advance := float32(glyph.Advance) * p.scale
+						if glyph.Rune == '\t' && advance > 6 {
+							y := top + float32(line.Ascent)*p.scale
+							for dot := x + 3; dot < x+advance-3; dot += 3 {
+								p.list.Fill(geom.R(dot, y, 1, 1), geom.Rad(0), wordColor("94a3b8", p.ink))
+							}
+						}
+						x += advance
+					}
+				}
 				p.span(span, run, starts[span.Run], line, frame.X, top)
 			}
 		}
@@ -272,11 +281,42 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 	}
 	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
 	if run.Underline != "" && run.Underline != "none" || run.RevisionKind == "insert" {
-		p.list.Line(geom.Pt(x, baseline+1), geom.Pt(x+w, baseline+1), 1, ink)
+		wordDrawUnderline(p.list, x, baseline+1, w, run.Underline, ink)
 	}
 	if run.Strike || run.RevisionKind == "delete" {
 		strike := baseline - float32(span.SizePt/3)*p.scale
 		p.list.Line(geom.Pt(x, strike), geom.Pt(x+w, strike), 1, ink)
+	}
+}
+
+func wordDrawUnderline(list *paint.List, x, y, width float32, kind string, ink color.NRGBA) {
+	switch kind {
+	case "dotted", "dash":
+		length := float32(1)
+		if kind == "dash" {
+			length = 3
+		}
+		for off := float32(0); off < width; off += length + 2 {
+			list.Line(geom.Pt(x+off, y), geom.Pt(x+min(width, off+length), y), 1, ink)
+		}
+	case "wave":
+		path := paint.NewPath().MoveTo(x, y)
+		for off := float32(0); off < width; off += 4 {
+			path.QuadTo(x+off+1, y-1.5, x+min(width, off+2), y)
+			if off+2 < width {
+				path.QuadTo(x+off+3, y+1.5, x+min(width, off+4), y)
+			}
+		}
+		list.StrokePath(path, paint.StrokeStyle{Width: 1}, ink)
+	default:
+		stroke := float32(1)
+		if kind == "thick" {
+			stroke = 2
+		}
+		list.Line(geom.Pt(x, y), geom.Pt(x+width, y), stroke, ink)
+		if kind == "double" {
+			list.Line(geom.Pt(x, y+2), geom.Pt(x+width, y+2), 1, ink)
+		}
 	}
 }
 
@@ -441,9 +481,10 @@ func wordAuthorColor(author string) color.NRGBA {
 }
 
 type wordRulerDrag struct {
-	active bool
-	handle docview.IndentHandle
-	x      float32
+	active    bool
+	handle    docview.IndentHandle
+	x         float32
+	showUntil time.Time
 }
 
 func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float32) {
@@ -507,7 +548,7 @@ func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float3
 					first := i == int(docview.FirstIndent)
 					upperHalf := event.Pos.Y < r.Y+r.H/2
 					if first == upperHalf && at >= x-8 && at <= x+8 {
-						v.ruler = wordRulerDrag{true, docview.IndentHandle(i), at}
+						v.ruler = wordRulerDrag{active: true, handle: docview.IndentHandle(i), x: at}
 						break
 					}
 				}
@@ -526,9 +567,39 @@ func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float3
 				c.Invalidate()
 			}
 		}
-		if v.ruler.active {
+		for i, title := range []string{"左缩进", "首行缩进", "右缩进"} {
+			markerY := float32(11)
+			if i == int(docview.FirstIndent) {
+				markerY = 0
+			}
+			x := max(0, (width-pw)/2) + handles[i] - 6
+			marker := ui.Div(c, uilayout.Abs(x, markerY, uilayout.Unset, uilayout.Unset), uilayout.Size(12, 11))
+			hit := buttonHit(c, marker, title, false, p.AccentSoft)
+			for _, key := range c.KeysFor(hit.ID) {
+				if !key.Down || key.Key != input.KeyRight && key.Key != input.KeyLeft {
+					continue
+				}
+				delta := float32(1)
+				if key.Mods.Has(input.ModShift) {
+					delta = 8
+				}
+				if key.Key == input.KeyLeft {
+					delta = -delta
+				}
+				handle := docview.IndentHandle(i)
+				moved := max(0, min(pw, handles[i]+delta))
+				v.editor.SetRulerIndent(handle, wordIndentValue(handle, moved, left, right, bodyLeft, zoom))
+				v.ruler = wordRulerDrag{handle: handle, x: moved, showUntil: c.Now().Add(2 * time.Second)}
+				s.wordChanged(v)
+				c.Invalidate()
+			}
+		}
+		if v.ruler.active || c.Now().Before(v.ruler.showUntil) {
 			text := fmt.Sprintf("%.1f 磅", wordIndentValue(v.ruler.handle, v.ruler.x, left, right, bodyLeft, zoom))
-			label(c, text, 11, p.Ink2).Layout(uilayout.Abs(max(0, r.X+v.ruler.x-20), 1, uilayout.Unset, uilayout.Unset))
+			label(c, text, 11, p.Ink2).Layout(uilayout.Abs(max(0, (width-pw)/2+v.ruler.x-15), 8, uilayout.Unset, uilayout.Unset))
+			if !v.ruler.active {
+				c.WakeAt(v.ruler.showUntil)
+			}
 		}
 	}, uilayout.H(22), uilayout.Center(), uilayout.Shrink(0)).Bg(p.Panel)
 }

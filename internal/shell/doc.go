@@ -231,6 +231,8 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 							box.Shadow(paperShadow())
 						}
 						s.drawWordPage(c, v, i, pages[i], g, box)
+						s.drawWordNoteLinks(c, v, pages[i], g, i)
+						s.drawWordInlineHeader(c, v, i, pages[i], g)
 					})
 				}
 			}, uilayout.Size(w, h), uilayout.Shrink(0))
@@ -455,5 +457,5 @@ func wordStatus(tab *workspace.Doc, v *wordDocument) (left, right []string) {
 	if tab.Dirty {
 		saved = "未保存"
 	}
-	return []string{fmt.Sprintf("页码 %d / %s", v.page+1, pages), "拼写检查 ✓"}, []string{saved}
+	return []string{fmt.Sprintf("页码 %d / %s", v.page+1, pages)}, []string{saved}
 }

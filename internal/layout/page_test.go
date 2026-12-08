@@ -247,3 +247,17 @@ func BenchmarkLayout100Pages(b *testing.B) {
 		LayoutDoc(d, fakeShaper{}, Options{})
 	}
 }
+
+func TestFirstPageCallbackStopsAfterInitialLayout(t *testing.T) {
+	d := document(100, 60, paragraph("首屏"))
+	published := 0
+	l := LayoutDoc(d, fakeShaper{}, Options{OnPage: func(_ int, _ Page) { published++ }})
+	if published != 1 {
+		t.Fatalf("initial layout published %d pages", published)
+	}
+	d.Body[0].(*docx.Paragraph).SetText("修改")
+	l.Relayout([]int{0})
+	if published != 1 {
+		t.Fatalf("edit called the initial-load hook again %d times", published-1)
+	}
+}
