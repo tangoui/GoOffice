@@ -1,0 +1,96 @@
+// Package engine opens and edits PDF documents using WebAssembly PDFium.
+package engine
+
+import (
+	"context"
+	"errors"
+	"image"
+	"image/color"
+	"time"
+)
+
+var (
+	ErrPassword = errors.New("pdf: password required or incorrect")
+	ErrCorrupt  = errors.New("pdf: corrupt or incomplete document")
+	ErrClosed   = errors.New("pdf: engine or document closed")
+	ErrPage     = errors.New("pdf: page index out of range")
+)
+
+type Options struct {
+	Instances int // Maximum simultaneous PDFium operations. Zero defaults to 2.
+}
+
+// Engine may be used by multiple goroutines. Close releases all open documents.
+type Engine interface {
+	Open(ctx context.Context, path string, password string) (Doc, error)
+	OpenBytes(ctx context.Context, data []byte, password string) (Doc, error)
+	Close() error
+}
+
+// Doc must be used serially. Separate documents may be used concurrently.
+// Page indices are zero-based. Coordinates are in points from the top left of
+// the displayed page, including its crop and rotation.
+type Doc interface {
+	PageCount() int
+	PageSize(i int) (w, h float64)
+	PageRotation(i int) int
+	Outline() []OutlineItem
+	Metadata() Metadata
+	Render(ctx context.Context, i int, scale float64, opt RenderOpt) (*image.RGBA, error)
+	Text(ctx context.Context, i int) (PageText, error)
+	Search(ctx context.Context, q string, opt SearchOpt) ([]Hit, error)
+	Annotations(ctx context.Context, i int) ([]Annot, error)
+	AddAnnot(ctx context.Context, i int, a Annot) (id string, err error)
+	UpdateAnnot(ctx context.Context, i int, a Annot) error
+	DeleteAnnot(ctx context.Context, i int, id string) error
+	Save(ctx context.Context, path string) error
+	Close() error
+}
+
+type OutlineItem struct {
+	Title    string
+	Page     int // -1 for entries without a local page destination.
+	Y        float64
+	Children []OutlineItem
+}
+
+type Metadata struct {
+	Title, Author, Subject, Producer string
+	Created, Modified                time.Time
+}
+
+type Point struct{ X, Y float64 }
+
+// Rect uses ordered minimum and maximum corners.
+type Rect struct{ Min, Max Point }
+
+type RenderOpt struct {
+	Annotations bool
+	Background  color.NRGBA
+	MaxPixels   int
+}
+
+type PageText struct {
+	Runes    []rune
+	Boxes    []Rect
+	rotation int
+}
+
+type SearchOpt struct{ MatchCase, WholeWord bool }
+
+type Hit struct {
+	Page, Start, End int
+	Rects            []Rect
+}
+
+type Annot struct {
+	ID, Type, Author, Contents string
+	Color                      color.NRGBA
+	Width, Opacity             float64
+	Rect                       Rect
+	Ink                        [][]Point
+	QuadRects                  []Rect
+	URI                        string
+	Image                      []byte
+	Modified                   time.Time
+}

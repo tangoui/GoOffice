@@ -1,0 +1,45 @@
+%PDF-1.7
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 1 /Kids [8 0 R ] >>
+endobj
+3 0 obj
+<< /Title (GoOffice PDF fixture) /Author (GoOffice) /Subject (PDF engine) /Producer (Fixture generator) /CreationDate (D:20261208120000Z) /ModDate (D:20261208120000Z) >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 74  >>
+stream
+BT /F1 16 Tf 72 758 Td (This is page 1 of the GoOffice PDF fixture.) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Annot /Subtype /Highlight /Rect [71 752 181 774] /QuadPoints [72 771 180 771 72 755 180 755] /C [1 1 0] /Contents (Existing highlight) /T (Fixture) /NM (fixture-highlight) >>
+endobj
+7 0 obj
+<< /Type /Annot /Subtype /Text /Rect [240 752 264 776] /C [1 0 0] /Contents (Existing note) /T (Fixture) /NM (fixture-note) >>
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R /Annots [6 0 R 7 0 R] >>
+endobj
+xref
+0 9
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000122 00000 n 
+0000000307 00000 n 
+0000000377 00000 n 
+0000000502 00000 n 
+0000000702 00000 n 
+0000000844 00000 n 
+trailer
+<< /Size 9 /Root 1 0 R /Info 3 0 R >>
+startxref
+992
+%%EOF
