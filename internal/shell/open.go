@@ -109,7 +109,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 		return true
 	}
-	if view := s.activePDF(); view != nil && view.Reading && key.Key == input.KeyEscape {
+	if view := s.activePDF(); view != nil && (view.Reading || view.FindOpen) && key.Key == input.KeyEscape {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
 		}
@@ -117,6 +117,12 @@ func (s *Shell) captureKey(event input.Event) bool {
 	}
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
+	}
+	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || key.Key == input.KeyC && !view.FindOpen && view.Selection.Text != "") {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
 	}
 	switch key.Key {
 	case input.KeyO, input.KeyN, input.KeyW, input.KeyS, input.KeyK, input.KeyComma, input.KeyEqual, input.KeyMinus, input.Key0, input.KeyTab:
@@ -143,10 +149,23 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || widget.MenuOpen(c) {
 		return
 	}
-	if view := s.activePDF(); view != nil && view.Reading && key.Key == input.KeyEscape {
-		view.Reading = false
-		c.Invalidate()
-		return
+	if view := s.activePDF(); view != nil {
+		switch key.Key {
+		case input.KeyEscape:
+			if view.Reading {
+				view.Reading = false
+			} else {
+				s.closePDFFind(view)
+			}
+			c.Invalidate()
+			return
+		case input.KeyF:
+			s.run(c, "find")
+			return
+		case input.KeyC:
+			copyPDFSelection(view, c.Window().WriteClipboard)
+			return
+		}
 	}
 	d := s.ws.Active()
 	switch key.Key {

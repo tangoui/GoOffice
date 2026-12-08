@@ -47,3 +47,17 @@ func ToView(b PageBox, p Point) geom.Point {
 	}
 	return geom.Pt(b.X+float32(x)*b.W, b.Y+float32(y)*b.H)
 }
+
+// DisplayPoint maps local view geometry to the engine's rotated page points.
+func (b PageBox) DisplayPoint(x, y float32) Point {
+	return Point{
+		X: float64(min(1, max(0, x/b.W))) * b.pointWidth,
+		Y: float64(min(1, max(0, y/b.H))) * b.pointHeight,
+	}
+}
+
+func (b PageBox) DisplayRect(r geom.Rect, box engine.Rect) geom.Rect {
+	xScale, yScale := b.W/float32(b.pointWidth), b.H/float32(b.pointHeight)
+	return geom.R(r.X+float32(box.Min.X)*xScale, r.Y+float32(box.Min.Y)*yScale,
+		float32(box.Max.X-box.Min.X)*xScale, float32(box.Max.Y-box.Min.Y)*yScale)
+}

@@ -5,6 +5,7 @@ import (
 	"image"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -96,5 +97,78 @@ func TestStatusPageTracksScroll(t *testing.T) {
 	d.Settle()
 	if _, ok := d.FindText("页面 2 / 3"); !ok {
 		t.Fatal("status did not track the visible page")
+	}
+}
+
+func TestThumbDragReorders(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	s.movePDFThumbs(v, 0, 3)
+	text, err := v.Session.Doc().Text(t.Context(), 2)
+	if err != nil || !strings.Contains(string(text.Runes), "page 1") || !s.ws.Active().Dirty {
+		t.Fatalf("last page = %q, error = %v, dirty = %v", string(text.Runes), err, s.ws.Active().Dirty)
+	}
+}
+
+func TestThumbMultiSelectRotate(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	v.SelectPage(0, true, false)
+	v.SelectPage(2, true, false)
+	s.rotatePDFPages(v, 90)
+	if !reflect.DeepEqual(v.Rotations, []int{90, 0, 90}) {
+		t.Fatalf("rotations = %v", v.Rotations)
+	}
+}
+
+func TestOutlineJumps(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("outline")})
+	v := s.activePDF()
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, "目录")
+	if len(v.Outline) < 1 {
+		t.Fatal("fixture has no outline")
+	}
+	entry := v.Outline[0]
+	if len(entry.Children) > 0 {
+		entry = entry.Children[0]
+	}
+	click(t, d, a11y.RoleButton, entry.Title)
+	if v.Current != entry.Page {
+		t.Fatalf("current page = %d, want %d", v.Current, entry.Page)
+	}
+}
+
+func TestFindNextPrev(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	s.findPDF(v, "GoOffice")
+	if len(v.Hits) != 3 || v.Hit != 0 {
+		t.Fatalf("find returned %+v at %d", v.Hits, v.Hit)
+	}
+	v.StepHit(-1)
+	if v.Hit != 2 {
+		t.Fatalf("previous = %d", v.Hit)
+	}
+	v.StepHit(1)
+	if v.Hit != 0 {
+		t.Fatalf("next = %d", v.Hit)
+	}
+}
+
+func TestSelectAndCopy(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	v := s.activePDF()
+	page := s.pdfPageText(v, 0)
+	v.SelectText(0, page, page.Boxes[0].Min, page.Boxes[3].Max)
+	var clipboard string
+	copyPDFSelection(v, func(text string) { clipboard = text })
+	if clipboard != "This" || len(v.Selection.Rects) != 1 {
+		t.Fatalf("selection copied %q, boxes = %v", clipboard, v.Selection.Rects)
 	}
 }

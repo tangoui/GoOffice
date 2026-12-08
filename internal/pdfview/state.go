@@ -1,6 +1,7 @@
 package pdfview
 
 import (
+	"slices"
 	"sort"
 
 	"gooffice/internal/pdf/engine"
@@ -20,6 +21,18 @@ type View struct {
 	HideAnnots           bool
 	Zoom                 int
 	Revision             int
+	SideTab              int
+	PageSelection        map[int]bool
+	SelectedAnnot        string
+	FindOpen             bool
+	Query                string
+	Hits                 []engine.Hit
+	Hit                  int
+	Selection            TextSelection
+	JumpPage             int
+	JumpOffset           float64
+	JumpCenter, HasJump  bool
+	Tool                 string
 	layoutDual           bool
 }
 
@@ -53,4 +66,77 @@ func (v *View) SetScroll(x, y float32) {
 	for v.Current > 0 && v.Layout.Pages[v.Current-1].Y == v.Layout.Pages[v.Current].Y {
 		v.Current--
 	}
+}
+
+type TextSelection struct {
+	Page  int
+	Rects []engine.Rect
+	Text  string
+}
+
+func (v *View) SelectPage(page int, multi, extend bool) {
+	if !multi && !extend {
+		v.PageSelection = nil
+		v.Jump(page, 0, false)
+		return
+	}
+	if v.PageSelection == nil {
+		v.PageSelection = make(map[int]bool)
+	}
+	if extend {
+		for i := min(page, v.Current); i <= max(page, v.Current); i++ {
+			v.PageSelection[i] = true
+		}
+	} else if v.PageSelection[page] {
+		delete(v.PageSelection, page)
+	} else {
+		v.PageSelection[page] = true
+	}
+}
+
+func (v *View) SelectedPages() []int {
+	if len(v.PageSelection) == 0 {
+		return []int{v.Current + 1}
+	}
+	pages := make([]int, 0, len(v.PageSelection))
+	for page := range v.PageSelection {
+		pages = append(pages, page+1)
+	}
+	slices.Sort(pages)
+	return pages
+}
+
+func (v *View) Jump(page int, offset float64, center bool) {
+	if page >= 0 && page < len(v.Sizes) {
+		v.Current, v.JumpPage = page, page
+		v.JumpOffset, v.JumpCenter, v.HasJump = offset, center, true
+	}
+}
+
+func (v *View) JumpY() float32 {
+	page := v.Layout.Pages[v.JumpPage]
+	y := page.Y + float32(v.JumpOffset/page.pointHeight)*page.H
+	if v.JumpCenter {
+		y -= v.ViewportH / 2
+	} else if v.JumpPage == 0 && v.JumpOffset == 0 {
+		y = 0
+	}
+	return max(0, min(y, v.Layout.Height-v.ViewportH))
+}
+
+func (v *View) StepHit(delta int) {
+	if n := len(v.Hits); n > 0 {
+		v.Hit = (v.Hit + delta + n) % n
+		hit := v.Hits[v.Hit]
+		if len(hit.Rects) > 0 {
+			v.Jump(hit.Page, hit.Rects[0].Min.Y, true)
+		} else {
+			v.Jump(hit.Page, 0, false)
+		}
+	}
+}
+
+func (v *View) SelectText(page int, text engine.PageText, start, end engine.Point) {
+	first, last := text.RangeAt(start, end)
+	v.Selection = TextSelection{Page: page, Rects: text.Rects(first, last), Text: string(text.Runes[first:last])}
 }

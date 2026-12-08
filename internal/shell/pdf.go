@@ -14,7 +14,6 @@ import (
 	"time"
 
 	"github.com/tangoui/tango/ui"
-	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
@@ -48,11 +47,28 @@ type pdfShell struct {
 
 type pdfDocument struct {
 	pdfview.View
-	id          string
-	bytes       int64
-	renderer    pdfRenderer
-	renderError string
-	closed      bool
+	id                       string
+	bytes                    int64
+	renderer                 pdfRenderer
+	renderError              string
+	closed                   bool
+	thumbOffset              float32
+	thumbDrag                int
+	thumbDragging            bool
+	thumbY                   float32
+	thumbDrop                int
+	thumbs                   pdfRenderer
+	findCancel               context.CancelFunc
+	findFocus                bool
+	findResultsQuery         string
+	pageTexts                map[int]engine.PageText
+	selectPage               int
+	selectStart              engine.Point
+	selecting                bool
+	annotations              []pdfAnnotation
+	annotationsRev           int
+	filterType, filterAuthor string
+	exportOpen               bool
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -223,6 +239,10 @@ func (s *Shell) releasePDF(d *workspace.Doc) {
 	if view, ok := d.Payload.(*pdfDocument); ok {
 		view.closed = true
 		view.renderer.queue.stop()
+		view.thumbs.queue.stop()
+		if view.findCancel != nil {
+			view.findCancel()
+		}
 		s.pdf.images.Purge(view.id)
 		_ = view.Session.Close()
 		s.pdf.sessions.Delete(view.Session)
@@ -241,7 +261,9 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 		if left > 0 {
 			s.drawPDFSide(c, view, left)
 		}
-		s.drawPDFDesk(c, view, c.Size().W-left-right, height, doc.Zoom, view.Dual)
+		ui.StackBox(c, func() {
+			s.drawPDFDesk(c, view, c.Size().W-left-right, height, doc.Zoom, view.Dual)
+		}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
 		if right > 0 {
 			s.drawPDFInfo(c, view, right)
 		}
@@ -265,7 +287,9 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 		bg = color.NRGBA{R: 43, G: 45, B: 49, A: 255}
 	}
 	view.Place(width, height, zoom, dual)
-	view.SetScroll(view.ScrollX, view.ScrollY)
+	if !view.HasJump {
+		view.SetScroll(view.ScrollX, view.ScrollY)
+	}
 	pages := view.Layout.Visible(view.ScrollY, height, 1)
 	s.requestPDFImages(view, pages, c.PixelScale())
 	ui.Key(c, view.id, func() {
@@ -276,46 +300,38 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 					img := s.pdfImage(view, i)
 					ui.Key(c, i, func() {
 						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper).Shadow(paperShadow())
-						if img != nil {
-							box.Paint(func(l *paint.List, r geom.Rect) { l.DrawImage(img, r, geom.Rad(0)) })
-						}
+						box.Paint(func(l *paint.List, r geom.Rect) {
+							if img != nil {
+								l.DrawImage(img, r, geom.Rad(0))
+							}
+							s.paintPDFText(l, view, pb, r)
+						})
+						s.interactPDFText(c, view, pb, box)
 					})
 				}
 			}, layout.Size(view.Layout.Width, view.Layout.Height), layout.Shrink(0))
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0)).Both()
 		scroll.Bg(bg)
+		if view.HasJump {
+			view.HasJump = false
+			y := view.JumpY()
+			scroll.ScrollTo(float64(view.ScrollX), float64(y))
+			view.SetScroll(view.ScrollX, y)
+			c.Invalidate()
+		}
 		x, y := scroll.Offset()
 		if float32(x) != view.ScrollX || float32(y) != view.ScrollY {
 			view.SetScroll(float32(x), float32(y))
 			c.Invalidate()
 		}
 	})
+	if view.FindOpen && !view.Reading {
+		s.drawPDFFind(c, view, width)
+	}
 	if view.renderError != "" {
 		widget.Toast(view.renderError)
 		view.renderError = ""
 	}
-}
-
-func (s *Shell) drawPDFSide(c *ui.Context, view *pdfDocument, width float32) {
-	p := s.palette()
-	ui.Column(c, func() {
-		ui.Row(c, func() {
-			for i, title := range []string{"页面", "目录", "批注"} {
-				ink := p.Ink3
-				if i == 0 {
-					ink = p.Ink
-				}
-				tab := ui.Row(c, func() { label(c, title, 12.5, ink) }, layout.H(30), layout.PadVH(0, 9), layout.Middle()).Semantics(a11y.RoleTab, title)
-				if i == 0 {
-					tab.A11yState(a11y.Selected).PaintOver(func(l *paint.List, r geom.Rect) {
-						l.Fill(geom.R(r.X, r.Bottom()-2, r.W, 2), geom.Rad(0), p.PDF)
-					})
-				}
-			}
-		}, layout.PadSE(6, 8, 8), layout.Gap(2))
-		ui.Div(c, layout.H(1)).Bg(p.Line)
-	}, layout.W(width-1), layout.Shrink(0)).Bg(p.Panel)
-	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 }
 
 func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {

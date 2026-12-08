@@ -35,6 +35,15 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "pd:read", Label: "阅读模式", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		s.activePDF().Reading = true
 	}})
+	add(command.Command{ID: "find", Label: "查找", Shortcut: "⌘F", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+		view := s.activePDF()
+		view.FindOpen, view.findFocus = true, true
+	}})
+	add(command.Command{ID: "pd:export", Label: "导出批注", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+		view := s.activePDF()
+		s.loadPDFAnnots(view)
+		view.exportOpen = true
+	}})
 	add(command.Command{ID: "zoomto", Label: "显示比例", Run: func(arg string) {
 		d := s.ws.Active()
 		v, err := strconv.Atoi(arg)
