@@ -1,0 +1,138 @@
+package widget
+
+import (
+	"image/color"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+
+	"gooffice/internal/icons"
+)
+
+type DialogSpec struct {
+	Title      string
+	Width      int
+	Tabs       []string
+	OK, Cancel string
+	NoFooter   bool
+	Body       func(c *ui.Context, tab int)
+	OnOK       func() bool
+}
+
+type dialogState struct {
+	open bool
+	tab  int
+}
+
+const dialogStateID ui.ID = 0xbf52fbda5b7d9ddc
+
+func Dialog(c *ui.Context, spec *DialogSpec, open *bool) {
+	DialogWithTab(c, spec, open, 0)
+}
+
+func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) {
+	states := ui.State(c, dialogStateID, func() map[*bool]*dialogState { return make(map[*bool]*dialogState) })
+	if !*open {
+		delete(*states, open)
+		return
+	}
+	state := (*states)[open]
+	if state == nil {
+		state = &dialogState{tab: initialTab}
+		(*states)[open] = state
+	}
+	pop := popupState(c)
+	p := pop.palette
+	closeDialog := func() {
+		*open = false
+		delete(*states, open)
+		c.Invalidate()
+	}
+	confirm := func() {
+		if spec.OnOK == nil || spec.OnOK() {
+			closeDialog()
+		}
+	}
+	width := spec.Width
+	if width == 0 {
+		width = 520
+	}
+	var panel *ui.Box
+	mask := ui.Overlay(c, ui.OverlayOptions{Place: ui.ScreenFill}, func() {
+		panel = ui.Column(c, func() {
+			ui.Row(c, func() {
+				ui.Text(c, spec.Title).Size(15.2).Weight(text.Weight(700)).Color(p.Ink).Layout(layout.Grow(1))
+				x := ui.Div(c, layout.Size(26, 26)).Radius(5).Semantics(a11y.RoleButton, "关闭")
+				x.Paint(func(list *paint.List, r geom.Rect) {
+					icons.Draw(list, "x", geom.R(r.X+5, r.Y+5, 16, 16), p.Ink2, pop.accent, color.NRGBA{}, false)
+				})
+				if hit := x.Focusable(input.CursorPointer); hit.Clicked {
+					closeDialog()
+				} else if hit.Hovered {
+					x.Bg(p.Hover)
+				}
+			}, layout.PadVH(12, 16), layout.Middle())
+			ui.Div(c, layout.H(1)).Bg(p.Line)
+			if len(spec.Tabs) != 0 {
+				ui.Row(c, func() {
+					for i, label := range spec.Tabs {
+						button := ui.Row(c, func() {
+							ui.Text(c, label).Size(12.8).Color(p.Ink2)
+						}, layout.H(28), layout.PadVH(0, 12), layout.Middle()).Radius(6).Semantics(a11y.RoleTab, label)
+						if i == state.tab {
+							button.Bg(p.AccentSoft).A11yState(a11y.Selected)
+						}
+						if button.Focusable(input.CursorPointer).Clicked {
+							state.tab = i
+							c.Invalidate()
+						}
+					}
+				}, layout.Gap(4), layout.Margin(geom.Insets{Top: 12, Left: 16, Right: 16}))
+			}
+			if spec.Body != nil {
+				spec.Body(c, state.tab)
+			}
+			if !spec.NoFooter {
+				ui.Div(c, layout.H(1)).Bg(p.Line)
+				ui.Row(c, func() {
+					cancel, ok := spec.Cancel, spec.OK
+					if cancel == "" {
+						cancel = "取消"
+					}
+					if ok == "" {
+						ok = "确定"
+					}
+					if ui.Button(c, cancel).Clicked() {
+						closeDialog()
+					}
+					if ui.Button(c, ok).Primary().Clicked() {
+						confirm()
+					}
+				}, layout.End(), layout.Gap(8), layout.PadVH(12, 16)).Bg(p.Panel2)
+			}
+		}, layout.W(min(float32(width), .92*c.Size().W)), layout.Self(layout.AlignCenter)).
+			Bg(p.Panel).Radius(12).Border(1, p.Line).Clip().
+			Shadow([]paint.Shadow{{Y: 24, Blur: 60, Spread: -20, Color: color.NRGBA{A: 115}}}).
+			Semantics(a11y.RoleDialog, spec.Title)
+		panel.Focusable(input.CursorDefault)
+	}, layout.PadVH(80, 0), layout.Dir(layout.Column)).Bg(color.NRGBA{R: 15, G: 20, B: 30, A: 82})
+	c.TrapFocus(mask.ID())
+	if !state.open {
+		c.SetFocus(panel.ID())
+		state.open = true
+	}
+	if c.EscapeAt(mask.ID()) || panel.Rect().W != 0 && c.PointerDownOutside(panel.Rect()) {
+		closeDialog()
+		return
+	}
+	for _, key := range c.KeysFor(panel.ID()) {
+		if key.Down && key.Key == input.KeyEnter && !spec.NoFooter {
+			confirm()
+		}
+	}
+}

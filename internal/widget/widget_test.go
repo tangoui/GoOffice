@@ -1,0 +1,89 @@
+package widget
+
+import (
+	"testing"
+	"time"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+)
+
+func menuDriver(items []MenuItem) *ui.Driver {
+	first := true
+	d := ui.NewDriver(func(c *ui.Context) {
+		if first {
+			first = false
+			OpenMenu(c, "测试菜单", items, geom.Pt(20, 20))
+		}
+		DrawPopups(c)
+	}, ui.DriverOptions{Width: 400, Height: 270, Accessibility: true})
+	d.Settle()
+	return d
+}
+
+func TestMenuKeyboard(t *testing.T) {
+	called := false
+	d := menuDriver([]MenuItem{
+		{Label: "打开"},
+		{Label: "新建", Sub: func() []MenuItem {
+			return []MenuItem{{Label: "文字文档", Run: func() { called = true }}}
+		}},
+	})
+	d.Key(input.KeyDown, 0)
+	d.Key(input.KeyDown, 0)
+	d.Key(input.KeyRight, 0)
+	d.Settle()
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "文字文档"); !ok {
+		t.Fatal("submenu did not open")
+	}
+	d.Key(input.KeyEnter, 0)
+	if !called {
+		t.Fatal("Enter did not run submenu item")
+	}
+}
+
+func TestMenuDisabledSkipped(t *testing.T) {
+	called := ""
+	d := menuDriver([]MenuItem{
+		{Label: "打开", Run: func() { called = "打开" }},
+		{Label: "打印", Disabled: true, Run: func() { called = "打印" }},
+		{Separator: true},
+		{Label: "设置", Run: func() { called = "设置" }},
+	})
+	d.Key(input.KeyDown, 0)
+	d.Key(input.KeyDown, 0)
+	d.Key(input.KeyEnter, 0)
+	if called != "设置" {
+		t.Errorf("down twice then Enter ran %q, want 设置", called)
+	}
+}
+
+func TestStagedItemTip(t *testing.T) {
+	d := menuDriver([]MenuItem{{Label: "修订", Stage: "M3"}})
+	n, ok := d.A11yFind(a11y.RoleMenuItem, "修订")
+	if !ok || n.States&a11y.Disabled == 0 {
+		t.Fatal("staged menu item is not marked disabled")
+	}
+	d.Move(geom.Pt(n.Bounds.X+5, n.Bounds.Y+10))
+	d.Advance(610 * time.Millisecond)
+	d.Settle()
+	if _, ok := d.FindText("将在 M3 提供"); !ok {
+		t.Fatal("staged tooltip is missing its phase")
+	}
+}
+
+func TestDialogEscCloses(t *testing.T) {
+	open := true
+	called := false
+	spec := DialogSpec{Title: "设置", OnOK: func() bool { called = true; return true }}
+	d := ui.NewDriver(func(c *ui.Context) {
+		Dialog(c, &spec, &open)
+	}, ui.DriverOptions{Accessibility: true})
+	d.Settle()
+	d.Key(input.KeyEscape, 0)
+	if open || called {
+		t.Errorf("Escape yielded open=%v and OnOK called=%v", open, called)
+	}
+}
