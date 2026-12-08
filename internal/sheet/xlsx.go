@@ -225,6 +225,12 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 		case "sheetFormatPr":
 			s.defaultRowHeight, _ = strconv.ParseFloat(attribute(start.Attr, "defaultRowHeight"), 64)
 			s.defaultColWidth, _ = strconv.ParseFloat(attribute(start.Attr, "defaultColWidth"), 64)
+			// Excelize writes its built-in height even for a new sheet
+			// without a custom default. Treat it like the implicit default.
+			customHeight, _ := strconv.ParseBool(attribute(start.Attr, "customHeight"))
+			if !customHeight && s.defaultRowHeight == 15 {
+				s.defaultRowHeight = 0
+			}
 		case "autoFilter":
 			var data filterXML
 			if err := d.DecodeElement(&data, &start); err != nil {
