@@ -20,6 +20,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	if view != nil {
 		left, indicators = pdfStatus(d, view)
 	}
+	if x := s.activeXLS(); x != nil && x.aggregate != "" {
+		indicators = []string{x.aggregate}
+	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {

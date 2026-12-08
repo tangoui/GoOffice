@@ -130,6 +130,15 @@ func (s *Sheet) Freeze() (rows, cols int) { return s.frozenRows, s.frozenCols }
 // Iter visits cells with values or formulas in row-major order.
 // Iter stops when fn returns false. The callback must not edit the workbook.
 func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
+	s.iter(rng, false, fn)
+}
+
+// IterStyled also visits cells that only have display formatting.
+func (s *Sheet) IterStyled(rng Range, fn func(r, c int, cell Cell) bool) {
+	s.iter(rng, true, fn)
+}
+
+func (s *Sheet) iter(rng Range, styles bool, fn func(r, c int, cell Cell) bool) {
 	top, left, bottom, right := rng.Limits()
 	var rowScratch, colScratch [64]int
 	for _, r := range keysBetween(rowScratch[:0], s.cells, max(0, top), min(MaxRows-1, bottom)) {
@@ -139,7 +148,7 @@ func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
 		s.guard.RUnlock()
 		for _, c := range cols {
 			cell := s.Cell(r, c)
-			if (cell.Value.Kind != Empty || cell.Formula != "") && !fn(r, c, cell) {
+			if (cell.Value.Kind != Empty || cell.Formula != "" || styles && cell.StyleID != 0) && !fn(r, c, cell) {
 				return
 			}
 		}

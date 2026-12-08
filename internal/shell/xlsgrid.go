@@ -1,0 +1,525 @@
+package shell
+
+import (
+	"image/color"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+	"github.com/xuri/excelize/v2"
+	"golang.org/x/text/language"
+	"golang.org/x/text/message"
+
+	"gooffice/internal/sheet"
+	"gooffice/internal/sheetview"
+	"gooffice/internal/theme"
+	"gooffice/internal/widget"
+)
+
+func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {
+	ws, view := x.current()
+	p := s.palette()
+	zoom := x.doc.Zoom
+	box := ui.Div(c, layout.Grow(1), layout.MinH(0)).Bg(p.Panel).Clip()
+	box.Semantics(a11y.RoleGrid, "工作表网格").A11y(func(node *a11y.Node) {
+		node.Value = view.Address()
+		node.RowCount, node.ColCount = sheet.MaxRows, sheet.MaxCols
+	})
+	x.gridID = box.ID()
+	cursor := input.CursorDefault
+	r := box.Rect()
+	grid := view.Layout(ws, r.Size(), zoom).WithFillHandle(view.Primary())
+	if point, ok := c.Pointer(); ok && r.Contains(point) {
+		_, _, area := grid.CellAt(geom.Pt(point.X-r.X, point.Y-r.Y))
+		switch area {
+		case sheetview.ColResize:
+			cursor = input.CursorResizeEW
+		case sheetview.RowResize:
+			cursor = input.CursorResizeNS
+		case sheetview.FillHandle:
+			cursor = input.CursorCopy
+		}
+	}
+	box.Focusable(cursor)
+	c.CaptureTab(box.ID())
+	if dx, dy, ok := c.WheelFor(box.ID()); ok && !widget.MenuOpen(c) {
+		if c.PointerMods().Has(input.ModShift) && dx == 0 {
+			dx, dy = dy, 0
+		}
+		view.ScrollBy(ws, dx, dy)
+		grid = view.Layout(ws, r.Size(), zoom).WithFillHandle(view.Primary())
+		c.Invalidate()
+	}
+	view.grid = grid
+	if !widget.MenuOpen(c) && !x.deleteOpen {
+		s.xlsGridPointer(c, x, r)
+		s.xlsGridKeys(c, x)
+	}
+	box.Paint(func(l *paint.List, bounds geom.Rect) {
+		view.grid = view.Layout(ws, bounds.Size(), zoom).WithFillHandle(view.Primary())
+		paintXLSGrid(c, l, bounds, p, x, ws, view)
+	})
+}
+
+func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) {
+	ws, v := x.current()
+	for _, e := range c.PointerEvents() {
+		switch e.Kind {
+		case input.Press:
+			if e.Button != input.ButtonLeft || !bounds.Contains(e.Pos) {
+				continue
+			}
+			row, col, area := v.grid.CellAt(geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y))
+			if area < sheetview.Cell || area > sheetview.Corner {
+				continue
+			}
+			v.Select(ws, row, col, area, e.Mods.Has(input.ModShift), xlsModifier(e.Mods))
+			v.dragArea = area
+			c.SetFocus(x.gridID)
+			x.updateSelection()
+			c.Invalidate()
+		case input.Move, input.Release:
+			if v.dragArea == sheetview.Outside || v.dragArea == sheetview.Corner {
+				v.dragArea = sheetview.Outside
+				continue
+			}
+			p := geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y)
+			switch v.dragArea {
+			case sheetview.Cell:
+				p.X = max(v.grid.HeaderWidth, p.X)
+				p.Y = max(v.grid.HeaderHeight, p.Y)
+			case sheetview.ColHeader:
+				p.Y = v.grid.HeaderHeight / 2
+			case sheetview.RowHeader:
+				p.X = v.grid.HeaderWidth / 2
+			}
+			p.X, p.Y = min(bounds.W-1, p.X), min(bounds.H-1, p.Y)
+			row, col, area := v.grid.CellAt(p)
+			if area == sheetview.Cell || area == sheetview.RowHeader || area == sheetview.ColHeader {
+				previous := v.Primary()
+				v.Select(ws, row, col, v.dragArea, true, false)
+				if previous != v.Primary() {
+					x.updateSelection()
+					c.Invalidate()
+				}
+			}
+			if e.Kind == input.Release {
+				v.dragArea = sheetview.Outside
+			}
+		}
+	}
+}
+
+func xlsModifier(mods input.Modifiers) bool {
+	return mods.Has(input.ModMeta) || mods.Has(input.ModCtrl)
+}
+
+func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
+	ws, v := x.current()
+	for _, key := range c.KeysFor(x.gridID) {
+		if !key.Down {
+			continue
+		}
+		mod, shift := xlsModifier(key.Mods), key.Mods.Has(input.ModShift)
+		switch key.Key {
+		case input.KeyUp:
+			v.Move(ws, -1, 0, shift, mod)
+		case input.KeyDown:
+			v.Move(ws, 1, 0, shift, mod)
+		case input.KeyLeft:
+			v.Move(ws, 0, -1, shift, mod)
+		case input.KeyRight:
+			v.Move(ws, 0, 1, shift, mod)
+		case input.KeyTab, input.KeyEnter:
+			if mod {
+				continue
+			}
+			v.Cycle(ws, key.Key == input.KeyEnter, shift)
+		case input.KeyPageUp, input.KeyPageDown:
+			rows := v.grid.Rows()
+			n := len(rows) - slices.IndexFunc(rows, func(t sheetview.Track) bool { return !t.Frozen })
+			n = max(1, n-1)
+			if key.Key == input.KeyPageUp {
+				n = -n
+			}
+			v.Move(ws, n, 0, shift, false)
+		case input.KeyA:
+			if !mod {
+				continue
+			}
+			v.Select(ws, 0, 0, sheetview.Corner, false, false)
+		default:
+			continue
+		}
+		v.Reveal(v.Active())
+		x.updateSelection()
+		c.Invalidate()
+	}
+}
+
+func (v *xlsSheetView) Reveal(ref sheet.Ref) {
+	if ref.Row >= v.FrozenRows && !xlsTrackVisible(v.grid.Rows(), ref.Row) {
+		v.ScrollRow, v.OffsetY = ref.Row, 0
+	}
+	if ref.Col >= v.FrozenCols && !xlsTrackVisible(v.grid.Cols(), ref.Col) {
+		v.ScrollCol, v.OffsetX = ref.Col, 0
+	}
+}
+
+func xlsTrackVisible(tracks []sheetview.Track, index int) bool {
+	return slices.ContainsFunc(tracks, func(t sheetview.Track) bool {
+		return t.Index == index && t.Start == t.Origin && t.End == t.Origin+t.Size
+	})
+}
+
+func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Palette, x *xlsDocument, ws *sheet.Sheet, v *xlsSheetView) {
+	g := v.grid
+	head, grid := xlsColor("F5F6F8", p.Panel2), xlsColor("E3E5E9", p.Line)
+	if p.Panel.R < 100 {
+		head, grid = xlsColor("232731", p.Panel2), p.Hair
+	}
+	list.Clip(bounds, geom.Rad(0))
+	list.Transform(geom.Translate(bounds.X, bounds.Y))
+	for _, t := range g.Rows() {
+		xlsHLine(list, 0, g.Viewport.W, t.End, grid)
+	}
+	for _, t := range g.Cols() {
+		xlsVLine(list, t.End, 0, g.Viewport.H, grid)
+	}
+	scale := float32(v.Zoom) / 100
+	active := v.Active()
+	activeRect := g.RectOf(active.Row, active.Col)
+	for _, rng := range v.Ranges() {
+		if r := g.RangeRect(rng); !r.Empty() && r != activeRect {
+			tint := p.XLS
+			tint.A = 28
+			list.Fill(r, geom.Rad(0), tint)
+			if r.Intersect(activeRect) == activeRect {
+				list.Fill(activeRect.Inset(geom.Insets{Right: 1, Bottom: 1}), geom.Rad(0), p.Panel)
+			}
+		}
+	}
+	for _, merge := range g.Merges() {
+		r := g.RangeRect(merge)
+		if r.Empty() {
+			continue
+		}
+		row, col := merge.Start.Row, merge.Start.Col
+		list.Fill(r, geom.Rad(0), p.Panel)
+		xlsHLine(list, r.X, r.Right(), r.Bottom(), grid)
+		xlsVLine(list, r.Right(), r.Y, r.Bottom(), grid)
+		paintXLSCell(c, list, p, x.book, ws, v, row, col, ws.Cell(row, col), r, true)
+	}
+	iterXLSViewport(ws, g, func(row, col int, cell sheet.Cell) bool {
+		if _, merged := g.MergeAt(row, col); !merged {
+			r := g.RectOf(row, col)
+			if !r.Empty() {
+				paintXLSCell(c, list, p, x.book, ws, v, row, col, cell, r, false)
+			}
+		}
+		return true
+	})
+	paintXLSHeaders(c, list, p, v, head, grid, scale)
+	if g.FrozenX > g.HeaderWidth {
+		xlsVLine(list, g.FrozenX, g.HeaderHeight, g.Viewport.H, p.Ink3)
+	}
+	if g.FrozenY > g.HeaderHeight {
+		xlsHLine(list, g.HeaderWidth, g.Viewport.W, g.FrozenY, p.Ink3)
+	}
+	for _, rng := range v.Ranges() {
+		if r := g.RangeRect(rng); !r.Empty() {
+			list.Stroke(r.Inset(geom.All(.5)), geom.Rad(0), 2, p.XLS)
+		}
+	}
+	if r := g.HandleRect(); !r.Empty() {
+		list.Fill(r, geom.Rad(0), p.Panel)
+		list.Fill(r.Inset(geom.All(1)), geom.Rad(0), p.XLS)
+	}
+	list.Pop()
+	list.Pop()
+}
+
+func iterXLSViewport(ws *sheet.Sheet, g sheetview.Grid, visit func(int, int, sheet.Cell) bool) {
+	rows, cols := g.Rows(), g.Cols()
+	rSplit := slices.IndexFunc(rows, func(t sheetview.Track) bool { return !t.Frozen })
+	cSplit := slices.IndexFunc(cols, func(t sheetview.Track) bool { return !t.Frozen })
+	if rSplit < 0 {
+		rSplit = len(rows)
+	}
+	if cSplit < 0 {
+		cSplit = len(cols)
+	}
+	for _, rs := range [2][]sheetview.Track{rows[:rSplit], rows[rSplit:]} {
+		for _, cs := range [2][]sheetview.Track{cols[:cSplit], cols[cSplit:]} {
+			if len(rs) != 0 && len(cs) != 0 {
+				rng := sheet.Range{
+					Start: sheet.Ref{Row: rs[0].Index, Col: cs[0].Index},
+					End:   sheet.Ref{Row: rs[len(rs)-1].Index, Col: cs[len(cs)-1].Index},
+				}
+				ws.IterStyled(rng, visit)
+			}
+		}
+	}
+}
+
+var xlsCorner = paint.MustSVGPath("M29 22L39 12V22Z")
+
+func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetView, head, grid color.NRGBA, scale float32) {
+	g := v.grid
+	if g.HeaderHeight == 0 {
+		return
+	}
+	l.Fill(geom.R(0, 0, g.Viewport.W, g.HeaderHeight), geom.Rad(0), head)
+	l.Fill(geom.R(0, 0, g.HeaderWidth, g.Viewport.H), geom.Rad(0), head)
+	for _, col := range g.Cols() {
+		xlsVLine(l, col.End, 0, g.HeaderHeight, grid)
+		xlsHLine(l, col.Start, col.End, g.HeaderHeight, grid)
+		r := geom.R(col.Start, 0, col.End-col.Start, g.HeaderHeight)
+		ink := p.Ink3
+		for _, rng := range v.Ranges() {
+			_, left, _, right := rng.Limits()
+			if col.Index >= left && col.Index <= right {
+				ink = p.XLS
+				l.Fill(r, geom.Rad(0), xlsTint(head, p.XLS, .16))
+				l.Fill(geom.R(r.X, r.Bottom()-2, r.W, 2), geom.Rad(0), p.XLS)
+				break
+			}
+		}
+		name, _ := excelize.ColumnNumberToName(col.Index + 1)
+		xlsGridText(c, l, name, r, "center", "center", c.TextStyle(11.84*scale, text.Regular), ink, false, false, false)
+	}
+	for _, row := range g.Rows() {
+		xlsHLine(l, 0, g.HeaderWidth, row.End, grid)
+		xlsVLine(l, g.HeaderWidth, row.Start, row.End, grid)
+		r := geom.R(0, row.Start, g.HeaderWidth, row.End-row.Start)
+		ink := p.Ink3
+		for _, rng := range v.Ranges() {
+			top, _, bottom, _ := rng.Limits()
+			if row.Index >= top && row.Index <= bottom {
+				ink = p.XLS
+				l.Fill(r, geom.Rad(0), xlsTint(head, p.XLS, .16))
+				l.Fill(geom.R(r.Right()-2, r.Y, 2, r.H), geom.Rad(0), p.XLS)
+				break
+			}
+		}
+		xlsGridText(c, l, strconv.Itoa(row.Index+1), r, "center", "center", c.TextStyle(11.52*scale, text.Regular), ink, false, false, false)
+	}
+	xlsHLine(l, 0, g.HeaderWidth, g.HeaderHeight, grid)
+	xlsVLine(l, g.HeaderWidth, 0, g.HeaderHeight, grid)
+	l.Transform(geom.Scale(scale, scale))
+	l.Path(xlsCorner, p.Ink4)
+	l.Pop()
+}
+
+func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, book *sheet.Workbook, ws *sheet.Sheet, v *xlsSheetView, row, col int, cell sheet.Cell, r geom.Rect, merged bool) {
+	style := sheet.Style{}
+	if cell.StyleID != 0 {
+		style = book.Style(cell.StyleID)
+	}
+	ink := xlsColor(style.Font.Color, p.Ink)
+	if cell.Value.Kind == sheet.Error {
+		ink = p.Err
+	}
+	if style.Fill != "" {
+		fill := xlsColor(style.Fill, p.Panel)
+		active := v.Active()
+		if v.Contains(row, col) && (row != active.Row || col != active.Col) {
+			fill = xlsTint(fill, p.XLS, .11)
+		}
+		l.Fill(r, geom.Rad(0), fill)
+	}
+	for i, b := range style.Border {
+		if b.Style == 0 {
+			continue
+		}
+		color := xlsColor(b.Color, p.PaperInk)
+		switch i {
+		case 0:
+			xlsVLine(l, r.X, r.Y, r.Bottom(), color)
+		case 1:
+			xlsVLine(l, r.Right(), r.Y, r.Bottom(), color)
+		case 2:
+			xlsHLine(l, r.X, r.Right(), r.Y, color)
+		case 3:
+			xlsHLine(l, r.X, r.Right(), r.Bottom(), color)
+		}
+	}
+	value := xlsDisplay(cell.Value, style.NumFmt)
+	if value == "" {
+		return
+	}
+	if cell.Value.Kind == sheet.Number && strings.HasPrefix(style.NumFmt, "+") && strings.Contains(style.NumFmt, "%") {
+		ink = p.OK
+		if cell.Value.Num < 0 {
+			ink = p.Err
+		}
+	}
+	align := style.HAlign
+	if align == "" || align == "general" {
+		switch cell.Value.Kind {
+		case sheet.Number:
+			align = "right"
+		case sheet.Bool, sheet.Error:
+			align = "center"
+		default:
+			align = "left"
+		}
+	}
+	if align == "left" && cell.Value.Kind == sheet.String && !merged && !style.Wrap {
+		for _, t := range v.grid.Cols() {
+			if t.Index <= col {
+				continue
+			}
+			if t.Frozen != (col < v.FrozenCols) || ws.Cell(row, t.Index) != (sheet.Cell{}) {
+				break
+			}
+			if _, covered := v.grid.MergeAt(row, t.Index); covered {
+				break
+			}
+			r.W = t.End - r.X
+		}
+	}
+	scale := float32(v.Zoom) / 100
+	size := 12.8 * scale
+	if style.Font.Size > 0 {
+		size *= float32(style.Font.Size / 11)
+	}
+	weight := text.Regular
+	if style.Font.Bold {
+		weight = text.Semibold
+	}
+	font := c.TextStyle(size, weight)
+	font.Italic = style.Font.Italic
+	if style.Font.Name != "" && style.Font.Name != "Calibri" {
+		font.FontFamily = style.Font.Name
+	}
+	xlsGridText(c, l, value, r.Inset(geom.VH(0, 6*scale)), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+}
+
+func xlsGridText(c *ui.Context, l *paint.List, value string, r geom.Rect, align, vertical string, st text.Style, ink color.NRGBA, wrap, underline, strike bool) {
+	if r.W < 1 {
+		return
+	}
+	shaped := text.Shape(value, st, c.TextOpts(text.Options{MaxWidth: r.W, NoWrap: !wrap, Ellipsis: !wrap}))
+	x, y := r.X, r.Y+(r.H-shaped.Height)/2
+	switch align {
+	case "center":
+		x += (r.W - shaped.Width) / 2
+	case "right":
+		x += r.W - shaped.Width
+	}
+	switch vertical {
+	case "top":
+		y = r.Y
+	case "bottom":
+		y = r.Bottom() - shaped.Height
+	}
+	l.Clip(r, geom.Rad(0))
+	l.Glyphs(geom.Pt(x, y), shaped.Glyphs, ink)
+	if underline {
+		xlsHLine(l, x, x+shaped.Width, y+shaped.Ascent+2, ink)
+	}
+	if strike {
+		xlsHLine(l, x, x+shaped.Width, y+shaped.Ascent*.66, ink)
+	}
+	l.Pop()
+}
+
+func xlsHLine(l *paint.List, from, to, at float32, ink color.NRGBA) {
+	l.Fill(geom.R(from, at-1, to-from, 1), geom.Rad(0), ink)
+}
+
+func xlsVLine(l *paint.List, at, from, to float32, ink color.NRGBA) {
+	l.Fill(geom.R(at-1, from, 1, to-from), geom.Rad(0), ink)
+}
+
+func xlsColor(hex string, fallback color.NRGBA) color.NRGBA {
+	hex = strings.TrimPrefix(hex, "#")
+	if len(hex) == 8 {
+		hex = hex[2:]
+	}
+	n, err := strconv.ParseUint(hex, 16, 24)
+	if len(hex) != 6 || err != nil {
+		return fallback
+	}
+	return color.NRGBA{R: uint8(n >> 16), G: uint8(n >> 8), B: uint8(n), A: 255}
+}
+
+func xlsTint(base, tint color.NRGBA, factor float32) color.NRGBA {
+	mix := func(a, b uint8) uint8 { return uint8(float32(a)*(1-factor) + float32(b)*factor + .5) }
+	return color.NRGBA{R: mix(base.R, tint.R), G: mix(base.G, tint.G), B: mix(base.B, tint.B), A: 255}
+}
+
+func xlsRawText(cell sheet.Cell) string {
+	if cell.Formula != "" {
+		return "=" + cell.Formula
+	}
+	return xlsDisplay(cell.Value, "@")
+}
+
+var xlsNumbers = message.NewPrinter(language.SimplifiedChinese)
+
+func xlsDisplay(v sheet.Value, format string) string {
+	switch v.Kind {
+	case sheet.String, sheet.Error:
+		return v.Str
+	case sheet.Bool:
+		if v.Bool {
+			return "TRUE"
+		}
+		return "FALSE"
+	case sheet.Number:
+		return xlsNumber(v.Num, format)
+	}
+	return ""
+}
+
+func xlsNumber(value float64, format string) string {
+	if format == "@" {
+		return strconv.FormatFloat(value, 'f', -1, 64)
+	}
+	if format == "" || format == "General" {
+		return strings.TrimRight(strings.TrimRight(xlsNumbers.Sprintf("%.4f", value), "0"), ".")
+	}
+	code, _, _ := strings.Cut(format, ";")
+	precision := 0
+	if _, decimal, found := strings.Cut(code, "."); found {
+		precision = strings.Count(decimal, "0")
+		if beforeExponent, _, found := strings.Cut(decimal, "E"); found {
+			precision = strings.Count(beforeExponent, "0")
+		}
+	}
+	if strings.ContainsAny(code, "ymdh") && !strings.ContainsAny(code, "0#") {
+		if date, err := excelize.ExcelDateToTime(value, false); err == nil {
+			if strings.Contains(code, "h") {
+				return date.Format("15:04")
+			}
+			return date.Format("2006/1/2")
+		}
+	}
+	if strings.Contains(code, "E+") {
+		return strconv.FormatFloat(value, 'E', precision, 64)
+	}
+	if strings.Contains(code, "%") {
+		prefix := ""
+		if strings.HasPrefix(code, "+") && value >= 0 {
+			prefix = "+"
+		}
+		return prefix + strconv.FormatFloat(value*100, 'f', precision, 64) + "%"
+	}
+	prefix := ""
+	if strings.ContainsAny(code, "¥￥") {
+		prefix = "¥"
+	}
+	if strings.Contains(code, ",") {
+		return prefix + xlsNumbers.Sprintf("%.*f", precision, value)
+	}
+	return prefix + strconv.FormatFloat(value, 'f', precision, 64)
+}

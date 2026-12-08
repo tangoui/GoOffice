@@ -1,0 +1,81 @@
+package sheet
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/xuri/excelize/v2"
+)
+
+func (w *Workbook) TabColor(name string) string {
+	props, err := w.file.GetSheetProps(name)
+	if err != nil || props.TabColorRGB == nil {
+		return ""
+	}
+	rgb := *props.TabColorRGB
+	if len(rgb) == 8 {
+		return rgb[2:]
+	}
+	return rgb
+}
+
+func (w *Workbook) SheetVisible(name string) bool {
+	visible, _ := w.file.GetSheetVisible(name)
+	return visible
+}
+
+type SetSheetVisible struct {
+	Name    string
+	Visible bool
+}
+
+func (op SetSheetVisible) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Name)
+	if err != nil {
+		return nil, err
+	}
+	if !op.Visible && w.ActiveSheet() == s {
+		return nil, fmt.Errorf("不能隐藏当前工作表")
+	}
+	return w.sheetLayout(s.name, func(name string) error {
+		return w.file.SetSheetVisible(name, op.Visible)
+	})
+}
+
+type DuplicateSheet struct{ From, Name string }
+
+func (op DuplicateSheet) Apply(w *Workbook) (Op, error) {
+	src, err := w.requireSheet(op.From)
+	if err != nil {
+		return nil, err
+	}
+	if w.Sheet(op.Name) != nil {
+		return nil, fmt.Errorf("已有同名工作表")
+	}
+	return w.reshape(Change{Structural: true}, [2]string{}, func() error {
+		from, err := w.file.GetSheetIndex(src.name)
+		if err != nil {
+			return err
+		}
+		target, err := w.file.NewSheet(op.Name)
+		if err != nil {
+			return err
+		}
+		return w.file.CopySheet(from, target)
+	})
+}
+
+type SetTabColor struct {
+	Sheet string
+	RGB   string
+}
+
+func (op SetTabColor) Apply(w *Workbook) (Op, error) {
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		color := strings.TrimPrefix(op.RGB, "#")
+		if len(color) == 6 {
+			color = "FF" + color
+		}
+		return w.file.SetSheetProps(name, &excelize.SheetPropsOptions{TabColorRGB: &color})
+	})
+}

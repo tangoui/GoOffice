@@ -148,8 +148,38 @@ func layTracks(dst []Track, s *sheet.Sheet, isRow bool, frozen, first int, offse
 }
 
 // Rows and Cols return the visible tracks in display order.
-func (g Grid) Rows() []Track { return g.rows }
-func (g Grid) Cols() []Track { return g.cols }
+func (g Grid) Rows() []Track         { return g.rows }
+func (g Grid) Cols() []Track         { return g.cols }
+func (g Grid) Merges() []sheet.Range { return g.merges }
+
+// ScrollBy pans within the unfrozen pane. Offsets are in current zoom pixels.
+func (v *View) ScrollBy(s *sheet.Sheet, dx, dy float32) {
+	scale := float32(v.Zoom) / 100
+	v.ScrollRow, v.OffsetY = pan(s, true, v.ScrollRow, v.FrozenRows, sheet.MaxRows, v.OffsetY, dy, scale)
+	v.ScrollCol, v.OffsetX = pan(s, false, v.ScrollCol, v.FrozenCols, sheet.MaxCols, v.OffsetX, dx, scale)
+}
+
+func pan(s *sheet.Sheet, row bool, index, first, end int, offset, delta, scale float32) (int, float32) {
+	if delta == 0 || scale <= 0 || first >= end {
+		return index, offset
+	}
+	index = max(index, first)
+	offset += delta
+	for index > first && offset < 0 {
+		index--
+		offset += trackSize(s, row, index) * scale
+	}
+	offset = max(0, offset)
+	for index < end-1 {
+		size := trackSize(s, row, index) * scale
+		if size > offset {
+			return index, offset
+		}
+		index++
+		offset -= size
+	}
+	return index, 0
+}
 
 // MergeAt finds the merged range covering the given cell.
 func (g Grid) MergeAt(r, c int) (sheet.Range, bool) {
