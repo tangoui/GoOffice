@@ -25,17 +25,21 @@ type Document struct {
 	Comments            []Comment
 	Settings            Settings
 
-	pkg         *opc.Package
-	main        *partState
-	parts       []*partState
-	nextImage   int
-	nextDrawing int
-	words       namespaces
+	settingsPart, commentsPart *partState
+	nextRevision               int
+	revisionAuthor             string
+	pkg                        *opc.Package
+	main                       *partState
+	parts                      []*partState
+	nextImage                  int
+	nextDrawing                int
+	words                      namespaces
 }
 
 type namespaces struct{ word, rel, draw, placement string }
 
 type partState struct {
+	doc    *Document
 	name   string
 	root   *xmlx.Node
 	dirty  bool
@@ -85,11 +89,13 @@ type ParaProps struct {
 type Inline interface{ isInline() }
 
 type Run struct {
-	Props      RunProps
-	Text       string
-	Tab, Break bool
-	state      nodeState
-	textDirty  bool
+	Props                 RunProps
+	Text                  string
+	Tab, Break            bool
+	state                 nodeState
+	textDirty             bool
+	format, restoreFormat *formatChange
+	formatDirty           bool
 }
 
 type RunProps struct {
@@ -231,6 +237,8 @@ type Settings struct {
 }
 
 type Comment struct {
+	Anchor       RangeRef
+	Anchored     bool
 	ID           int
 	Author, Text string
 	Date         time.Time
@@ -284,6 +292,10 @@ func appendText(text *strings.Builder, inlines []Inline) {
 // SetText replaces plain text while keeping the first run's formatting and
 // preserving non-text inline elements.
 func (p *Paragraph) SetText(text string) {
+	if part := p.state.part; part != nil && part.doc.Settings.TrackChanges {
+		part.doc.trackedText(p, text)
+		return
+	}
 	first := true
 	for _, inline := range p.Inlines {
 		run, ok := inline.(*Run)
@@ -315,6 +327,10 @@ func (r *Run) setText(text string) {
 // SetProps changes a run's formatting and marks the containing part dirty.
 func (r *Run) SetProps(props RunProps) {
 	if r.Props != props {
+		if part := r.state.part; part != nil && part.doc.Settings.TrackChanges && r.format == nil {
+			r.format = &formatChange{revision: part.doc.nextChange(RevisionFormat), props: r.Props}
+			r.formatDirty = true
+		}
 		r.Props = props
 		r.state.touch()
 	}
@@ -324,6 +340,10 @@ func (r *Run) SetProps(props RunProps) {
 func (d *Document) InsertParagraph(at int, p *Paragraph) {
 	if p == nil {
 		return
+	}
+	if d.Settings.TrackChanges && len(p.Inlines) > 0 && p.state.source == nil {
+		rev := d.nextChange(RevisionInsert)
+		p.Inlines = []Inline{&Ins{ID: rev.ID, Author: rev.Author, Date: rev.Date, Inlines: p.Inlines}}
 	}
 	bindBlocks(d.main, []Block{p})
 	d.Body = slices.Insert(d.Body, min(max(at, 0), len(d.Body)), Block(p))

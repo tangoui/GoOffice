@@ -426,3 +426,23 @@ func (n *Node) encode(ctx context.Context, w *bufio.Writer) error {
 	_, err := w.WriteString("</" + name + ">")
 	return err
 }
+
+// InheritNamespaces carries local declarations from an ancestor that is
+// being removed. Declarations already present on n take precedence.
+func (n *Node) InheritNamespaces(ancestor *Node) {
+	if n.Kind != Element {
+		return
+	}
+	for _, a := range ancestor.Attr {
+		prefix, declaration := namespaceDecl(a)
+		if !declaration {
+			continue
+		}
+		if !slices.ContainsFunc(n.Attr, func(own xml.Attr) bool {
+			p, ok := namespaceDecl(own)
+			return ok && p == prefix
+		}) {
+			n.declare(prefix, a.Value)
+		}
+	}
+}

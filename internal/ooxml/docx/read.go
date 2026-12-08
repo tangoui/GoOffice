@@ -95,6 +95,7 @@ func Open(ctx context.Context, filename string) (*Document, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	d.refreshAnchors()
 	return d, nil
 }
 
@@ -103,7 +104,7 @@ func (d *Document) readPart(ctx context.Context, name string) (*partState, error
 	if err != nil {
 		return nil, fmt.Errorf("%s: %w", name, err)
 	}
-	part := &partState{name: name, root: root}
+	part := &partState{name: name, root: root, doc: d}
 	d.parts = append(d.parts, part)
 	return part, nil
 }
@@ -137,6 +138,8 @@ func (d *Document) loadRelated(part *partState, kind, id string) {
 	case "numbering":
 		d.Numbering = d.readNumbering(root)
 	case "settings":
+		d.settingsPart = part
+		d.initSettingsWriter(part)
 		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
 			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val")}
 	case "header", "footer":
@@ -168,30 +171,6 @@ func (d *Document) readNotes(part *partState, kind string, notes map[int][]Block
 		for i := range root.Children {
 			if n := &root.Children[i]; n.Is(ns, kind) {
 				*n = d.writeBlocks(n, notes[n.Int(ns, "id")])
-			}
-		}
-		return root
-	}
-}
-
-func (d *Document) readComments(part *partState) {
-	ns := d.words.word
-	for _, n := range part.root.Elements(ns, "comment") {
-		blocks := d.readBlocks(n, part)
-		d.Comments = append(d.Comments, Comment{ID: n.Int(ns, "id"), Author: n.Get(ns, "author"),
-			Date: readDate(n.Get(ns, "date")), Text: blocksText(blocks), Blocks: blocks})
-	}
-	part.render = func() xmlx.Node {
-		root := *part.root
-		root.Children = slices.Clone(root.Children)
-		for i, n := range part.root.Children {
-			if n.Is(ns, "comment") {
-				for _, comment := range d.Comments {
-					if comment.ID == n.Int(ns, "id") {
-						root.Children[i] = d.writeBlocks(&n, comment.Blocks)
-						break
-					}
-				}
 			}
 		}
 		return root
@@ -319,7 +298,8 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 			return &Field{Kind: "instruction", Instruction: only.Content(), state: state}
 		}
 	}
-	r := &Run{Props: d.readRunProps(n.Child(ns, "rPr")), state: state}
+	props := n.Child(ns, "rPr")
+	r := &Run{Props: d.readRunProps(props), state: state, format: d.readFormatChange(props.Child(ns, "rPrChange"))}
 	var text strings.Builder
 	for i := range n.Children {
 		child := &n.Children[i]

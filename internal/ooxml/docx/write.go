@@ -308,21 +308,28 @@ func (d *Document) writeRevision(parent *xmlx.Node, rev *Ins, kind string, delet
 
 func (d *Document) writeRun(parent *xmlx.Node, r *Run, deleted bool) xmlx.Node {
 	ns := d.words.word
-	if n := r.state.source; n != nil && !r.state.dirty {
-		return *n
-	}
 	n := originalOr(r.state.source, d.node(parent, "r"))
-	oldProps := n.Child(ns, "rPr")
-	if before := d.readRunProps(oldProps); before != r.Props {
-		props := d.writeRunProps(&n, oldProps, before, r.Props)
-		if oldProps != nil {
-			replaceChild(&n, oldProps, props)
-		} else {
-			n.Children = append([]xmlx.Node{props}, n.Children...)
+	if r.state.source == nil || r.state.dirty {
+		oldProps := n.Child(ns, "rPr")
+		before := d.readRunProps(oldProps)
+		if before != r.Props || r.formatDirty {
+			props := d.writeRunProps(&n, oldProps, before, r.Props)
+			if r.formatDirty {
+				props = d.writeFormatChange(&n, &props, oldProps, r)
+			}
+			if oldProps != nil {
+				replaceChild(&n, oldProps, props)
+			} else {
+				n.Children = append([]xmlx.Node{props}, n.Children...)
+			}
 		}
 	}
 	if r.state.source == nil || r.textDirty {
 		d.writeRunText(&n, r, deleted)
+	} else {
+		// Conversion for an insertion into, or promotion out of, a deletion
+		// wrapper changes only the names of the textual tokens.
+		n.Children = renameDeletionText(n.Children, ns, deleted)
 	}
 	return n
 }
