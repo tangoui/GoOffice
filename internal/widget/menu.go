@@ -207,6 +207,7 @@ func drawMenu(c *ui.Context, state *popups, depth int) {
 	if c.Focused() != focus.ID() && !parentHovered {
 		c.SetFocus(focus.ID())
 	}
+	c.ClaimEscape(focus.ID())
 	for _, event := range c.KeysFor(focus.ID()) {
 		if !event.Down {
 			continue

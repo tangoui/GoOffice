@@ -60,6 +60,31 @@ func TestMenuDisabledSkipped(t *testing.T) {
 	}
 }
 
+func TestMenuEscapeClosesOneLevel(t *testing.T) {
+	d := menuDriver([]MenuItem{{Label: "新建", Sub: func() []MenuItem {
+		return []MenuItem{{Label: "文字文档"}}
+	}}})
+	d.Key(input.KeyDown, 0)
+	d.Key(input.KeyRight, 0)
+	d.Settle()
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "文字文档"); !ok {
+		t.Fatal("submenu did not open")
+	}
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "文字文档"); ok {
+		t.Error("Escape left submenu open")
+	}
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "新建"); !ok {
+		t.Error("first Escape closed the root menu")
+	}
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "新建"); ok {
+		t.Error("second Escape left the root menu open")
+	}
+}
+
 func TestStagedItemTip(t *testing.T) {
 	d := menuDriver([]MenuItem{{Label: "修订", Stage: "M3"}})
 	n, ok := d.A11yFind(a11y.RoleMenuItem, "修订")

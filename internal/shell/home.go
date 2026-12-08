@@ -253,7 +253,7 @@ func (s *Shell) recentRow(c *ui.Context, recent *store.Recent) {
 	name, location, opened, size := "名称", "位置", "打开时间", "大小"
 	ink := p.Ink3
 	if recent != nil {
-		name, location = filepath.Base(recent.Path), filepath.Dir(recent.Path)
+		name, location = filepath.Base(recent.Path), displayDirectory(recent.Path)
 		opened, size = recentDate(recent.Opened), recentSize(recent.Path)
 		ink = p.Ink
 		if recent.Missing {
@@ -343,6 +343,19 @@ func recentDate(date time.Time) string {
 		return "昨天 " + date.Format("15:04")
 	}
 	return date.Format("1 月 2 日")
+}
+
+func displayDirectory(path string) string {
+	dir := filepath.Dir(path)
+	if home, err := os.UserHomeDir(); err == nil {
+		if relative, err := filepath.Rel(home, dir); err == nil && filepath.IsLocal(relative) {
+			if relative == "." {
+				return "~"
+			}
+			return "~" + string(filepath.Separator) + relative
+		}
+	}
+	return dir
 }
 
 func recentSize(path string) string {

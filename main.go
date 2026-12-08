@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
@@ -23,16 +24,21 @@ func main() {
 		widget.Toast(warning.Error())
 	}
 	reg := command.New()
-	s := shell.New(reg, workspace.New(), st)
+	ws := workspace.New()
+	s := shell.New(reg, ws, st)
 	shell.RegisterCommands(reg, s)
+	if len(os.Args) > 1 {
+		openStartupPaths(ws, s, os.Args[1:])
+	}
+	width, height := startupSize()
 	quitOnClose := true
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	app.OnReady(func() {
 		_, surface, err := uihost.Open(app, uihost.Options{
 			Surface: tango.SurfaceOptions{
 				Title:       appinfo.Name,
-				Width:       theme.WindowWidth,
-				Height:      theme.WindowHeight,
+				Width:       width,
+				Height:      height,
 				MinWidth:    theme.MinWindowWidth,
 				MinHeight:   theme.MinWindowHeight,
 				Resizable:   true,
@@ -50,4 +56,8 @@ func main() {
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+func startupDefaultSize() (int, int) {
+	return theme.WindowWidth, theme.WindowHeight
 }

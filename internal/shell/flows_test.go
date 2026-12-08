@@ -56,6 +56,24 @@ func TestPaletteRunsCommand(t *testing.T) {
 	}
 }
 
+func TestPaletteSeparatesOpenFilesFromRecents(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{"open.pdf", "closed.docx"})
+	s.ws.Close(s.ws.Active().ID)
+	var open, recent int
+	for _, item := range s.paletteItems() {
+		if item.title == "open.pdf" {
+			open++
+		}
+		if item.title == "closed.docx" {
+			recent++
+		}
+	}
+	if open != 1 || recent != 1 {
+		t.Fatalf("palette lists open.pdf %d times and closed.docx %d times", open, recent)
+	}
+}
+
 func TestHomeFilter(t *testing.T) {
 	s := newTestShell(t, kind.Home)
 	for _, name := range []string{"a.pdf", "b.docx", "c.docx"} {

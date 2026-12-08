@@ -28,15 +28,19 @@ func (s *Shell) openPalette() {
 func (s *Shell) paletteItems() []paletteItem {
 	var items []paletteItem
 	query := strings.ToLower(strings.TrimSpace(s.paletteQuery))
+	openPaths := map[string]bool{}
 	for _, d := range s.ws.Docs() {
+		if d.Path != "" {
+			openPaths[d.Path] = true
+		}
 		if d.Kind != kind.Home && strings.Contains(strings.ToLower(d.Title), query) {
 			items = append(items, paletteItem{group: "打开的文件", title: d.Title, kind: d.Kind, run: func() { s.ws.Activate(d.ID) }})
 		}
 	}
 	for _, r := range s.st.Recents(kind.Home) {
 		title := filepath.Base(r.Path)
-		if strings.Contains(strings.ToLower(title), query) {
-			items = append(items, paletteItem{group: "最近文件", title: title, detail: filepath.Dir(r.Path), kind: r.Kind,
+		if !openPaths[r.Path] && strings.Contains(strings.ToLower(title), query) {
+			items = append(items, paletteItem{group: "最近文件", title: title, detail: displayDirectory(r.Path), kind: r.Kind,
 				run: func() { s.openRecent(r.Path, r.Missing) }})
 		}
 	}
