@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
@@ -166,7 +167,20 @@ func (d *Document) writeParagraph(parent *xmlx.Node, p *Paragraph) xmlx.Node {
 		}
 		n = &fresh
 	}
-	return d.writeInlines(n, p.Inlines, false, "pPr")
+	out := d.writeInlines(n, p.Inlines, false, "pPr")
+	if p.state.source != nil && p.state.dirty {
+		old := out.Child(d.words.word, "pPr")
+		if !reflect.DeepEqual(d.readParaProps(old), p.Props) {
+			props := d.writeParaProps(&out, p.Props)
+			if old != nil {
+				props = d.mergeParagraphXML(old, props)
+				replaceChild(&out, old, props)
+			} else {
+				out.Children = append([]xmlx.Node{props}, out.Children...)
+			}
+		}
+	}
+	return out
 }
 
 func (d *Document) writeSDT(parent *xmlx.Node, s *SDT) xmlx.Node {

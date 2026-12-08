@@ -135,6 +135,7 @@ func (d *Document) initMain(body *xmlx.Node) {
 	d.main.render = func() xmlx.Node {
 		root := *d.main.root
 		replacement := d.writeBlocks(body, d.Body, "sectPr")
+		replacement = d.writeSections(&replacement)
 		replaceChild(&root, body, replacement)
 		return root
 	}

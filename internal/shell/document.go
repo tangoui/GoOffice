@@ -15,6 +15,15 @@ import (
 )
 
 func (s *Shell) drawDocument(c *ui.Context, d *workspace.Doc) {
+	if d.Kind == kind.DOC {
+		if d.Payload == nil && d.Path == "" {
+			d.Payload = newWordDocument()
+		}
+		if view := s.activeDocument(); view != nil {
+			s.drawWordDocument(c, d, view)
+			return
+		}
+	}
 	if view := s.activePDF(); view != nil {
 		s.drawPDF(c, d, view)
 		return
@@ -74,6 +83,10 @@ func (s *Shell) paperGeometry(width float32, k kind.Kind) (left, right, paper fl
 	}
 	if k == kind.DOC {
 		paper = 640
+		left = 200
+		if width > 1100 {
+			right = 250
+		}
 		if !s.flags["docSide"] {
 			left = 0
 		}

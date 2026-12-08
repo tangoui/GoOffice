@@ -89,8 +89,12 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 func (s *Shell) OpenPaths(paths []string) {
 	var unsupported []string
 	for _, p := range paths {
-		if k, _ := kind.FromPath(p); k == kind.PDF {
+		switch k, _ := kind.FromPath(p); k {
+		case kind.PDF:
 			s.openPDF(p)
+			continue
+		case kind.DOC:
+			s.openDocument(p)
 			continue
 		}
 		d, err := s.ws.Open(p)

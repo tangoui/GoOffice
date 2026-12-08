@@ -78,5 +78,13 @@ func (docShaper) Shape(runes []rune, font layout.FontSpec, sizePt float64) []lay
 
 func (docShaper) Metrics(font layout.FontSpec, sizePt float64) (ascent, descent float64) {
 	shaped := text.Shape("Hg", docTextStyle(font, sizePt, false), text.Options{NoWrap: true})
-	return float64(shaped.Ascent), float64(max(0, shaped.LineHeight-shaped.Ascent))
+	if len(shaped.Glyphs) > 0 {
+		if face, ok := shaped.Glyphs[0].Src.(interface {
+			Metrics(float32) (float32, float32)
+		}); ok {
+			a, d := face.Metrics(float32(sizePt))
+			return float64(a), float64(d)
+		}
+	}
+	return sizePt * .8, sizePt * .2
 }

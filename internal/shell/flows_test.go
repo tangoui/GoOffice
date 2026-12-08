@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 
 	"gooffice/internal/kind"
+	"gooffice/internal/ooxml/docx"
 	"gooffice/internal/store"
 )
 
@@ -58,7 +59,11 @@ func TestPaletteRunsCommand(t *testing.T) {
 
 func TestPaletteSeparatesOpenFilesFromRecents(t *testing.T) {
 	s := newTestShell(t, kind.Home)
-	s.OpenPaths([]string{filepath.Join("..", "pdf", "testdata", "simple.pdf"), "closed.docx"})
+	path := filepath.Join(t.TempDir(), "closed.docx")
+	if err := docx.New().Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	s.OpenPaths([]string{filepath.Join("..", "pdf", "testdata", "simple.pdf"), path})
 	s.ws.Close(s.ws.Active().ID)
 	var open, recent int
 	for _, item := range s.paletteItems() {

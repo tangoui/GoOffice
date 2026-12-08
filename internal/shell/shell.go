@@ -40,6 +40,7 @@ type Shell struct {
 	closeDoc    *workspace.Doc
 	closeOpen   bool
 	pdf         pdfShell
+	docOpen     map[string]bool
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error

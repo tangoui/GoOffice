@@ -1,0 +1,435 @@
+package shell
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	uilayout "github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+
+	"gooffice/internal/docview"
+	"gooffice/internal/layout"
+	"gooffice/internal/ooxml/docx"
+	"gooffice/internal/widget"
+)
+
+func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.Page, g wordPageGeometry, box *ui.Box) {
+	r := box.Rect()
+	focused := c.Focused() == v.focus && v.focus != 0
+	var caret layout.Rect
+	if focused && v.editor != nil {
+		if pageIndex, cr, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && pageIndex == i {
+			elapsed := max(time.Duration(0), c.Now().Sub(v.blinkStart))
+			if elapsed%(time.Second) < time.Second/2 {
+				caret = cr
+			}
+			c.WakeAt(c.Now().Add(time.Second/2 - elapsed%(time.Second/2)))
+		}
+	}
+	box.Paint(func(list *paint.List, r geom.Rect) {
+		list.Clip(r, geom.Rad(0))
+		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale}
+		painter.boxes(page.Header, r.X, r.Y)
+		if len(page.Header) > 0 {
+			y := r.Y + g.scale*float32(page.Header[len(page.Header)-1].Bounds().Y+page.Header[len(page.Header)-1].Bounds().H+2)
+			list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
+		}
+		painter.boxes(page.Body, r.X, r.Y)
+		painter.boxes(page.Footnotes, r.X, r.Y)
+		painter.boxes(page.Footer, r.X, r.Y)
+		if caret.H > 0 {
+			cr := painter.rect(caret, r.X, r.Y)
+			cr.W = max(cr.W, 1)
+			list.Fill(cr, geom.Rad(0), s.accent())
+		}
+		list.Pop()
+	})
+	if v.editor == nil {
+		return
+	}
+	box.Interact(input.CursorText)
+	for _, event := range c.PointerEvents() {
+		switch event.Kind {
+		case input.Press:
+			if event.Button != input.ButtonLeft || !r.Contains(event.Pos) || widget.MenuOpen(c) {
+				continue
+			}
+			pos, ok := v.editor.HitTest(i, float64(event.Pos.X-r.X)/float64(g.scale), float64(event.Pos.Y-r.Y)/float64(g.scale))
+			if !ok {
+				continue
+			}
+			c.SetFocus(v.focus)
+			switch {
+			case event.Clicks >= 3:
+				v.editor.SelectParagraph(pos)
+			case event.Clicks == 2:
+				v.editor.SelectWord(pos)
+			default:
+				v.editor.SetCaret(pos, event.Mods.Has(input.ModShift))
+				v.dragging, v.dragPage = true, i
+			}
+			v.blinkStart = c.Now()
+			c.Invalidate()
+		case input.Move, input.Release:
+			if !v.dragging || !r.Contains(event.Pos) && i != v.dragPage {
+				continue
+			}
+			if event.Kind == input.Release {
+				v.dragging = false
+			}
+			if pos, ok := v.editor.HitTest(i, float64(event.Pos.X-r.X)/float64(g.scale), float64(event.Pos.Y-r.Y)/float64(g.scale)); ok {
+				v.editor.SetCaret(pos, true)
+				c.Invalidate()
+			}
+		}
+	}
+}
+
+type wordPainter struct {
+	list  *paint.List
+	view  *wordDocument
+	ink   color.NRGBA
+	scale float32
+}
+
+func (p wordPainter) rect(rect layout.Rect, x, y float32) geom.Rect {
+	return geom.Rect{X: x + float32(rect.X)*p.scale, Y: y + float32(rect.Y)*p.scale, W: float32(rect.W) * p.scale, H: float32(rect.H) * p.scale}
+}
+
+func (p wordPainter) boxes(boxes []layout.Box, x, y float32) {
+	for _, b := range boxes {
+		if image, ok := b.(layout.ImageBox); ok && image.Wrap == "behind" {
+			p.image(image, x, y)
+		}
+	}
+	for _, b := range boxes {
+		switch v := b.(type) {
+		case layout.ParaBox:
+			p.paragraph(v, x, y)
+		case layout.TableBox:
+			p.table(v, x, y)
+		case layout.ImageBox:
+			if v.Wrap != "behind" && v.Wrap != "front" {
+				p.image(v, x, y)
+			}
+		case layout.TextBoxBox:
+			r := p.rect(v.Frame, x, y)
+			p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
+			p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			p.list.Clip(r, geom.Rad(0))
+			p.boxes(v.Content, r.X, r.Y)
+			p.list.Pop()
+		}
+	}
+	for _, b := range boxes {
+		if image, ok := b.(layout.ImageBox); ok && image.Wrap == "front" {
+			p.image(image, x, y)
+		}
+	}
+}
+
+func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
+	frame := p.rect(b.Bounds(), x, y)
+	starts := make([]int, len(b.Runs))
+	for i := 1; i < len(b.Runs); i++ {
+		starts[i] = starts[i-1] + utf8.RuneCountInString(b.Runs[i-1].Text)
+	}
+	for _, line := range b.Lines {
+		top := frame.Y + float32(line.Y)*p.scale
+		p.selection(b, line, frame.X, top)
+		if line.Label != nil {
+			run := layout.Run{}
+			if len(b.Runs) != 0 {
+				run = b.Runs[0]
+			}
+			p.span(*line.Label, run, 0, line, frame.X, top)
+		}
+		for _, span := range line.Spans {
+			run := b.Runs[span.Run]
+			if run.Object == nil {
+				p.span(span, run, starts[span.Run], line, frame.X, top)
+			}
+		}
+	}
+	for _, im := range b.Images {
+		p.image(im, frame.X, frame.Y)
+	}
+}
+
+func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float32) {
+	if len(box.Path) == 0 || p.view == nil || p.view.editor == nil {
+		return
+	}
+	a, b := p.view.editor.Selection.Ordered()
+	if docview.Compare(a, b) == 0 || slices.Compare(box.Path, a.Path) < 0 || slices.Compare(box.Path, b.Path) > 0 {
+		return
+	}
+	start, end := line.Start, line.End
+	if slices.Equal(box.Path, a.Path) {
+		start = max(start, a.Offset)
+	}
+	if slices.Equal(box.Path, b.Path) {
+		end = min(end, b.Offset)
+	}
+	if start < end {
+		startX, endX := linePosition(line, start), linePosition(line, end)
+		p.list.Fill(geom.Rect{X: x + float32(startX)*p.scale, Y: y, W: float32(endX-startX) * p.scale, H: float32(line.Height) * p.scale}, geom.Rad(0), color.NRGBA{R: 93, G: 135, B: 255, A: 56})
+	}
+}
+
+func linePosition(line layout.Line, offset int) float64 {
+	for _, span := range line.Spans {
+		if offset > span.End {
+			continue
+		}
+		x := span.X
+		for _, g := range span.Glyphs {
+			if g.Cluster >= offset {
+				break
+			}
+			x += g.Advance
+		}
+		return x
+	}
+	return line.X + line.Width
+}
+
+func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line layout.Line, x, y float32) {
+	if len(span.Glyphs) == 0 {
+		return
+	}
+	ink := wordColor(run.Color, p.ink)
+	if run.RevisionKind != "" {
+		ink = wordAuthorColor(run.RevisionAuthor)
+	}
+	x += float32(span.X) * p.scale
+	w := float32(span.Width) * p.scale
+	h := float32(line.Height) * p.scale
+	baseline := y + float32(line.Ascent-span.Rise)*p.scale
+	if len(run.CommentIDs) != 0 {
+		p.list.Fill(geom.Rect{X: x, Y: y, W: w, H: h}, geom.Rad(0), color.NRGBA{R: 255, G: 184, A: 46})
+		p.list.Line(geom.Pt(x, y+h), geom.Pt(x+w, y+h), 1.5, color.NRGBA{R: 255, G: 184, A: 255})
+	}
+	if run.Highlight != "" && run.Highlight != "none" {
+		if hColor, ok := wordHighlights[run.Highlight]; ok {
+			p.list.Fill(geom.Rect{X: x, Y: y, W: w, H: h}, geom.Rad(0), wordColor(hColor, p.ink))
+		}
+	}
+	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	if run.Underline != "" && run.Underline != "none" || run.RevisionKind == "insert" {
+		p.list.Line(geom.Pt(x, baseline+1), geom.Pt(x+w, baseline+1), 1, ink)
+	}
+	if run.Strike || run.RevisionKind == "delete" {
+		strike := baseline - float32(span.SizePt/3)*p.scale
+		p.list.Line(geom.Pt(x, strike), geom.Pt(x+w, strike), 1, ink)
+	}
+}
+
+func drawWordGlyphs(list *paint.List, span layout.Span, run layout.Run, runStart int, x, baseline, scale float32, ink color.NRGBA) {
+	runes := []rune(run.Text)
+	if span.Run < 0 {
+		runes = nil
+		for _, g := range span.Glyphs {
+			runes = append(runes, g.Rune)
+		}
+	} else {
+		runes = runes[span.Start-runStart : span.End-runStart]
+	}
+	if len(runes) == 0 {
+		return
+	}
+	for i := 0; i < len(runes); {
+		if runes[i] == '\t' {
+			x += wordAdvance(span.Glyphs, span.Start+i, span.Start+i+1) * scale
+			i++
+			continue
+		}
+		east := docEastAsian(runes[i])
+		end := i + 1
+		for end < len(runes) && runes[end] != '\t' && docEastAsian(runes[end]) == east {
+			end++
+		}
+		shaped := text.Shape(string(runes[i:end]), docTextStyle(run.Font, span.SizePt*float64(scale), east), text.Options{NoWrap: true})
+		glyphs := slices.Clone(shaped.Glyphs)
+		base := span.Start + i
+		for j := range glyphs {
+			glyphs[j].Y -= shaped.Lines[0].Baseline
+			at := int(shaped.GlyphCluster[j])
+			if at < 0 {
+				continue
+			}
+			natural, _, _ := shaped.Caret(at)
+			glyphs[j].X += wordAdvance(span.Glyphs, base, base+at)*scale - natural
+		}
+		list.Glyphs(geom.Pt(x, baseline), glyphs, ink)
+		x += wordAdvance(span.Glyphs, base, span.Start+end) * scale
+		i = end
+	}
+}
+
+func wordAdvance(glyphs []layout.Glyph, from, to int) float32 {
+	if from >= to {
+		return 0
+	}
+	var width float64
+	for _, g := range glyphs {
+		if g.Cluster >= to {
+			break
+		}
+		if g.Cluster >= from {
+			width += g.Advance
+		}
+	}
+	return float32(width)
+}
+
+func (p wordPainter) table(table layout.TableBox, x, y float32) {
+	r := p.rect(table.Frame, x, y)
+	for _, c := range table.Cells {
+		cell := p.rect(c.Bounds, r.X, r.Y)
+		fill := wordColor(c.Cell.Shading, color.NRGBA{})
+		for _, row := range table.Rows {
+			if row.Index == c.OriginRow && row.Header {
+				fill = wordColor("f2f4f7", fill)
+			}
+		}
+		if fill.A != 0 {
+			p.list.Fill(cell, geom.Rad(0), fill)
+		}
+		border := wordColor("c9cdd4", p.ink)
+		for _, edge := range []struct {
+			a, b geom.Point
+			show bool
+		}{
+			{geom.Pt(cell.X, cell.Y), geom.Pt(cell.X+cell.W, cell.Y), !c.ContinuesBefore},
+			{geom.Pt(cell.X, cell.Y+cell.H), geom.Pt(cell.X+cell.W, cell.Y+cell.H), !c.ContinuesAfter},
+			{geom.Pt(cell.X, cell.Y), geom.Pt(cell.X, cell.Y+cell.H), true},
+			{geom.Pt(cell.X+cell.W, cell.Y), geom.Pt(cell.X+cell.W, cell.Y+cell.H), true},
+		} {
+			if edge.show {
+				p.list.Line(edge.a, edge.b, 1, border)
+			}
+		}
+		p.list.Clip(cell, geom.Rad(0))
+		p.boxes(c.Content, cell.X, cell.Y)
+		p.list.Pop()
+	}
+}
+
+func (p wordPainter) image(b layout.ImageBox, x, y float32) {
+	if p.view == nil || p.view.editor == nil || b.Image == nil {
+		return
+	}
+	if p.view.imageCache == nil {
+		p.view.imageCache = map[*docx.Image]image.Image{}
+	}
+	im, ok := p.view.imageCache[b.Image]
+	if !ok {
+		data := p.view.editor.Document.ImageData(b.Image)
+		im, _, _ = image.Decode(bytes.NewReader(data))
+		p.view.imageCache[b.Image] = im
+	}
+	if im != nil {
+		p.list.DrawImage(im, p.rect(b.Frame, x, y), geom.Rad(0))
+	}
+}
+
+var wordHighlights = map[string]string{
+	"yellow": "ffff00", "green": "00ff00", "cyan": "00ffff", "magenta": "ff00ff", "blue": "0000ff",
+	"red": "ff0000", "darkBlue": "000080", "darkCyan": "008080", "darkGreen": "008000", "darkMagenta": "800080",
+	"darkRed": "800000", "darkYellow": "808000", "darkGray": "808080", "lightGray": "c0c0c0", "black": "000000",
+}
+
+func wordColor(hex string, fallback color.NRGBA) color.NRGBA {
+	hex = strings.TrimPrefix(hex, "#")
+	if len(hex) != 6 {
+		return fallback
+	}
+	v, err := strconv.ParseUint(hex, 16, 24)
+	if err != nil {
+		return fallback
+	}
+	return color.NRGBA{R: byte(v >> 16), G: byte(v >> 8), B: byte(v), A: 255}
+}
+
+func wordAuthorColor(author string) color.NRGBA {
+	switch author {
+	case "我", "GoOffice":
+		return wordColor("5d87ff", color.NRGBA{})
+	case "王磊":
+		return wordColor("2b6cf0", color.NRGBA{})
+	case "陈静":
+		return wordColor("e8590c", color.NRGBA{})
+	default:
+		return wordColor("8b5cf6", color.NRGBA{})
+	}
+}
+
+func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float32) {
+	p := s.palette()
+	pw := float32(640) * zoom
+	left, right := pw*.11, pw*.89
+	if pages := v.pages(); len(pages) > 0 {
+		page := pages[min(v.page, len(pages)-1)]
+		pw = float32(page.Size.W) * zoom
+		left = float32(page.Margins.Left) * zoom
+		right = pw - float32(page.Margins.Right)*zoom
+	}
+	ui.Row(c, func() {
+		ui.Div(c, uilayout.Size(min(width, pw), 21)).Paint(func(l *paint.List, r geom.Rect) {
+			l.Fill(geom.Rect{X: r.X, Y: r.Y, W: left, H: r.H}, geom.Rad(0), p.Panel2)
+			l.Fill(geom.Rect{X: r.X + right, Y: r.Y, W: max(0, r.W-right), H: r.H}, geom.Rad(0), p.Panel2)
+			for i := 0; i <= 42; i++ {
+				x := r.X + float32(i)*r.W/42
+				h := float32(5)
+				ink := p.Ink4
+				if i%2 == 0 {
+					h, ink = 10, p.Ink3
+				}
+				l.Line(geom.Pt(x, r.Y+r.H-h), geom.Pt(x, r.Y+r.H), 1, ink)
+			}
+		})
+	}, uilayout.H(22), uilayout.Center(), uilayout.Shrink(0)).Bg(p.Panel)
+}
+
+func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
+	p := s.palette()
+	ui.Scroll(c, func() {
+		for _, comment := range v.editor.Document.Comments {
+			ui.Key(c, comment.ID, func() {
+				card := ui.Column(c, func() {
+					ui.Row(c, func() {
+						initial := []rune(comment.Author)
+						if len(initial) > 0 {
+							ui.Row(c, func() { label(c, string(initial[0]), 10, p.Panel) }, uilayout.Size(20, 20), uilayout.Middle(), uilayout.Center()).
+								Bg(wordAuthorColor(comment.Author)).Radius(10)
+						}
+						label(c, comment.Author, 12, p.Ink)
+						ui.Div(c, uilayout.Grow(1))
+						if !comment.Date.IsZero() {
+							label(c, comment.Date.Format("1月2日"), 11, p.Ink3)
+						}
+					}, uilayout.Middle(), uilayout.Gap(6))
+					ui.Paragraph(c, comment.Text).Size(12).Color(p.Ink2)
+					label(c, "答复    解决", 11, p.Ink3)
+				}, uilayout.Pad(9), uilayout.Gap(5)).Bg(p.Panel).Border(1, p.Line).Radius(8)
+				card.Paint(func(l *paint.List, r geom.Rect) {
+					l.Line(geom.Pt(r.X+1, r.Y+6), geom.Pt(r.X+1, r.Y+r.H-6), 3, wordColor("ffb800", p.Warn))
+				})
+			})
+		}
+	}, uilayout.Grow(1), uilayout.Pad(10), uilayout.Gap(8))
+}
