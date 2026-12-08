@@ -1,0 +1,390 @@
+package docx
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"slices"
+	"strings"
+	"time"
+
+	"gooffice/internal/ooxml/opc"
+	"gooffice/internal/ooxml/xmlx"
+)
+
+var transitional = namespaces{
+	word:      "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+	rel:       strings.TrimSuffix(opc.OfficeRel, "/"),
+	draw:      "http://schemas.openxmlformats.org/drawingml/2006/main",
+	placement: "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",
+}
+
+var strict = namespaces{
+	word:      "http://purl.oclc.org/ooxml/wordprocessingml/main",
+	rel:       "http://purl.oclc.org/ooxml/officeDocument/relationships",
+	draw:      "http://purl.oclc.org/ooxml/drawingml/main",
+	placement: "http://purl.oclc.org/ooxml/drawingml/wordprocessingDrawing",
+}
+
+const mainContentType = "application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"
+
+func emptyDocument(p *opc.Package) *Document {
+	return &Document{
+		pkg: p, words: transitional, nextImage: 1,
+		Headers: map[string][]Block{}, Footers: map[string][]Block{},
+		Footnotes: map[int][]Block{}, Endnotes: map[int][]Block{},
+	}
+}
+
+// Open reads a Word document without modifying its source file.
+func Open(ctx context.Context, filename string) (*Document, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	file, err := os.Open(filename)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return nil, err
+	}
+	p, err := opc.OpenContext(ctx, file, info.Size())
+	if err != nil {
+		return nil, err
+	}
+	d := emptyDocument(p)
+	for _, rel := range p.Rels("") {
+		if !rel.External && (rel.Type == transitional.rel+"/officeDocument" || rel.Type == strict.rel+"/officeDocument") {
+			d.main, err = d.readPart(ctx, opc.Resolve("", rel.Target))
+			break
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if d.main == nil {
+		return nil, fmt.Errorf("_rels/.rels: missing officeDocument relationship")
+	}
+	if d.main.root.Is(strict.word, "document") {
+		d.words = strict
+	}
+	body := d.main.root.Child(d.words.word, "body")
+	if !d.main.root.Is(d.words.word, "document") || body == nil {
+		return nil, fmt.Errorf("%s: expected Word document body", d.main.name)
+	}
+	d.initMain(body)
+	for _, rel := range p.Rels(d.main.name) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		if rel.External || !strings.HasPrefix(rel.Type, d.words.rel+"/") {
+			continue
+		}
+		kind := strings.TrimPrefix(rel.Type, d.words.rel+"/")
+		switch kind {
+		case "styles", "numbering", "settings", "header", "footer", "footnotes", "endnotes", "comments":
+			part, err := d.readPart(ctx, opc.Resolve(d.main.name, rel.Target))
+			if err != nil {
+				return nil, err
+			}
+			d.loadRelated(part, kind, rel.ID)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return d, nil
+}
+
+func (d *Document) readPart(ctx context.Context, name string) (*partState, error) {
+	root, err := xmlx.ParseContext(ctx, d.pkg.Part(name).Data())
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", name, err)
+	}
+	part := &partState{name: name, root: root}
+	d.parts = append(d.parts, part)
+	return part, nil
+}
+
+func (d *Document) initMain(body *xmlx.Node) {
+	word := d.words.word
+	d.Body = d.readBlocks(body, d.main, "sectPr")
+	for i := range body.Children {
+		child := &body.Children[i]
+		if child.Is(word, "sectPr") {
+			d.Sections = append(d.Sections, d.readSection(child))
+		} else if child.Is(word, "p") {
+			if section := child.Child(word, "pPr").Child(word, "sectPr"); section != nil {
+				d.Sections = append(d.Sections, d.readSection(section))
+			}
+		}
+	}
+	d.main.render = func() xmlx.Node {
+		root := *d.main.root
+		replacement := d.writeBlocks(body, d.Body, "sectPr")
+		replaceChild(&root, body, replacement)
+		return root
+	}
+}
+
+func (d *Document) loadRelated(part *partState, kind, id string) {
+	root := part.root
+	switch kind {
+	case "styles":
+		d.Styles = d.readStyles(root)
+	case "numbering":
+		d.Numbering = d.readNumbering(root)
+	case "settings":
+		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
+			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val")}
+	case "header", "footer":
+		container := d.Headers
+		if kind == "footer" {
+			container = d.Footers
+		}
+		container[id] = d.readBlocks(root, part)
+		part.render = func() xmlx.Node { return d.writeBlocks(root, container[id]) }
+	case "footnotes", "endnotes":
+		container := d.Footnotes
+		if kind == "endnotes" {
+			container = d.Endnotes
+		}
+		d.readNotes(part, strings.TrimSuffix(kind, "s"), container)
+	case "comments":
+		d.readComments(part)
+	}
+}
+
+func (d *Document) readNotes(part *partState, kind string, notes map[int][]Block) {
+	ns := d.words.word
+	for _, n := range part.root.Elements(ns, kind) {
+		notes[n.Int(ns, "id")] = d.readBlocks(n, part)
+	}
+	part.render = func() xmlx.Node {
+		root := *part.root
+		root.Children = slices.Clone(root.Children)
+		for i := range root.Children {
+			if n := &root.Children[i]; n.Is(ns, kind) {
+				*n = d.writeBlocks(n, notes[n.Int(ns, "id")])
+			}
+		}
+		return root
+	}
+}
+
+func (d *Document) readComments(part *partState) {
+	ns := d.words.word
+	for _, n := range part.root.Elements(ns, "comment") {
+		blocks := d.readBlocks(n, part)
+		d.Comments = append(d.Comments, Comment{ID: n.Int(ns, "id"), Author: n.Get(ns, "author"),
+			Date: readDate(n.Get(ns, "date")), Text: blocksText(blocks), Blocks: blocks})
+	}
+	part.render = func() xmlx.Node {
+		root := *part.root
+		root.Children = slices.Clone(root.Children)
+		for i, n := range part.root.Children {
+			if n.Is(ns, "comment") {
+				for _, comment := range d.Comments {
+					if comment.ID == n.Int(ns, "id") {
+						root.Children[i] = d.writeBlocks(&n, comment.Blocks)
+						break
+					}
+				}
+			}
+		}
+		return root
+	}
+}
+
+func blocksText(blocks []Block) string {
+	var paras []string
+	for _, block := range blocks {
+		if p, ok := block.(*Paragraph); ok {
+			paras = append(paras, p.Text())
+		}
+	}
+	return strings.Join(paras, "\n")
+}
+
+func readDate(s string) time.Time {
+	t, _ := time.Parse(time.RFC3339, s)
+	return t
+}
+
+func (d *Document) modeledChild(n *xmlx.Node, skip []string) bool {
+	return n.Kind == xmlx.Element && !(n.Namespace() == d.words.word && slices.Contains(skip, n.Name.Local))
+}
+
+func (d *Document) readBlocks(parent *xmlx.Node, part *partState, skip ...string) []Block {
+	if parent == nil {
+		return nil
+	}
+	var blocks []Block
+	ns := d.words.word
+	for i := range parent.Children {
+		n := &parent.Children[i]
+		if !d.modeledChild(n, skip) {
+			continue
+		}
+		state := nodeState{source: n, part: part}
+		switch {
+		case n.Is(ns, "p"):
+			p := &Paragraph{Props: d.readParaProps(n.Child(ns, "pPr")), state: state}
+			p.Inlines = d.readInlines(n, part, "pPr")
+			for _, item := range p.Inlines {
+				if raw, ok := item.(*RawInline); ok {
+					p.Raw = append(p.Raw, raw.Node)
+				}
+			}
+			blocks = append(blocks, p)
+		case n.Is(ns, "tbl"):
+			blocks = append(blocks, d.readTable(n, part))
+		case n.Is(ns, "sdt"):
+			props := n.Child(ns, "sdtPr")
+			blocks = append(blocks, &SDT{state: state,
+				Alias: props.Child(ns, "alias").Get(ns, "val"), Tag: props.Child(ns, "tag").Get(ns, "val"),
+				Gallery: props.Child(ns, "docPartObj").Child(ns, "docPartGallery").Get(ns, "val"),
+				Blocks:  d.readBlocks(n.Child(ns, "sdtContent"), part)})
+		default:
+			blocks = append(blocks, &RawBlock{Node: *n})
+		}
+	}
+	return blocks
+}
+
+func (d *Document) readInlines(parent *xmlx.Node, part *partState, skip ...string) []Inline {
+	var inlines []Inline
+	for i := range parent.Children {
+		n := &parent.Children[i]
+		if d.modeledChild(n, skip) {
+			inlines = append(inlines, d.readInline(n, part))
+		}
+	}
+	return inlines
+}
+
+func (d *Document) readInline(n *xmlx.Node, part *partState) Inline {
+	ns := d.words.word
+	state := nodeState{source: n, part: part}
+	switch {
+	case n.Is(ns, "r"):
+		return d.readRun(n, part)
+	case n.Is(ns, "fldSimple"):
+		return &Field{Instruction: n.Get(ns, "instr"), Kind: "simple", Inlines: d.readInlines(n, part), state: state}
+	case n.Is(ns, "commentRangeStart"):
+		return &CommentRange{ID: n.Int(ns, "id"), Kind: "start", state: state}
+	case n.Is(ns, "commentRangeEnd"):
+		return &CommentRange{ID: n.Int(ns, "id"), Kind: "end", state: state}
+	case n.Is(ns, "hyperlink"):
+		return &Hyperlink{RelID: n.Get(d.words.rel, "id"), Anchor: n.Get(ns, "anchor"), Inlines: d.readInlines(n, part), state: state}
+	case n.Is(ns, "ins"), n.Is(ns, "del"):
+		rev := Ins{ID: n.Int(ns, "id"), Author: n.Get(ns, "author"), Date: readDate(n.Get(ns, "date")), Inlines: d.readInlines(n, part), state: state}
+		if n.Is(ns, "del") {
+			return (*Del)(&rev)
+		}
+		return &rev
+	default:
+		return &RawInline{Node: *n}
+	}
+}
+
+func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
+	ns := d.words.word
+	state := nodeState{source: n, part: part}
+	count := 0
+	var only *xmlx.Node
+	for i := range n.Children {
+		child := &n.Children[i]
+		if d.modeledChild(child, []string{"rPr"}) {
+			count++
+			only = child
+		}
+	}
+	if count == 1 {
+		switch {
+		case only.Is(ns, "drawing"):
+			if img := d.readImage(only, state); img != nil {
+				return img
+			}
+			return &RawInline{Node: *n}
+		case only.Is(ns, "footnoteReference"), only.Is(ns, "endnoteReference"):
+			return &FootnoteRef{ID: only.Int(ns, "id"), Endnote: only.Name.Local == "endnoteReference", state: state}
+		case only.Is(ns, "commentReference"):
+			return &CommentRange{ID: only.Int(ns, "id"), Kind: "reference", state: state}
+		case only.Is(ns, "fldChar"):
+			return &Field{Kind: only.Get(ns, "fldCharType"), state: state}
+		case only.Is(ns, "instrText"), only.Is(ns, "delInstrText"):
+			return &Field{Kind: "instruction", Instruction: only.Content(), state: state}
+		}
+	}
+	r := &Run{Props: d.readRunProps(n.Child(ns, "rPr")), state: state}
+	var text strings.Builder
+	for i := range n.Children {
+		child := &n.Children[i]
+		switch {
+		case child.Is(ns, "t"), child.Is(ns, "delText"):
+			text.WriteString(child.Content())
+		case child.Is(ns, "tab"):
+			text.WriteByte('\t')
+			r.Tab = true
+		case child.Is(ns, "br"), child.Is(ns, "cr"):
+			text.WriteByte('\n')
+			r.Break = true
+		}
+	}
+	r.Text = text.String()
+	return r
+}
+
+func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
+	wp, a := d.words.placement, d.words.draw
+	for _, tag := range []string{"inline", "anchor"} {
+		d.nextDrawing = max(d.nextDrawing, n.Child(wp, tag).Child(wp, "docPr").Int("", "id"))
+	}
+	container := n.Child(wp, "inline")
+	wrap := "inline"
+	floating := container == nil
+	if floating {
+		container = n.Child(wp, "anchor")
+		wrap = "front"
+		switch {
+		case flag(container.Get("", "behindDoc")):
+			wrap = "behind"
+		case container.Child(wp, "wrapSquare") != nil:
+			wrap = "square"
+		case container.Child(wp, "wrapTight") != nil, container.Child(wp, "wrapThrough") != nil:
+			wrap = "tight"
+		case container.Child(wp, "wrapTopAndBottom") != nil:
+			wrap = "topBottom"
+		}
+	}
+	blip := descendant(container, a, "blip")
+	id := blip.Get(d.words.rel, "embed")
+	if id == "" {
+		id = blip.Get(d.words.rel, "link")
+	}
+	if id == "" {
+		return nil
+	}
+	extent := container.Child(wp, "extent")
+	return &Image{RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),
+		OffsetYEMU: textInt(container.Child(wp, "positionV").Child(wp, "posOffset")), state: state}
+}
+
+func descendant(n *xmlx.Node, ns, name string) *xmlx.Node {
+	if n == nil || n.Kind != xmlx.Element {
+		return nil
+	}
+	if n.Is(ns, name) {
+		return n
+	}
+	for i := range n.Children {
+		if found := descendant(&n.Children[i], ns, name); found != nil {
+			return found
+		}
+	}
+	return nil
+}
