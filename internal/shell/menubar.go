@@ -10,7 +10,6 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/keys"
-	"gooffice/internal/ribbon"
 	"gooffice/internal/theme"
 	"gooffice/internal/widget"
 	"gooffice/internal/workspace"
@@ -43,7 +42,7 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 			ui.Div(c, layout.Size(1, 26), layout.Margin(geom.Insets{Left: 5})).Bg(p.Line)
 		}, layout.PadSE(0, 6, 4), layout.Gap(1), layout.Shrink(0))
 		ui.ScrollH(c, func() {
-			for _, tab := range ribbon.For(d.Kind) {
+			for _, tab := range s.wordTabs(d) {
 				selected := d.RibbonTab == tab.Name
 				ink := p.Ink2
 				if selected {

@@ -63,6 +63,9 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	}
 	box.Interact(input.CursorText)
 	for _, event := range c.PointerEvents() {
+		if s.wordPointerObject(c, v, page, r, g, event) {
+			continue
+		}
 		switch event.Kind {
 		case input.Press:
 			if event.Button != input.ButtonLeft || !r.Contains(event.Pos) || widget.MenuOpen(c) {
@@ -73,6 +76,19 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 				continue
 			}
 			c.SetFocus(v.focus)
+			if notes := v.editor.NotesAt(pos); len(notes) > 0 && event.Clicks >= 2 {
+				n := notes[0]
+				if pageIndex, anchor, ok := v.editor.NoteLocation(n.ID, n.Endnote); ok {
+					v.editor.SetCaret(anchor, false)
+					v.jump, v.jumpPage = true, pageIndex
+					notes := v.pages()[pageIndex].Footnotes
+					if len(notes) > 0 {
+						v.jumpOffset = float32(max(0, notes[0].Bounds().Y-180))
+					}
+					c.Invalidate()
+					continue
+				}
+			}
 			switch {
 			case event.Clicks >= 3:
 				v.editor.SelectParagraph(pos)
@@ -316,7 +332,18 @@ func (p wordPainter) table(table layout.TableBox, x, y float32) {
 		if fill.A != 0 {
 			p.list.Fill(cell, geom.Rad(0), fill)
 		}
+		var stroke float32 = 1
 		border := wordColor("c9cdd4", p.ink)
+		rule, specified := c.Cell.Borders["top"]
+		if !specified {
+			rule, specified = table.Table.Props.Borders["top"]
+		}
+		if rule.Color != "" {
+			border = wordColor(rule.Color, border)
+		}
+		if rule.SizeEighthPt > 0 {
+			stroke = max(.5, float32(rule.SizeEighthPt)*p.scale/8)
+		}
 		for _, edge := range []struct {
 			a, b geom.Point
 			show bool
@@ -326,8 +353,8 @@ func (p wordPainter) table(table layout.TableBox, x, y float32) {
 			{geom.Pt(cell.X, cell.Y), geom.Pt(cell.X, cell.Y+cell.H), true},
 			{geom.Pt(cell.X+cell.W, cell.Y), geom.Pt(cell.X+cell.W, cell.Y+cell.H), true},
 		} {
-			if edge.show {
-				p.list.Line(edge.a, edge.b, 1, border)
+			if edge.show && (!specified || rule.Style != "nil" && rule.Style != "none") {
+				p.list.Line(edge.a, edge.b, stroke, border)
 			}
 		}
 		p.list.Clip(cell, geom.Rad(0))
@@ -350,7 +377,16 @@ func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 		p.view.imageCache[b.Image] = im
 	}
 	if im != nil {
-		p.list.DrawImage(im, p.rect(b.Frame, x, y), geom.Rad(0))
+		r := p.rect(b.Frame, x, y)
+		p.list.DrawImage(im, r, geom.Rad(0))
+		if b.Image.Border {
+			p.list.Stroke(r, geom.Rad(0), 1.5, wordColor("334155", p.ink))
+		}
+		if p.view.insert.image == b.Image {
+			accent := wordColor("5d87ff", p.ink)
+			p.list.Stroke(r, geom.Rad(0), 1.5, accent)
+			p.list.Fill(geom.R(r.X+r.W-5, r.Y+r.H-5, 10, 10), geom.Rad(5), accent)
+		}
 	}
 }
 

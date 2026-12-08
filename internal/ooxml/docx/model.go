@@ -114,6 +114,7 @@ type Image struct {
 	RelID                  string
 	WidthEMU, HeightEMU    int64
 	Floating               bool
+	Border                 bool
 	Wrap                   string // inline, square, tight, topBottom, behind or front
 	OffsetXEMU, OffsetYEMU int64
 	drawingID              int
@@ -411,6 +412,8 @@ func bindInlines(part *partState, inlines []Inline) {
 	for _, item := range inlines {
 		switch n := item.(type) {
 		case *Run:
+			n.state.part = part
+		case *Image:
 			n.state.part = part
 		case *Ins:
 			n.state.part = part

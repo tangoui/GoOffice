@@ -21,7 +21,7 @@ import (
 func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 	p := s.palette()
 	var items []ribbon.Item
-	for _, tab := range ribbon.For(d.Kind) {
+	for _, tab := range s.wordTabs(d) {
 		if tab.Name == d.RibbonTab {
 			items = tab.Items
 			break
@@ -78,6 +78,20 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	word := k == kind.DOC && s.wordRibbonEnabled(it)
 	if word {
 		enabled, stage = true, ""
+	}
+	if k == kind.DOC && s.wordReady() {
+		switch it.Label {
+		case "分栏", "符号", "大小", "底纹":
+			if it.Action == "" && it.Dropdown {
+				enabled, stage = true, ""
+			}
+		case "删除":
+			if s.ws.Active().RibbonTab == "表格工具" {
+				enabled, stage = true, ""
+			}
+		case "图表", "限制编辑":
+			stage = "M5"
+		}
 	}
 	if stage == "" && it.Action == "" {
 		stage = stageForKind(k)
@@ -175,6 +189,10 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	}
 	s.controlTip(c, box, hit, it.Label, "", stage)
 	if hit.Clicked {
+		if k == kind.DOC && enabled && it.Action == "d:table" {
+			s.run(c, it.Action)
+			return
+		}
 		if word && s.handleWordButton(c, it, hit, box.Rect()) {
 			return
 		}
@@ -190,7 +208,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
-	if s.openWordDropdown(c, r, title) {
+	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) {
 		return
 	}
 	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {

@@ -370,6 +370,7 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 	}
 	extent := container.Child(wp, "extent")
 	return &Image{RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+		Border:     descendant(container, a, "ln") != nil,
 		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),
 		OffsetYEMU: textInt(container.Child(wp, "positionV").Child(wp, "posOffset")), state: state}
 }

@@ -1,0 +1,518 @@
+package shell
+
+import (
+	"bytes"
+	"fmt"
+	"image"
+	"math"
+	"net/url"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	uilayout "github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/command"
+	"gooffice/internal/kind"
+	"gooffice/internal/layout"
+	"gooffice/internal/ooxml/docx"
+	"gooffice/internal/ribbon"
+	"gooffice/internal/widget"
+	"gooffice/internal/workspace"
+)
+
+type wordInsertState struct {
+	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
+	rows, cols                                                                 float64
+	hoverRows, hoverCols                                                       int
+	tableHeader                                                                bool
+	footer, firstPage, pageNumber, endnote                                     bool
+	headerText, noteText, link, linkText, textValue, textMode                  string
+	section                                                                    int
+	image                                                                      *docx.Image
+	drag                                                                       *wordObjectDrag
+}
+
+type wordObjectDrag struct {
+	image             *docx.Image
+	start, current    geom.Point
+	resize            bool
+	column, gridWidth int
+	scale             float32
+}
+
+func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
+	tabs := ribbon.For(tab.Kind)
+	if tab.Kind != kind.DOC || !s.wordReady() {
+		return tabs
+	}
+	v := s.activeDocument()
+	if table, _, _ := v.editor.TableAtCaret(); table != nil {
+		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "表格工具", Items: ribbon.Contextual(kind.DOC, "表格工具")})
+	}
+	if v.insert.image != nil {
+		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "图片工具", Items: ribbon.Contextual(kind.DOC, "图片工具")})
+	}
+	if !slices.ContainsFunc(tabs, func(t ribbon.Tab) bool { return t.Name == tab.RibbonTab }) {
+		tab.RibbonTab = "开始"
+	}
+	return tabs
+}
+
+var wordInsertCommands = map[string]string{
+	"d:pagebreak": "分页", "d:table": "表格", "d:img": "图片", "d:tb": "文本框",
+	"d:hdr": "页眉页脚", "d:num": "页码", "dlg:link": "超链接", "d:eq": "公式",
+	"d:toc": "目录", "d:fn": "插入脚注", "d:en": "插入尾注",
+	"dt:hdr": "标题行", "dt:band": "镶边行", "dt:above": "在上方插入行", "dt:below": "在下方插入行",
+	"dt:left": "在左侧插入列", "dt:right": "在右侧插入列", "dt:merge": "合并单元格", "dt:split": "拆分单元格",
+	"dt:even": "平均分布各列", "dt:fit": "根据内容调整", "dt:st-plain": "普通", "dt:st-grid": "网格",
+	"dt:st-light": "浅色", "dt:st-blue": "蓝色", "dt:st-green": "绿色",
+	"dimg:wrap:inline": "嵌入型", "dimg:wrap:left": "四周型", "dimg:wrap:block": "上下型",
+	"dimg:al:left": "左对齐", "dimg:al:center": "居中", "dimg:al:right": "右对齐",
+	"dimg:border": "边框", "dimg:replace": "替换图片", "dimg:del": "删除",
+}
+
+func (s *Shell) registerWordInsert(add func(command.Command)) {
+	for _, key := range sortedWordKeys(wordInsertCommands) {
+		add(command.Command{ID: key, Label: wordInsertCommands[key], Enabled: func() bool {
+			if !s.wordReady() {
+				return false
+			}
+			v := s.activeDocument()
+			if strings.HasPrefix(key, "dt:") {
+				t, _, _ := v.editor.TableAtCaret()
+				return t != nil
+			}
+			if strings.HasPrefix(key, "dimg:") {
+				return v.insert.image != nil
+			}
+			return true
+		}, Run: func(string) { s.wordInsertCommand(key) }})
+	}
+	add(command.Command{ID: "dimg:crop", Label: "裁剪", Stage: "M5"})
+}
+
+func sortedWordKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	slices.Sort(keys)
+	return keys
+}
+
+func (s *Shell) wordInsertCommand(key string) {
+	v := s.activeDocument()
+	if v == nil || v.editor == nil {
+		return
+	}
+	e, p := v.editor, &v.insert
+	switch key {
+	case "d:pagebreak":
+		e.InsertBreak("page")
+	case "d:table":
+		p.tablePicker = true
+	case "d:img":
+		s.pickWordImage(v, false)
+	case "d:tb":
+		p.textMode, p.textValue, p.textDialog = "文本框", "", true
+	case "d:hdr":
+		s.openWordHeader(v, e.SectionIndex(), false, false)
+	case "d:num":
+		s.openWordHeader(v, e.SectionIndex(), true, true)
+	case "d:fn", "d:en":
+		p.endnote, p.noteText, p.noteDialog = key == "d:en", "", true
+	case "d:toc":
+		e.InsertTOC(3)
+	case "d:eq":
+		p.textMode, p.textValue, p.textDialog = "公式", "", true
+	case "dlg:link":
+		p.link, p.linkText, p.linkDialog = "", e.SelectedText(), true
+	case "dimg:replace":
+		s.pickWordImage(v, true)
+	case "dimg:del":
+		e.DeleteImage(p.image)
+		p.image = nil
+	case "dimg:wrap:inline", "dimg:wrap:left", "dimg:wrap:block":
+		wrap := map[string]string{"inline": "inline", "left": "square", "block": "topBottom"}[strings.TrimPrefix(key, "dimg:wrap:")]
+		s.setWordImageWrap(v, wrap)
+	case "dimg:al:left", "dimg:al:center", "dimg:al:right":
+		page := v.pages()[min(v.page, len(v.pages())-1)]
+		free := max(0, int64((page.Size.W-page.Margins.Left-page.Margins.Right)*12700)-p.image.WidthEMU)
+		p.image = e.UpdateImage(p.image, func(img *docx.Image) {
+			img.Floating = true
+			if img.Wrap == "inline" || img.Wrap == "" {
+				img.Wrap = "topBottom"
+			}
+			img.OffsetXEMU = map[string]int64{"left": 0, "center": free / 2, "right": free}[strings.TrimPrefix(key, "dimg:al:")]
+		})
+	case "dimg:border":
+		p.image = e.UpdateImage(p.image, func(img *docx.Image) { img.Border = !img.Border })
+	default:
+		if strings.HasPrefix(key, "dt:") {
+			e.TableCommand(strings.TrimPrefix(key, "dt:"))
+		}
+	}
+	s.wordChanged(v)
+}
+
+func (s *Shell) setWordImageWrap(v *wordDocument, wrap string) {
+	if v.insert.image != nil {
+		v.insert.image = v.editor.UpdateImage(v.insert.image, func(img *docx.Image) {
+			img.Floating = wrap != "inline"
+			img.Wrap = wrap
+		})
+		s.wordChanged(v)
+	}
+}
+
+func (s *Shell) pickWordImage(v *wordDocument, replace bool) {
+	if s.pdf.pickImage == nil {
+		return
+	}
+	bytesData, err := s.pdf.pickImage()
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(bytesData))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 80_000_000 {
+		widget.Toast("无法读取图片")
+		return
+	}
+	id := v.editor.Document.AddImage(bytesData, format)
+	if id == "" {
+		widget.Toast("无法插入图片")
+		return
+	}
+	if replace {
+		v.insert.image = v.editor.UpdateImage(v.insert.image, func(img *docx.Image) { img.RelID = id })
+	} else {
+		points := min(260, float64(cfg.Width)*.75)
+		im := &docx.Image{RelID: id, WidthEMU: int64(points * 12700), HeightEMU: int64(points * 12700 * float64(cfg.Height) / float64(cfg.Width))}
+		v.editor.InsertInline(im)
+		v.insert.image = im
+	}
+	s.wordChanged(v)
+}
+
+func (s *Shell) openWordHeader(v *wordDocument, section int, footer, pageNumber bool) {
+	p := &v.insert
+	p.section, p.footer, p.firstPage, p.pageNumber, p.headerDialog = section, footer, false, pageNumber, true
+	page := v.pages()[min(v.page, len(v.pages())-1)]
+	boxes := page.Header
+	if footer {
+		boxes = page.Footer
+	}
+	var content []string
+	for _, b := range boxes {
+		if para, ok := b.(layout.ParaBox); ok {
+			content = append(content, (layout.Para{Runs: para.Runs}).Text())
+		}
+	}
+	p.headerText = strings.Join(content, "\n")
+	if pageNumber && p.headerText == "" {
+		p.headerText = "第 "
+	}
+}
+
+func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
+	v := s.activeDocument()
+	if v == nil || v.editor == nil {
+		return false
+	}
+	e, p := v.editor, &v.insert
+	var items []widget.MenuItem
+	add := func(label string, run func()) {
+		items = append(items, widget.MenuItem{Label: label, Run: func() { run(); s.wordChanged(v); c.Invalidate() }})
+	}
+	switch title {
+	case "分页":
+		add("分页符", func() { e.InsertBreak("page") })
+		add("分栏符", func() { e.InsertBreak("column") })
+		add("分节符 · 下一页", func() { e.InsertSection(e.Document.Sections[e.SectionIndex()].Landscape) })
+		add("分节符 · 横向", func() { e.InsertSection(true) })
+	case "分栏":
+		for n, label := range []string{"一栏", "两栏", "三栏"} {
+			add(label, func() {
+				e.EditSections(func(sections []docx.Section) []docx.Section {
+					sections[e.SectionIndex()].Cols = n + 1
+					return sections
+				})
+			})
+		}
+	case "目录":
+		add("自动目录（2 级）", func() { e.InsertTOC(2) })
+		add("自动目录（3 级）", func() { e.InsertTOC(3) })
+		add("更新目录", e.UpdateTOC)
+	case "图片":
+		add("本机图片…", func() { s.pickWordImage(v, false) })
+	case "大小":
+		if p.image == nil {
+			return false
+		}
+		for _, percent := range []int{25, 50, 75, 100} {
+			add(fmt.Sprintf("%d%% 页面宽度", percent), func() {
+				page := v.pages()[min(v.page, len(v.pages())-1)]
+				w := (page.Size.W - page.Margins.Left - page.Margins.Right) * float64(percent) / 100
+				p.image = e.UpdateImage(p.image, func(im *docx.Image) {
+					ratio := float64(im.HeightEMU) / float64(max(1, im.WidthEMU))
+					im.WidthEMU, im.HeightEMU = int64(w*12700), int64(w*12700*ratio)
+				})
+			})
+		}
+		add("紧密型环绕", func() { s.setWordImageWrap(v, "tight") })
+		add("衬于文字下方", func() { s.setWordImageWrap(v, "behind") })
+		add("浮于文字上方", func() { s.setWordImageWrap(v, "front") })
+	case "页码":
+		add("页脚", func() { s.openWordHeader(v, e.SectionIndex(), true, true) })
+		add("页眉", func() { s.openWordHeader(v, e.SectionIndex(), false, true) })
+	case "文本框":
+		add("横排文本框", func() { p.textMode, p.textValue, p.textDialog = "文本框", "", true })
+		add("竖排文本框", func() { p.textMode, p.textValue, p.textDialog = "竖排文本框", "", true })
+	case "公式":
+		add("插入线性公式…", func() { s.wordInsertCommand("d:eq") })
+		for _, formula := range []string{"a² + b² = c²", "S = πr²", "∑ xᵢ"} {
+			add(formula, func() {
+				e.InsertInline(&docx.Run{Text: formula, Props: docx.RunProps{FontASCII: "Cambria Math", Italic: true}})
+			})
+		}
+		items = append(items, widget.MenuItem{Label: "复杂公式编辑", Stage: "M5"})
+	case "符号":
+		for _, symbol := range []string{"©", "®", "™", "§", "°", "±", "×", "÷", "≤", "≥", "→", "★", "✓", "…"} {
+			add(symbol, func() { e.Paste(symbol) })
+		}
+		add("日期", func() { e.Paste(time.Now().Format("2006年1月2日")) })
+	case "删除":
+		if s.ws.Active().RibbonTab != "表格工具" {
+			return false
+		}
+		for _, command := range []struct{ label, key string }{{"删除行", "row"}, {"删除列", "column"}, {"删除表格", "table"}} {
+			add(command.label, func() { e.TableCommand(command.key) })
+		}
+	case "底纹":
+		for _, shade := range []struct{ name, color string }{{"无底纹", ""}, {"浅蓝", "dbeafe"}, {"浅绿", "dcfce7"}, {"浅黄", "fef3c7"}, {"浅灰", "f3f4f6"}} {
+			add(shade.name, func() { e.EditTable(func(t *docx.Table, r, c int) { t.Rows[r].Cells[c].Shading = shade.color }) })
+		}
+		for i, alignment := range wordAlignLabels {
+			add(alignment, func() { e.FormatParagraphs(func(p *docx.ParaProps) { p.Align = docx.Align(wordAlign[i]) }) })
+		}
+		add("所有边框", func() { e.TableCommand("st-grid") })
+		add("无边框", func() {
+			e.EditTable(func(t *docx.Table, _, _ int) {
+				t.Props.Borders = map[string]docx.Border{"top": {Style: "nil"}, "right": {Style: "nil"}, "bottom": {Style: "nil"}, "left": {Style: "nil"}, "insideH": {Style: "nil"}, "insideV": {Style: "nil"}}
+			})
+		})
+	default:
+		return false
+	}
+	widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Y+r.H+3))
+	return true
+}
+
+func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
+	e, p := v.editor, &v.insert
+	w := s.palette()
+	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() {
+			caption := "选择行列数"
+			if p.hoverRows > 0 {
+				caption = fmt.Sprintf("%d 行 × %d 列", p.hoverRows, p.hoverCols)
+			}
+			label(c, caption, 12, w.Ink2)
+			for y := 1; y <= 7; y++ {
+				ui.Row(c, func() {
+					for x := 1; x <= 9; x++ {
+						name := fmt.Sprintf("%d 行 × %d 列", y, x)
+						box := ui.Div(c, uilayout.Size(24, 22)).Border(1, w.Line2).Radius(3)
+						if y <= p.hoverRows && x <= p.hoverCols {
+							box.Bg(w.AccentSoft)
+						}
+						hit := buttonHit(c, box, name, false, w.AccentSoft)
+						if hit.Hovered && (p.hoverRows != y || p.hoverCols != x) {
+							p.hoverRows, p.hoverCols = y, x
+							c.Invalidate()
+						}
+						if hit.Clicked {
+							e.InsertTable(y, x, true)
+							p.tablePicker = false
+							s.wordChanged(v)
+							c.Invalidate()
+						}
+					}
+				}, uilayout.Gap(3))
+			}
+			if ui.Button(c, "插入表格…").Clicked() {
+				p.tablePicker, p.tableDialog = false, true
+				p.cols, p.rows, p.tableHeader = 4, 3, true
+			}
+		}, uilayout.Gap(3), uilayout.Pad(14))
+	}}, &p.tablePicker)
+	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 380, Centered: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() {
+			label(c, "表格尺寸", 13, w.Ink2)
+			wordField(c, "列数", func() { ui.InputNumber(c, &p.cols).Min(1).Max(20).Step(1) })
+			wordField(c, "行数", func() { ui.InputNumber(c, &p.rows).Min(1).Max(60).Step(1) })
+			ui.Checkbox(c, "第一行作为标题行", &p.tableHeader)
+		}, uilayout.Gap(9), uilayout.Pad(16))
+	}, OnOK: func() bool { e.InsertTable(int(p.rows), int(p.cols), p.tableHeader); s.wordChanged(v); return true }}, &p.tableDialog)
+	widget.Dialog(c, &widget.DialogSpec{Title: "页眉页脚", Width: 440, Centered: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() {
+			wordTextField(c, "内容", &p.headerText)
+			ui.Checkbox(c, "编辑页脚", &p.footer)
+			ui.Checkbox(c, "首页不同", &p.firstPage)
+			ui.Checkbox(c, "插入页码", &p.pageNumber)
+		}, uilayout.Gap(9), uilayout.Pad(16))
+	}, OnOK: func() bool {
+		where := "default"
+		if p.firstPage {
+			where = "first"
+			e.EditSections(func(sections []docx.Section) []docx.Section { sections[p.section].TitlePg = true; return sections })
+		}
+		if err := e.SetHeaderFooter(p.section, where, p.footer, p.headerText, p.pageNumber); err != nil {
+			widget.Toast(err.Error())
+			return false
+		}
+		s.wordChanged(v)
+		return true
+	}}, &p.headerDialog)
+	noteLabel := "插入脚注"
+	if p.endnote {
+		noteLabel = "插入尾注"
+	}
+	widget.Dialog(c, &widget.DialogSpec{Title: noteLabel, Width: 440, Centered: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() { wordTextField(c, "内容", &p.noteText) }, uilayout.Pad(16))
+	}, OnOK: func() bool { e.InsertNote(p.endnote, p.noteText); s.wordChanged(v); return true }}, &p.noteDialog)
+	widget.Dialog(c, &widget.DialogSpec{Title: "插入超链接", Width: 450, Centered: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() { wordTextField(c, "显示文字", &p.linkText); wordTextField(c, "地址", &p.link) }, uilayout.Gap(9), uilayout.Pad(16))
+	}, OnOK: func() bool {
+		target := strings.TrimSpace(p.link)
+		u, err := url.Parse(target)
+		if err != nil || target == "" || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "mailto" && !strings.HasPrefix(target, "#")) {
+			widget.Toast("请输入网页、邮箱或书签地址")
+			return false
+		}
+		title := p.linkText
+		if title == "" {
+			title = target
+		}
+		font := e.CurrentFont()
+		font.Color, font.Underline = "2b6cf0", "single"
+		e.InsertInline(e.Document.NewHyperlink(target, title, font))
+		s.wordChanged(v)
+		return true
+	}}, &p.linkDialog)
+	widget.Dialog(c, &widget.DialogSpec{Title: p.textMode, Width: 420, Centered: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() { wordTextField(c, "内容", &p.textValue) }, uilayout.Pad(16))
+	}, OnOK: func() bool {
+		r := &docx.Run{Text: p.textValue, Props: e.CurrentFont()}
+		if p.textMode == "公式" {
+			r.Props.FontASCII, r.Props.Italic = "Cambria Math", true
+			e.InsertInline(r)
+		} else {
+			e.InsertInline(&docx.TextBox{
+				WidthEMU: 210 * 12700, HeightEMU: 55 * 12700, OffsetXEMU: 170 * 12700,
+				Vertical: p.textMode == "竖排文本框", Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
+			})
+		}
+		s.wordChanged(v)
+		return true
+	}}, &p.textDialog)
+}
+
+func (s *Shell) wordPointerObject(c *ui.Context, v *wordDocument, page layout.Page, r geom.Rect, g wordPageGeometry, event input.Pointer) bool {
+	e, p := v.editor, &v.insert
+	point := event.Pos
+	x, y := float64(point.X-r.X)/float64(g.scale), float64(point.Y-r.Y)/float64(g.scale)
+	if event.Kind == input.Press && r.Contains(point) && event.Button == input.ButtonLeft {
+		for _, b := range page.Body {
+			if table, ok := b.(layout.TableBox); ok && wordContains(table.Frame, x, y) {
+				for _, cell := range table.Cells {
+					frame := cell.Bounds
+					frame.X += table.Frame.X
+					frame.Y += table.Frame.Y
+					col := cell.Column + cell.ColumnSpan - 1
+					if col < len(table.Table.Grid) && math.Abs(frame.X+frame.W-x) < 4 &&
+						y >= frame.Y && y <= frame.Y+frame.H {
+						if pos, ok := e.HitTest(v.page, frame.X+frame.W/2, y); ok {
+							e.SetCaret(pos, false)
+							p.drag = &wordObjectDrag{start: point, current: point, column: col, gridWidth: table.Table.Grid[col], scale: g.scale}
+							c.Invalidate()
+							return true
+						}
+					}
+				}
+			}
+			imageBox, ok := b.(layout.ImageBox)
+			if !ok {
+				if para, ok := b.(layout.ParaBox); ok {
+					for _, im := range para.Images {
+						im.Frame.X += para.X
+						im.Frame.Y += para.Y
+						if wordContains(im.Frame, x, y) {
+							imageBox = im
+							break
+						}
+					}
+				}
+			}
+			if imageBox.Image != nil && wordContains(imageBox.Frame, x, y) {
+				resize := imageBox.Image == p.image && x > imageBox.Frame.X+imageBox.Frame.W-11 && y > imageBox.Frame.Y+imageBox.Frame.H-11
+				p.image = imageBox.Image
+				p.drag = &wordObjectDrag{image: p.image, start: point, current: point, resize: resize, scale: g.scale}
+				c.Invalidate()
+				return true
+			}
+		}
+		p.image = nil
+		if event.Clicks >= 2 {
+			if y < page.Margins.Top || y > page.Size.H-page.Margins.Bottom && len(page.Footnotes) == 0 {
+				s.openWordHeader(v, page.Section, y > page.Size.H-page.Margins.Bottom, false)
+				c.Invalidate()
+				return true
+			}
+		}
+	}
+	drag := p.drag
+	if drag == nil || event.Kind != input.Move && event.Kind != input.Release {
+		return false
+	}
+	drag.current = point
+	if event.Kind == input.Move {
+		c.Invalidate()
+		return true
+	}
+	p.drag = nil
+	dx, dy := float64(point.X-drag.start.X)/float64(drag.scale), float64(point.Y-drag.start.Y)/float64(drag.scale)
+	if math.Abs(dx)+math.Abs(dy) < 1 {
+		return true
+	}
+	if drag.image == nil {
+		e.ResizeTableColumn(drag.column, drag.gridWidth+int(math.Round(dx*20)))
+	} else {
+		p.image = e.UpdateImage(drag.image, func(im *docx.Image) {
+			if drag.resize {
+				width := max(8*12700, im.WidthEMU+int64(dx*12700))
+				im.HeightEMU = int64(float64(im.HeightEMU) * float64(width) / float64(max(1, im.WidthEMU)))
+				im.WidthEMU = width
+			} else {
+				im.Floating = true
+				if im.Wrap == "inline" || im.Wrap == "" {
+					im.Wrap = "square"
+				}
+				im.OffsetXEMU += int64(dx * 12700)
+				im.OffsetYEMU += int64(dy * 12700)
+			}
+		})
+	}
+	s.wordChanged(v)
+	c.Invalidate()
+	return true
+}
+
+func wordContains(r layout.Rect, x, y float64) bool {
+	return x >= r.X && x <= r.X+r.W && y >= r.Y && y <= r.Y+r.H
+}

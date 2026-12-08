@@ -103,3 +103,33 @@ func (d *Document) ImageData(image *Image) []byte {
 	}
 	return nil
 }
+
+// NewHyperlink creates an external document relationship or an internal anchor.
+func (d *Document) NewHyperlink(target, title string, font RunProps) *Hyperlink {
+	link := &Hyperlink{Inlines: []Inline{&Run{Text: title, Props: font}}}
+	if target != "" && target[0] == '#' {
+		link.Anchor = target[1:]
+	} else {
+		link.RelID = d.pkg.AddRelationship(d.main.name, opc.Rel{
+			Type: d.words.rel + "/hyperlink", Target: target, External: true,
+		})
+	}
+	return link
+}
+
+// ImageCopy prepares a replacement image using a fresh drawing element.
+func ImageCopy(image *Image) *Image {
+	next := *image
+	next.state.source = nil
+	return &next
+}
+
+func (d *Document) EditTable(table *Table, after Table) {
+	part := table.state.part
+	if part == nil {
+		part = d.main
+	}
+	*table = after
+	bindBlocks(part, []Block{table})
+	table.state.touch()
+}

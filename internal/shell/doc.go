@@ -33,11 +33,13 @@ type wordDocument struct {
 	scrollX, scrollY float32
 	jump             bool
 	jumpPage         int
+	jumpOffset       float32
 	blinkStart       time.Time
 	origin           os.FileInfo
 	imageCache       map[*docx.Image]image.Image
 	format           wordFormatDialog
 	ruler            wordRulerDrag
+	insert           wordInsertState
 }
 
 func newWordDocument() *wordDocument {
@@ -167,6 +169,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
 	if view.editor != nil {
 		s.drawWordFormatDialogs(c, view)
+		s.drawWordInsertDialogs(c, view)
 	}
 }
 
@@ -222,7 +225,7 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 			s.editDocumentInput(c, tab, v)
 			if page, caret, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && page < len(positions) {
 				g := positions[page]
-				if v.jump {
+				if v.jump && v.jumpPage < 0 {
 					top := g.y + float32(caret.Y)*g.scale
 					if top < v.scrollY || top+float32(caret.H)*g.scale > v.scrollY+height {
 						scroll.ScrollTo(float64(v.scrollX), float64(max(0, top-height/3)))
@@ -238,8 +241,10 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 			}
 		}
 		if v.jump && v.jumpPage >= 0 && v.jumpPage < len(positions) {
-			scroll.ScrollTo(float64(v.scrollX), float64(max(0, positions[v.jumpPage].y-24)))
+			g := positions[v.jumpPage]
+			scroll.ScrollTo(float64(v.scrollX), float64(max(0, g.y-24+v.jumpOffset*g.scale)))
 			v.jump = false
+			v.jumpOffset = 0
 		}
 		x, y := scroll.Offset()
 		if v.scrollX != float32(x) || v.scrollY != float32(y) {
