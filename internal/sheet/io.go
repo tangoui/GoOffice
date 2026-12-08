@@ -17,10 +17,11 @@ import (
 // Workbook owns the editable sheets and original spreadsheet package. Use it
 // and its sheets serially, including Save and Close.
 type Workbook struct {
-	file   *excelize.File
-	sheets []*Sheet
-	styles map[int]Style
-	active int
+	file    *excelize.File
+	sheets  []*Sheet
+	styles  map[int]Style
+	active  int
+	history history
 }
 
 // NewWorkbook returns a blank workbook with one worksheet.
@@ -141,7 +142,11 @@ func (w *Workbook) Save(ctx context.Context, path string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return os.Rename(f.Name(), path)
+	if err := os.Rename(f.Name(), path); err != nil {
+		return err
+	}
+	w.history.saved = w.history.revision
+	return nil
 }
 
 type contextReader struct {
@@ -190,34 +195,37 @@ func (w *Workbook) writeCell(s *Sheet, r, c int, cell Cell) error {
 		return fmt.Errorf("cell coordinates outside worksheet: %d, %d", r, c)
 	}
 	axis := FormatRef(ref)
-	var err error
-	switch cell.Value.Kind {
-	case Empty:
-		err = w.file.SetCellValue(s.name, axis, nil)
-	case Number:
-		err = w.file.SetCellFloat(s.name, axis, cell.Value.Num, -1, 64)
-	case String:
-		if cell.Formula == "" {
-			err = w.file.SetCellStr(s.name, axis, cell.Value.Str)
-		} else {
+	before := s.Cell(r, c)
+	if before.Value != cell.Value || before.Formula != cell.Formula {
+		var err error
+		switch cell.Value.Kind {
+		case Empty:
+			err = w.file.SetCellValue(s.name, axis, nil)
+		case Number:
+			err = w.file.SetCellFloat(s.name, axis, cell.Value.Num, -1, 64)
+		case String:
+			if cell.Formula == "" {
+				err = w.file.SetCellStr(s.name, axis, cell.Value.Str)
+			} else {
+				err = w.file.SetCellDefault(s.name, axis, cell.Value.Str)
+			}
+		case Bool:
+			err = w.file.SetCellBool(s.name, axis, cell.Value.Bool)
+		case Error:
 			err = w.file.SetCellDefault(s.name, axis, cell.Value.Str)
+		default:
+			return errors.New("unknown spreadsheet value kind")
 		}
-	case Bool:
-		err = w.file.SetCellBool(s.name, axis, cell.Value.Bool)
-	case Error:
-		err = w.file.SetCellDefault(s.name, axis, cell.Value.Str)
-	default:
-		return errors.New("unknown spreadsheet value kind")
-	}
-	if err != nil {
-		return err
-	}
-	if cell.Formula != "" {
-		if err := w.file.SetCellFormula(s.name, axis, cell.Formula); err != nil {
+		if err != nil {
 			return err
 		}
+		if cell.Formula != "" {
+			if err := w.file.SetCellFormula(s.name, axis, cell.Formula); err != nil {
+				return err
+			}
+		}
 	}
-	if s.Cell(r, c).StyleID != cell.StyleID {
+	if before.StyleID != cell.StyleID {
 		if err := w.file.SetCellStyle(s.name, axis, axis, cell.StyleID); err != nil {
 			return err
 		}
