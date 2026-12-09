@@ -42,7 +42,9 @@ func pptStageRect(r geom.Rect, v *pptDocument, zoom int) (geom.Rect, float32) {
 	if w <= 0 || h <= 0 {
 		return geom.Rect{}, 1
 	}
-	width := max(1, min(r.W-44, 800*float32(zoom)/100, (r.H-44)*w/h))
+	// 100% fits the slide to the stage like WPS; lower zooms shrink from there.
+	fit := min(r.W-44, (r.H-44)*w/h)
+	width := max(1, fit*float32(min(zoom, 100))/100)
 	height := width * h / w
 	return geom.R(r.X+(r.W-width)/2, r.Y+(r.H-height)/2, width, height), width / w
 }
