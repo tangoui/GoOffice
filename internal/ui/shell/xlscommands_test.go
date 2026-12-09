@@ -92,6 +92,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:sparkline":  x.advanced.organize.open && x.advanced.organize.command == "x:sparkline",
 				"x:slicer":     x.advanced.organize.open && x.advanced.organize.command == "x:slicer",
 				"x:duplicates": x.advanced.organize.open && x.advanced.organize.command == "x:duplicates",
+				"x:goal-seek":  x.advanced.whatIf.open && x.advanced.whatIf.action == "x:goal-seek",
 				"x:sum":        x.pendingFormula == "=SUM(", "x:insfx": x.functions.open, "x:filter": filtered,
 				"x:sort": x.sort.open, "x:recalc": ws.Cell(0, 1).Value.Num == 4, "x:showf": view.showFormulas,
 				"flag:xgrid": view.hideGrid, "flag:xfbar": x.hideFormulaBar, "flag:xfreeze": frozenRows == 1,
