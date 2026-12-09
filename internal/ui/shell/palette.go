@@ -18,6 +18,7 @@ import (
 
 type paletteItem struct {
 	group, title, detail, stage string
+	icon, shortcut              string
 	kind                        kind.Kind
 	run                         func()
 }
@@ -50,7 +51,7 @@ func (s *Shell) paletteItems() []paletteItem {
 			if tool.title == i18n.T("home.splitPdf") || tool.title == i18n.T("home.pdfToWord") {
 				continue
 			}
-			items = append(items, paletteItem{group: i18n.T("palette.common"), title: tool.title, stage: tool.stage})
+			items = append(items, paletteItem{group: i18n.T("palette.common"), title: tool.title, icon: tool.icon, stage: tool.stage})
 		}
 	}
 	for _, cmd := range s.reg.Search(query) {
@@ -58,6 +59,7 @@ func (s *Shell) paletteItems() []paletteItem {
 			continue
 		}
 		items = append(items, paletteItem{group: i18n.T("palette.common"), title: cmd.Label, detail: widget.StageHint(cmd.Stage), stage: cmd.Stage,
+			icon: paletteCommandIcon(cmd.ID), shortcut: cmd.Shortcut,
 			run: func() { _ = s.reg.Run(cmd.ID) }})
 	}
 	return items
@@ -107,7 +109,11 @@ func (s *Shell) drawPalette(c *ui.Context) {
 					}
 					box := ui.Row(c, func() {
 						if item.kind == kind.Home {
-							s.symbol(c, "cmd", 16, p.Ink2)
+							if item.icon != "" {
+								s.symbol(c, item.icon, 16, p.Ink2)
+							} else {
+								ui.Div(c, layout.Size(16, 16), layout.Shrink(0))
+							}
 						} else {
 							s.drawBadge(c, item.kind, 21, 18, 8.96)
 						}
@@ -116,6 +122,10 @@ func (s *Shell) drawPalette(c *ui.Context) {
 							label(c, item.detail, 12, p.Ink3).Ellipsis().Layout(layout.MinW(0))
 						} else if item.stage != "" {
 							label(c, widget.StageHint(item.stage), 12, p.Ink3)
+						}
+						if item.shortcut != "" {
+							ui.Div(c, layout.Grow(1))
+							label(c, item.shortcut, 12, p.Ink3)
 						}
 					}, layout.H(33), layout.Gap(10), layout.Middle(), layout.PadVH(0, 16))
 					if i == s.paletteIndex {
@@ -143,3 +153,15 @@ func (s *Shell) drawPalette(c *ui.Context) {
 		c.Invalidate()
 	}
 }
+
+// paletteCommandIcons gives registry commands the same icons the ribbon and
+// menus use; commands without one leave the icon slot blank.
+var paletteCommandIcons = map[string]string{
+	"save": "save", "saveas": "saveas", "print": "print", "undo": "undo", "redo": "redo",
+	"ai": "ai", "share": "share", "open": "open", "settings": "gear", "close": "close",
+	"new": "new", "theme": "moon", "find": "find", "fr:find": "find", "pd:dual": "side",
+	"pd:read": "read", "pd:export": "extract", "zoomto": "fit", "sign": "sign",
+	"stamp": "stamp", "brush": "brush",
+}
+
+func paletteCommandIcon(id string) string { return paletteCommandIcons[id] }
