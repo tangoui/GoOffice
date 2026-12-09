@@ -218,3 +218,34 @@ func (e *Editor) NoteAnchors() []NoteAnchor {
 	}
 	return out
 }
+
+func (e *Editor) CurrentEquation() *docx.Equation {
+	pos := e.Selection.Focus
+	p := e.Paragraph(pos)
+	if p == nil {
+		return nil
+	}
+	offset := 0
+	for _, item := range p.Inlines {
+		end := offset + inlineSize(item)
+		if eq, ok := item.(*docx.Equation); ok && pos.Offset >= offset && pos.Offset <= end {
+			return eq
+		}
+		offset = end
+	}
+	return nil
+}
+
+func (e *Editor) ReplaceEquation(old, next *docx.Equation) {
+	for _, ref := range e.paragraphs {
+		for i, item := range ref.p.Inlines {
+			if item != old {
+				continue
+			}
+			changed := slices.Clone(ref.p.Inlines)
+			changed[i] = next
+			e.apply([]action{e.setParagraph(ref.pos, ref.p, ref.p.Props, changed)}, e.Selection, timeZero)
+			return
+		}
+	}
+}

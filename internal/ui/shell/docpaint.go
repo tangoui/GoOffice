@@ -179,7 +179,9 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 		}
 		for _, span := range line.Spans {
 			run := b.Runs[span.Run]
-			if run.Object == nil {
+			if run.Equation != nil {
+				p.drawEquation(run.Equation, frame.X+float32(span.X)*p.scale, top+float32(line.Ascent)*p.scale)
+			} else if run.Object == nil {
 				if b.TOC {
 					x := frame.X + float32(span.X)*p.scale
 					for _, glyph := range span.Glyphs {

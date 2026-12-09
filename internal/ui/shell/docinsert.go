@@ -28,6 +28,9 @@ import (
 
 type wordInsertState struct {
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
+	equationOpen                                                               bool
+	equationTarget                                                             *docx.Equation
+	equationInput                                                              string
 	cropOpen                                                                   bool
 	cropValues                                                                 [4]string
 	rows, cols                                                                 float64
@@ -138,7 +141,10 @@ func (s *Shell) wordInsertCommand(key string) {
 	case "d:toc":
 		e.InsertTOC(3)
 	case "d:eq":
-		p.textMode, p.textValue, p.textDialog = "公式", "", true
+		p.equationOpen, p.equationInput, p.equationTarget = true, "", e.CurrentEquation()
+		if p.equationTarget != nil {
+			p.equationInput = p.equationTarget.Linear()
+		}
 	case "dlg:link":
 		p.link, p.linkText, p.linkDialog = "", e.SelectedText(), true
 	case "dimg:crop":
@@ -294,13 +300,14 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 		add("横排文本框", func() { p.textMode, p.textValue, p.textDialog = "文本框", "", true })
 		add("竖排文本框", func() { p.textMode, p.textValue, p.textDialog = "竖排文本框", "", true })
 	case "公式":
-		add("插入线性公式…", func() { s.wordInsertCommand("d:eq") })
-		for _, formula := range []string{"a² + b² = c²", "S = πr²", "∑ xᵢ"} {
-			add(formula, func() {
-				e.InsertInline(&docx.Run{Text: formula, Props: docx.RunProps{FontASCII: "Cambria Math", Italic: true}})
+		for _, formula := range wordEquations {
+			add(formula.name, func() {
+				if eq, err := docx.ParseEquation(formula.input); err == nil {
+					e.InsertInline(eq)
+				}
 			})
 		}
-		items = append(items, widget.MenuItem{Label: "复杂公式编辑", Stage: "M5"})
+		add("插入新公式", func() { s.wordInsertCommand("d:eq") })
 	case "符号":
 		for _, symbol := range []string{"©", "®", "™", "§", "°", "±", "×", "÷", "≤", "≥", "→", "★", "✓", "…"} {
 			add(symbol, func() { e.Paste(symbol) })
@@ -335,6 +342,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 
 func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordCrop(c, v)
+	s.drawWordEquation(c, v)
 	e, p := v.editor, &v.insert
 	w := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {
@@ -430,15 +438,10 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 		ui.Column(c, func() { wordTextField(c, "内容", &p.textValue) }, uilayout.Pad(16))
 	}, OnOK: func() bool {
 		r := &docx.Run{Text: p.textValue, Props: e.CurrentFont()}
-		if p.textMode == "公式" {
-			r.Props.FontASCII, r.Props.Italic = "Cambria Math", true
-			e.InsertInline(r)
-		} else {
-			e.InsertInline(&docx.TextBox{
-				WidthEMU: 210 * 12700, HeightEMU: 55 * 12700, OffsetXEMU: 170 * 12700,
-				Vertical: p.textMode == "竖排文本框", Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
-			})
-		}
+		e.InsertInline(&docx.TextBox{
+			WidthEMU: 210 * 12700, HeightEMU: 55 * 12700, OffsetXEMU: 170 * 12700,
+			Vertical: p.textMode == "竖排文本框", Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
+		})
 		s.wordChanged(v)
 		return true
 	}}, &p.textDialog)

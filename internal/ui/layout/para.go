@@ -44,6 +44,7 @@ type Run struct {
 	RevisionKind                string
 	CommentIDs                  []int
 	Object                      *InlineObject
+	Equation                    *MathBox
 }
 
 type InlineObject struct {
@@ -224,6 +225,9 @@ func measureRun(run Run, sh Shaper) runMetrics {
 	m.descent = max(0, m.descent-m.rise)
 	if run.Object != nil {
 		m.ascent, m.descent = run.Object.Height, 0
+	}
+	if run.Equation != nil {
+		m.ascent, m.descent = run.Equation.Ascent, run.Equation.Descent
 	}
 	return m
 }
