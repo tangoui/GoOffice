@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"slices"
 	"strconv"
 
 	sysprint "github.com/tangoui/tango/sys/print"
@@ -46,61 +47,147 @@ type xlsPrintTrack struct {
 }
 
 type xlsPrintPage struct {
-	ws            *sheet.Sheet
-	book          *sheet.Workbook
-	width, height float32
-	scale         float32
-	margin        float32
-	rows, columns []xlsPrintTrack
+	ws                  *sheet.Sheet
+	book                *sheet.Workbook
+	width, height       float32
+	scale               float32
+	left, top           float32
+	grid, headers, gray bool
+	rows, columns       []xlsPrintTrack
+}
+
+type xlsPageSetup struct {
+	width, height            float32
+	left, top, right, bottom float32
+	scale                    float32
+	fitRows, fitCols         int
+	rowBreaks, columnBreaks  []int
+	headers, grid, gray      bool
+	centerX, centerY         bool
+	overThenDown             bool
 }
 
 func paginateXLS(ws *sheet.Sheet, rng sheet.Range, width, height float32, scaling string, headers bool) []xlsPrintPage {
-	const margin = 46
+	setup := xlsPageSetup{
+		width: width, height: height, left: 46, right: 46, top: 46, bottom: 46,
+		scale: 1, headers: headers, overThenDown: true,
+	}
+	if scaling == xlsFitWidth || scaling == xlsFitPage {
+		setup.fitCols = 1
+	}
+	if scaling == xlsFitHeight || scaling == xlsFitPage {
+		setup.fitRows = 1
+	}
+	return paginateXLSRegion(ws, rng, setup)
+}
+
+func paginateXLSRegion(ws *sheet.Sheet, rng sheet.Range, setup xlsPageSetup) []xlsPrintPage {
 	top, left, bottom, right := rng.Limits()
+	usableW, usableH := setup.width-setup.left-setup.right, setup.height-setup.top-setup.bottom
+	if usableW <= 0 || usableH <= 0 {
+		return nil
+	}
 	rows := make([]xlsPrintTrack, 0, bottom-top+1)
 	cols := make([]xlsPrintTrack, 0, right-left+1)
-	totalWidth, totalHeight := float32(0), float32(0)
 	for col := left; col <= right; col++ {
 		if size := sheetview.ColPixels(ws, col); !ws.Hidden(false, col) && size > 0 {
 			cols = append(cols, xlsPrintTrack{col, size})
-			totalWidth += size
 		}
 	}
 	for row := top; row <= bottom; row++ {
 		if size := sheetview.RowPixels(ws, row); ws.RowVisible(row) && size > 0 {
 			rows = append(rows, xlsPrintTrack{row, size})
-			totalHeight += size
 		}
 	}
 	if len(rows) == 0 || len(cols) == 0 {
 		return nil
 	}
-	usableW, usableH := width-2*margin, height-2*margin
 	headW, headH := float32(0), float32(0)
-	if headers {
+	if setup.headers {
 		headW, headH = 42, 25
 	}
-	scale := float32(1)
-	if scaling == xlsFitWidth || scaling == xlsFitPage {
-		scale = min(scale, usableW/(totalWidth+headW))
+	scale := setup.scale
+	if setup.fitCols > 0 {
+		scale = min(scale, xlsFitScale(cols, usableW, headW, setup.fitCols))
 	}
-	if scaling == xlsFitHeight || scaling == xlsFitPage {
-		scale = min(scale, usableH/(totalHeight+headH))
+	if setup.fitRows > 0 {
+		scale = min(scale, xlsFitScale(rows, usableH, headH, setup.fitRows))
 	}
+	rowPages := xlsPaginateAxis(rows, usableH/scale-headH, setup.rowBreaks)
+	colPages := xlsPaginateAxis(cols, usableW/scale-headW, setup.columnBreaks)
 	var pages []xlsPrintPage
-	for _, rs := range xlsPaginateAxis(rows, usableH/scale-headH) {
-		for _, cs := range xlsPaginateAxis(cols, usableW/scale-headW) {
-			pages = append(pages, xlsPrintPage{ws: ws, width: width, height: height, scale: scale, margin: margin, rows: rs, columns: cs})
+	addPage := func(rs, cs []xlsPrintTrack) {
+		x, y := setup.left, setup.top
+		if setup.centerX {
+			x += max(0, usableW-scale*(headW+xlsTracksSize(cs))) / 2
+		}
+		if setup.centerY {
+			y += max(0, usableH-scale*(headH+xlsTracksSize(rs))) / 2
+		}
+		pages = append(pages, xlsPrintPage{
+			ws: ws, width: setup.width, height: setup.height, scale: scale, left: x, top: y,
+			rows: rs, columns: cs, grid: setup.grid, headers: setup.headers, gray: setup.gray,
+		})
+	}
+	if setup.overThenDown {
+		for _, rs := range rowPages {
+			for _, cs := range colPages {
+				addPage(rs, cs)
+			}
+		}
+	} else {
+		for _, cs := range colPages {
+			for _, rs := range rowPages {
+				addPage(rs, cs)
+			}
 		}
 	}
 	return pages
 }
 
-func xlsPaginateAxis(tracks []xlsPrintTrack, available float32) [][]xlsPrintTrack {
+func xlsTracksSize(tracks []xlsPrintTrack) (size float32) {
+	for _, track := range tracks {
+		size += track.size
+	}
+	return size
+}
+
+func xlsFitScale(tracks []xlsPrintTrack, usable, heading float32, pages int) float32 {
+	if pages == 1 {
+		return min(1, usable/(xlsTracksSize(tracks)+heading))
+	}
+	// Search the discrete packing boundary, since tracks cannot split across pages.
+	low, high := float32(0), float32(1)
+	for range 20 {
+		scale := (low + high) / 2
+		available := usable/scale - heading
+		used, count := float32(0), 1
+		for _, track := range tracks {
+			if used > 0 && used+track.size > available+.01 {
+				count++
+				used = 0
+			}
+			used += track.size
+		}
+		if count <= pages {
+			low = scale
+		} else {
+			high = scale
+		}
+	}
+	return low
+}
+
+func xlsPaginateAxis(tracks []xlsPrintTrack, available float32, breaks []int) [][]xlsPrintTrack {
 	var pages [][]xlsPrintTrack
 	first, used := 0, float32(0)
 	for i, track := range tracks {
-		if i > first && used+track.size > available+.01 {
+		breakHere := false
+		if len(breaks) > 0 && i > 0 {
+			at, _ := slices.BinarySearch(breaks, tracks[i-1].index+1)
+			breakHere = at < len(breaks) && breaks[at] <= track.index
+		}
+		if i > first && (breakHere || used+track.size > available+.01) {
 			pages = append(pages, tracks[first:i])
 			first, used = i, 0
 		}
@@ -242,7 +329,7 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 	p := theme.Light()
 	factor := r.W / page.width
 	l.Clip(r, geom.Rad(0))
-	l.Transform(geom.Translate(r.X+page.margin*factor, r.Y+page.margin*factor).Mul(geom.Scale(factor*page.scale, factor*page.scale)))
+	l.Transform(geom.Translate(r.X+page.left*factor, r.Y+page.top*factor).Mul(geom.Scale(factor*page.scale, factor*page.scale)))
 	x0, y0 := float32(0), float32(0)
 	if headers {
 		x0, y0 = 42, 25
