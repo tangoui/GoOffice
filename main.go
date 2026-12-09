@@ -20,6 +20,9 @@ import (
 	"gooffice/internal/ui/widget"
 )
 
+var startupFirstPresent func(uihost.FirstPresent)
+var startupSurfaceKind tango.SurfaceKind
+
 func main() {
 	rules, policyErr := policy.Load()
 	st, warnings := store.OpenWithPolicy("", rules)
@@ -61,9 +64,11 @@ func main() {
 				Resizable:   true,
 				Centered:    true,
 				AcceptFiles: true,
+				Kind:        startupSurfaceKind,
 				Appearance:  tango.Appearance{TitleBar: tango.TitleBarNone},
 			},
-			Flavor: shell.NewTangoTheme,
+			Flavor:         shell.NewTangoTheme,
+			OnFirstPresent: startupFirstPresent,
 		}, s.Draw, ui.RunnerOptions{})
 		if err != nil {
 			log.Fatal(err)

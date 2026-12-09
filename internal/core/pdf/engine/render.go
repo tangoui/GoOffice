@@ -10,6 +10,7 @@ import (
 	"math"
 
 	"gooffice/internal/core/pdf/cache"
+	"gooffice/internal/core/pdf/perftrace"
 
 	"github.com/klippa-app/go-pdfium/enums"
 	"github.com/klippa-app/go-pdfium/requests"
@@ -21,7 +22,9 @@ const (
 )
 
 func (d *pdfDoc) Render(ctx context.Context, i int, scale float64, opt RenderOpt) (*image.RGBA, error) {
+	wait := perftrace.Start(ctx, "pdfium.worker_wait")
 	release, err := d.acquire(ctx)
+	wait()
 	if err != nil {
 		return nil, err
 	}
@@ -50,14 +53,16 @@ func (d *pdfDoc) Render(ctx context.Context, i int, scale float64, opt RenderOpt
 	}
 	key := cache.Key{DocID: string(d.ref), Page: i, ScaleQ: scaleQ, Rev: d.revision,
 		Width: w, Height: h, Background: bg, Annotations: opt.Annotations}
-	if img, ok := d.engine.images.Get(key); ok {
-		return copyRGBA(img), ctx.Err()
+	if !opt.SkipCache {
+		if img, ok := d.engine.images.Get(key); ok {
+			return copyRGBA(img), ctx.Err()
+		}
 	}
 	img, err := d.renderBitmap(ctx, i, w, h, bg, opt.Annotations)
 	if err != nil {
 		return nil, err
 	}
-	if len(img.Pix) <= renderCacheBytes {
+	if !opt.SkipCache && len(img.Pix) <= renderCacheBytes {
 		d.engine.images.Put(key, copyRGBA(img))
 	}
 	return img, nil
@@ -110,15 +115,18 @@ func (d *pdfDoc) renderBitmap(ctx context.Context, i, w, h int, bg color.NRGBA, 
 	if err != nil {
 		return nil, err
 	}
+	raster := perftrace.Start(ctx, "pdfium.raster")
 	_, err = d.worker.FPDF_RenderPageBitmap(&requests.FPDF_RenderPageBitmap{
 		Bitmap: bm.Bitmap, Page: d.page(i), SizeX: w, SizeY: h, Flags: flags,
 	})
+	raster()
 	if err != nil {
 		return nil, err
 	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	defer perftrace.Start(ctx, "pdfium.bitmap_copy")()
 	raw, err := d.worker.FPDFBitmap_GetBuffer(&requests.FPDFBitmap_GetBuffer{Bitmap: bm.Bitmap})
 	if err != nil {
 		return nil, err

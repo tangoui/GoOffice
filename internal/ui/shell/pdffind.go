@@ -116,24 +116,69 @@ func (s *Shell) pdfPageText(v *pdfDocument, page int) engine.PageText {
 	if p, ok := v.pageTexts[page]; ok {
 		return p
 	}
-	var p engine.PageText
-	err := v.Session.WithDoc(func(doc engine.Doc) error {
-		var err error
-		p, err = doc.Text(context.Background(), page)
-		return err
-	})
+	p, err := readPDFPageText(context.Background(), v, page)
 	if err == nil {
-		if len(v.pageTexts) > 12 {
-			clear(v.pageTexts)
-		}
-		if v.pageTexts == nil {
-			v.pageTexts = make(map[int]engine.PageText)
-		}
-		v.pageTexts[page] = p
+		v.cachePageText(page, p)
 	}
 	return p
 }
 
+func readPDFPageText(ctx context.Context, v *pdfDocument, page int) (engine.PageText, error) {
+	var p engine.PageText
+	err := v.Session.WithDoc(func(doc engine.Doc) error {
+		var err error
+		p, err = doc.Text(ctx, page)
+		return err
+	})
+	return p, err
+}
+
+func (v *pdfDocument) cachePageText(page int, text engine.PageText) {
+	if len(v.pageTexts) > 12 {
+		clear(v.pageTexts)
+	}
+	if v.pageTexts == nil {
+		v.pageTexts = make(map[int]engine.PageText)
+	}
+	v.pageTexts[page] = text
+}
+
+func (s *Shell) requestPDFAccessibleText(v *pdfDocument) {
+	if v.accessibleTextPending {
+		return
+	}
+	// Start with the current page, then expose the rest of the visible pages.
+	pages := append([]int{v.Current}, v.Layout.Visible(v.ScrollY, v.ViewportH, 0)...)
+	for _, page := range pages {
+		if _, ok := v.pageTexts[page]; ok {
+			continue
+		}
+		post := s.pdf.post
+		if post == nil {
+			s.pdfPageText(v, page)
+			continue
+		}
+		if s.pdfImage(v, page) == nil {
+			continue
+		}
+		ctx, cancel := context.WithCancel(context.Background())
+		v.accessibleTextPending, v.accessibleTextCancel = true, cancel
+		revision := v.Revision
+		go func() {
+			text, _ := readPDFPageText(ctx, v, page)
+			post(func() {
+				v.accessibleTextPending, v.accessibleTextCancel = false, nil
+				if !v.closed && v.Revision == revision && ctx.Err() == nil {
+					if _, ok := v.pageTexts[page]; !ok {
+						v.cachePageText(page, text)
+					}
+				}
+				cancel()
+			})
+		}()
+		return
+	}
+}
 func (s *Shell) paintPDFText(l *paint.List, v *pdfDocument, pb pdfview.PageBox, rect geom.Rect) {
 	for i, hit := range v.Hits {
 		if hit.Page != pb.Index {

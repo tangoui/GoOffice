@@ -17,6 +17,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/uihost"
 	"github.com/tetratelabs/wazero"
 
 	"github.com/tangoui/tango/ui/layout"
@@ -28,6 +29,7 @@ import (
 	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
+	"gooffice/internal/core/pdf/perftrace"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/pdfview"
 	"gooffice/internal/ui/theme"
@@ -66,17 +68,34 @@ var compiledPDFEngine = sync.OnceValues(func() (engine.Engine, error) {
 // sharedPDFEngine serves the interactive viewers. With a warm compilation
 // cache it is the compiled engine; on the first launch after an install or
 // update it falls back to the interpreter so the first page appears
-// quickly, and compiles in the background for heavy jobs and later
-// launches.
-var sharedPDFEngine = sync.OnceValues(func() (engine.Engine, error) {
+// quickly. The first raster schedules a disk-cache warmup for later launches.
+var interpreterPDFEngine = sync.OnceValues(func() (engine.Engine, error) {
+	start := time.Now()
+	eng, err := engine.New(engine.Options{Instances: 1, Interpreter: true})
+	log.Printf("PDFium interpreter initialization: %s", time.Since(start))
+	return eng, err
+})
+
+func sharedPDFEngine() (engine.Engine, error) {
 	if _, dir := pdfCompilationCache(); dir != "" && pdfCacheWarm(dir) {
 		return compiledPDFEngine()
 	}
-	go compiledPDFEngine()
-	start := time.Now()
-	eng, err := engine.New(engine.Options{Interpreter: true})
-	log.Printf("PDFium interpreter initialization: %s", time.Since(start))
-	return eng, err
+	return interpreterPDFEngine()
+}
+
+var warmPDFCache = sync.OnceFunc(func() {
+	_, dir := pdfCompilationCache()
+	if dir == "" || pdfCacheWarm(dir) {
+		return
+	}
+	time.AfterFunc(time.Second, func() {
+		start := time.Now()
+		if err := engine.WarmCompilationCache(dir); err != nil {
+			log.Printf("PDFium compilation cache warmup: %v", err)
+			return
+		}
+		log.Printf("PDFium compilation cache warmup: %s", time.Since(start))
+	})
 })
 
 func pdfCacheWarm(dir string) bool {
@@ -92,6 +111,7 @@ func pdfCacheWarm(dir string) bool {
 }
 
 type pdfShell struct {
+	observe                                      perftrace.Observer
 	post                                         func(func())
 	images                                       *cache.Cache
 	opening                                      map[string]bool
@@ -134,6 +154,8 @@ type pdfDocument struct {
 	findFocus                bool
 	findResultsQuery         string
 	pageTexts                map[int]engine.PageText
+	accessibleTextPending    bool
+	accessibleTextCancel     context.CancelFunc
 	selectPage               int
 	selectStart              engine.Point
 	selecting                bool
@@ -174,6 +196,7 @@ type pdfDocument struct {
 func (s *Shell) BindRunner(runner *ui.Runner) {
 	s.pdf.post = runner.Post
 	s.keyboardPointer.send = runner.HandleEvent
+	s.pptCPU = uihost.Renderer(runner) == "cpu"
 }
 
 func (s *Shell) activePDF() *pdfDocument {
@@ -206,7 +229,8 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 	s.pdf.opening[path] = true
 	post := s.pdf.post
 	work := func() {
-		view, err := loadFixedLayout(path, password, post != nil)
+		ctx := perftrace.WithObserver(context.Background(), s.pdf.observe)
+		view, err := loadFixedLayout(ctx, path, password, post != nil)
 		if view != nil {
 			s.pdf.sessions.Store(view.Session, struct{}{})
 		}
@@ -268,16 +292,20 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 	}
 }
 
-func loadPDF(path, password string, quick bool) (*pdfDocument, error) {
+func loadPDF(ctx context.Context, path, password string, quick bool) (*pdfDocument, error) {
 	st, err := os.Stat(path)
 	if err != nil {
 		return nil, err
 	}
+	init := perftrace.Start(ctx, "pdfium.viewer_init")
 	eng, err := sharedPDFEngine()
+	init()
 	if err != nil {
 		return nil, err
 	}
-	session, err := pdfview.Open(context.Background(), eng, path, password)
+	open := perftrace.Start(ctx, "pdf.session_open")
+	session, err := pdfview.Open(ctx, eng, path, password)
+	open()
 	if err != nil {
 		return nil, err
 	}
@@ -286,7 +314,10 @@ func loadPDF(path, password string, quick bool) (*pdfDocument, error) {
 	if quick {
 		load = doc.LoadFirstPage
 	}
-	if err := load(); err != nil {
+	geometry := perftrace.Start(ctx, "pdf.first_geometry")
+	err = load()
+	geometry()
+	if err != nil {
 		_ = session.Close()
 		return nil, err
 	}
@@ -358,6 +389,9 @@ func (s *Shell) releasePDF(d *workspace.Doc) {
 		view.renderer.queue.stop()
 		if view.geometryCancel != nil {
 			view.geometryCancel()
+		}
+		if view.accessibleTextCancel != nil {
+			view.accessibleTextCancel()
 		}
 		view.thumbs.queue.stop()
 		if view.findCancel != nil {
@@ -431,6 +465,9 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 	pages := view.Layout.Visible(view.ScrollY, height, 1)
 	pixelScale := c.PixelScale()
 	s.requestPDFImages(view, pages, pixelScale)
+	if c.A11yEnabled() && view.Session != nil {
+		s.requestPDFAccessibleText(view)
+	}
 	ui.Key(c, view.id, func() {
 		scroll := ui.Scroll(c, func() {
 			ui.StackBox(c, func() {
@@ -440,7 +477,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 					ui.Key(c, i, func() {
 						box := ui.StackBox(c, func() {
 							if c.A11yEnabled() && view.Session != nil {
-								content := strings.TrimSpace(string(s.pdfPageText(view, i).Runes))
+								content := strings.TrimSpace(string(view.pageTexts[i].Runes))
 								if content != "" {
 									ui.Div(c, layout.Fill()).Semantics(a11y.RoleParagraph, content)
 								}

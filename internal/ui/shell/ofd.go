@@ -29,9 +29,9 @@ func (s *Shell) bindOFDOutput(app *tango.App, surface *tango.Surface) {
 	}
 }
 
-func loadFixedLayout(path, password string, quick bool) (*pdfDocument, error) {
+func loadFixedLayout(ctx context.Context, path, password string, quick bool) (*pdfDocument, error) {
 	if extension(path) != ".ofd" {
-		return loadPDF(path, password, quick)
+		return loadPDF(ctx, path, password, quick)
 	}
 	info, err := os.Stat(path)
 	if err != nil {

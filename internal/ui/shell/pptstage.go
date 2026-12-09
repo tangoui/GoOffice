@@ -188,7 +188,12 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	}
 	box.Paint(func(l *paint.List, r geom.Rect) {
 		area, scale := v.stageRect(r, tab.Zoom)
-		l.Shadows(area, geom.Rad(2), []paint.Shadow{{Y: 2, Blur: 6, Color: color.NRGBA{A: 38}}, {Y: 16, Blur: 40, Spread: -16, Color: color.NRGBA{A: 89}}})
+		shadows := []paint.Shadow{{Y: 2, Blur: 6, Color: color.NRGBA{A: 38}}, {Y: 16, Blur: 40, Spread: -16, Color: color.NRGBA{A: 89}}}
+		if phase >= 1 && slidepaint.HasOpaqueBackground(v.current(), v.p) {
+			paintExposedPaperShadow(l, area, c.Size(), c.PixelScale(), 2, shadows)
+		} else {
+			l.Shadows(area, geom.Rad(2), shadows)
+		}
 		opt := slidepaint.Opt{Origin: geom.Pt(area.X, area.Y), Assets: v.images, PlaceholderHints: true, SkipTextID: skip}
 		if !v.fontsReplaced {
 			opt.Shaper = slidepaint.TangoShaper{OnReplace: func() {
@@ -201,7 +206,11 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 				return visualAnimation(v.anim.preview.Object(id, now), objectBounds(v.current().Shapes, id, scale, v.p, v.current()), area.H)
 			}
 		}
+		start := len(l.Ops)
 		paintPPTTransition(l, v.p, v.current(), area, scale, opt, kind, phase)
+		if s.pptCPU && s.pdf.post != nil && phase >= 1 && !activePreview && v.drag.mode == "" {
+			v.raster.replace(l, start, c.PixelScale(), s.pdf.post)
+		}
 		l.Clip(area, geom.Rad(2))
 		if v.flags["pgrid"] {
 			grid := color.NRGBA{A: 16}

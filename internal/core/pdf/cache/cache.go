@@ -33,6 +33,12 @@ func New(maxBytes int64) *Cache {
 	return &Cache{maxBytes: maxBytes, entries: make(map[Key]*list.Element)}
 }
 
+func (c *Cache) Bytes() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.used
+}
+
 func (c *Cache) Get(key Key) (*image.RGBA, bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
