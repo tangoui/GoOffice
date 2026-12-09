@@ -71,6 +71,7 @@ func (d *Document) ReviewSnapshot() func() {
 		}
 		if d.commentsPart != nil {
 			d.commentsPart.dirty = true
+			d.threadDirty = d.threadDirty || d.threadPackagePart() != nil
 		}
 		d.main.dirty = true
 	}

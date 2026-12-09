@@ -107,6 +107,7 @@ func OpenWithPassword(ctx context.Context, filename, password string) (*Document
 		return nil, err
 	}
 	d.refreshAnchors()
+	d.readCommentThreads()
 	return d, nil
 }
 

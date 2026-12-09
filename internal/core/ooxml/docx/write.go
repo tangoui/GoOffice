@@ -45,6 +45,9 @@ func (d *Document) SaveWithPassword(ctx context.Context, path, password string) 
 	if d.main == nil {
 		return fmt.Errorf("uninitialized document")
 	}
+	if err := d.writeCommentThreads(ctx); err != nil {
+		return err
+	}
 	for _, part := range d.parts {
 		if !part.dirty || part.render == nil {
 			continue

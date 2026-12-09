@@ -26,6 +26,7 @@ type Document struct {
 	Settings            Settings
 
 	settingsPart, commentsPart *partState
+	threadDirty                bool
 	nextRevision               int
 	revisionAuthor             string
 	pkg                        *opc.Package
@@ -270,12 +271,15 @@ type Settings struct {
 }
 
 type Comment struct {
-	Anchor       RangeRef
-	Anchored     bool
-	ID           int
-	Author, Text string
-	Date         time.Time
-	Blocks       []Block
+	Reply, Resolved bool
+	ParentID        int
+	paragraphID     string
+	Anchor          RangeRef
+	Anchored        bool
+	ID              int
+	Author, Text    string
+	Date            time.Time
+	Blocks          []Block
 }
 
 func (*Paragraph) isBlock() {}

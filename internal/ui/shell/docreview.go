@@ -24,7 +24,7 @@ import (
 type wordReviewState struct {
 	findFocus                  bool
 	commentOpen, findOpen      bool
-	commentEdit                bool
+	commentEdit, commentReply  bool
 	commentID, revisionID      int
 	hasComment, hasRevision    bool
 	commentText                string
@@ -69,7 +69,7 @@ func (s *Shell) wordReviewCommand(key string) {
 		r.matchIndex = -1
 		r.message = ""
 	case "d:comment":
-		r.commentOpen, r.commentEdit, r.commentText = true, false, ""
+		r.commentOpen, r.commentEdit, r.commentReply, r.commentText = true, false, false, ""
 		s.flags["docCmt"] = true
 	case "d:cmt:prev", "d:cmt:next":
 		if n := len(e.Document.Comments); n != 0 {
@@ -211,7 +211,9 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 	e, r := v.editor, &v.review
 	p := s.palette()
 	title := "新建批注"
-	if r.commentEdit {
+	if r.commentReply {
+		title = "答复"
+	} else if r.commentEdit {
 		title = "编辑批注"
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 440, Centered: true,
@@ -222,7 +224,9 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 				widget.Toast("请输入批注内容")
 				return false
 			}
-			if r.commentEdit {
+			if r.commentReply {
+				e.ReplyToComment(r.commentID, r.commentText)
+			} else if r.commentEdit {
 				e.EditComment(r.commentID, r.commentText)
 			} else {
 				id := e.AddComment("我", r.commentText)
@@ -407,17 +411,26 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 			label(c, "没有批注和修订", 12, p.Ink3)
 		}
 		for _, comment := range e.Document.Comments {
+			if comment.Reply {
+				continue
+			}
 			ui.Key(c, comment.ID, func() {
 				selected := r.hasComment && r.commentID == comment.ID
 				wordReviewCard(c, s, comment.Author, wordReviewDate(comment.Date), comment.Text, selected, wordAuthorColor(comment.Author),
 					func() { s.selectWordComment(v, comment.ID) }, func() {
-						for _, name := range []string{"答复", "解决"} {
-							box := ui.Row(c, func() { label(c, name, 11, p.Ink3) }, uilayout.H(20), uilayout.Middle())
-							hit := buttonHit(c, box, name, true, p.Hover)
-							s.controlTip(c, box, hit, name, "", "M5")
+						if ui.Button(c, "答复").Text().Size(ui.Small).Clicked() {
+							r.commentID, r.commentReply, r.commentEdit, r.commentOpen, r.commentText = comment.ID, true, false, true, ""
+						}
+						resolve := "解决"
+						if comment.Resolved {
+							resolve = "重新打开"
+						}
+						if ui.Button(c, resolve).Text().Size(ui.Small).Clicked() {
+							e.ResolveComment(comment.ID, !comment.Resolved)
+							s.wordChanged(v)
 						}
 						if ui.Button(c, "编辑").Text().Size(ui.Small).Clicked() {
-							r.hasComment, r.commentID, r.commentEdit, r.commentOpen, r.commentText = true, comment.ID, true, true, comment.Text
+							r.hasComment, r.commentID, r.commentReply, r.commentEdit, r.commentOpen, r.commentText = true, comment.ID, false, true, true, comment.Text
 						}
 						if ui.Button(c, "删除").Text().Size(ui.Small).Clicked() {
 							e.DeleteComment(comment.ID)
@@ -425,6 +438,11 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 							s.wordChanged(v)
 						}
 					})
+				for _, reply := range e.Document.Comments {
+					if reply.Reply && reply.ParentID == comment.ID {
+						ui.Paragraph(c, reply.Author+"  "+reply.Text).Size(11).Color(p.Ink3).Layout(uilayout.PadVH(2, 14))
+					}
+				}
 			})
 		}
 	}, uilayout.Grow(1), uilayout.Pad(10), uilayout.Gap(8))
