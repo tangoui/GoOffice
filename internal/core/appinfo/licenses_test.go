@@ -12,6 +12,8 @@ func TestThirdPartyLicenses(t *testing.T) {
 	want := map[string]string{
 		"FFmpeg":                          "LGPL-2.1-or-later",
 		"libmpv":                          "LGPL-2.1-or-later",
+		"Tesseract OCR":                   "Apache-2.0",
+		"Noto Sans SC":                    "OFL-1.1",
 		"github.com/tangoui/tango":        "MIT",
 		"github.com/klippa-app/go-pdfium": "MIT",
 		"github.com/xuri/excelize/v2":     "BSD-3-Clause",
