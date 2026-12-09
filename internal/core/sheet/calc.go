@@ -18,6 +18,7 @@ type calculation struct {
 	graph     *formula.Graph
 	circular  map[Ref]bool
 	evaluated int
+	dynamic   []Ref
 }
 
 func (w *Workbook) buildGraph(ctx context.Context) error {
@@ -26,6 +27,7 @@ func (w *Workbook) buildGraph(ctx context.Context) error {
 		sheetNames[strings.ToLower(s.name)] = s.name
 	}
 	var formulas []formula.Formula
+	var dynamic []Ref
 	for _, s := range w.sheets {
 		for r, row := range s.cells {
 			if err := ctx.Err(); err != nil {
@@ -36,6 +38,9 @@ func (w *Workbook) buildGraph(ctx context.Context) error {
 					continue
 				}
 				f := formula.Formula{Cell: Ref{Sheet: s.name, Row: r, Col: c}}
+				if hasDynamicFormula(cell.Formula) {
+					dynamic = append(dynamic, f.Cell)
+				}
 				for _, token := range formula.Refs(cell.Formula) {
 					rng := token.Ref
 					name := s.name
@@ -59,6 +64,7 @@ func (w *Workbook) buildGraph(ctx context.Context) error {
 		return err
 	}
 	w.calc.graph, w.calc.circular = g, circular
+	w.calc.dynamic = dynamic
 	return nil
 }
 
@@ -79,6 +85,9 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 		if err := w.buildGraph(ctx); err != nil {
 			return err
 		}
+	}
+	if len(w.calc.dynamic) != 0 {
+		return w.recalcDynamic(ctx)
 	}
 	if dirty != nil {
 		keys := make([]Ref, 0, len(dirty))
@@ -150,6 +159,7 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 		s.cells[ref.Row][ref.Col] = cell
 	}
 	for _, sheet := range w.sheets {
+		sheet.spill, sheet.spillAreas = nil, nil
 		sheet.invalidateConditions()
 		sheet.guard.Unlock()
 	}
