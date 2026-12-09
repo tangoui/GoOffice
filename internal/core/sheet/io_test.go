@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"gooffice/internal/core/ooxml/opc"
 )
 
 func openFixture(t *testing.T, name string) *Workbook {
@@ -215,5 +217,45 @@ func TestSaveAtomicCleansUpAfterRenameFailure(t *testing.T) {
 	}
 	if got, err := os.ReadDir(dir); err != nil || len(got) != 1 {
 		t.Fatalf("directory contains %v, %v", got, err)
+	}
+}
+
+func TestBlankSharedStringKeepsStyleAndFormula(t *testing.T) {
+	fixture := "xl/worksheets/sheet1.xml"
+	xml, err := os.ReadFile("testdata/blank-shared-string.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dst := filepath.Join(t.TempDir(), "blank.xlsx")
+	original, err := os.ReadFile("testdata/basic.xlsx")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg, err := opc.Open(bytes.NewReader(original), int64(len(original)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pkg.Part(fixture).SetData(xml)
+	var out bytes.Buffer
+	if err := pkg.Save(&out); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dst, out.Bytes(), 0600); err != nil {
+		t.Fatal(err)
+	}
+	book, err := Open(t.Context(), dst)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer book.Close()
+	s := book.Sheet("Sheet1")
+	if got := s.Cell(0, 0); got != (Cell{StyleID: 1}) {
+		t.Fatalf("styled blank = %+v", got)
+	}
+	if got := s.Cell(0, 1).Value; got != (Value{Kind: String, Str: "007"}) {
+		t.Fatalf("shared string ID zero = %+v", got)
+	}
+	if got := s.Cell(0, 2); got != (Cell{StyleID: 1, Formula: `IF(TRUE,"","x")`}) {
+		t.Fatalf("formula without cached value = %+v", got)
 	}
 }
