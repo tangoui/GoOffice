@@ -49,25 +49,33 @@ func pptStageRect(r geom.Rect, v *pptDocument, zoom int) (geom.Rect, float32) {
 	return geom.R(r.X+(r.W-width)/2, r.Y+(r.H-height)/2, width, height), width / w
 }
 
-// stageRect places the slide in the normal view. With fitWidth the slide
-// spans the stage's width and scrolls vertically when it is taller.
+// stageRect places the slide in the normal view. 100% fits the slide to
+// the stage (or to its width with fitWidth); other zooms scale from there.
+// A slide larger than the stage scrolls; stageScroll and stageScrollX are
+// clamped here.
 func (v *pptDocument) stageRect(r geom.Rect, zoom int) (geom.Rect, float32) {
-	if !v.fitWidth {
-		return pptStageRect(r, v, zoom)
-	}
 	w, h := slidepaint.SlideSize(v.p)
 	if w <= 0 || h <= 0 {
 		return geom.Rect{}, 1
 	}
-	width := max(1, (r.W-44)*float32(min(zoom, 100))/100)
-	height := width * h / w
-	overflow := height + 44 - r.H
-	if overflow <= 0 {
-		v.stageScroll = 0
-		return geom.R(r.X+(r.W-width)/2, r.Y+(r.H-height)/2, width, height), width / w
+	base := min(r.W-44, (r.H-44)*w/h)
+	if v.fitWidth {
+		base = r.W - 44
 	}
-	v.stageScroll = max(0, min(v.stageScroll, overflow))
-	return geom.R(r.X+(r.W-width)/2, r.Y+22-v.stageScroll, width, height), width / w
+	width := max(1, base*float32(zoom)/100)
+	height := width * h / w
+	place := func(start, span, size float32, scroll *float32) float32 {
+		overflow := size + 44 - span
+		if overflow <= 0 {
+			*scroll = 0
+			return start + (span-size)/2
+		}
+		*scroll = max(0, min(*scroll, overflow))
+		return start + 22 - *scroll
+	}
+	x := place(r.X, r.W, width, &v.stageScrollX)
+	y := place(r.Y, r.H, height, &v.stageScroll)
+	return geom.R(x, y, width, height), width / w
 }
 
 func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, left float32) {
@@ -97,8 +105,12 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	if v.current() == nil {
 		return
 	}
-	if _, dy, ok := c.WheelFor(box.ID()); ok && v.fitWidth {
+	if dx, dy, ok := c.WheelFor(box.ID()); ok {
+		if c.PointerMods().Has(input.ModShift) && dx == 0 {
+			dx, dy = dy, 0
+		}
 		v.stageScroll += dy
+		v.stageScrollX += dx
 		c.Invalidate()
 	}
 	area, scale := v.stageRect(box.Rect(), tab.Zoom)

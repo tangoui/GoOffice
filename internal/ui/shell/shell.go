@@ -80,6 +80,8 @@ type Shell struct {
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
 	queuedKeys   []input.KeyEvent
+	queuedZoom   []float32 // Ctrl+wheel deltas, zoomwheel.go
+	zoomWheel    float32
 	homeFilter   kind.Kind
 	homeQuery    string
 	homeStars    bool
@@ -187,6 +189,7 @@ func (s *Shell) draw(c *ui.Context) {
 		s.handleShortcut(c, key)
 	}
 	s.queuedKeys = s.queuedKeys[:0]
+	s.applyZoomWheel(c)
 	s.ribbonKeys.tabs = s.ribbonKeys.tabs[:0]
 	s.ribbonKeys.commands = s.ribbonKeys.commands[:0]
 	if view := s.activePDF(); view != nil && view.inlineText != nil {

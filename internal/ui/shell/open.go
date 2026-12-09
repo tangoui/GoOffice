@@ -204,6 +204,10 @@ func (s *Shell) removeRecent(path string) {
 }
 
 func (s *Shell) captureKey(event input.Event) bool {
+	if dy, ok := zoomWheelEvent(event); ok {
+		s.queuedZoom = append(s.queuedZoom, dy)
+		return true
+	}
 	key, ok := event.(input.KeyEvent)
 	if !ok {
 		return false

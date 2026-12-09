@@ -52,7 +52,8 @@ type pptDocument struct {
 	notesHeight       float32
 	hideNotes         bool
 	fitWidth          bool    // the slide spans the stage width and scrolls
-	stageScroll       float32 // vertical scroll of a fit-width slide
+	stageScroll       float32 // vertical scroll of a slide taller than the stage
+	stageScrollX      float32 // horizontal scroll of a slide wider than the stage
 	viewMode          int
 	origin            os.FileInfo
 	edit              *pptTextEdit
@@ -334,7 +335,7 @@ func (s *Shell) drawPPTStatus(c *ui.Context, v *pptDocument) {
 		fit.Bg(p.KindSoft(kind.PPT)).Radius(4).A11yState(a11y.Selected)
 	}
 	if buttonHit(c, fit, i18n.T("slides.fitWidth"), false, p.Hover).Clicked {
-		v.fitWidth, v.stageScroll = !v.fitWidth, 0
+		v.fitWidth, v.stageScroll, v.stageScrollX = !v.fitWidth, 0, 0
 		c.Invalidate()
 	}
 }
