@@ -11,6 +11,7 @@ import (
 	"gooffice/internal/core/macro"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/plugin"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
@@ -44,6 +45,7 @@ type macroShell struct {
 }
 
 func (s *Shell) SetMacrosDisabled(disabled bool) {
+	disabled = disabled || !s.MacrosAllowed()
 	s.macros.disabled = disabled
 	for _, permission := range s.macros.permissions {
 		permission.SetBlocked(disabled)
@@ -141,11 +143,16 @@ func (s *Shell) runManagedMacro(entry macroEntry) error {
 	return s.startDocumentScript(doc, true, run)
 }
 
-// RunPluginScript runs an enabled plugin through the document sandbox. Plugin
-// authorization is owned by the plugin manager.
-func (s *Shell) RunPluginScript(source string) error {
-	return s.startDocumentScript(s.ws.Active(), false, func(ctx context.Context, document *macro.Document) (macro.Result, error) {
-		return macro.RunJS(ctx, source, document)
+// RunPlugin runs an installed plugin through the same document sandbox as macros.
+func (s *Shell) RunPlugin(invocation plugin.Invocation, target *workspace.Doc) error {
+	if s.st.Policy().DisablePlugins {
+		return macro.ErrBlocked
+	}
+	if target != s.ws.Active() {
+		return macro.ErrChanged
+	}
+	return s.startDocumentScript(target, false, func(ctx context.Context, document *macro.Document) (macro.Result, error) {
+		return macro.RunJS(ctx, invocation.Script, document)
 	})
 }
 

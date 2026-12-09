@@ -107,6 +107,9 @@ package_windows() {
 		printf '  RMDir "$INSTDIR\\licenses"\n'
 	} > "$nsis_stage/uninstall.nsh"
 	GOOFFICE_MEDIA_STAGE="$nsis_stage" "$tan" package -platform "windows/$arch" -o "$out"
+	if [[ ${GOOFFICE_PACKAGE_MSIX:-0} == 1 ]]; then
+		"$release/msix.sh" "$arch" "$out" "$media"
+	fi
 }
 
 package_linux() {

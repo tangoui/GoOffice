@@ -40,6 +40,13 @@ func (s *Shell) translationSecretName(endpoint string) string {
 }
 
 func (s *Shell) drawWordTranslationSettings(c *ui.Context) {
+	if !s.TranslationAllowed() {
+		s.settingRow(c, i18n.T("policy.translation"), "", func() {
+			label(c, i18n.T("policy.disabled"), 13, s.palette().Ink2)
+			s.drawPolicyLock(c)
+		})
+		return
+	}
 	cfg := &s.translation
 	ui.Column(c, func() {
 		p := s.palette()
@@ -58,6 +65,9 @@ func (s *Shell) drawWordTranslationSettings(c *ui.Context) {
 }
 
 func (s *Shell) saveWordTranslationSettings() {
+	if !s.TranslationAllowed() {
+		return
+	}
 	cfg := &s.translation
 	endpoint, err := translate.Endpoint(cfg.url)
 	if err != nil && !errors.Is(err, translate.ErrUnconfigured) {
@@ -95,7 +105,7 @@ type wordTranslationState struct {
 }
 
 func (s *Shell) registerWordTranslation(add func(command.Command)) {
-	add(command.Command{ID: "d:translate", Label: i18n.T("m6d.translation"), Enabled: s.wordReady,
+	add(command.Command{ID: "d:translate", Label: i18n.T("m6d.translation"), Enabled: func() bool { return s.wordReady() && s.TranslationAllowed() },
 		Run: func(string) {
 			v := s.activeDocument()
 			v.translation.stop()
@@ -176,6 +186,9 @@ func (s *Shell) drawWordTranslation(c *ui.Context, v *wordDocument) {
 }
 
 func (s *Shell) startWordTranslation(v *wordDocument, endpoint string) {
+	if !s.TranslationAllowed() {
+		return
+	}
 	d := &v.translation
 	text := v.editor.DocumentText()
 	if d.scope == "selection" {

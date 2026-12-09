@@ -71,6 +71,8 @@ func (s *Shell) homeRail(c *ui.Context) {
 		s.homeNav(c, i18n.T("home.recent"), "clock", !s.homeStars, "", fmt.Sprint(len(s.st.Recents(kind.Home))), func() { s.homeStars = false })
 		s.homeNav(c, i18n.T("home.starred"), "star", s.homeStars, "", "", func() { s.homeStars = true })
 		s.homeNav(c, i18n.T("home.localFiles"), "folder", false, "", "", func() { s.chooseFiles(kind.Home) })
+		s.homeNav(c, i18n.T("batch.title"), "zip", false, "", "", func() { s.run(c, "batch") })
+		s.homeNav(c, i18n.T("capture.title"), "crop", false, "", "", func() { s.run(c, "capture") })
 		s.homeNav(c, i18n.T("home.pdfTools"), "box", false, "", "", func() { s.openPDFTools("merge") })
 		s.homeNav(c, i18n.T("ribbon.toolbar.markdownForAi"), "ai", false, "", "", s.openAI)
 		ui.Div(c, layout.Grow(1))

@@ -18,6 +18,8 @@ import (
 )
 
 type pdfAdvanced struct {
+	certificate                                            pdfCertView
+	compare                                                pdfCompareView
 	headerOpen, privacyOpen, verifyOpen, editing, editOpen bool
 	header                                                 engine.HeaderFooter
 	headerStart                                            string
@@ -38,6 +40,7 @@ var pdfNumberFormats = i18n.ByLocale(func() []ui.Option {
 })
 
 func (s *Shell) registerPDFAdvanced(add func(command.Command)) {
+	s.registerPDFCertificateAndCompare(add)
 	enabled := s.pdfEditable
 	add(command.Command{ID: "pd:et", Label: i18n.T("ribbon.toolbar.editText"), Enabled: enabled,
 		Run: func(string) {
@@ -104,7 +107,7 @@ func (s *Shell) openPDFAdvancedMenu(c *ui.Context, r geom.Rect, title string) bo
 
 func (s *Shell) drawPDFAdvanced(c *ui.Context, v *pdfDocument) {
 	d := &v.advanced
-	if !d.headerOpen && !d.privacyOpen && !d.verifyOpen && !d.editOpen {
+	if !d.headerOpen && !d.privacyOpen && !d.verifyOpen && !d.editOpen && !d.certificate.open && !d.compare.open {
 		return
 	}
 	ui.ConfigProvider(c).PrimaryColor(s.palette().PDF).Body(func() {
@@ -112,6 +115,8 @@ func (s *Shell) drawPDFAdvanced(c *ui.Context, v *pdfDocument) {
 		s.drawPDFPrivacyDialog(c, v)
 		s.drawPDFSignatureVerification(c, v)
 		s.drawPDFOriginalTextDialog(c, v)
+		s.drawPDFCertificate(c, v)
+		s.drawPDFCompare(c, v)
 	})
 }
 

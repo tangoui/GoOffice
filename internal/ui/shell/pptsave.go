@@ -14,6 +14,7 @@ import (
 
 	"gooffice/internal/core/convert/markdown"
 	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
 )
@@ -50,6 +51,8 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 		if tab.ConvertOnSave || checkMacroSave(defaultName, slideMacroExtension(v.p)) != nil {
 			defaultName = legacySaveName(tab, ".pptx")
 		}
+		ext := extension(defaultName)
+		defaultName = strings.TrimSuffix(defaultName, ext) + s.managedSaveExtension(kind.PPT, ext)
 		picked, err := s.pptSave.pick(defaultName)
 		if err != nil {
 			s.pdfDialogError(err)

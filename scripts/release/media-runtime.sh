@@ -82,6 +82,7 @@ jobs=${GOOFFICE_MEDIA_JOBS:-4}
 meson_host=()
 ffmpeg_host=()
 mpv_options=(-Dplain-gl=enabled)
+freetype_options=()
 case "$platform" in
 darwin)
 	mac_arch=$cpu
@@ -103,7 +104,9 @@ windows)
 	command -v "$cc" >/dev/null
 	ffmpeg_host+=(--target-os=mingw32 "--arch=$cpu" "--cross-prefix=$triple-" "--cc=$cc" "--cxx=$cxx"
 		--enable-cross-compile --disable-pthreads --enable-w32threads --enable-indev=dshow)
-	mpv_options+=(-Dwasapi=enabled -Dd3d11=enabled -Dgl-win32=enabled -Dgl-dxinterop=enabled -Dwin32-internal-pthreads=enabled)
+	freetype_options+=(-Dzlib=internal)
+	# The embedded player falls back to libmpv's software renderer with this build.
+	mpv_options+=(-Dwasapi=enabled -Dd3d11=disabled -Dgl-win32=enabled -Dgl-dxinterop=enabled -Dwin32-internal-pthreads=enabled)
 	system=windows
 	;;
 linux)
@@ -167,7 +170,7 @@ build_meson() {
 	make install
 )
 
-build_meson freetype-VER-2-14-3 -Ddefault_library=static -Dtests=disabled
+build_meson freetype-VER-2-14-3 -Ddefault_library=static -Dtests=disabled "${freetype_options[@]}"
 build_meson harfbuzz-10.4.0 -Ddefault_library=static -Dfreetype=enabled -Dtests=disabled -Dutilities=disabled
 build_meson fribidi-1.0.16 -Ddefault_library=shared -Ddocs=false -Dbin=false -Dtests=false
 build_meson libass-0.17.4 -Ddefault_library=static -Drequire-system-font-provider=false
@@ -186,6 +189,39 @@ if text.count(anchor) != 1:
     raise SystemExit("mpv CoreAudio build definition changed")
 path.write_text(text.replace(anchor, anchor + addition))
 PYMPV
+fi
+if [[ "$platform" == windows ]]; then
+	# Current MinGW ksmedia.h uses these wave tags before mmreg.h defines them.
+	python3 - "$work/src/mpv-0.36.0/audio/out/ao_wasapi_utils.c" <<'PYWASAPI'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+header = "#include <ksmedia.h>\n"
+if source.count(header) != 1:
+    raise SystemExit("mpv WASAPI headers changed")
+tags = """#ifndef WAVE_FORMAT_DOLBY_AC3_SPDIF
+#define WAVE_FORMAT_DOLBY_AC3_SPDIF 0x0092
+#endif
+#ifndef WAVE_FORMAT_DTS
+#define WAVE_FORMAT_DTS 0x0008
+#endif
+"""
+path.write_text(source.replace(header, tags + header))
+PYWASAPI
+	# MinGW's ARM64 MemoryBarrier is a function-like macro with the same
+	# name as the OpenGL function pointer. Parentheses prevent expansion.
+	python3 - "$work/src/mpv-0.36.0/video/out/opengl/ra_gl.c" <<'PYGL'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+if source.count("gl->MemoryBarrier(") != 2:
+    raise SystemExit("mpv OpenGL barrier calls changed")
+path.write_text(source.replace("gl->MemoryBarrier(", "(gl->MemoryBarrier)("))
+PYGL
 fi
 build_meson mpv-0.36.0 -Dgpl=false -Dlibmpv=true -Dcplayer=false -Dlua=disabled -Dgl=enabled \
 	-Dbuild-date=false "${mpv_options[@]}"

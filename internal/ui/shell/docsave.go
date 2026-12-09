@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/kind"
 	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
@@ -89,6 +90,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 		if doc.ConvertOnSave || !writableWordExtension(defaultExt) {
 			defaultExt = ".docx"
 		}
+		defaultExt = s.managedSaveExtension(kind.DOC, defaultExt)
 		if macroExt != "" && checkMacroSave("document"+defaultExt, macroExt) != nil {
 			defaultExt = macroExt
 		}

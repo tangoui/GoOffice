@@ -53,7 +53,7 @@ func (s *Shell) StartUpdates(ctx context.Context, app *tango.App, runner *ui.Run
 		}
 	}
 	runner.Post(func() { s.about = state })
-	if source == nil {
+	if source == nil || s.st.Policy().DisableAutoUpdate {
 		return
 	}
 	go func() {
