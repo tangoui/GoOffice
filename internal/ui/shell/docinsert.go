@@ -35,6 +35,8 @@ type wordInsertState struct {
 	equationInput                                                              string
 	cropOpen                                                                   bool
 	cropValues                                                                 [4]string
+	cropImage                                                                  image.Image
+	cropEdge                                                                   int
 	rows, cols                                                                 float64
 	hoverRows, hoverCols                                                       int
 	tableHeader                                                                bool
@@ -163,7 +165,8 @@ func (s *Shell) wordInsertCommand(key string) {
 			for i, edge := range p.image.Crop {
 				p.cropValues[i] = strconv.FormatFloat(float64(edge)/1000, 'f', -1, 64)
 			}
-			p.cropOpen = true
+			p.cropImage, _, _ = image.Decode(bytes.NewReader(e.Document.ImageData(p.image)))
+			p.cropEdge, p.cropOpen = -1, true
 		}
 	case "dimg:replace":
 		s.pickWordImage(v, true)
