@@ -9,7 +9,6 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
-	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
@@ -31,10 +30,23 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Hair)
 		ui.Key(c, d.ID+"/"+d.RibbonTab, func() {
-			scroll := ui.ScrollH(c, func() { s.drawRibbonItems(c, d.Kind, items) },
-				layout.H(theme.RibbonHeight-2), layout.PadVH(0, 10), layout.Gap(1), layout.Middle(), layout.Shrink(0)).
+			name := i18n.T("ribbonview.moreCommands")
+			buttonWidth := min(132, max(50, ribbonLabelWidth(c, name)+8))
+			available := c.Size().W - 20
+			count := s.ribbonFit(c, d.Kind, items, available)
+			if count < len(items) {
+				count = s.ribbonFit(c, d.Kind, items, available-buttonWidth-1)
+			}
+			s.ribbonKeys.commandScroll = 0
+			ui.Row(c, func() {
+				s.drawRibbonItems(c, d.Kind, items[:count])
+				if count < len(items) {
+					ui.Key(c, "overflow", func() {
+						s.drawRibbonOverflow(c, d.Kind, items[count:], name, buttonWidth)
+					})
+				}
+			}, layout.H(theme.RibbonHeight-2), layout.PadVH(0, 10), layout.Gap(1), layout.Middle(), layout.Shrink(0)).
 				Label(i18n.T("ribbonview.ribbon"))
-			s.ribbonKeys.commandScroll = scroll.ID()
 		})
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 	}, layout.H(theme.RibbonHeight), layout.Shrink(0)).Bg(p.Panel)
@@ -129,11 +141,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	var box *ui.Box
 	switch it.Kind {
 	case ribbon.Big:
-		padding := float32(14)
-		if it.Dropdown {
-			padding += 10
-		}
-		w := min(132, max(theme.RibbonBigWidth, text.Measure(it.Label, c.TextStyle(12, text.Regular), c.TextOpts(text.Options{})).W+padding))
+		w, padding := ribbonBigWidth(c, it)
 		title := fitLabel(c, it.Label, w-padding, 12)
 		box = ui.Column(c, func() {
 			s.symbol(c, it.Icon, 26, ink)
@@ -147,17 +155,14 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		}, layout.Size(w, theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
 			layout.AlignItems(layout.AlignCenter), layout.Shrink(0))
 	case ribbon.Small:
-		available := float32(98)
-		if it.Dropdown {
-			available -= 13
-		}
+		w, available := ribbonSmallWidth(c, it)
 		box = ui.Row(c, func() {
 			s.symbol(c, it.Icon, 16, ink)
 			label(c, fitLabel(c, it.Label, available, 12), 12, labelInk)
 			if it.Dropdown {
 				chevron(c, arrowInk)
 			}
-		}, layout.H(22), layout.PadSE(0, 5, 7), layout.Gap(6), layout.Middle(), layout.Shrink(0))
+		}, layout.Size(w, 22), layout.PadSE(0, 5, 7), layout.Gap(6), layout.Middle(), layout.Shrink(0))
 	case ribbon.Tiny:
 		if it.Dropdown {
 			ui.Row(c, func() {
