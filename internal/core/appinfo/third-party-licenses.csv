@@ -1,11 +1,15 @@
 github.com/Microsoft/go-winio,https://github.com/Microsoft/go-winio/blob/v0.6.2/LICENSE,MIT
 github.com/clipperhouse/uax29/v2/graphemes,https://github.com/clipperhouse/uax29/blob/v2.7.0/LICENSE,MIT
+github.com/dlclark/regexp2/v2,https://github.com/dlclark/regexp2/blob/v2.11.0/LICENSE,MIT
+github.com/dop251/goja,https://github.com/dop251/goja/blob/2444fb574d84/LICENSE,MIT
 github.com/ebitengine/purego,https://github.com/ebitengine/purego/blob/v0.11.1/LICENSE,Apache-2.0
 github.com/emmansun/gmsm,https://github.com/emmansun/gmsm/blob/v0.44.0/LICENSE,MIT
 github.com/emmansun/gmsm/internal/sm9/bn256,https://github.com/emmansun/gmsm/blob/v0.44.0/internal/sm9/bn256/LICENSE,BSD-3-Clause
+github.com/go-sourcemap/sourcemap,https://github.com/go-sourcemap/sourcemap/blob/v2.1.3/LICENSE,BSD-2-Clause
 github.com/go-text/typesetting,https://github.com/go-text/typesetting/blob/v0.3.5/LICENSE,BSD-3-Clause
 github.com/go-text/typesetting,https://github.com/go-text/typesetting/blob/v0.3.5/LICENSE,Unlicense
 github.com/go-text/typesetting/harfbuzz,https://github.com/go-text/typesetting/blob/v0.3.5/harfbuzz/LICENSE,MIT
+github.com/google/pprof,https://github.com/google/pprof/blob/545e8a4df936/LICENSE,Apache-2.0
 github.com/google/uuid,https://github.com/google/uuid/blob/v1.6.0/LICENSE,BSD-3-Clause
 github.com/hhrutter/tiff,https://github.com/hhrutter/tiff/blob/v1.0.6/LICENSE,BSD-3-Clause
 github.com/jolestar/go-commons-pool/v2,https://github.com/jolestar/go-commons-pool/blob/v2.1.2/LICENSE,Apache-2.0

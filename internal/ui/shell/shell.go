@@ -29,6 +29,7 @@ import (
 )
 
 type Shell struct {
+	macros           macroShell
 	commandLocale    string
 	ofdOutput        func(string) (string, error)
 	pptDisplays      func() []screen.Display
@@ -95,6 +96,8 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		tabDragFrom: -1,
 	}
 	s.versions = history.New(st.DataDir())
+	s.SetMacrosDisabled(!s.MacrosAllowed())
+	s.BindPluginRunner(s)
 	s.officePasswords = make(map[*workspace.Doc]string)
 	settings := st.Settings()
 	s.SetTheme(settings.Theme)
@@ -178,6 +181,7 @@ func (s *Shell) draw(c *ui.Context) {
 				s.drawTabs(c)
 			}
 			s.drawLegacyProgress(c)
+			s.drawMacroNotice(c, doc)
 			if v, ok := doc.Payload.(*versionPreview); ok {
 				s.drawVersionPreview(c, v)
 				return
@@ -236,6 +240,7 @@ func (s *Shell) draw(c *ui.Context) {
 		}
 		c.Invalidate()
 	}
+	s.drawMacroManager(c)
 	s.drawClose(c)
 	s.drawSettings(c)
 	s.drawHistory(c)

@@ -1,7 +1,7 @@
 package shell
 
 import (
-	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,6 +11,8 @@ import (
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
+	"gooffice/internal/core/macro"
+	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/plugin"
 	"gooffice/internal/core/policy"
 	"gooffice/internal/core/store"
@@ -71,28 +73,46 @@ func TestTranslationPolicyBlocksWordCommand(t *testing.T) {
 	}
 }
 
+func TestInstalledPluginUsesDocumentSandbox(t *testing.T) {
+	dir := t.TempDir()
+	installTestPlugin(t, dir, `ActiveDocument.Paragraphs(1).Range.Text = "From plugin";`)
+	st, warnings := store.OpenWithPolicy(dir, policy.Rules{DisableMacros: true})
+	if len(warnings) != 0 {
+		t.Fatal(warnings)
+	}
+	reg, ws := command.New(), workspace.New()
+	ws.New(kind.DOC)
+	s := New(reg, ws, st)
+	RegisterCommands(reg, s)
+	driver := driverFor(s)
+	driver.Settle()
+	if err := s.macroPermission(ws.Active()).Check(); !errors.Is(err, macro.ErrBlocked) {
+		t.Errorf("managed macro policy = %v", err)
+	}
+	click(t, driver, a11y.RoleButton, "插入样例")
+	editor := s.activeDocument().editor
+	text := func() string { return editor.Document.Body[0].(*docx.Paragraph).Text() }
+	if text() != "From plugin" {
+		t.Fatalf("plugin result = %q", text())
+	}
+	if !editor.Undo() || text() != "" {
+		t.Fatal("plugin edit was not undone")
+	}
+}
+
 type recordPluginRunner struct {
 	invocation plugin.Invocation
 	target     *workspace.Doc
 }
 
-func (p *recordPluginRunner) RunPlugin(_ context.Context, invocation plugin.Invocation, target *workspace.Doc) error {
+func (p *recordPluginRunner) RunPlugin(invocation plugin.Invocation, target *workspace.Doc) error {
 	p.invocation, p.target = invocation, target
 	return nil
 }
 
 func TestPluginAddsRibbonButton(t *testing.T) {
 	s := newTestShell(t, kind.DOC)
-	dir := filepath.Join(s.st.DataDir(), "plugins", "sample")
-	if err := os.MkdirAll(dir, 0700); err != nil {
-		t.Fatal(err)
-	}
-	manifest := []byte(`{"id":"sample","script":"main.js","buttons":[{"id":"insert","label":{"en":"Insert sample","zh-CN":"插入样例"},"documents":["doc"]}]}`)
-	for name, content := range map[string][]byte{"manifest.json": manifest, "main.js": []byte("Application.ActiveDocument;")} {
-		if err := os.WriteFile(filepath.Join(dir, name), content, 0600); err != nil {
-			t.Fatal(err)
-		}
-	}
+	installTestPlugin(t, s.st.DataDir(), "Application.ActiveDocument;")
 	runner := &recordPluginRunner{}
 	s.BindPluginRunner(runner)
 	name := "插入样例"
@@ -110,5 +130,19 @@ func TestPluginAddsRibbonButton(t *testing.T) {
 	if runner.invocation.PluginID != "sample" || runner.invocation.ButtonID != "insert" ||
 		runner.invocation.Script != "Application.ActiveDocument;" || runner.target != s.ws.Active() {
 		t.Fatalf("plugin invocation = %+v, target = %v", runner.invocation, runner.target)
+	}
+}
+
+func installTestPlugin(t *testing.T, dataDir, script string) {
+	t.Helper()
+	dir := filepath.Join(dataDir, "plugins", "sample")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	manifest := []byte(`{"id":"sample","script":"main.js","buttons":[{"id":"insert","label":{"en":"Insert sample","zh-CN":"插入样例"},"documents":["doc"]}]}`)
+	for name, content := range map[string][]byte{"manifest.json": manifest, "main.js": []byte(script)} {
+		if err := os.WriteFile(filepath.Join(dir, name), content, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
 }

@@ -210,6 +210,18 @@ tags = """#ifndef WAVE_FORMAT_DOLBY_AC3_SPDIF
 """
 path.write_text(source.replace(header, tags + header))
 PYWASAPI
+	# MinGW's ARM64 MemoryBarrier is a function-like macro with the same
+	# name as the OpenGL function pointer. Parentheses prevent expansion.
+	python3 - "$work/src/mpv-0.36.0/video/out/opengl/ra_gl.c" <<'PYGL'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+if source.count("gl->MemoryBarrier(") != 2:
+    raise SystemExit("mpv OpenGL barrier calls changed")
+path.write_text(source.replace("gl->MemoryBarrier(", "(gl->MemoryBarrier)("))
+PYGL
 fi
 build_meson mpv-0.36.0 -Dgpl=false -Dlibmpv=true -Dcplayer=false -Dlua=disabled -Dgl=enabled \
 	-Dbuild-date=false "${mpv_options[@]}"

@@ -43,12 +43,12 @@ func pptName(name string) string {
 
 func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, closeAfter bool) bool {
 	path := tab.Path
-	if promptLegacySave(tab, saveAs, ".pptx") || path == "" {
+	if promptLegacySave(tab, saveAs, ".pptx") || path == "" || checkMacroSave(path, slideMacroExtension(v.p)) != nil {
 		if s.pptSave.pick == nil {
 			return false
 		}
 		defaultName := formatDefaultName(tab.Title, tab.Path, ".pptx", ".odp")
-		if tab.ConvertOnSave {
+		if tab.ConvertOnSave || checkMacroSave(defaultName, slideMacroExtension(v.p)) != nil {
 			defaultName = legacySaveName(tab, ".pptx")
 		}
 		ext := extension(defaultName)

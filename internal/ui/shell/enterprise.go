@@ -1,10 +1,8 @@
 package shell
 
 import (
-	"context"
 	"fmt"
 	"path/filepath"
-	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
@@ -22,7 +20,7 @@ import (
 // PluginRunner executes the script through the macro sandbox against target.
 // The bridge is responsible for document edits, undo and a bounded runtime.
 type PluginRunner interface {
-	RunPlugin(ctx context.Context, invocation plugin.Invocation, target *workspace.Doc) error
+	RunPlugin(invocation plugin.Invocation, target *workspace.Doc) error
 }
 
 type pluginState struct {
@@ -78,9 +76,7 @@ func (s *Shell) runPlugin(id string) {
 	for _, p := range s.plugins.items {
 		for _, b := range p.Buttons {
 			if id == p.ID+"/"+b.ID && b.AppliesTo(target.Kind) {
-				ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-				defer cancel()
-				if err := runner.RunPlugin(ctx, p.Invoke(b), target); err != nil {
+				if err := runner.RunPlugin(p.Invoke(b), target); err != nil {
 					widget.Toast(fmt.Sprintf(i18n.T("policy.pluginRunError"), err.Error()))
 				}
 				return

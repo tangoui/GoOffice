@@ -31,7 +31,7 @@ func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
-				{Name: i18n.T("word.save.wordDocument"), Patterns: []string{"*.docx"}},
+				{Name: i18n.T("word.save.wordDocument"), Patterns: []string{"*.docx", "*.docm"}},
 				{Name: i18n.T("legacy.filter.word"), Patterns: []string{"*.doc"}},
 				{Name: i18n.T("word.save.opendocumentText"), Patterns: []string{"*.odt"}},
 				{Name: i18n.T("word.save.rtfDocument"), Patterns: []string{"*.rtf"}},
@@ -77,7 +77,8 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 	if formatExt != "" && formatExt != extension(path) && !(formatExt == ".html" && extension(path) == ".htm") {
 		saveAs = true
 	}
-	if promptLegacySave(doc, saveAs, ".docx") || path == "" {
+	macroExt := wordMacroExtension(v.editor.Document)
+	if promptLegacySave(doc, saveAs, ".docx") || path == "" || checkMacroSave(path, macroExt) != nil {
 		if s.docSave.pick == nil {
 			return false
 		}
@@ -90,6 +91,9 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			defaultExt = ".docx"
 		}
 		defaultExt = s.managedSaveExtension(kind.DOC, defaultExt)
+		if macroExt != "" && checkMacroSave("document"+defaultExt, macroExt) != nil {
+			defaultExt = macroExt
+		}
 		base := strings.TrimSuffix(doc.Title, filepath.Ext(doc.Title))
 		defaultName := base + defaultExt
 		path, err = s.docSave.pick(defaultName)
