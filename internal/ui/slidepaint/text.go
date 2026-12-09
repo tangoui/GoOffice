@@ -78,6 +78,9 @@ func InheritPlaceholder(slide *pptx.Slide, shape *pptx.SpShape) *pptx.SpShape {
 				}
 			}
 			for j, run := range para.Runs {
+				if def.Font == "" && (shape.Placeholder.Type == "title" || shape.Placeholder.Type == "ctrTitle") {
+					def.Font = "+mj-lt"
+				}
 				para.Runs[j] = mergeRun(run, def)
 			}
 			body.Paras[i] = para
