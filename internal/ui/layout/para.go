@@ -54,6 +54,7 @@ type InlineObject struct {
 }
 
 type ParaProps struct {
+	NoWrap                               bool
 	CharacterPitch                       float64
 	Align                                Align
 	LeftIndent, RightIndent, FirstIndent float64
@@ -228,7 +229,9 @@ func measureRun(run Run, sh Shaper) runMetrics {
 		m.size, m.rise = size*0.65, -size*0.16
 	}
 	m.ascent, m.descent = m.size*0.8, m.size*0.2
-	if sh, ok := sh.(FontMetrics); ok {
+	if sh, ok := sh.(textFontMetrics); ok {
+		m.ascent, m.descent = sh.MetricsForText(run.Text, run.Font, m.size)
+	} else if sh, ok := sh.(FontMetrics); ok {
 		m.ascent, m.descent = sh.Metrics(run.Font, m.size)
 	}
 	m.ascent = max(0, m.ascent+m.rise)
@@ -375,7 +378,7 @@ func (p *paragraphLayout) fit(start int, left, available float64) (end, next int
 			c.used = p.tabAfter(left+x) - left - x
 		}
 		kind := p.breaks[c.end]
-		if x+c.used > available && i > start && !breakableSpace(r) {
+		if !p.props.NoWrap && x+c.used > available && i > start && !breakableSpace(r) {
 			switch {
 			case lastWord > start:
 				return p.trim(start, lastWord), lastWord
@@ -447,6 +450,9 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 		}
 	}
 	extra := max(0, available-line.Width)
+	if p.props.NoWrap && p.props.Align != AlignJustify {
+		extra = available - line.Width
+	}
 	gap := 0.0
 	switch p.props.Align {
 	case AlignCenter:

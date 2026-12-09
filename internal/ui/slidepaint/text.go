@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	"gooffice/internal/core/fontfallback"
 	"gooffice/internal/core/ooxml/dml"
@@ -61,6 +62,7 @@ func InheritPlaceholder(slide *pptx.Slide, shape *pptx.SpShape) *pptx.SpShape {
 			if template == nil || template.Text == nil {
 				continue
 			}
+			body.InheritBodyProperties(template.Text)
 			if body.Anchor == "" {
 				body.Anchor = template.Text.Anchor
 			}
@@ -69,6 +71,7 @@ func InheritPlaceholder(slide *pptx.Slide, shape *pptx.SpShape) *pptx.SpShape {
 			}
 			if body.Fit == "" {
 				body.Fit, body.FontScale = template.Text.Fit, template.Text.FontScale
+				body.LineSpacingReduction = template.Text.LineSpacingReduction
 			}
 		}
 		for i, para := range body.Paras {
@@ -167,8 +170,17 @@ func mergeRun(run, base dml.Run) dml.Run {
 	if run.Font == "" {
 		run.Font = base.Font
 	}
+	if run.EastAsiaFont == "" {
+		run.EastAsiaFont = base.EastAsiaFont
+	}
+	if run.Language == "" {
+		run.Language = base.Language
+	}
 	if run.SizeHundredthPt == 0 {
 		run.SizeHundredthPt = base.SizeHundredthPt
+	}
+	if !run.SpacingSet && run.Spacing == 0 {
+		run.Spacing, run.SpacingSet = base.Spacing, base.SpacingSet
 	}
 	if !run.Bold && !run.Explicit("b") {
 		run.Bold = base.Bold
@@ -196,8 +208,7 @@ func layoutText(body *dml.TextBody, width, height float64, theme *dml.Theme, map
 	if sh == nil {
 		sh = TangoShaper{}
 	}
-	ns := drawingNS(body.Source())
-	props := body.Source().Child(ns, "bodyPr")
+	props := body.BodyProperties()
 	inset := func(name string, defaultValue float64) float64 {
 		if value := props.Get("", name); value != "" {
 			n, _ := strconv.ParseFloat(value, 64)
@@ -215,6 +226,7 @@ func layoutText(body *dml.TextBody, width, height float64, theme *dml.Theme, map
 	box := TextBox{X: tx, Y: ty, Width: w}
 	for i, para := range body.Paras {
 		p := layoutParaInput(body, para, i, fontScale, theme, mapping)
+		p.Props.NoWrap = props.Get("", "wrap") == "none"
 		b := layout.LayoutPara(p, w, sh)
 		b.Y = box.Height
 		box.Height += b.Height
@@ -231,7 +243,29 @@ func layoutText(body *dml.TextBody, width, height float64, theme *dml.Theme, map
 
 func layoutParaInput(body *dml.TextBody, para dml.Para, i int, scale float64, theme *dml.Theme, mapping ColorMap) layout.Para {
 	var p layout.Para
-	switch para.Align {
+	ns := drawingNS(body.Source())
+	props, level := para.Source().Child(ns, "pPr"), paragraphListLevel(body, para.Level)
+	property := func(name string) string {
+		if value := props.Get("", name); value != "" {
+			return value
+		}
+		return level.Get("", name)
+	}
+	measure := func(name string) float64 {
+		value, _ := strconv.ParseFloat(property(name), 64)
+		return value / EMUPerPoint
+	}
+	spacingProp := func(name string) *xmlx.Node {
+		if spacing := props.Child(ns, name); spacing != nil {
+			return spacing
+		}
+		return level.Child(ns, name)
+	}
+	align := para.Align
+	if align == "" {
+		align = level.Get("", "algn")
+	}
+	switch align {
 	case "ctr":
 		p.Props.Align = layout.AlignCenter
 	case "r":
@@ -239,18 +273,24 @@ func layoutParaInput(body *dml.TextBody, para dml.Para, i int, scale float64, th
 	case "just", "dist":
 		p.Props.Align = layout.AlignJustify
 	}
-	ns := drawingNS(body.Source())
-	props := para.Source().Child(ns, "pPr")
-	p.Props.LeftIndent = float64(props.Int64("", "marL")) / EMUPerPoint
-	p.Props.RightIndent = float64(props.Int64("", "marR")) / EMUPerPoint
-	p.Props.FirstIndent = float64(props.Int64("", "indent")) / EMUPerPoint
-	p.Props.SpaceBefore = float64(props.Child(ns, "spcBef").Child(ns, "spcPts").Int("", "val")) / 100
-	p.Props.SpaceAfter = float64(props.Child(ns, "spcAft").Child(ns, "spcPts").Int("", "val")) / 100
-	spacing := props.Child(ns, "lnSpc")
+	p.Props.LeftIndent = measure("marL")
+	p.Props.RightIndent = measure("marR")
+	p.Props.FirstIndent = measure("indent")
+	p.Props.SpaceBefore = float64(spacingProp("spcBef").Child(ns, "spcPts").Int("", "val")) / 100
+	p.Props.SpaceAfter = float64(spacingProp("spcAft").Child(ns, "spcPts").Int("", "val")) / 100
+	spacing := spacingProp("lnSpc")
 	if pct := spacing.Child(ns, "spcPct").Get("", "val"); pct != "" {
 		p.Props.LineRule, p.Props.LineSpacing = layout.LineMultiple, percentage(pct)
 	} else if n := spacing.Child(ns, "spcPts").Int("", "val"); n > 0 {
 		p.Props.LineRule, p.Props.LineSpacing = layout.LineExact, float64(n)/100
+	}
+	if body.Fit == "normAutofit" && body.LineSpacingReduction > 0 && p.Props.LineRule != layout.LineExact {
+		spacing := p.Props.LineSpacing
+		if p.Props.LineRule == "" {
+			spacing = 1
+		}
+		p.Props.LineRule = layout.LineMultiple
+		p.Props.LineSpacing = max(.01, spacing-float64(body.LineSpacingReduction)/100000)
 	}
 	if para.BulletKind == "buChar" {
 		p.Props.ListLabel = para.Bullet
@@ -278,10 +318,69 @@ func layoutParaInput(body *dml.TextBody, para dml.Para, i int, scale float64, th
 			r.Color = dml.Color{Kind: "schemeClr", Value: "tx1"}
 		}
 		col := ResolveColor(r.Color, theme, mapping)
-		p.Runs = append(p.Runs, layout.Run{Text: r.Text, Font: layout.FontSpec{Family: fontFamily(r.Font, theme), Bold: r.Bold, Italic: r.Italic},
-			SizePt: float64(r.SizeHundredthPt) / 100 * scale, Color: fmt.Sprintf("%02x%02x%02x%02x", col.R, col.G, col.B, col.A), Underline: r.Underline, Strike: r.Strike != "" && r.Strike != "noStrike"})
+		run := layout.Run{Font: layout.FontSpec{Family: fontFamily(r.Font, theme), Bold: r.Bold, Italic: r.Italic},
+			SizePt: float64(r.SizeHundredthPt) / 100 * scale, LetterSpacing: float64(r.Spacing) / 100 * scale,
+			Color: fmt.Sprintf("%02x%02x%02x%02x", col.R, col.G, col.B, col.A), Underline: r.Underline, Strike: r.Strike != "" && r.Strike != "noStrike"}
+		p.Runs = appendScriptRuns(p.Runs, run, r, theme)
 	}
 	return p
+}
+
+func appendScriptRuns(out []layout.Run, run layout.Run, source dml.Run, theme *dml.Theme) []layout.Run {
+	script := fontfallback.ScriptFor([]rune(source.Text), source.EastAsiaFont)
+	if script == fontfallback.Western {
+		run.Text = source.Text
+		return append(out, run)
+	}
+	switch lang := strings.ToLower(source.Language); {
+	case lang == "zh-tw" || lang == "zh-hk" || lang == "zh-mo" || strings.HasPrefix(lang, "zh-hant"):
+		script = fontfallback.TraditionalChinese
+	case strings.HasPrefix(lang, "ja"):
+		script = fontfallback.Japanese
+	case strings.HasPrefix(lang, "ko"):
+		script = fontfallback.Korean
+	}
+	eastAsian := eastAsianFont(source, theme, script)
+	if eastAsian == "" || eastAsian == run.Font.Family {
+		run.Text = source.Text
+		return append(out, run)
+	}
+	western := run.Font.Family
+	start, previous := 0, false
+	for i, r := range source.Text {
+		isEastAsian := fontfallback.EastAsian(r)
+		if i > start && isEastAsian != previous {
+			run.Text = source.Text[start:i]
+			out = append(out, run)
+			start = i
+		}
+		previous = isEastAsian
+		run.Font.Family = western
+		if isEastAsian {
+			run.Font.Family = eastAsian
+		}
+	}
+	run.Text = source.Text[start:]
+	return append(out, run)
+}
+
+func eastAsianFont(run dml.Run, theme *dml.Theme, script fontfallback.Script) string {
+	name := run.EastAsiaFont
+	major := strings.HasPrefix(name, "+mj-") || name == "" && strings.HasPrefix(run.Font, "+mj-")
+	if name != "" && !major && !strings.HasPrefix(name, "+mn-") {
+		return name
+	}
+	if theme == nil || name == "" && run.Font != "" && !strings.HasPrefix(run.Font, "+m") {
+		return ""
+	}
+	generic, scripts := theme.MinorEastAsia, theme.MinorScriptFonts
+	if major {
+		generic, scripts = theme.MajorEastAsia, theme.MajorScriptFonts
+	}
+	if generic != "" {
+		return generic
+	}
+	return scripts[[...]string{"", "Hans", "Hant", "Jpan", "Hang"}[script]]
 }
 
 func fontFamily(name string, theme *dml.Theme) string {
@@ -308,6 +407,27 @@ func textStyle(font layout.FontSpec, size float64, runes []rune) (text.Style, bo
 		return style, false
 	}
 	return documentfont.Resolve(style, script, false)
+}
+
+func (TangoShaper) MetricsForText(value string, font layout.FontSpec, size float64) (ascent, descent float64) {
+	if strings.TrimSpace(value) == "" {
+		value = "Hg"
+	}
+	style, _ := textStyle(font, size, []rune(value))
+	shaped := text.Shape(value, style, text.Options{NoWrap: true})
+	seen := make(map[*text.Face]bool)
+	for _, glyph := range shaped.Glyphs {
+		if face, ok := glyph.Src.(*text.Face); ok && !seen[face] {
+			seen[face] = true
+			a, d := face.Metrics(style.Size)
+			ascent = max(ascent, float64(a))
+			descent = max(descent, float64(d))
+		}
+	}
+	if ascent+descent <= 0 {
+		return size * .8, size * .2
+	}
+	return ascent, descent
 }
 
 func (s TangoShaper) Shape(runes []rune, font layout.FontSpec, size float64) []layout.Glyph {

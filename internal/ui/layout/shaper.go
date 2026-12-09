@@ -30,4 +30,9 @@ type FontMetrics interface {
 	Metrics(font FontSpec, sizePt float64) (ascent, descent float64)
 }
 
+// textFontMetrics includes the metrics of any font used for fallback glyphs.
+type textFontMetrics interface {
+	MetricsForText(value string, font FontSpec, sizePt float64) (ascent, descent float64)
+}
+
 type Rect struct{ X, Y, W, H float64 }
