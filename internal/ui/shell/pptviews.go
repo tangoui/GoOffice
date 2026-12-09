@@ -30,6 +30,7 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 	cell := (width - 48 - float32(cols-1)*18) / float32(cols)
 	wh, ht := slidepaint.SlideSize(v.p)
 	var rects []geom.Rect
+	pressed := -1
 	list := ui.Scroll(c, func() {
 		for start := 0; start < len(v.p.Slides); start += cols {
 			ui.Row(c, func() {
@@ -54,10 +55,13 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 							label(c, fmt.Sprint(index+1), 12, p.Ink3)
 						}, layout.W(cell), layout.Gap(6), layout.Shrink(0)).Semantics(a11y.RoleButton, name)
 						hit := box.Focusable(input.CursorPointer)
+						if hit.PressedNow {
+							pressed = index
+						}
 						if hit.FocusVisible {
 							box.Border(2, popupFocusColor(c))
 						}
-						if hit.Clicked && !v.thumbDrag.active {
+						if hit.Clicked && !hit.PressedNow && !v.thumbDrag.active {
 							v.goTo(index, false)
 							c.Invalidate()
 						}
@@ -71,34 +75,31 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 		}
 	}, layout.Grow(1), layout.Pad(24), layout.Gap(22)).Label(i18n.T("ribbon.toolbar.slideSorter"))
 	v.thumbFocus = list.ID()
+	if list.Focusable(input.CursorDefault).FocusVisible {
+		list.Border(2, popupFocusColor(c))
+	}
+	if pos, ok := c.ContextMenuFor(v.thumbFocus); ok {
+		if i := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(pos) }); i >= 0 {
+			s.pptThumbMenu(c, tab, v, i, pos)
+		}
+	}
 	for _, event := range c.PointerEvents() {
-		at := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(event.Pos) })
 		switch event.Kind {
 		case input.Press:
-			if at < 0 || !list.Rect().Contains(event.Pos) {
+			if event.Button != input.ButtonLeft || pressed < 0 || !rects[pressed].Contains(event.Pos) {
 				continue
 			}
-			if event.Button == input.ButtonRight {
-				v.goTo(at, false)
-				s.pptThumbMenu(c, tab, v, geom.R(event.Pos.X, event.Pos.Y, 1, 1))
-			} else if event.Button == input.ButtonLeft {
-				extend := event.Mods.Has(input.ModShift) || event.Mods.Shortcut()
-				if extend || !slices.Contains(v.selected, at) {
-					v.goTo(at, extend)
-				} else {
-					v.index = at
-					v.edit = nil
-				}
-				v.thumbDrag = pptThumbDrag{active: true, at: at, boundary: -1, start: event.Pos.Y, startX: event.Pos.X}
-				c.SetFocus(v.thumbFocus)
-				if event.Clicks == 2 {
-					v.viewMode = 0
-				}
-				c.Invalidate()
+			v.selectThumbnail(pressed, event.Mods.Has(input.ModShift) || event.Mods.Shortcut())
+			v.thumbDrag = pptThumbDrag{active: true, at: pressed, boundary: -1, start: event.Pos.Y, startX: event.Pos.X}
+			c.SetFocus(v.thumbFocus)
+			if event.Clicks == 2 {
+				v.viewMode = 0
 			}
+			c.Invalidate()
 		case input.Move:
 			d := &v.thumbDrag
 			if d.active && math.Hypot(float64(event.Pos.X-d.startX), float64(event.Pos.Y-d.start)) >= 6 {
+				at := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(event.Pos) })
 				d.moving = true
 				d.boundary = at
 				if at >= 0 && event.Pos.X > rects[at].X+rects[at].W/2 {
@@ -107,6 +108,9 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 				c.Invalidate()
 			}
 		case input.Release:
+			if event.Button != input.ButtonLeft {
+				continue
+			}
 			d := v.thumbDrag
 			if d.moving && v.reorder(v.selected, d.boundary) {
 				v.changed(tab)
@@ -115,6 +119,9 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 				v.thumbDrag = pptThumbDrag{}
 				c.Invalidate()
 			}
+		case input.Cancel:
+			v.thumbDrag = pptThumbDrag{}
+			c.Invalidate()
 		}
 	}
 	for _, event := range c.EventsFor(v.thumbFocus) {

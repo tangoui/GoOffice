@@ -31,6 +31,7 @@ type pptThumbDrag struct {
 func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocument, width float32) {
 	p := s.palette()
 	var rects []geom.Rect
+	pressed := -1
 	w, h := slidepaint.SlideSize(v.p)
 	if w <= 0 || h <= 0 {
 		return
@@ -70,6 +71,9 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 				}, layout.Gap(6), layout.H(thumbH), layout.Shrink(0)).
 					Semantics(a11y.RoleButton, name)
 				hit := row.Focusable(input.CursorPointer)
+				if hit.PressedNow {
+					pressed = i
+				}
 				if hit.FocusVisible {
 					row.Border(2, popupFocusColor(c))
 				}
@@ -86,39 +90,32 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 					})
 				}
 				rects = append(rects, row.Rect())
-				if hit.Clicked && !v.thumbDrag.active {
+				if hit.Clicked && !hit.PressedNow && !v.thumbDrag.active {
 					v.goTo(i, false)
-					if !hit.FocusVisible {
-						c.SetFocus(v.thumbFocus)
-					}
 					c.Invalidate()
 				}
 			})
 		}
 	}, layout.W(width), layout.Shrink(0), layout.Pad(12), layout.Gap(10))
 	v.thumbFocus = scroll.ID()
+	if scroll.Focusable(input.CursorDefault).FocusVisible {
+		scroll.Border(2, popupFocusColor(c))
+	}
+	if pos, ok := c.ContextMenuFor(v.thumbFocus); ok {
+		if i := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(pos) }); i >= 0 {
+			s.pptThumbMenu(c, tab, v, i, pos)
+		}
+	}
 	for _, ev := range c.PointerEvents() {
 		switch ev.Kind {
 		case input.Press:
-			i := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(ev.Pos) })
-			if i < 0 || !scroll.Rect().Contains(ev.Pos) {
+			if ev.Button != input.ButtonLeft || pressed < 0 || !rects[pressed].Contains(ev.Pos) {
 				continue
 			}
-			if ev.Button == input.ButtonRight {
-				v.goTo(i, false)
-				s.pptThumbMenu(c, tab, v, geom.R(ev.Pos.X, ev.Pos.Y, 1, 1))
-			} else if ev.Button == input.ButtonLeft {
-				extend := ev.Mods.Has(input.ModShift) || ev.Mods.Shortcut()
-				if extend || !slices.Contains(v.selected, i) {
-					v.goTo(i, extend)
-				} else {
-					v.index = i
-					v.edit = nil
-				}
-				v.thumbDrag = pptThumbDrag{at: i, boundary: -1, start: ev.Pos.Y, active: true}
-				c.SetFocus(v.thumbFocus)
-				c.Invalidate()
-			}
+			v.selectThumbnail(pressed, ev.Mods.Has(input.ModShift) || ev.Mods.Shortcut())
+			v.thumbDrag = pptThumbDrag{at: pressed, boundary: -1, start: ev.Pos.Y, active: true}
+			c.SetFocus(v.thumbFocus)
+			c.Invalidate()
 		case input.Move:
 			d := &v.thumbDrag
 			if !d.active || !d.moving && math.Abs(float64(ev.Pos.Y-d.start)) < 6 {
@@ -132,6 +129,9 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 			d.boundary = i
 			c.Invalidate()
 		case input.Release:
+			if ev.Button != input.ButtonLeft {
+				continue
+			}
 			d := v.thumbDrag
 			if d.moving && v.reorder(v.selected, d.boundary) {
 				v.changed(tab)
@@ -140,6 +140,9 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 				v.thumbDrag = pptThumbDrag{}
 				c.Invalidate()
 			}
+		case input.Cancel:
+			v.thumbDrag = pptThumbDrag{}
+			c.Invalidate()
 		}
 	}
 	for _, e := range c.EventsFor(v.thumbFocus) {
@@ -184,7 +187,18 @@ func (v *pptDocument) duplicateSlide() bool {
 	return true
 }
 
-func (s *Shell) pptThumbMenu(c *ui.Context, tab *workspace.Doc, v *pptDocument, anchor geom.Rect) {
+func (v *pptDocument) selectThumbnail(index int, extend bool) {
+	if extend || !slices.Contains(v.selected, index) {
+		v.goTo(index, extend)
+		return
+	}
+	v.index, v.edit = index, nil
+}
+
+func (s *Shell) pptThumbMenu(c *ui.Context, tab *workspace.Doc, v *pptDocument, index int, pos geom.Point) {
+	v.selectThumbnail(index, false)
+	v.thumbDrag = pptThumbDrag{}
+	c.SetFocus(v.thumbFocus)
 	item := func(name, icon string, run func() bool) widget.MenuItem {
 		return widget.MenuItem{Label: name, Icon: icon, Run: func() {
 			if run() {
@@ -211,7 +225,7 @@ func (s *Shell) pptThumbMenu(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		layouts = append(layouts, item(l.Name, "layout", func() bool { v.current().Layout = l; v.current().Touch(); return true }))
 	}
 	items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.layout"), Icon: "layout", Sub: func() []widget.MenuItem { return layouts }})
-	widget.OpenMenu(c, "ppt-thumbnails", items, geom.Pt(anchor.X, anchor.Y))
+	widget.OpenMenu(c, "ppt-thumbnails", items, pos)
 }
 
 func (s *Shell) queuePPTThumbnails(v *pptDocument) {
