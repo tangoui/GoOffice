@@ -411,6 +411,15 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 		return nil
 	}
 	extent := container.Child(wp, "extent")
+	horizontal, vertical := container.Child(wp, "positionH"), container.Child(wp, "positionV")
+	xAnchor := ImageAnchor{horizontal.Get("", "relativeFrom"), strings.TrimSpace(horizontal.Child(wp, "align").Content())}
+	yAnchor := ImageAnchor{vertical.Get("", "relativeFrom"), strings.TrimSpace(vertical.Child(wp, "align").Content())}
+	x := textInt(horizontal.Child(wp, "posOffset"))
+	y := textInt(vertical.Child(wp, "posOffset"))
+	if point := container.Child(wp, "simplePos"); flag(container.Get("", "simplePos")) && point != nil {
+		x, y = point.Int64("", "x"), point.Int64("", "y")
+		xAnchor, yAnchor = ImageAnchor{RelativeTo: "page"}, ImageAnchor{RelativeTo: "page"}
+	}
 	crop := descendant(container, a, "srcRect")
 	var contour []ImagePoint
 	if polygon := descendant(container, wp, "wrapPolygon"); polygon != nil {
@@ -423,8 +432,7 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 	return &Image{Contour: contour, SmartArt: diagram, RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
 		Crop:       [4]int{crop.Int("", "l"), crop.Int("", "t"), crop.Int("", "r"), crop.Int("", "b")},
 		Border:     descendant(container, a, "ln") != nil,
-		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),
-		OffsetYEMU: textInt(container.Child(wp, "positionV").Child(wp, "posOffset")), state: state}
+		OffsetXEMU: x, OffsetYEMU: y, AnchorX: xAnchor, AnchorY: yAnchor, state: state}
 }
 
 func descendant(n *xmlx.Node, ns, name string) *xmlx.Node {

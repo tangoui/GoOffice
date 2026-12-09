@@ -247,18 +247,14 @@ func walkVisibleInlines(inlines []docx.Inline, mode RevisionView, visit func(doc
 }
 
 func (l *DocLayout) resolveFields() {
-	if l.toc {
-		for range 4 {
-			headings := slices.Clone(l.Headings)
-			l.paginate(0, fieldContext{headings: headings, pages: len(l.Pages)})
-			stable := true
-			for i, heading := range headings {
-				stable = stable && heading.Page == l.Headings[i].Page
-			}
-			if stable {
-				break
-			}
+	var headings []Heading
+	for pass := range 4 {
+		if l.toc && (pass == 0 || !slices.EqualFunc(headings, l.Headings, func(a, b Heading) bool { return a.Page == b.Page })) {
+			headings = slices.Clone(l.Headings)
+		} else if l.decoratePages() {
+			return
 		}
+		l.paginate(0, fieldContext{headings: headings, pages: len(l.Pages)})
 	}
 	l.decoratePages()
 }
@@ -320,7 +316,8 @@ func (p *paginator) advanceSection(block int) {
 	switch s.BreakType {
 	case "continuous":
 		size, margins, cols := sectionGeometry(s)
-		if size == p.page().Size && margins == p.page().Margins && cols == p.page().Columns {
+		_, previousMargins, _ := sectionGeometry(p.doc.Sections[p.page().Section])
+		if size == p.page().Size && margins == previousMargins && cols == p.page().Columns {
 			return
 		}
 	case "oddPage":
@@ -353,8 +350,10 @@ func (p *paginator) newPage() {
 	if len(p.Pages) != 0 && p.options.OnPage != nil && len(p.fields.headings) == 0 && len(p.checkpoints) > 0 {
 		p.options.OnPage(len(p.Pages)-1, *p.page())
 	}
-	p.Pages = append(p.Pages, Page{Size: size, Margins: margins, Columns: columns, Section: p.section, sectionStart: first})
-	p.y, p.column = margins.Top, 0
+	page := Page{Size: size, Margins: margins, Columns: columns, Section: p.section, sectionStart: first}
+	page.Margins, page.Header, page.Footer = p.pageBands(page, len(p.Pages)+1, p.fields.pages)
+	p.Pages = append(p.Pages, page)
+	p.y, p.column = page.Margins.Top, 0
 	p.floats = nil
 }
 
@@ -446,35 +445,15 @@ func (p *paginator) restoreFloats() {
 
 func fieldText(page, pages int) fieldContext { return fieldContext{page: page, pages: pages} }
 
-func (l *DocLayout) decoratePages() {
+func (l *DocLayout) decoratePages() bool {
+	stable := true
 	for i := range l.Pages {
 		p := &l.Pages[i]
-		var section docx.Section
-		if p.Section < len(l.doc.Sections) {
-			section = l.doc.Sections[p.Section]
-		}
-		kind := "default"
-		if p.sectionStart && section.TitlePg {
-			kind = "first"
-		} else if (i+1)%2 == 0 && l.doc.Settings.EvenAndOddHeaders {
-			kind = "even"
-		}
-		width := max(1, p.Size.W-p.Margins.Left-p.Margins.Right)
 		fields := fieldText(i+1, len(l.Pages))
-		hblocks := l.reference(p.Section, kind, true)
-		fblocks := l.reference(p.Section, kind, false)
-		header, _ := l.stack(hblocks, nil, width, fields)
-		footer, fh := l.stack(fblocks, nil, width, fields)
-		headerY := pt(section.HeaderTwips)
-		if headerY == 0 {
-			headerY = p.Margins.Top / 2
-		}
-		footerY := pt(section.FooterTwips)
-		if footerY == 0 {
-			footerY = p.Margins.Bottom / 2
-		}
-		p.Header = moveBoxes(header, p.Margins.Left, headerY)
-		p.Footer = moveBoxes(footer, p.Margins.Left, p.Size.H-footerY-fh)
+		margins, header, footer := l.pageBands(*p, i+1, len(l.Pages))
+		stable = stable && margins == p.Margins
+		p.Header, p.Footer = header, footer
+		width := max(1, p.Size.W-p.Margins.Left-p.Margins.Right)
 		p.Footnotes = nil
 		p.NoteLocations = slices.DeleteFunc(p.NoteLocations, func(note NoteLocation) bool { return !note.Endnote })
 		y := p.Size.H - p.Margins.Bottom - p.noteHeight
@@ -485,6 +464,72 @@ func (l *DocLayout) decoratePages() {
 			y += h
 		}
 	}
+	return stable
+}
+
+func (l *DocLayout) pageBands(p Page, number, total int) (Margins, []Box, []Box) {
+	if p.Section >= len(l.doc.Sections) {
+		return p.Margins, nil, nil
+	}
+	section := l.doc.Sections[p.Section]
+	_, margins, _ := sectionGeometry(section)
+	kind := "default"
+	if p.sectionStart && section.TitlePg {
+		kind = "first"
+	} else if number%2 == 0 && l.doc.Settings.EvenAndOddHeaders {
+		kind = "even"
+	}
+	width := max(1, p.Size.W-margins.Left-margins.Right)
+	geometry := anchorGeometry{
+		page:   Rect{W: p.Size.W, H: p.Size.H},
+		margin: Rect{X: margins.Left, Y: margins.Top, W: width, H: max(0, p.Size.H-margins.Top-margins.Bottom)},
+	}
+	fields := fieldText(number, total)
+	var header, footer []Box
+	if blocks := l.reference(p.Section, kind, true); len(blocks) != 0 {
+		y := pt(section.HeaderTwips)
+		fields.anchor = &geometry
+		boxes, height := l.stack(blocks, nil, width, fields.shift(margins.Left, y))
+		_, bottom := bandExtent(boxes, height, true)
+		header = moveBoxes(boxes, margins.Left, y)
+		margins.Top = max(margins.Top, y+bottom)
+	}
+	if blocks := l.reference(p.Section, kind, false); len(blocks) != 0 {
+		fields.anchor = nil
+		boxes, height := l.stack(blocks, nil, width, fields)
+		_, bottom := bandExtent(boxes, height, false)
+		y := p.Size.H - pt(section.FooterTwips) - bottom
+		fields.anchor = &geometry
+		boxes, height = l.stack(blocks, nil, width, fields.shift(margins.Left, y))
+		top, _ := bandExtent(boxes, height, true)
+		footer = moveBoxes(boxes, margins.Left, y)
+		margins.Bottom = max(margins.Bottom, p.Size.H-y-top)
+	}
+	return margins, header, footer
+}
+
+func bandExtent(boxes []Box, height float64, includeAbsolute bool) (top, bottom float64) {
+	bottom = height
+	for _, box := range boxes {
+		r := box.Bounds()
+		switch b := box.(type) {
+		case ImageBox:
+			if !includeAbsolute {
+				switch b.Image.AnchorY.RelativeTo {
+				case "page", "margin", "topMargin", "bottomMargin", "insideMargin", "outsideMargin":
+					continue
+				}
+			}
+		case ParaBox:
+			for _, image := range b.Images {
+				top = min(top, r.Y+image.Frame.Y)
+				bottom = max(bottom, r.Y+image.Frame.Y+image.Frame.H)
+			}
+		}
+		top = min(top, r.Y)
+		bottom = max(bottom, r.Y+r.H)
+	}
+	return
 }
 
 func (l *DocLayout) reference(section int, kind string, header bool) []docx.Block {

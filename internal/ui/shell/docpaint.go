@@ -50,8 +50,11 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 		painter.pageWatermark(page, r)
 		painter.boxes(page.Header, r.X, r.Y)
 		if len(page.Header) > 0 {
-			y := r.Y + g.scale*float32(page.Header[len(page.Header)-1].Bounds().Y+page.Header[len(page.Header)-1].Bounds().H+2)
-			list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
+			header := page.Header[len(page.Header)-1].Bounds()
+			if gap := header.Y + header.H + 2; gap < page.Margins.Top {
+				y := r.Y + g.scale*float32(gap)
+				list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
+			}
 		}
 		painter.boxes(page.Body, r.X, r.Y)
 		if len(page.Footnotes) > 0 {
@@ -432,35 +435,57 @@ func (p wordPainter) table(table layout.TableBox, x, y float32) {
 		if fill.A != 0 {
 			p.list.Fill(cell, geom.Rad(0), fill)
 		}
-		var stroke float32 = 1
-		border := wordColor("c9cdd4", p.ink)
-		rule, specified := c.Cell.Borders["top"]
-		if !specified {
-			rule, specified = table.Table.Props.Borders["top"]
-		}
-		if rule.Color != "" {
-			border = wordColor(rule.Color, border)
-		}
-		if rule.SizeEighthPt > 0 {
-			stroke = max(.5, float32(rule.SizeEighthPt)*p.scale/8)
-		}
-		for _, edge := range []struct {
-			a, b geom.Point
-			show bool
-		}{
-			{geom.Pt(cell.X, cell.Y), geom.Pt(cell.X+cell.W, cell.Y), !c.ContinuesBefore},
-			{geom.Pt(cell.X, cell.Y+cell.H), geom.Pt(cell.X+cell.W, cell.Y+cell.H), !c.ContinuesAfter},
-			{geom.Pt(cell.X, cell.Y), geom.Pt(cell.X, cell.Y+cell.H), true},
-			{geom.Pt(cell.X+cell.W, cell.Y), geom.Pt(cell.X+cell.W, cell.Y+cell.H), true},
-		} {
-			if edge.show && (!specified || rule.Style != "nil" && rule.Style != "none") {
-				p.list.Line(edge.a, edge.b, stroke, border)
-			}
-		}
 		p.list.Clip(cell, geom.Rad(0))
 		p.boxes(c.Content, cell.X, cell.Y)
 		p.list.Pop()
 	}
+	for _, edge := range table.Edges {
+		rule := edge.Border
+		a := geom.Pt(r.X+float32(edge.X1)*p.scale, r.Y+float32(edge.Y1)*p.scale)
+		b := geom.Pt(r.X+float32(edge.X2)*p.scale, r.Y+float32(edge.Y2)*p.scale)
+		if edge.Guide {
+			if !p.printing {
+				p.list.Line(a, b, 1, wordColor("c9cdd4", p.ink))
+			}
+			continue
+		}
+		stroke := max(.5, float32(max(4, rule.SizeEighthPt))*p.scale/8)
+		p.tableBorder(a, b, stroke, wordColor(rule.Color, p.ink), rule.Style)
+	}
+}
+
+func (p wordPainter) tableBorder(a, b geom.Point, width float32, ink color.NRGBA, style string) {
+	var dash []float32
+	switch style {
+	case "dotted":
+		dash = []float32{width, width}
+	case "dashed", "dashSmallGap":
+		dash = []float32{3 * width, width}
+	case "dotDash", "dashDotStroked":
+		dash = []float32{3 * width, width, width, width}
+	case "dotDotDash":
+		dash = []float32{3 * width, width, width, width, width, width}
+	case "double", "triple":
+		count := 2
+		if style == "triple" {
+			count = 3
+		}
+		stroke := width / float32(2*count-1)
+		for i := range count {
+			d := float32(2*i-count+1) * stroke
+			offset := geom.Pt(d, 0)
+			if a.Y == b.Y {
+				offset = geom.Pt(0, d)
+			}
+			p.list.Line(a.Add(offset), b.Add(offset), stroke, ink)
+		}
+		return
+	default:
+		p.list.Line(a, b, width, ink)
+		return
+	}
+	path := paint.NewPath().MoveTo(a.X, a.Y).LineTo(b.X, b.Y)
+	p.list.StrokePath(path, paint.StrokeStyle{Width: width, Dash: dash}, ink)
 }
 
 func (p wordPainter) image(b layout.ImageBox, x, y float32) {

@@ -58,9 +58,18 @@ func ScriptFor(runes []rune, family string) Script {
 }
 
 func Canonical(family string) string {
-	switch name := strings.Trim(strings.TrimSpace(family), "\"'"); name {
-	case "微软雅黑":
+	name := strings.Trim(strings.TrimSpace(family), "\"'")
+	switch strings.ToLower(name) {
+	case "微软雅黑", "微軟雅黑", "microsoft yahei":
 		return "Microsoft YaHei"
+	case "微软雅黑 light", "microsoft yahei light":
+		return "Microsoft YaHei Light"
+	case "楷体", "楷體", "楷体_gb2312", "楷體_gb2312", "kaiti", "kaiti_gb2312":
+		return "KaiTi"
+	case "仿宋", "仿宋_gb2312", "fangsong", "fangsong_gb2312":
+		return "FangSong"
+	case "黑体", "黑體", "simhei":
+		return "SimHei"
 	case "宋体":
 		return "SimSun"
 	case "苹方", "苹方-简":
@@ -74,6 +83,54 @@ func Canonical(family string) string {
 	default:
 		return name
 	}
+}
+
+// Equivalents returns platform fonts used for the same document family.
+func Equivalents(os, family string) []string {
+	switch family {
+	case "KaiTi":
+		switch os {
+		case "darwin":
+			return []string{"Kaiti SC", "STKaiti"}
+		case "linux":
+			return []string{"AR PL UKai CN", "AR PL UKai", "AR PL KaitiM GB", "Noto Serif CJK SC", "Noto Serif SC"}
+		}
+	case "FangSong":
+		switch os {
+		case "darwin":
+			return []string{"STFangsong", "Songti SC"}
+		case "linux":
+			return []string{"FandolFang", "Noto Serif CJK SC", "Noto Serif SC"}
+		}
+	case "SimHei":
+		switch os {
+		case "darwin":
+			return []string{"Heiti SC", "STHeiti", "PingFang SC"}
+		case "windows":
+			return []string{"Microsoft YaHei"}
+		case "linux":
+			return []string{"WenQuanYi Zen Hei", "Noto Sans CJK SC", "Noto Sans SC"}
+		}
+	case "Microsoft YaHei", "Microsoft YaHei Light":
+		switch os {
+		case "darwin":
+			return []string{"PingFang SC", "Heiti SC"}
+		case "windows":
+			if family == "Microsoft YaHei Light" {
+				return []string{"Microsoft YaHei"}
+			}
+		case "linux":
+			return []string{"Noto Sans CJK SC", "Noto Sans SC", "WenQuanYi Micro Hei"}
+		}
+	case "SimSun":
+		switch os {
+		case "darwin":
+			return []string{"Songti SC", "STSong"}
+		case "linux":
+			return []string{"AR PL SungtiL GB", "Noto Serif CJK SC", "Noto Serif SC"}
+		}
+	}
+	return nil
 }
 
 type pair struct{ sans, serif string }
@@ -107,7 +164,7 @@ func Preferred(os, family string, script Script, defaultSerif bool) []string {
 	switch {
 	case contains(name, "sans", "gothic", "hei", "黑", "yahei", "pingfang", "arial", "calibri", "aptos", "helvetica", "segoe", "tahoma", "verdana"):
 		serif = false
-	case contains(name, "serif", "times", "georgia", "garamond", "cambria", "mincho", "mingliu", "simsun", "song", "宋", "myeongjo", "myungjo", "batang"):
+	case contains(name, "serif", "times", "georgia", "garamond", "cambria", "mincho", "mingliu", "simsun", "song", "宋", "kaiti", "楷", "myeongjo", "myungjo", "batang"):
 		serif = true
 	}
 	var candidates []string

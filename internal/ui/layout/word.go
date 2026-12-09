@@ -21,6 +21,17 @@ type fieldContext struct {
 	grid        docx.ManuscriptGrid
 	page, pages int
 	headings    []Heading
+	anchor      *anchorGeometry
+}
+
+func (f fieldContext) shift(x, y float64) fieldContext {
+	if f.anchor != nil {
+		g := *f.anchor
+		g.page.X, g.page.Y = g.page.X-x, g.page.Y-y
+		g.margin.X, g.margin.Y = g.margin.X-x, g.margin.Y-y
+		f.anchor = &g
+	}
+	return f
 }
 
 type wordContext struct {
@@ -192,8 +203,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			case *docx.Image:
 				box := imageBox(v, nil, width)
 				if v.Floating {
-					box.Frame.X = max(0, min(width-box.Frame.W, float64(v.OffsetXEMU)/emuPerPoint))
-					box.Frame.Y = float64(v.OffsetYEMU) / emuPerPoint
+					box.position(width, fields)
 					m.floats = append(m.floats, box)
 				} else {
 					inlineImages[len(word.Runs)] = box

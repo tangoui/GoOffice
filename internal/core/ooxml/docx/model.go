@@ -136,8 +136,13 @@ type Image struct {
 	Border                 bool
 	Wrap                   string // inline, square, tight, topBottom, behind or front
 	OffsetXEMU, OffsetYEMU int64
+	AnchorX, AnchorY       ImageAnchor
 	drawingID              int
 	state                  nodeState
+}
+
+type ImageAnchor struct {
+	RelativeTo, Align string
 }
 
 type TextBox struct {
@@ -206,6 +211,7 @@ type TableProps struct {
 	Width, IndentTwips int
 	WidthType          string // dxa (twips), pct (50ths of a percent) or auto
 	Borders            map[string]Border
+	CellMargins        map[string]int // Twips, keyed by edge.
 }
 
 type Border struct {
@@ -214,9 +220,12 @@ type Border struct {
 }
 
 type Row struct {
-	Cells  []TableCell
-	Header bool
-	state  nodeState
+	Cells       []TableCell
+	Header      bool
+	CantSplit   bool
+	HeightTwips int
+	HeightRule  string // auto, atLeast or exact
+	state       nodeState
 }
 
 type TableCell struct {
@@ -225,6 +234,7 @@ type TableCell struct {
 	Blocks   []Block
 	Shading  string
 	Borders  map[string]Border
+	Margins  map[string]int // Twips, keyed by edge.
 	state    nodeState
 }
 
@@ -246,6 +256,7 @@ type Section struct {
 type Styles struct {
 	ByID             map[string]Style
 	DefaultParagraph string
+	DefaultTable     string
 	Paragraph        ParaProps
 	Run              RunProps
 }
@@ -254,6 +265,8 @@ type Style struct {
 	ID, Name, Kind, BasedOn, Next string
 	Paragraph                     ParaProps
 	Run                           RunProps
+	TableBorders                  map[string]Border
+	CellMargins                   map[string]int
 }
 
 type Numbering struct {

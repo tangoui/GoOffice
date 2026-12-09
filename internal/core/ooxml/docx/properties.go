@@ -97,12 +97,20 @@ func (d *Document) readStyles(root *xmlx.Node) *Styles {
 	out.Run = d.readRunProps(defaults.Child(ns, "rPrDefault").Child(ns, "rPr"))
 	for _, n := range root.Elements(ns, "style") {
 		id := n.Get(ns, "styleId")
-		if n.Get(ns, "type") == "paragraph" && flag(n.Get(ns, "default")) {
-			out.DefaultParagraph = id
+		kind := n.Get(ns, "type")
+		if flag(n.Get(ns, "default")) {
+			switch kind {
+			case "paragraph":
+				out.DefaultParagraph = id
+			case "table":
+				out.DefaultTable = id
+			}
 		}
-		out.ByID[id] = Style{ID: id, Name: n.Child(ns, "name").Get(ns, "val"), Kind: n.Get(ns, "type"),
+		tbl := n.Child(ns, "tblPr")
+		out.ByID[id] = Style{ID: id, Name: n.Child(ns, "name").Get(ns, "val"), Kind: kind,
 			BasedOn: n.Child(ns, "basedOn").Get(ns, "val"), Next: n.Child(ns, "next").Get(ns, "val"),
-			Paragraph: d.readParaProps(n.Child(ns, "pPr")), Run: d.readRunProps(n.Child(ns, "rPr"))}
+			Paragraph: d.readParaProps(n.Child(ns, "pPr")), Run: d.readRunProps(n.Child(ns, "rPr")),
+			TableBorders: d.readBorders(tbl.Child(ns, "tblBorders")), CellMargins: d.readCellMargins(tbl.Child(ns, "tblCellMar"))}
 	}
 	return out
 }
@@ -171,17 +179,22 @@ func (d *Document) readTable(n *xmlx.Node, part *partState) *Table {
 	t := &Table{state: nodeState{source: n, part: part}, Props: TableProps{
 		Align:   Align(props.Child(ns, "jc").Get(ns, "val")),
 		StyleID: props.Child(ns, "tblStyle").Get(ns, "val"), Width: w.Int(ns, "w"), WidthType: w.Get(ns, "type"),
-		IndentTwips: props.Child(ns, "tblInd").Int(ns, "w"), Borders: d.readBorders(props.Child(ns, "tblBorders"))}}
+		IndentTwips: props.Child(ns, "tblInd").Int(ns, "w"), Borders: d.readBorders(props.Child(ns, "tblBorders")),
+		CellMargins: d.readCellMargins(props.Child(ns, "tblCellMar"))}}
 	for _, col := range n.Child(ns, "tblGrid").Elements(ns, "gridCol") {
 		t.Grid = append(t.Grid, col.Int(ns, "w"))
 	}
 	for _, rowNode := range n.Elements(ns, "tr") {
+		props := rowNode.Child(ns, "trPr")
+		height := props.Child(ns, "trHeight")
 		row := Row{state: nodeState{source: rowNode, part: part},
-			Header: on(rowNode.Child(ns, "trPr").Child(ns, "tblHeader"), ns)}
+			Header: on(props.Child(ns, "tblHeader"), ns), CantSplit: on(props.Child(ns, "cantSplit"), ns),
+			HeightTwips: height.Int(ns, "val"), HeightRule: height.Get(ns, "hRule")}
 		for _, cell := range rowNode.Elements(ns, "tc") {
 			p := cell.Child(ns, "tcPr")
 			c := TableCell{state: nodeState{source: cell, part: part}, GridSpan: max(1, p.Child(ns, "gridSpan").Int(ns, "val")),
-				Shading: p.Child(ns, "shd").Get(ns, "fill"), Borders: d.readBorders(p.Child(ns, "tcBorders")), Blocks: d.readBlocks(cell, part, "tcPr")}
+				Shading: p.Child(ns, "shd").Get(ns, "fill"), Borders: d.readBorders(p.Child(ns, "tcBorders")),
+				Margins: d.readCellMargins(p.Child(ns, "tcMar")), Blocks: d.readBlocks(cell, part, "tcPr")}
 			if m := p.Child(ns, "vMerge"); m != nil {
 				c.VMerge = m.Get(ns, "val")
 				if c.VMerge == "" {
@@ -193,6 +206,20 @@ func (d *Document) readTable(n *xmlx.Node, part *partState) *Table {
 		t.Rows = append(t.Rows, row)
 	}
 	return t
+}
+
+func (d *Document) readCellMargins(n *xmlx.Node) map[string]int {
+	if n == nil {
+		return nil
+	}
+	ns := d.words.word
+	out := map[string]int{}
+	for _, edge := range n.Children {
+		if edge.Kind == xmlx.Element && edge.Namespace() == ns && edge.Get(ns, "type") == "dxa" {
+			out[edge.Name.Local] = edge.Int(ns, "w")
+		}
+	}
+	return out
 }
 
 func (d *Document) readBorders(n *xmlx.Node) map[string]Border {
