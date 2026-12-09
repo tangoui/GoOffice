@@ -49,6 +49,8 @@ type Sheet struct {
 	hiddenCols                        map[int]bool
 	merges                            []Range
 	sparklines                        []Sparkline
+	spill                             map[int]map[int]Value
+	spillAreas                        map[Ref]Range
 	frozenRows                        int
 	frozenCols                        int
 	defaultColWidth, defaultRowHeight float64
@@ -67,7 +69,11 @@ func (s *Sheet) Protected() bool { return s.protected }
 func (s *Sheet) Cell(r, c int) Cell {
 	s.guard.RLock()
 	defer s.guard.RUnlock()
-	return s.cells[r][c]
+	cell := s.cells[r][c]
+	if value, exists := s.spill[r][c]; exists && cell.Value.Kind == Empty && cell.Formula == "" {
+		cell.Value = value
+	}
+	return cell
 }
 
 // Bounds returns the extent of stored cells, including cells with style only.
@@ -75,6 +81,12 @@ func (s *Sheet) Bounds() (rows, cols int) {
 	s.guard.RLock()
 	defer s.guard.RUnlock()
 	for r, row := range s.cells {
+		rows = max(rows, r+1)
+		for c := range row {
+			cols = max(cols, c+1)
+		}
+	}
+	for r, row := range s.spill {
 		rows = max(rows, r+1)
 		for c := range row {
 			cols = max(cols, c+1)
@@ -146,10 +158,25 @@ func (s *Sheet) IterStyled(rng Range, fn func(r, c int, cell Cell) bool) {
 func (s *Sheet) iter(rng Range, styles bool, fn func(r, c int, cell Cell) bool) {
 	top, left, bottom, right := rng.Limits()
 	var rowScratch, colScratch [64]int
-	for _, r := range keysBetween(rowScratch[:0], s.cells, max(0, top), min(MaxRows-1, bottom)) {
+	top, left, bottom, right = max(0, top), max(0, left), min(MaxRows-1, bottom), min(MaxCols-1, right)
+	s.guard.RLock()
+	spill := s.spill
+	rows := keysBetween(rowScratch[:0], s.cells, top, bottom)
+	if len(spill) != 0 {
+		rows = append(rows, keysBetween(nil, spill, top, bottom)...)
+		sort.Ints(rows)
+		rows = slices.Compact(rows)
+	}
+	s.guard.RUnlock()
+	for _, r := range rows {
 		row := s.cells[r]
 		s.guard.RLock()
-		cols := keysBetween(colScratch[:0], row, max(0, left), min(MaxCols-1, right))
+		cols := keysBetween(colScratch[:0], row, left, right)
+		if len(spill[r]) != 0 {
+			cols = append(cols, keysBetween(nil, spill[r], left, right)...)
+			sort.Ints(cols)
+			cols = slices.Compact(cols)
+		}
 		s.guard.RUnlock()
 		for _, c := range cols {
 			cell := s.Cell(r, c)

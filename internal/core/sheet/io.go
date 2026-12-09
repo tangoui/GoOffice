@@ -2,6 +2,7 @@ package sheet
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -196,12 +197,40 @@ func (w *Workbook) writeXLSX(ctx context.Context, out io.Writer) error {
 	if cacheErr != nil {
 		return cacheErr
 	}
-	previous := w.file.ZipWriter
-	w.file.SetZipWriter(func(writer io.Writer) excelize.ZipWriter {
+	file, err := w.withSpillCache()
+	if err != nil {
+		return err
+	}
+	if file != w.file {
+		defer file.Close()
+	}
+	previous := file.ZipWriter
+	file.SetZipWriter(func(writer io.Writer) excelize.ZipWriter {
 		return &cacheZipWriter{ctx: ctx, Writer: zip.NewWriter(contextWriter{ctx, writer}), parts: parts}
 	})
-	defer w.file.SetZipWriter(previous)
-	return w.file.Write(out)
+	defer file.SetZipWriter(previous)
+	return file.Write(out)
+}
+
+func (w *Workbook) withSpillCache() (*excelize.File, error) {
+	if !slices.ContainsFunc(w.sheets, func(s *Sheet) bool { return len(s.spillAreas) > 0 }) {
+		return w.file, nil
+	}
+	data, err := w.file.WriteToBuffer()
+	if err != nil {
+		return nil, err
+	}
+	file, err := excelize.OpenReader(bytes.NewReader(data.Bytes()))
+	if err != nil {
+		return nil, err
+	}
+	for _, s := range w.sheets {
+		if err := s.saveSpillCache(file); err != nil {
+			file.Close()
+			return nil, err
+		}
+	}
+	return file, nil
 }
 
 type contextReader struct {
@@ -234,7 +263,7 @@ func (w *Workbook) writeCell(s *Sheet, r, c int, cell Cell) error {
 		return fmt.Errorf("cell coordinates outside worksheet: %d, %d", r, c)
 	}
 	axis := FormatRef(ref)
-	before := s.Cell(r, c)
+	before := s.cells[r][c]
 	if before.Value != cell.Value || before.Formula != cell.Formula {
 		var err error
 		switch cell.Value.Kind {
@@ -359,9 +388,9 @@ var standardNumberFormats = map[int]string{
 	45: "mm:ss", 46: "[h]:mm:ss", 47: "mmss.0", 48: "##0.0E+0", 49: "@",
 }
 
-func setIndex[V any](m *map[int]V, i int, value V) {
+func setIndex[K comparable, V any](m *map[K]V, i K, value V) {
 	if *m == nil {
-		*m = make(map[int]V)
+		*m = make(map[K]V)
 	}
 	(*m)[i] = value
 }
