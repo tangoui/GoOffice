@@ -1,8 +1,10 @@
 package sheet
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"slices"
 	"strconv"
@@ -23,17 +25,37 @@ const (
 	CondTop
 	CondDataBar
 	CondColorScale
+	CondBottom
+	CondAboveAverage
+	CondBelowAverage
+	CondIconSet
 )
 
+type IconSet string
+
+const (
+	IconArrows        IconSet = "3Arrows"
+	IconTrafficLights IconSet = "3TrafficLights1"
+	IconStars         IconSet = "3Stars"
+)
+
+type ConditionalIcon struct {
+	Set   IconSet
+	Level int // 0 low, 1 middle, 2 high.
+	Only  bool
+}
+
 type CondRule struct {
-	Kind     CondKind
-	First    Value
-	Second   Value
-	N        int
-	Style    StylePatch
-	MinColor string
-	MidColor string
-	MaxColor string
+	Kind                    CondKind
+	First                   Value
+	Second                  Value
+	N                       int
+	Style                   StylePatch
+	MinColor                string
+	MidColor                string
+	MaxColor                string
+	IconSet                 IconSet
+	ReverseIcons, IconsOnly bool
 }
 
 type Bar struct {
@@ -104,6 +126,7 @@ func (op ClearCondFmt) Apply(w *Workbook) (Op, error) {
 type condStats struct {
 	counts  map[Value]int
 	numbers []float64
+	mean    float64
 }
 
 func (op AddCondFmt) Apply(w *Workbook) (Op, error) {
@@ -120,7 +143,7 @@ func (op AddCondFmt) Apply(w *Workbook) (Op, error) {
 		return nil, err
 	}
 	return w.reshape(Change{Sheet: s.name, Rng: rng}, [2]string{}, func() error {
-		if op.Rule.Kind < CondDataBar {
+		if op.Rule.Kind != CondDataBar && op.Rule.Kind != CondColorScale && op.Rule.Kind != CondIconSet {
 			style := &excelize.Style{}
 			op.Rule.Style.apply(style)
 			id, err := w.file.NewConditionalStyle(style)
@@ -149,11 +172,22 @@ func (r CondRule) excelizeOption() (excelize.ConditionalFormatOptions, error) {
 		out.Type, out.Criteria, out.Value = "text", "containing", r.First.Str
 	case CondDuplicate:
 		out.Type, out.Criteria = "duplicate", "="
-	case CondTop:
+	case CondTop, CondBottom:
 		if r.N <= 0 || r.N > 1000 {
-			return out, errors.New("top conditional rule requires 1–1000 items")
+			return out, errors.New("请输入 1–1000 之间的项数")
 		}
 		out.Type, out.Criteria, out.Value = "top", "=", strconv.Itoa(r.N)
+		if r.Kind == CondBottom {
+			out.Type = "bottom"
+		}
+	case CondAboveAverage, CondBelowAverage:
+		out.Type, out.Criteria, out.AboveAverage = "average", "=", r.Kind == CondAboveAverage
+	case CondIconSet:
+		if !knownIconSet(r.IconSet) {
+			return out, errors.New("请选择图标集")
+		}
+		out.Type, out.Criteria, out.IconStyle = "icon_set", "=", string(r.IconSet)
+		out.ReverseIcons, out.IconsOnly = r.ReverseIcons, r.IconsOnly
 	case CondDataBar:
 		if _, ok := hexColor(r.MinColor); !ok {
 			return out, errors.New("invalid data bar color")
@@ -202,13 +236,40 @@ func parseCondValue(s string) Value {
 
 func (w *Workbook) readConditions(s *Sheet, locations [][]string) error {
 	if len(locations) == 0 {
-		return nil
+		// Extension-only rules do not have an sqref attribute on the
+		// conditionalFormatting element. Keep the fast path for worksheets
+		// without the extension when Excelize holds their XML in memory.
+		if raw, ok := w.file.Pkg.Load(s.part); ok &&
+			!bytes.Contains(raw.([]byte), []byte(excelize.ExtURIConditionalFormattings)) {
+			return nil
+		}
 	}
 	options, err := w.file.GetConditionalFormats(s.name)
 	if err != nil {
 		return err
 	}
 	seen := make(map[string]bool)
+	duplicate := false
+	for _, refs := range locations {
+		key := strings.Join(refs, " ")
+		duplicate = duplicate || seen[key]
+		seen[key] = true
+	}
+	if duplicate {
+		if raw, ok := w.file.Pkg.Load(s.part); ok {
+			options, err = mergedConditionalFormats(raw.([]byte))
+			if err != nil {
+				return err
+			}
+		}
+	}
+	// Extension rules such as three stars can lack a core formatting element.
+	for _, ref := range slices.Sorted(maps.Keys(options)) {
+		if !seen[ref] {
+			locations = append(locations, strings.Fields(ref))
+		}
+	}
+	clear(seen)
 	for _, refs := range locations {
 		key := strings.Join(refs, " ")
 		if seen[key] {
@@ -262,13 +323,27 @@ func readCondRule(opt excelize.ConditionalFormatOptions) (CondRule, bool) {
 		rule.Kind, rule.First = CondTextContains, Value{Kind: String, Str: opt.Value}
 	case "duplicate":
 		rule.Kind = CondDuplicate
-	case "top":
+	case "top", "bottom":
 		if opt.Percent {
 			return CondRule{}, false
 		}
 		rule.Kind = CondTop
+		if opt.Type == "bottom" {
+			rule.Kind = CondBottom
+		}
 		rule.N, _ = strconv.Atoi(opt.Value)
 		if rule.N <= 0 {
+			return CondRule{}, false
+		}
+	case "average":
+		rule.Kind = CondBelowAverage
+		if opt.AboveAverage {
+			rule.Kind = CondAboveAverage
+		}
+	case "icon_set":
+		rule.Kind, rule.IconSet = CondIconSet, IconSet(opt.IconStyle)
+		rule.ReverseIcons, rule.IconsOnly = opt.ReverseIcons, opt.IconsOnly
+		if !knownIconSet(rule.IconSet) {
 			return CondRule{}, false
 		}
 	case "data_bar":
@@ -335,7 +410,7 @@ func (s *Sheet) CondStyle(r, c int) (StylePatch, *Bar, bool) {
 	value := s.cells[r][c].Value
 	for i := range s.conditions {
 		cond := &s.conditions[i]
-		if !cond.contains(r, c) {
+		if cond.rule.Kind == CondIconSet || !cond.contains(r, c) {
 			continue
 		}
 		rule := cond.rule
@@ -347,6 +422,42 @@ func (s *Sheet) CondStyle(r, c int) (StylePatch, *Bar, bool) {
 		}
 	}
 	return StylePatch{}, nil, false
+}
+
+func knownIconSet(set IconSet) bool {
+	return set == IconArrows || set == IconTrafficLights || set == IconStars
+}
+
+func (s *Sheet) ConditionalIconAt(row, col int) ConditionalIcon {
+	s.guard.Lock()
+	defer s.guard.Unlock()
+	value := s.cells[row][col].Value
+	if value.Kind != Number {
+		return ConditionalIcon{}
+	}
+	for i := range s.conditions {
+		cond := &s.conditions[i]
+		rule := cond.rule
+		if rule.Kind != CondIconSet || !cond.contains(row, col) {
+			continue
+		}
+		if cond.stats == nil {
+			cond.stats = cond.collect(s.cells)
+		}
+		nums := cond.stats.numbers
+		fraction := intervalFraction(value.Num, nums[0], nums[len(nums)-1])
+		level := 0
+		if fraction >= .67 {
+			level = 2
+		} else if fraction >= .33 {
+			level = 1
+		}
+		if rule.ReverseIcons {
+			level = 2 - level
+		}
+		return ConditionalIcon{Set: rule.IconSet, Level: level, Only: rule.IconsOnly}
+	}
+	return ConditionalIcon{}
 }
 
 func (cond *condition) contains(r, c int) bool {
@@ -377,7 +488,14 @@ func (cond *condition) collect(cells map[int]map[int]Cell) *condStats {
 			}
 		}
 	}
-	slices.Sort(stats.numbers)
+	if cond.rule.Kind == CondAboveAverage || cond.rule.Kind == CondBelowAverage {
+		// Divide first to avoid overflow when summing large same-sign values.
+		for _, n := range stats.numbers {
+			stats.mean += n / float64(len(stats.numbers))
+		}
+	} else {
+		slices.Sort(stats.numbers)
+	}
 	return stats
 }
 
@@ -407,13 +525,22 @@ func (cond *condition) match(value Value) (StylePatch, *Bar, bool) {
 		apply = strings.Contains(strings.ToLower(valueText(value)), strings.ToLower(rule.First.Str))
 	case CondDuplicate:
 		apply = cond.stats.counts[comparisonKey(value)] > 1
-	case CondTop, CondDataBar, CondColorScale:
+	case CondTop, CondBottom, CondAboveAverage, CondBelowAverage, CondDataBar, CondColorScale:
 		if value.Kind != Number || len(cond.stats.numbers) == 0 {
 			break
 		}
 		nums := cond.stats.numbers
-		if rule.Kind == CondTop {
+		switch rule.Kind {
+		case CondTop:
 			apply = value.Num >= nums[max(0, len(nums)-rule.N)]
+		case CondBottom:
+			apply = value.Num <= nums[min(len(nums), rule.N)-1]
+		case CondAboveAverage:
+			apply = value.Num > cond.stats.mean
+		case CondBelowAverage:
+			apply = value.Num < cond.stats.mean
+		}
+		if rule.Kind != CondDataBar && rule.Kind != CondColorScale {
 			break
 		}
 		low, high := nums[0], nums[len(nums)-1]
