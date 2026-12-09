@@ -12,6 +12,7 @@ type TextBody struct {
 	Raw       []xmlx.Node
 	Fit       string // noAutofit, normAutofit or spAutoFit.
 	FontScale int    // Hundred-thousandths, used by normAutofit.
+	Vertical  string
 	Anchor    string // t, ctr or b.
 	source    *xmlx.Node
 }
@@ -31,6 +32,7 @@ type Run struct {
 	SizeHundredthPt int
 	Bold, Italic    bool
 	Underline       string
+	Strike          string
 	Color           Color
 	Kind            string // r, br or fld.
 	source          *xmlx.Node
@@ -43,6 +45,7 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 	out := &TextBody{source: n}
 	props := n.Child(ns, "bodyPr")
 	out.Anchor = props.Get("", "anchor")
+	out.Vertical = props.Get("", "vert")
 	out.Fit, out.FontScale = readTextFit(props, ns)
 	for i := range n.Children {
 		child := &n.Children[i]
@@ -112,7 +115,7 @@ func readRun(n *xmlx.Node, ns string) Run {
 
 func ReadRunProps(p *xmlx.Node, ns string) Run {
 	return Run{Font: p.Child(ns, "latin").Get("", "typeface"),
-		SizeHundredthPt: p.Int("", "sz"), Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"),
+		SizeHundredthPt: p.Int("", "sz"), Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"), Strike: p.Get("", "strike"),
 		Color: ReadColor(p.Child(ns, "solidFill"), ns)}
 }
 
@@ -159,9 +162,10 @@ func WriteText(n *xmlx.Node, ns string, text *TextBody) xmlx.Node {
 	}
 	props := root.Child(ns, "bodyPr")
 	mode, scale := readTextFit(props, ns)
-	if text.Fit != mode || text.FontScale != scale || text.Anchor != props.Get("", "anchor") {
+	if text.Fit != mode || text.FontScale != scale || text.Anchor != props.Get("", "anchor") || text.Vertical != props.Get("", "vert") {
 		fresh := Element(&root, props, ns, "a", "bodyPr")
 		SetString(&fresh, "anchor", props.Get("", "anchor"), text.Anchor)
+		SetString(&fresh, "vert", props.Get("", "vert"), text.Vertical)
 		if mode != "" {
 			RemoveChild(&fresh, fresh.Child(ns, mode))
 		}
@@ -255,13 +259,14 @@ func writeRun(parent *xmlx.Node, ns string, run Run) xmlx.Node {
 	n.Name.Local = tag
 	before := readRun(run.source, ns)
 	if before.Font != run.Font || before.SizeHundredthPt != run.SizeHundredthPt || before.Bold != run.Bold ||
-		before.Italic != run.Italic || before.Underline != run.Underline || before.Color != run.Color {
+		before.Italic != run.Italic || before.Underline != run.Underline || before.Strike != run.Strike || before.Color != run.Color {
 		old := n.Child(ns, "rPr")
 		p := Element(&n, old, ns, "a", "rPr")
 		SetInt(&p, "sz", int64(before.SizeHundredthPt), int64(run.SizeHundredthPt))
 		SetBool(&p, "b", before.Bold, run.Bold)
 		SetBool(&p, "i", before.Italic, run.Italic)
 		SetString(&p, "u", before.Underline, run.Underline)
+		SetString(&p, "strike", before.Strike, run.Strike)
 		if before.Color != run.Color {
 			fill := n.Child(ns, "rPr").Child(ns, "solidFill")
 			WritePaint(&p, ns, Paint{Color: run.Color})

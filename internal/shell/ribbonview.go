@@ -76,6 +76,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	p := s.palette()
 	enabled, checked, stage := s.reg.State(it.Action)
 	word := k == kind.DOC && s.wordRibbonEnabled(it)
+	if k == kind.PPT && s.activePPT() != nil {
+		enabled, stage = s.pptRibbonState(it, enabled, stage)
+	}
 	if word {
 		enabled, stage = true, ""
 	}
@@ -93,7 +96,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 			stage = "M5"
 		}
 	}
-	if stage == "" && it.Action == "" {
+	if stage == "" && it.Action == "" && !enabled {
 		stage = stageForKind(k)
 		if k == kind.PDF && (it.Label == "加密" || it.Label == "水印" || it.Label == "背景" || it.Label == "更多转换") {
 			stage = "M5"
@@ -171,6 +174,11 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 					value = wordFontDisplay(font)
 				}
 			}
+			if k == kind.PPT {
+				if current := s.pptRibbonSelect(it); current != "" {
+					value = current
+				}
+			}
 			label(c, value, 12, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 			chevron(c, p.Ink3)
 		}, layout.Size(float32(it.Width), 24), layout.PadSE(0, 7, 5), layout.Middle(), layout.Shrink(0),
@@ -199,6 +207,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		if word && it.Kind == ribbon.Select && s.openWordDropdown(c, box.Rect(), it.Label) {
 			return
 		}
+		if k == kind.PPT && s.pptRibbonClick(c, box.Rect(), it) {
+			return
+		}
 		if it.Dropdown {
 			s.openRibbonDropdown(c, box.Rect(), it.Label, stage)
 		} else if enabled {
@@ -208,6 +219,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if s.openPPTDropdown(c, r, title) {
+		return
+	}
 	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
 		return
 	}
@@ -248,13 +262,17 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 				if preview != "" {
 					label(c, preview, 14, p.Ink).FontFamily("Songti SC, SimSun, serif")
 				} else {
-					ui.Div(c, layout.Size(44, 26)).Bg(p.DOC).Radius(3)
+					if k == kind.PPT && it.Action == "p:theme" {
+						ui.Div(c, layout.Size(44, 26)).Paint(func(l *paint.List, r geom.Rect) { s.pptGallerySwatch(l, r, item.Value) })
+					} else {
+						ui.Div(c, layout.Size(44, 26)).Bg(p.DOC).Radius(3)
+					}
 				}
 				label(c, item.Label, 10.6, p.Ink3)
 			}, layout.W(68), layout.AlignItems(layout.AlignCenter), layout.Center(), layout.Gap(1), layout.Shrink(0)).Radius(4)
 			action := it.Action + ":" + item.Value
 			enabled, _, stage := s.reg.State(action)
-			enabled = k == kind.DOC && enabled && s.wordReady()
+			enabled = enabled && (k == kind.DOC && s.wordReady() || k == kind.PPT && s.activePPT() != nil)
 			if !enabled && stage == "" {
 				stage = stageForKind(k)
 			}

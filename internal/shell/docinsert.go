@@ -49,6 +49,9 @@ type wordObjectDrag struct {
 }
 
 func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
+	if tab.Kind == kind.PPT {
+		return s.pptTabs(tab)
+	}
 	tabs := ribbon.For(tab.Kind)
 	if tab.Kind != kind.DOC || !s.wordReady() {
 		return tabs

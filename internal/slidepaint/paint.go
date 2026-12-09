@@ -46,6 +46,7 @@ type TextSpan struct {
 	Size, Width float32
 	Color       color.NRGBA
 	Underline   bool
+	Strike      bool
 }
 
 type ObjectFrame struct {
@@ -238,6 +239,14 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 	defer a.c.Pop()
 	switch s := shape.(type) {
 	case *pptx.SpShape:
+		if s.OuterShadow {
+			shadow := presetPaths(s.Geom, float64(r.W), float64(r.H), nil)
+			for _, path := range shadow {
+				if path.Fill != "none" {
+					a.c.Path(tangoPath(path.Ops).Transformed(1, 2*a.scale, 4*a.scale), color.NRGBA{A: 65})
+				}
+			}
+		}
 		a.vector(s, r)
 		if !template && a.opt.SkipTextID != 0 && a.opt.SkipTextID == s.ID {
 			return
@@ -538,7 +547,7 @@ func (a painter) drawSpan(value string, sp layout.Span, r layout.Run, x, y float
 	alpha, _ := strconv.ParseUint(r.Color[6:], 16, 8)
 	c.A = uint8(alpha)
 	span := TextSpan{Text: value, Font: r.Font, Origin: geom.Pt(x+float32(sp.X)*a.scale, y),
-		Size: float32(sp.SizePt) * a.scale, Width: float32(sp.Width) * a.scale, Color: c, Underline: r.Underline != "" && r.Underline != "none"}
+		Size: float32(sp.SizePt) * a.scale, Width: float32(sp.Width) * a.scale, Color: c, Underline: r.Underline != "" && r.Underline != "none", Strike: r.Strike}
 	if a.opt.DrawText != nil {
 		a.opt.DrawText(a.c, span)
 	} else {
@@ -557,6 +566,9 @@ func DrawText(c PaintTarget, sp TextSpan) {
 	origin := sp.Origin
 	origin.Y -= shaped.Glyphs[0].Y
 	c.Glyphs(origin, shaped.Glyphs, sp.Color)
+	if sp.Strike {
+		c.Fill(geom.R(sp.Origin.X, sp.Origin.Y-sp.Size*.26, sp.Width, max(1, sp.Size*.05)), geom.Rad(0), sp.Color)
+	}
 	if sp.Underline {
 		c.Fill(geom.R(sp.Origin.X, sp.Origin.Y+sp.Size*.12, sp.Width, max(1, sp.Size*.055)), geom.Rad(0), sp.Color)
 	}
@@ -603,4 +615,15 @@ func ReadMedia(p *pptx.Presentation, s *pptx.Slide) *Media {
 	}
 	read(s.Shapes)
 	return out
+}
+
+func PaintPreset(c PaintTarget, ops []PathOp, at geom.Point, ink color.NRGBA) {
+	c.Transform(geom.Translate(at.X, at.Y))
+	path := tangoPath(ops)
+	if len(ops) > 0 && ops[len(ops)-1].Kind == ClosePath {
+		c.Path(path, ink)
+	} else {
+		c.StrokePath(path, paint.StrokeStyle{Width: 1.35}, ink)
+	}
+	c.Pop()
 }

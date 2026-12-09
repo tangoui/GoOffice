@@ -48,8 +48,7 @@ func (a painter) table(t *pptx.Table, r geom.Rect) {
 			right := widths[min(cols, x+max(1, cell.GridSpan))]
 			bottom := heights[min(len(t.Rows), y+max(1, cell.RowSpan))]
 			bounds := geom.R(r.X+widths[x], r.Y+heights[y], right-widths[x], bottom-heights[y])
-			props := cell.Properties()
-			fill := dml.ReadPaint(props, drawingNS(props))
+			fill := cell.Fill
 			if fill.Kind == "" {
 				fill = dml.Paint{Kind: "solidFill", Color: dml.Color{Kind: "schemeClr", Value: "accent1", Transforms: "tint=10000"}}
 			}

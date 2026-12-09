@@ -187,6 +187,7 @@ func (p *Presentation) writeSp(parent *xmlx.Node, s *SpShape) xmlx.Node {
 			}
 		}
 	}
+	p.patchShadow(&props, s.OuterShadow)
 	dml.ReplaceChild(&n, oldProps, props)
 	oldText := n.Child(p.p, "txBody")
 	if s.Text == nil {
@@ -230,6 +231,18 @@ func (p *Presentation) writePic(parent *xmlx.Node, pic *Pic) xmlx.Node {
 		dml.ReplaceChild(&fill, oldBlip, blip)
 	} else {
 		fill.Children = append([]xmlx.Node{blip}, fill.Children...)
+	}
+	if pic.cropOverride != nil {
+		old := fill.Child(p.a, "srcRect")
+		src := dml.Element(&fill, old, p.a, "a", "srcRect")
+		for i, key := range []string{"l", "t", "r", "b"} {
+			src.SetAttr("", "", key, strconv.Itoa(pic.cropOverride[i]))
+		}
+		if old != nil {
+			dml.ReplaceChild(&fill, old, src)
+		} else {
+			dml.InsertBefore(&fill, src, func(n *xmlx.Node) bool { return n.Is(p.a, "tile") || n.Is(p.a, "stretch") })
+		}
 	}
 	if oldFill == nil {
 		stretch := xmlx.NewElement(&fill, p.a, "a", "stretch")
@@ -372,9 +385,40 @@ func (p *Presentation) writeTable(table *xmlx.Node, t *Table) xmlx.Node {
 					cell.Children = append([]xmlx.Node{text}, cell.Children...)
 				}
 			}
+			oldProps := cell.Child(p.a, "tcPr")
+			if c.Fill != dml.ReadPaint(oldProps, p.a) {
+				props := dml.Element(&cell, oldProps, p.a, "a", "tcPr")
+				dml.WritePaint(&props, p.a, c.Fill)
+				dml.ReplaceChild(&cell, oldProps, props)
+			}
 			cells = append(cells, cell)
 		}
 		rows = append(rows, dml.ReplaceElements(&row, func(n *xmlx.Node) bool { return n.Is(p.a, "tc") }, cells))
 	}
 	return dml.ReplaceElements(&n, func(n *xmlx.Node) bool { return n.Is(p.a, "tr") }, rows)
+}
+
+func (p *Presentation) patchShadow(props *xmlx.Node, enabled bool) {
+	old := props.Child(p.a, "effectLst")
+	shadow := old.Child(p.a, "outerShdw")
+	if enabled == (shadow != nil) {
+		return
+	}
+	effects := dml.Element(props, old, p.a, "a", "effectLst")
+	if !enabled {
+		dml.RemoveChild(&effects, shadow)
+	} else {
+		n := xmlx.NewElement(&effects, p.a, "a", "outerShdw")
+		n.SetAttr("", "", "blurRad", "45720")
+		n.SetAttr("", "", "dist", "38100")
+		n.SetAttr("", "", "dir", "5400000")
+		col := xmlx.NewElement(&n, p.a, "a", "srgbClr")
+		col.SetAttr("", "", "val", "000000")
+		alpha := xmlx.NewElement(&col, p.a, "a", "alpha")
+		alpha.SetAttr("", "", "val", "30000")
+		col.Children = []xmlx.Node{alpha}
+		n.Children = []xmlx.Node{col}
+		effects.Children = append(effects.Children, n)
+	}
+	dml.ReplaceChild(props, old, effects)
 }

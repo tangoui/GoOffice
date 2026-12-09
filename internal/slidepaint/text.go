@@ -243,7 +243,7 @@ func layoutParaInput(body *dml.TextBody, para dml.Para, i int, scale float64, th
 		}
 		col := ResolveColor(r.Color, theme, mapping)
 		p.Runs = append(p.Runs, layout.Run{Text: r.Text, Font: layout.FontSpec{Family: fontFamily(r.Font, theme), Bold: r.Bold, Italic: r.Italic},
-			SizePt: float64(r.SizeHundredthPt) / 100 * scale, Color: fmt.Sprintf("%02x%02x%02x%02x", col.R, col.G, col.B, col.A), Underline: r.Underline})
+			SizePt: float64(r.SizeHundredthPt) / 100 * scale, Color: fmt.Sprintf("%02x%02x%02x%02x", col.R, col.G, col.B, col.A), Underline: r.Underline, Strike: r.Strike != "" && r.Strike != "noStrike"})
 	}
 	return p
 }

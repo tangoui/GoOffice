@@ -1,7 +1,13 @@
 package shell
 
 import (
+	"bytes"
 	"context"
+	"gooffice/internal/command"
+	"gooffice/internal/kind"
+	"gooffice/internal/ribbon"
+	"gooffice/internal/slidepaint"
+	"slices"
 	"testing"
 
 	"gooffice/internal/ooxml/dml"
@@ -68,5 +74,68 @@ func TestNotesEdit(t *testing.T) {
 	v := testPresentation(t)
 	if !v.setNotes("讲解重点") || v.current().Notes != "讲解重点" || !v.view().Undo() || v.current().Notes == "讲解重点" {
 		t.Fatal("speaker notes edit or undo was lost")
+	}
+}
+
+func TestEveryPptCommandWired(t *testing.T) {
+	reg := command.New()
+	s := &Shell{reg: reg}
+	RegisterCommands(reg, s)
+	for _, id := range ribbon.Actions(kind.PPT) {
+		cmd, ok := reg.Lookup(id)
+		if !ok || cmd.Stage == "" && cmd.Run == nil {
+			t.Errorf("unwired PPT command %q", id)
+		}
+	}
+}
+func TestInsertShapeAndStyle(t *testing.T) {
+	v := testPresentation(t)
+	if !v.insertShape("rightArrow") || !v.format("fill", "E8590C") {
+		t.Fatal("shape or fill failed")
+	}
+	shape := v.view().Shape(v.view().Selected[0]).(*pptx.SpShape)
+	if shape.Geom != "rightArrow" || shape.Fill.Color.Value != "E8590C" {
+		t.Fatalf("shape %+v", shape)
+	}
+}
+func TestThemeSwitchRepaints(t *testing.T) {
+	v := testPresentation(t)
+	a := slidepaint.Thumbnail(v.current(), v.p, 80, 45, slidepaint.Opt{})
+	if !v.switchTheme("深夜") {
+		t.Fatal("theme unchanged")
+	}
+	b := slidepaint.Thumbnail(v.current(), v.p, 80, 45, slidepaint.Opt{})
+	if bytes.Equal(a.Pix, b.Pix) || v.p.Theme.Name != "深夜" {
+		t.Fatal("theme did not change paint")
+	}
+}
+func TestContextTabsSwitch(t *testing.T) {
+	v := testPresentation(t)
+	v.view().Selected = []int{2}
+	if !slices.Contains(v.contextTabs(), "绘图工具") {
+		t.Fatal(v.contextTabs())
+	}
+	v.startText(2, slideview.Point{}, false)
+	if !slices.Contains(v.contextTabs(), "文本工具") {
+		t.Fatal(v.contextTabs())
+	}
+	v.edit = nil
+	v.view().Selected = []int{3}
+	if !slices.Equal(v.contextTabs(), []string{"图片工具"}) {
+		t.Fatal(v.contextTabs())
+	}
+	v.goTo(2, false)
+	v.view().Selected = []int{2}
+	if !slices.Equal(v.contextTabs(), []string{"表格工具"}) {
+		t.Fatal(v.contextTabs())
+	}
+}
+func TestSlideSizeDialog(t *testing.T) {
+	v := testPresentation(t)
+	if !v.resizeSlides(9144000, 6858000) || v.p.SlideWEMU != 9144000 || v.p.SlideHEMU != 6858000 {
+		t.Fatal("size was not applied")
+	}
+	if v.resizeSlides(-10, 10) {
+		t.Fatal("invalid slide size accepted")
 	}
 }

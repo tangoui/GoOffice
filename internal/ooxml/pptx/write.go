@@ -28,6 +28,11 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 			return err
 		}
 	}
+	if p.themeDirty {
+		if err := p.writeThemes(ctx); err != nil {
+			return err
+		}
+	}
 	for _, slide := range p.Slides {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -35,6 +40,7 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 		if !slide.dirty {
 			continue
 		}
+		p.syncLayout(slide)
 		if err := p.updatePart(ctx, slide.part, p.writeSlide(slide)); err != nil {
 			return err
 		}
@@ -98,6 +104,7 @@ func (p *Presentation) writeSlide(s *Slide) xmlx.Node {
 		dml.SetBool(&n, "show", !before, !s.Hidden)
 	}
 	cs := *n.Child(p.p, "cSld")
+	p.writeBackground(&cs, s.Background)
 	tree := cs.Child(p.p, "spTree")
 	dml.ReplaceChild(&cs, tree, p.writeShapes(tree, s.Shapes))
 	dml.ReplaceChild(&n, n.Child(p.p, "cSld"), cs)
@@ -208,7 +215,7 @@ func (p *Presentation) AddSlide(layout *Layout, at int) *Slide {
 	}
 	name := p.newPartName("slides", "slide", &p.nextSlidePart)
 	p.pkg.AddPart(name, pptContentType+"slide+xml", data)
-	s := &Slide{pres: p, Layout: layout, root: root, part: name, nextShapeID: 1}
+	s := &Slide{SlideStyle: SlideStyle{ShowMasterShapes: true}, pres: p, Layout: layout, root: root, part: name, nextShapeID: 1}
 	if layout != nil {
 		p.pkg.AddRel(name, p.r+"/slideLayout", partTarget(layout.PartName))
 	}

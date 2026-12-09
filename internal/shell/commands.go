@@ -67,6 +67,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerWordInsert(add)
 	s.registerWordReview(add)
 	s.registerWordViews(add)
+	s.registerPPTCommands(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
 	} {

@@ -16,6 +16,7 @@ import (
 	uitheme "github.com/tangoui/tango/ui/theme"
 
 	"gooffice/internal/ooxml/dml"
+	"gooffice/internal/ooxml/pptx"
 	"gooffice/internal/slidepaint"
 	"gooffice/internal/slideview"
 	"gooffice/internal/theme"
@@ -77,6 +78,11 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 				continue
 			}
 			c.SetFocus(v.focus)
+			if v.applyBrush(pt(ev.Pos)) {
+				v.changed(tab)
+				c.Invalidate()
+				continue
+			}
 			if v.pptPress(pt(ev.Pos), ev.Clicks, shift, float64(scale)) {
 				c.Invalidate()
 			}
@@ -118,6 +124,17 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		l.Shadows(area, geom.Rad(2), []paint.Shadow{{Y: 2, Blur: 6, Color: color.NRGBA{A: 38}}, {Y: 16, Blur: 40, Spread: -16, Color: color.NRGBA{A: 89}}})
 		slidepaint.Paint(l, v.current(), v.p, scale, slidepaint.Opt{Origin: geom.Pt(area.X, area.Y), Assets: v.images, PlaceholderHints: true, SkipTextID: skip})
 		l.Clip(area, geom.Rad(2))
+		if v.flags["pgrid"] {
+			grid := color.NRGBA{A: 16}
+			for i := 1; i < 20; i++ {
+				x := area.X + area.W*float32(i)/20
+				l.Line(geom.Pt(x, area.Y), geom.Pt(x, area.Y+area.H), 1, grid)
+			}
+			for i := 1; i < 12; i++ {
+				y := area.Y + area.H*float32(i)/12
+				l.Line(geom.Pt(area.X, y), geom.Pt(area.X+area.W, y), 1, grid)
+			}
+		}
 		drawPPTOverlays(l, area, scale, v)
 		if v.edit != nil && len(boxText.Paras) > 0 {
 			frame := v.view().Frame(v.edit.id)
@@ -290,7 +307,7 @@ func (v *pptDocument) pptMove(pt slideview.Point, shift, alt bool, scale float64
 		d.guides = slideview.Guides{}
 		for id, f := range d.frames {
 			f.X, f.Y = f.X+delta.X, f.Y+delta.Y
-			if !alt && len(d.frames) == 1 {
+			if !alt && v.flags["pguide"] && len(d.frames) == 1 {
 				var others []slideview.Frame
 				for _, s := range view.Shapes() {
 					i := slideview.ShapeID(s)
@@ -364,7 +381,13 @@ func (s *Shell) pptInput(c *ui.Context, tab *workspace.Doc, v *pptDocument, scal
 				case input.KeyD:
 					changed = view.Paste(view.Copy(), true)
 				case input.KeyC, input.KeyX:
-					if v.edit != nil {
+					if v.edit == nil {
+						action := "复制"
+						if event.Key == input.KeyX {
+							action = "剪切"
+						}
+						s.usePPTClipboard(c, v, action)
+					} else {
 						a, b := v.edit.rangeOf()
 						if shape := v.editShape(); shape != nil && shape.Text != nil && a != b {
 							var out []string
@@ -387,7 +410,9 @@ func (s *Shell) pptInput(c *ui.Context, tab *workspace.Doc, v *pptDocument, scal
 						}
 					}
 				case input.KeyV:
-					if v.edit != nil {
+					if v.edit == nil {
+						s.usePPTClipboard(c, v, "粘贴")
+					} else {
 						if value := c.Window().ReadClipboard(); value != "" {
 							changed = v.writeText(value)
 						}
@@ -460,4 +485,33 @@ func (s *Shell) drawPPTNotes(c *ui.Context, tab *workspace.Doc, v *pptDocument) 
 			})
 		})
 	}
+}
+
+func (v *pptDocument) applyBrush(point slideview.Point) bool {
+	if v.brush == nil {
+		return false
+	}
+	view := v.view()
+	target, ok := view.Shape(view.Hit(point)).(*pptx.SpShape)
+	if !ok {
+		return false
+	}
+	view.Checkpoint()
+	target.Fill, target.Line = v.brush.Fill, v.brush.Line
+	if target.Text != nil && v.brush.Text != nil && len(v.brush.Text.Paras) > 0 {
+		style := v.brush.Text.Paras[0]
+		for i := range target.Text.Paras {
+			p := &target.Text.Paras[i]
+			p.Align = style.Align
+			if len(style.Runs) > 0 {
+				for j := range p.Runs {
+					dst, src := &p.Runs[j], style.Runs[0]
+					dst.Bold, dst.Italic, dst.SizeHundredthPt, dst.Font, dst.Color, dst.Underline = src.Bold, src.Italic, src.SizeHundredthPt, src.Font, src.Color, src.Underline
+				}
+			}
+		}
+	}
+	v.brush = nil
+	v.current().Touch()
+	return true
 }

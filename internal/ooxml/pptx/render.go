@@ -3,6 +3,7 @@ package pptx
 import (
 	"gooffice/internal/ooxml/dml"
 	"gooffice/internal/ooxml/xmlx"
+	"strconv"
 )
 
 type SlideStyle struct {
@@ -66,6 +67,9 @@ func (s *SpShape) StyleReferences() *xmlx.Node {
 	return s.source.Child(s.source.Namespace(), "style")
 }
 func (s *Pic) Crop() (left, top, right, bottom string) {
+	if c := s.cropOverride; c != nil {
+		return strconv.Itoa(c[0]), strconv.Itoa(c[1]), strconv.Itoa(c[2]), strconv.Itoa(c[3])
+	}
 	if s.source == nil {
 		return
 	}
@@ -83,3 +87,5 @@ func (c TableCell) Properties() *xmlx.Node {
 	}
 	return c.source.Child(c.source.Namespace(), "tcPr")
 }
+
+func (s *Pic) SetCrop(rect [4]int) { s.cropOverride = &rect }

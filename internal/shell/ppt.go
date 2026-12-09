@@ -20,6 +20,9 @@ import (
 )
 
 type pptDocument struct {
+	brush             *pptx.SpShape
+	dialog            pptDialogState
+	flags             map[string]bool
 	p                 *pptx.Presentation
 	index             int
 	views             map[*pptx.Slide]*slideview.View
@@ -42,7 +45,7 @@ type pptDocument struct {
 }
 
 func newPPTDocument(p *pptx.Presentation) *pptDocument {
-	return &pptDocument{p: p, views: map[*pptx.Slide]*slideview.View{}, images: map[string]image.Image{},
+	return &pptDocument{p: p, flags: map[string]bool{"pguide": true}, views: map[*pptx.Slide]*slideview.View{}, images: map[string]image.Image{},
 		thumbs: map[*pptx.Slide]image.Image{}, versions: map[*pptx.Slide]int{}, pending: map[*pptx.Slide]bool{},
 		notesHeight: 84, selected: []int{0}}
 }
@@ -254,6 +257,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 			}
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0)).Bg(p.Desk)
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
+	s.drawPPTDialogs(c, v, tab)
 }
 
 func (v *pptDocument) status() []string {

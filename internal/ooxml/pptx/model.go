@@ -24,6 +24,7 @@ type Presentation struct {
 	root                         *xmlx.Node
 	p, a, r                      string
 	listDirty                    bool
+	themeDirty                   bool
 	nextSlideID                  int
 	nextSlidePart, nextNotesPart int
 }
@@ -64,6 +65,7 @@ type Master struct {
 type Shape interface{ isShape() }
 
 type SpShape struct {
+	OuterShadow bool
 	ID          int
 	Name        string
 	Xfrm        dml.Xfrm
@@ -81,12 +83,13 @@ type PH struct {
 }
 
 type Pic struct {
-	ID          int
-	Name, RelID string
-	Linked      bool
-	Xfrm        dml.Xfrm
-	Placeholder *PH
-	source      *xmlx.Node
+	cropOverride *[4]int
+	ID           int
+	Name, RelID  string
+	Linked       bool
+	Xfrm         dml.Xfrm
+	Placeholder  *PH
+	source       *xmlx.Node
 }
 
 type GraphicFrame struct {
@@ -111,6 +114,7 @@ type TableRow struct {
 }
 
 type TableCell struct {
+	Fill              dml.Paint
 	Text              *dml.TextBody
 	GridSpan, RowSpan int
 	HMerge, VMerge    bool

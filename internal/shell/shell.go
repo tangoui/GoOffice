@@ -25,9 +25,10 @@ import (
 )
 
 type Shell struct {
-	reg *command.Registry
-	ws  *workspace.Workspace
-	st  *store.Store
+	pptClipboard pptClipboardState
+	reg          *command.Registry
+	ws           *workspace.Workspace
+	st           *store.Store
 
 	chrome      keys.Platform
 	themeName   string
