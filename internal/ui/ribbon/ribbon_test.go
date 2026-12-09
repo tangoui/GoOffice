@@ -116,7 +116,7 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 	for i := range tabs {
 		bind(tabs[i].Items)
 		if k == kind.XLS && tabs[i].Name == "数据" {
-			tabs[i].Items = append(tabs[i].Items, B("模拟分析", "calc", "x:goal-seek", Item{Dropdown: true}))
+			tabs[i].Items = append(tabs[i].Items, B("模拟分析", "fx", "x:goal-seek", Item{Dropdown: true}))
 		}
 		if k == kind.XLS && tabs[i].Name == "插入" {
 			items := tabs[i].Items

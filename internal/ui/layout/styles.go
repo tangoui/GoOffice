@@ -76,10 +76,10 @@ func mergeParagraph(base, next docx.ParaProps) docx.ParaProps {
 	if next.IndentFirstTwips != 0 {
 		base.IndentFirstTwips = next.IndentFirstTwips
 	}
-	if next.SpacingBeforeTwips != 0 {
+	if next.SpacingBeforeSet || next.SpacingBeforeTwips != 0 {
 		base.SpacingBeforeTwips = next.SpacingBeforeTwips
 	}
-	if next.SpacingAfterTwips != 0 {
+	if next.SpacingAfterSet || next.SpacingAfterTwips != 0 {
 		base.SpacingAfterTwips = next.SpacingAfterTwips
 	}
 	if next.Line != 0 || next.LineRule != "" {

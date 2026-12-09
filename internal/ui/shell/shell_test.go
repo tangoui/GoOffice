@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/workspace"
@@ -102,10 +103,9 @@ func TestNarrowWindowNoOverlap(t *testing.T) {
 	if first == nil || second == nil || first.Bounds.X+first.Bounds.W > second.Bounds.X {
 		t.Fatal("neighboring ribbon buttons overlap")
 	}
-	d.Inject(input.Scroll{Pos: geom.Pt(800, 130), DX: 1500})
-	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("ribbonview.moreCommands"))
 	if last, ok := d.A11yFind(a11y.RoleButton, "冻结窗格"); !ok || last.Bounds.X+last.Bounds.W > 1024 {
-		t.Fatalf("last ribbon button could not scroll into view: %+v", last)
+		t.Fatalf("last ribbon button could not fit in the dropdown: %+v", last)
 	}
 }
 

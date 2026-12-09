@@ -34,6 +34,7 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
+	print                             PrintSettings
 	filterHidden                      map[int]bool
 	part                              string
 	tabColor                          string

@@ -50,6 +50,11 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
 			Name string `xml:"name,attr"`
 			ID   string `xml:"id,attr"`
 		} `xml:"sheets>sheet"`
+		Names []struct {
+			Name    string `xml:"name,attr"`
+			Sheet   *int   `xml:"localSheetId,attr"`
+			Formula string `xml:",chardata"`
+		} `xml:"definedNames>definedName"`
 	}
 	if err := decodePart(ctx, z, bookPart, &book); err != nil {
 		return err
@@ -75,6 +80,12 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
 			}
 		}
 	}
+	printAreas := make(map[int][]string)
+	for _, name := range book.Names {
+		if strings.EqualFold(name.Name, "_xlnm.Print_Area") && name.Sheet != nil {
+			printAreas[*name.Sheet] = append(printAreas[*name.Sheet], name.Formula)
+		}
+	}
 	active := w.file.GetActiveSheetIndex()
 	for i, entry := range book.Sheets {
 		rel, ok := relationships[entry.ID]
@@ -88,6 +99,9 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
 		s.part = rel.part(bookPart)
 		if err := w.readSheet(ctx, z, s.part, s, shared); err != nil {
 			return fmt.Errorf("read worksheet %q: %w", entry.Name, err)
+		}
+		for _, formula := range printAreas[i] {
+			s.addPrintAreas(formula)
 		}
 		if i == active {
 			w.active = len(w.sheets)
@@ -184,12 +198,15 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 	var data rowXML
 	var filter *filterXML
 	var conditions [][]string
+	var printXML sheetPrintXML
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		token, err := d.Token()
 		if err == io.EOF {
+			printXML.finish()
+			s.print = printXML.settings
 			if filter != nil {
 				if err := s.readFilter(*filter); err != nil {
 					return err
@@ -213,6 +230,32 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 				if err := s.readSparklines(d, start); err != nil {
 					return err
 				}
+			}
+		case "pageMargins", "pageSetup", "pageSetUpPr", "printOptions":
+			var destination any
+			switch start.Name.Local {
+			case "pageMargins":
+				destination = &printXML.margins
+			case "pageSetup":
+				destination = &printXML.setup
+			case "pageSetUpPr":
+				destination = &printXML.properties
+			case "printOptions":
+				destination = &printXML.options
+			}
+			// Optional printer metadata must not prevent the workbook opening.
+			if err := d.DecodeElement(destination, &start); err != nil {
+				continue
+			}
+		case "rowBreaks", "colBreaks":
+			var breaks pageBreakXML
+			if err := d.DecodeElement(&breaks, &start); err != nil {
+				continue
+			}
+			if start.Name.Local == "rowBreaks" {
+				printXML.settings.RowBreaks = breaks.manual()
+			} else {
+				printXML.settings.ColumnBreaks = breaks.manual()
 			}
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
