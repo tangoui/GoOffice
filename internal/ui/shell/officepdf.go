@@ -116,7 +116,7 @@ func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Do
 	if err != nil {
 		return 0, err
 	}
-	eng, err := sharedPDFEngine()
+	eng, err := compiledPDFEngine()
 	if err != nil {
 		return 0, err
 	}
