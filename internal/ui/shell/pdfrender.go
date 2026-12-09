@@ -16,6 +16,7 @@ import (
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
+	"gooffice/internal/core/pdf/perftrace"
 )
 
 const pdfMaxPixels = 6_000_000
@@ -106,15 +107,20 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 		d.renderer.queue.stop()
 		return
 	}
-	post, images := s.pdf.post, s.pdf.images
+	post, images, observe := s.pdf.post, s.pdf.images, s.pdf.observe
+	dequeued := sync.OnceFunc(perftrace.Start(perftrace.WithObserver(context.Background(), observe), "pdf.queue_wait"))
 	d.renderer.queue.request(delay, missing, func(ctx context.Context, i int) {
 		key := keys[i]
+		ctx = perftrace.WithObserver(ctx, observe)
+		dequeued()
 		var img *image.RGBA
+		render := perftrace.Start(ctx, "pdf.render_with_session")
 		err := d.Session.WithDoc(func(doc engine.Doc) error {
 			var err error
-			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels, PixelSize: image.Pt(key.Width, key.Height)})
+			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels, PixelSize: image.Pt(key.Width, key.Height), SkipCache: true})
 			return err
 		})
+		render()
 		if ctx.Err() != nil {
 			return
 		}
@@ -122,7 +128,9 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 			post(func() { d.renderError = fmt.Sprintf(i18n.T("pdf.render.couldnTLoadPage"), key.Page+1, err) })
 			return
 		}
+		posted := perftrace.Start(ctx, "pdf.post_wait")
 		post(func() {
+			posted()
 			if d.closed || !slices.Contains(d.renderer.lastKeys, key) {
 				return
 			}
@@ -130,6 +138,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 			d.renderer.previous[key.Page] = key
 			d.renderError = ""
 			s.readPDFGeometry(d)
+			warmPDFCache()
 		})
 	})
 }

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"gooffice/internal/core/pdf/cache"
+	"gooffice/internal/core/pdf/perftrace"
 
 	pdfium "github.com/klippa-app/go-pdfium"
 	pdfiumerr "github.com/klippa-app/go-pdfium/errors"
@@ -62,19 +63,7 @@ func New(opts Options) (Engine, error) {
 	if n == 0 {
 		n = 2
 	}
-	config := webassembly.Config{MaxTotal: n, MaxIdle: n}
-	if opts.Interpreter || opts.CompilationCache != nil {
-		runtime := wazero.NewRuntimeConfig()
-		if opts.Interpreter {
-			runtime = wazero.NewRuntimeConfigInterpreter()
-		}
-		runtime = runtime.WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling)
-		if opts.CompilationCache != nil {
-			runtime = runtime.WithCompilationCache(opts.CompilationCache)
-		}
-		config.RuntimeConfig = runtime
-	}
-	pool, err := webassembly.Init(config)
+	pool, err := webassembly.Init(webassembly.Config{MaxTotal: n, MaxIdle: n, RuntimeConfig: runtimeConfig(opts)})
 	if err != nil {
 		return nil, err
 	}
@@ -87,6 +76,36 @@ func New(opts Options) (Engine, error) {
 		e.workers[i] = worker{Pdfium: instance, busy: make(chan struct{}, 1)}
 	}
 	return e, nil
+}
+
+func runtimeConfig(opts Options) wazero.RuntimeConfig {
+	config := wazero.NewRuntimeConfig()
+	if opts.Interpreter {
+		config = wazero.NewRuntimeConfigInterpreter()
+	}
+	config = config.WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling)
+	if opts.CompilationCache != nil {
+		config = config.WithCompilationCache(opts.CompilationCache)
+	}
+	return config
+}
+
+// WarmCompilationCache compiles the module without instantiating a PDF worker.
+func WarmCompilationCache(dir string) error {
+	ctx := context.Background()
+	cache, err := wazero.NewCompilationCacheWithDir(dir)
+	if err != nil {
+		return err
+	}
+	defer cache.Close(ctx)
+	pool, err := webassembly.Init(webassembly.Config{
+		MaxTotal: 1, MaxIdle: 1,
+		RuntimeConfig: runtimeConfig(Options{CompilationCache: cache}),
+	})
+	if err != nil {
+		return err
+	}
+	return pool.Close()
 }
 
 func (e *pdfEngine) Close() error {
@@ -117,6 +136,7 @@ func (e *pdfEngine) Open(ctx context.Context, path, password string) (Doc, error
 }
 
 func (e *pdfEngine) OpenBytes(ctx context.Context, data []byte, password string) (Doc, error) {
+	defer perftrace.Start(ctx, "pdfium.decode")()
 	d := &pdfDoc{
 		engine: e,
 		worker: &e.workers[(e.next.Add(1)-1)%uint64(len(e.workers))],

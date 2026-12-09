@@ -206,7 +206,11 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 				return visualAnimation(v.anim.preview.Object(id, now), objectBounds(v.current().Shapes, id, scale, v.p, v.current()), area.H)
 			}
 		}
+		start := len(l.Ops)
 		paintPPTTransition(l, v.p, v.current(), area, scale, opt, kind, phase)
+		if s.pptCPU && s.pdf.post != nil && phase >= 1 && !activePreview && v.drag.mode == "" {
+			v.raster.replace(l, start, c.PixelScale(), s.pdf.post)
+		}
 		l.Clip(area, geom.Rad(2))
 		if v.flags["pgrid"] {
 			grid := color.NRGBA{A: 16}

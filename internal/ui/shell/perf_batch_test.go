@@ -9,6 +9,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -34,6 +35,8 @@ var (
 	perfOpens  = flag.Int("perf-opens", 7, "opens per corpus case")
 	perfFrames = flag.Int("perf-frames", 100, "scroll frames per corpus case")
 	perfProbe  = flag.Bool("perf-probe", false, "replay display lists and measure PDF bitmap readiness")
+	perfStress = flag.String("perf-stress", "", "directory from cmd/perffixtures")
+	perfFormat = flag.String("perf-format", "", "measure one format instead of all formats")
 )
 
 type perfSample struct {
@@ -73,8 +76,8 @@ func selectPerfSamples(dir, ext string) ([]perfSample, error) {
 }
 
 func TestPerfBatch(t *testing.T) {
-	if *perfCorpus == "" {
-		t.Skip("set -perf-corpus to run the offscreen suite")
+	if *perfCorpus == "" && *perfStress == "" {
+		t.Skip("set -perf-corpus or -perf-stress to run the offscreen suite")
 	}
 	if *perfOpens < 1 || *perfFrames < 1 {
 		t.Fatal("sample counts must be positive")
@@ -93,12 +96,32 @@ func TestPerfBatch(t *testing.T) {
 		}
 	})
 	for _, ext := range []string{"docx", "xlsx", "pptx", "pdf"} {
-		samples, err := selectPerfSamples(filepath.Join(*perfCorpus, ext), ext)
-		if err != nil {
-			t.Fatal(err)
+		if *perfFormat != "" && *perfFormat != ext {
+			continue
+		}
+		cases := []string{"median", "largest"}
+		var samples []perfSample
+		if *perfCorpus != "" {
+			var err error
+			samples, err = selectPerfSamples(filepath.Join(*perfCorpus, ext), ext)
+			if err != nil {
+				t.Fatal(err)
+			}
+		} else {
+			cases = nil
+		}
+		if *perfStress != "" {
+			names := map[string]string{"docx": "200-pages.docx", "xlsx": "100000-rows.xlsx", "pptx": "100-slides.pptx", "pdf": "500-pages.pdf"}
+			filename := filepath.Join(*perfStress, names[ext])
+			info, err := os.Stat(filename)
+			if err != nil {
+				t.Fatal(err)
+			}
+			samples = append(samples, perfSample{info.Size(), filename})
+			cases = append(cases, "stress")
 		}
 		for i, sample := range samples {
-			name := ext + "/" + []string{"median", "largest"}[i]
+			name := ext + "/" + cases[i]
 			t.Run(name, func(t *testing.T) {
 				session := perfRun{t: t, name: name, rows: &rows}
 				t.Cleanup(session.close)
@@ -116,6 +139,28 @@ type perfRun struct {
 	driver     *ui.Driver
 	build      time.Duration
 	focusSlide bool
+	phaseMu    sync.Mutex
+	phases     map[string][]time.Duration
+}
+
+func (p *perfRun) trace(phase string, elapsed time.Duration) {
+	p.phaseMu.Lock()
+	defer p.phaseMu.Unlock()
+	p.phases[phase] = append(p.phases[phase], elapsed)
+}
+
+func (p *perfRun) addPhases(group string) {
+	p.phaseMu.Lock()
+	defer p.phaseMu.Unlock()
+	names := make([]string, 0, len(p.phases))
+	for name := range p.phases {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+	for _, name := range names {
+		p.add(group+"."+name, p.phases[name], "wall-clock probe")
+	}
+	clear(p.phases)
 }
 
 func (p *perfRun) add(metric string, samples []time.Duration, detail string) {
@@ -153,6 +198,7 @@ func (p *perfRun) measure(sample perfSample) {
 	p.add("open.dispatch", dispatch, "synchronous OpenPaths wall time")
 	p.add("open.present_frame", contentFrame, "first content frame wall time")
 	p.add("open.shell_draw", build, "Shell.Draw during first content frame")
+	p.addPhases("open")
 	p.waitEditable(path)
 	runtime.GC()
 	current, err := perfmeasure.ReadProcess()
@@ -160,8 +206,24 @@ func (p *perfRun) measure(sample perfSample) {
 		p.t.Fatal(err)
 	}
 	*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: "open.process_memory", MemoryMiB: current.MiB(), Detail: current.MemoryMetric + " after GC, shared process"})
+	p.memory("open")
 	p.interactions()
+	p.memory("post_interaction")
+	p.addPhases("interaction")
 	p.close()
+}
+
+func (p *perfRun) memory(group string) {
+	var stats runtime.MemStats
+	runtime.ReadMemStats(&stats)
+	add := func(metric string, bytes uint64) {
+		*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: group + "." + metric, MemoryMiB: float64(bytes) / (1 << 20)})
+	}
+	add("go_heap_live", stats.HeapAlloc)
+	add("go_heap_mapped", stats.HeapSys-stats.HeapReleased)
+	if p.s.pdf.images != nil {
+		add("pdf_view_bitmap_cache", uint64(p.s.pdf.images.Bytes()))
+	}
 }
 
 func (p *perfRun) start() {
@@ -175,6 +237,12 @@ func (p *perfRun) start() {
 	}
 	reg := command.New()
 	st := New(reg, workspace.New(), settings)
+	if *perfProbe {
+		if p.phases == nil {
+			p.phases = make(map[string][]time.Duration)
+		}
+		st.pdf.observe = p.trace
+	}
 	RegisterCommands(reg, st)
 	p.s = st
 	p.driver = ui.NewDriver(func(c *ui.Context) {

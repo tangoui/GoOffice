@@ -12,6 +12,8 @@ The offscreen suite uses the normal shell and a 1400 × 900 Tango driver at 1× 
 
 The test writes JSON in nanoseconds and a Markdown summary in milliseconds. Extra flags can be passed directly to `go test` using `-args`. Where `XTEST_ARTIFACT_DIR` is set, reports use that directory by default.
 
+Generate deterministic document content for the stress run with `go run ./cmd/perffixtures OUTPUT_DIR`. Pass the resulting directory to `TestPerfBatch` using `-perf-stress=OUTPUT_DIR`. Use `-perf-format=pdf` for an isolated PDF run. With `-perf-probe`, PDF timings include engine initialization, decode, render queue, rasterization, bitmap copy and UI posting. A fresh `xtest` state uses an isolated user cache, so the first PDF can take the interpreter path.
+
 For Windows and WSL, stage the selected corpus fixture pair for each format in an untracked directory that `xtest` can snapshot. Keep the corpus out of version control.
 
 ```sh

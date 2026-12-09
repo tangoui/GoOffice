@@ -295,7 +295,7 @@ func (s *Shell) requestPDFThumbs(v *pdfDocument, pages []int, scale float32) {
 		var img *image.RGBA
 		err := v.Session.WithDoc(func(doc engine.Doc) error {
 			var err error
-			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: true, MaxPixels: 260_000, PixelSize: image.Pt(key.Width, key.Height)})
+			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: true, MaxPixels: 260_000, PixelSize: image.Pt(key.Width, key.Height), SkipCache: true})
 			return err
 		})
 		if err == nil && ctx.Err() == nil {

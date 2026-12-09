@@ -38,6 +38,7 @@ type Shell struct {
 	pptSave          pptSaveState
 	pptLaunch        func(*pptDocument, *pptShowState)
 	pptClipboard     pptClipboardState
+	pptCPU           bool
 	reg              *command.Registry
 	ws               *workspace.Workspace
 	st               *store.Store

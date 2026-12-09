@@ -73,6 +73,7 @@ type RenderOpt struct {
 	Background  color.NRGBA
 	MaxPixels   int
 	PixelSize   image.Point // Optional exact raster size, subject to the pixel limit.
+	SkipCache   bool        // Caller retains the raster in its own cache.
 }
 
 type PageText struct {
