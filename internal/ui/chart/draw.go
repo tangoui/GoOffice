@@ -21,6 +21,7 @@ type Target interface {
 
 type Options struct {
 	Scale float32
+	Unit  float32
 	Color func(index int) color.NRGBA
 	Label func(string, geom.Point, float32, color.NRGBA)
 }
@@ -98,6 +99,14 @@ func drawAxes(target Target, rect geom.Rect, model chart.Model, opt Options) {
 	valueInk := color.NRGBA{0x33, 0x41, 0x55, 255}
 	categoryInk := color.NRGBA{0x64, 0x74, 0x8b, 255}
 	bounds := geom.R(rect.X+rect.W*.045, rect.Y+rect.H*.06, rect.W*.91, rect.H*.81)
+	unit := opt.Unit
+	if unit <= 0 {
+		unit = rect.W / 70
+	}
+	if model.Kind == chart.Column && low == 0 {
+		plotHeight := max(1, rect.H-unit*3.2)
+		bounds = geom.R(rect.X+rect.W*.03, rect.Y+plotHeight*.14, rect.W*.94, plotHeight*.86)
+	}
 	horizontal := model.Kind == chart.Bar
 	if horizontal {
 		bounds.X += bounds.W * .2
@@ -138,28 +147,35 @@ func drawAxes(target Target, rect geom.Rect, model chart.Model, opt Options) {
 				}
 				target.Path(paint.NewPath().Circle(x, y, max(2, opt.Scale*3)), col)
 			} else {
-				group := width * .71 / float32(len(model.Series))
-				offset := -width*.355 + float32(j)*group
+				cluster := width * .71
+				if !horizontal && low == 0 {
+					gap := min(width*.6, rect.W*.04)
+					cluster = width - gap*float32(count-1)/float32(count)
+					x = bounds.X + cluster/2 + float32(i)*(cluster+gap)
+				}
+				group := cluster / float32(len(model.Series))
+				offset := -cluster/2 + float32(j)*group
 				bar := geom.R(x+offset, min(y, base), group*.93, max(1, abs(y-base)))
 				if horizontal {
 					bar = geom.R(min(x, base), y+offset, max(1, abs(x-base)), group*.93)
 				}
 				light := color.NRGBA{R: uint8(float32(col.R)*.7 + 76.5), G: uint8(float32(col.G)*.7 + 76.5), B: uint8(float32(col.B)*.7 + 76.5), A: col.A}
-				target.LinearStops(bar, geom.Rad(2), geom.Pt(bar.X, bar.Y), geom.Pt(bar.X, bar.Y+bar.H), paint.Stop{Offset: 0, Color: light}, paint.Stop{Offset: 1, Color: col})
+				radius := min(.6*unit, bar.H/2, bar.W/2)
+				target.LinearStops(bar, geom.Radii{TL: radius, TR: radius}, geom.Pt(bar.X, bar.Y), geom.Pt(bar.X, bar.Y+bar.H), paint.Stop{Offset: 0, Color: light}, paint.Stop{Offset: 1, Color: col})
 				if !horizontal && bounds.W > 65 && len(model.Series) == 1 {
 					label := strconv.FormatFloat(value, 'f', -1, 64)
-					size := min(width*.18, rect.H*.065)
+					size := min(width*.18, 1.6*unit)
 					labelY := y - size*.35
 					if value < 0 {
 						labelY = y - size*.12
 					}
-					opt.Label(label, geom.Pt(x-size*float32(len(label))*.27, labelY), size, valueInk)
+					opt.Label(label, geom.Pt(x, labelY), size, valueInk)
 				}
 			}
 			if j == 0 && i < len(series.Categories) && bounds.W > 60 {
-				size := min(width*.18, rect.H*.06)
+				size := min(width*.18, 1.5*unit)
 				if size > 1 {
-					pos := geom.Pt(x-width*.29, bounds.Y+bounds.H+size*1.12)
+					pos := geom.Pt(x, bounds.Y+bounds.H+size*1.8)
 					if horizontal {
 						pos = geom.Pt(rect.X+3, y+size*.35)
 					}

@@ -9,8 +9,10 @@ import (
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	chartview "gooffice/internal/ui/chart"
+	"gooffice/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/text"
 )
 
 func (a painter) table(t *pptx.Table, r geom.Rect) {
@@ -83,11 +85,15 @@ func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 		return
 	}
 	chartview.Draw(a.c, r, model, chartview.Options{
-		Scale: a.scale,
+		Scale: a.scale, Unit: a.px(a.p.SlideWEMU) / 100,
 		Color: func(index int) color.NRGBA {
 			return ResolveColor(dml.Color{Kind: "schemeClr", Value: "accent" + strconv.Itoa(index%6+1)}, a.theme, a.mapping)
 		},
 		Label: func(value string, pos geom.Point, size float32, ink color.NRGBA) {
+			if model.Kind != chart.Bar {
+				shaped := text.Shape(value, textStyle(layout.FontSpec{}, float64(size)), text.Options{NoWrap: true})
+				pos.X -= shaped.Width / 2
+			}
 			span := TextSpan{Text: value, Origin: pos, Size: size, Color: ink}
 			if a.opt.DrawText != nil {
 				a.opt.DrawText(a.c, span)

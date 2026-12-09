@@ -37,6 +37,26 @@ func (m Model) XML() ([]byte, error) {
 	if err := m.Validate(); err != nil {
 		return nil, err
 	}
+	return m.xml("", nil), nil
+}
+
+// Reference identifies the worksheet ranges feeding one series.
+type Reference struct {
+	Name, Categories, Values string
+}
+
+// Referenced serializes a worksheet chart with references and cached values.
+func (m Model) Referenced(refs []Reference) ([]byte, error) {
+	if err := m.Validate(); err != nil {
+		return nil, err
+	}
+	if len(refs) != len(m.Series) {
+		return nil, errors.New("图表数据与引用数量不一致")
+	}
+	return m.xml("", refs), nil
+}
+
+func (m Model) xml(externalID string, refs []Reference) []byte {
 	var b strings.Builder
 	b.WriteString(xml.Header)
 	b.WriteString(`<c:chartSpace xmlns:c="` + Namespace + `"><c:chart><c:plotArea><c:layout/>`)
@@ -54,25 +74,31 @@ func (m Model) XML() ([]byte, error) {
 	}
 	for i, series := range m.Series {
 		fmt.Fprintf(&b, `<c:ser><c:idx val="%d"/><c:order val="%d"/>`, i, i)
-		if series.Name != "" {
+		var ref Reference
+		if refs != nil {
+			ref = refs[i]
+		}
+		if series.Name != "" || ref.Name != "" {
 			b.WriteString("<c:tx>")
-			pointText(&b, series.Name)
+			if ref.Name == "" {
+				pointText(&b, series.Name)
+			} else {
+				cache(&b, "str", ref.Name, []string{series.Name})
+			}
 			b.WriteString("</c:tx>")
 		}
 		if len(series.Categories) != 0 {
-			fmt.Fprintf(&b, `<c:cat><c:strLit><c:ptCount val="%d"/>`, len(series.Categories))
-			for i, category := range series.Categories {
-				fmt.Fprintf(&b, `<c:pt idx="%d">`, i)
-				pointText(&b, category)
-				b.WriteString("</c:pt>")
-			}
-			b.WriteString("</c:strLit></c:cat>")
+			b.WriteString("<c:cat>")
+			cache(&b, "str", ref.Categories, series.Categories)
+			b.WriteString("</c:cat>")
 		}
-		fmt.Fprintf(&b, `<c:val><c:numLit><c:formatCode>General</c:formatCode><c:ptCount val="%d"/>`, len(series.Values))
+		values := make([]string, len(series.Values))
 		for i, value := range series.Values {
-			fmt.Fprintf(&b, `<c:pt idx="%d"><c:v>%s</c:v></c:pt>`, i, strconv.FormatFloat(value, 'g', -1, 64))
+			values[i] = strconv.FormatFloat(value, 'g', -1, 64)
 		}
-		b.WriteString("</c:numLit></c:val></c:ser>")
+		b.WriteString("<c:val>")
+		cache(&b, "num", ref.Values, values)
+		b.WriteString("</c:val></c:ser>")
 	}
 	axes := m.Kind == Bar || m.Kind == Column || m.Kind == Line
 	if axes {
@@ -90,8 +116,42 @@ func (m Model) XML() ([]byte, error) {
 		writeAxis(&b, "catAx", 100, 101, catPos)
 		writeAxis(&b, "valAx", 101, 100, valPos)
 	}
-	b.WriteString("</c:plotArea></c:chart></c:chartSpace>")
-	return []byte(b.String()), nil
+	b.WriteString("</c:plotArea></c:chart>")
+	if externalID != "" {
+		b.WriteString(`<c:externalData xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" r:id="`)
+		_ = xml.EscapeText(&b, []byte(externalID))
+		b.WriteString(`"><c:autoUpdate val="0"/></c:externalData>`)
+	}
+	b.WriteString("</c:chartSpace>")
+	return []byte(b.String())
+}
+
+func dataFormula(column string, count int) string {
+	return fmt.Sprintf("Data!$%s$2:$%s$%d", column, column, count+1)
+}
+
+func cache(b *strings.Builder, kind, formula string, values []string) {
+	tag := kind + "Lit"
+	if formula != "" {
+		b.WriteString("<c:" + kind + "Ref><c:f>")
+		_ = xml.EscapeText(b, []byte(formula))
+		b.WriteString("</c:f>")
+		tag = kind + "Cache"
+	}
+	b.WriteString("<c:" + tag + ">")
+	if kind == "num" {
+		b.WriteString("<c:formatCode>General</c:formatCode>")
+	}
+	fmt.Fprintf(b, `<c:ptCount val="%d"/>`, len(values))
+	for i, value := range values {
+		fmt.Fprintf(b, `<c:pt idx="%d">`, i)
+		pointText(b, value)
+		b.WriteString("</c:pt>")
+	}
+	b.WriteString("</c:" + tag + ">")
+	if formula != "" {
+		b.WriteString("</c:" + kind + "Ref>")
+	}
 }
 
 func writeAxis(b *strings.Builder, tag string, id, cross int, pos string) {
