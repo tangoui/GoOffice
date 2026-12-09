@@ -9,10 +9,11 @@ import (
 	"gooffice/internal/core/appinfo"
 )
 
-// Set by the release configuration once the public update feed exists.
+// 更新源：GitHub 最新 Release 里由 CI 签名的 latest.json。
+// 私钥在仓库 Secret TANGO_UPDATE_KEY（本机备份 ~/.gooffice-release/update.key）。
 const (
-	ManifestURL = "https://updates.example.invalid/gooffice/latest.json"
-	PublicKey   = ""
+	ManifestURL = "https://github.com/tangoui/gooffice/releases/latest/download/latest.json"
+	PublicKey   = "Njrh62VHgrKrdDgfU1esuAdI94hLCDcEEKY9OXyaZmU="
 )
 
 func NewSource(manifestURL, publicKey, stateDir string) (*updater.Updater, error) {

@@ -6,7 +6,7 @@ permissions:
   contents: read
 
 env:
-  TAN_MODULE: github.com/tangoui/tango/cmd/tan@v0.7.1-0.20261208133807-cc1f70d047a4
+  TAN_MODULE: github.com/tangoui/tango/cmd/tan@v0.7.1-0.20261209083906-4ac37267ddea
 
 jobs:
   check:
@@ -168,7 +168,7 @@ jobs:
               --pattern '*.app.tar.gz' --pattern '*.AppImage' --pattern '*-windows-*.exe'
             previous_args=(-prev build/previous)
           fi
-          tan release-manifest -build build/release -o release -linux appimage -windows nsis "${previous_args[@]}"
+          tan release-manifest -build build/release -o release -expires 8760h -linux appimage -windows nsis "${previous_args[@]}"
           scripts/release/media-runtime.sh source build/media-runtime/sources
           cp build/media-runtime/sources/gooffice-media-source.tar.gz release/
           jq -e '(.manifest.platforms | keys) == ["darwin-amd64","darwin-arm64","linux-amd64","linux-arm64","windows-amd64","windows-arm64"]' release/latest.json

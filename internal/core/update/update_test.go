@@ -164,3 +164,9 @@ func testRelease(t *testing.T, old, new []byte, trusted bool) (*updater.Updater,
 	}
 	return source, target, rel
 }
+
+func TestReleaseSourceConfigured(t *testing.T) {
+	if _, err := NewSource(ManifestURL, PublicKey, t.TempDir()); err != nil {
+		t.Fatalf("release update source: %v", err)
+	}
+}
