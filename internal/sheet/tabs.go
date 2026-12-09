@@ -44,6 +44,36 @@ func (op SetSheetVisible) Apply(w *Workbook) (Op, error) {
 
 type DuplicateSheet struct{ From, Name string }
 
+type DefinedName struct{ Name, Ref, Scope string }
+
+func (w *Workbook) DefinedNames() []DefinedName {
+	names := w.file.GetDefinedName()
+	out := make([]DefinedName, 0, len(names))
+	for _, value := range names {
+		if !strings.HasPrefix(value.Name, "_xlnm.") {
+			out = append(out, DefinedName{value.Name, value.RefersTo, value.Scope})
+		}
+	}
+	return out
+}
+
+type ProtectSheet struct {
+	Name, Password string
+	Enable         bool
+}
+
+func (op ProtectSheet) Apply(w *Workbook) (Op, error) {
+	return w.sheetLayout(op.Name, func(name string) error {
+		if op.Enable {
+			return w.file.ProtectSheet(name, &excelize.SheetProtectionOptions{
+				AlgorithmName: "SHA-512", Password: op.Password,
+				SelectLockedCells: true, SelectUnlockedCells: true,
+			})
+		}
+		return w.file.UnprotectSheet(name, op.Password)
+	})
+}
+
 func (op DuplicateSheet) Apply(w *Workbook) (Op, error) {
 	src, err := w.requireSheet(op.From)
 	if err != nil {

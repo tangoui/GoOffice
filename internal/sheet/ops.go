@@ -93,19 +93,21 @@ func (op cellEdits) Apply(w *Workbook) (Op, error) {
 
 // StylePatch sets only fields with non-nil pointers.
 type StylePatch struct {
-	FontName  *string
-	FontSize  *float64
-	Bold      *bool
-	Italic    *bool
-	Underline *string
-	Strike    *bool
-	FontColor *string
-	Fill      *string
-	Border    *[4]BorderSide
-	HAlign    *string
-	VAlign    *string
-	Wrap      *bool
-	NumFmt    *string
+	FontName              *string
+	FontSize              *float64
+	Bold                  *bool
+	Italic                *bool
+	Underline             *string
+	Strike                *bool
+	FontColor             *string
+	Fill                  *string
+	Border                *[4]BorderSide
+	HAlign                *string
+	VAlign                *string
+	Wrap                  *bool
+	NumFmt                *string
+	Indent                *int
+	Locked, FormulaHidden *bool
 }
 
 type SetStyle struct {
@@ -167,6 +169,14 @@ func (patch StylePatch) apply(s *excelize.Style) {
 	setIf(&s.Alignment.Horizontal, patch.HAlign)
 	setIf(&s.Alignment.Vertical, patch.VAlign)
 	setIf(&s.Alignment.WrapText, patch.Wrap)
+	setIf(&s.Alignment.Indent, patch.Indent)
+	if patch.Locked != nil || patch.FormulaHidden != nil {
+		if s.Protection == nil {
+			s.Protection = &excelize.Protection{Locked: true}
+		}
+		setIf(&s.Protection.Locked, patch.Locked)
+		setIf(&s.Protection.Hidden, patch.FormulaHidden)
+	}
 	if patch.Fill != nil {
 		s.Fill = excelize.Fill{}
 		if *patch.Fill != "" {
@@ -391,6 +401,61 @@ type SetRowHeight struct {
 	Sheet  string
 	Row    int
 	Height float64
+}
+
+type SetAxisSize struct {
+	Sheet       string
+	Row         bool
+	First, Last int
+	Size        float64
+}
+
+func (op SetAxisSize) Apply(w *Workbook) (Op, error) {
+	limit, maxSize := MaxCols, 255.0
+	if op.Row {
+		limit, maxSize = MaxRows, 409
+	}
+	if op.First < 0 || op.Last < op.First || op.Last >= limit || math.IsNaN(op.Size) || op.Size < 0 || op.Size > maxSize {
+		return nil, errors.New("invalid worksheet axis size")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		if !op.Row {
+			return w.file.SetColWidth(name, columnName(op.First), columnName(op.Last), op.Size)
+		}
+		for i := op.First; i <= op.Last; i++ {
+			if err := w.file.SetRowHeight(name, i+1, op.Size); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+type SetAxisHidden struct {
+	Sheet       string
+	Row, Hidden bool
+	First, Last int
+}
+
+func (op SetAxisHidden) Apply(w *Workbook) (Op, error) {
+	limit := MaxCols
+	if op.Row {
+		limit = MaxRows
+	}
+	if op.First < 0 || op.Last < op.First || op.Last >= limit {
+		return nil, errors.New("invalid worksheet axis range")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		if !op.Row {
+			return w.file.SetColVisible(name, columnName(op.First)+":"+columnName(op.Last), !op.Hidden)
+		}
+		for i := op.First; i <= op.Last; i++ {
+			if err := w.file.SetRowVisible(name, i+1, !op.Hidden); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (op SetRowHeight) Apply(w *Workbook) (Op, error) {

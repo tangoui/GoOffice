@@ -68,7 +68,11 @@ func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item)
 func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	p := s.palette()
 	enabled, checked, stage := s.reg.State(it.Action)
-	if stage == "" && it.Action == "" {
+	xls := k == kind.XLS && s.activeXLS() != nil && s.activeXLS().book != nil
+	if xls {
+		enabled, checked, stage = s.xlsRibbonState(it, enabled, checked, stage)
+	}
+	if stage == "" && it.Action == "" && !enabled {
 		stage = stageForKind(k)
 		if k == kind.PDF && (it.Label == "加密" || it.Label == "水印" || it.Label == "背景" || it.Label == "更多转换") {
 			stage = "M5"
@@ -117,7 +121,7 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 				split.Dropdown = false
 				s.drawRibbonButton(c, k, split)
 				arrow := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.Size(12, 24), layout.Center(), layout.Middle())
-				hit := buttonHit(c, arrow, it.Label+"选项", false, p.Hover)
+				hit := buttonHit(c, arrow, it.Label+"选项", xls && !enabled, p.Hover)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
 				if hit.Clicked {
 					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
@@ -137,7 +141,11 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 		}, layout.Size(12, 16), layout.Self(layout.AlignEnd), layout.Center(), layout.Middle(), layout.Shrink(0))
 	case ribbon.Select:
 		box = ui.Row(c, func() {
-			label(c, selectValue(it), 12, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+			value := selectValue(it)
+			if xls {
+				value = s.activeXLS().ribbonValue(it, value)
+			}
+			label(c, value, 12, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 			chevron(c, p.Ink3)
 		}, layout.Size(float32(it.Width), 24), layout.PadSE(0, 7, 5), layout.Middle(), layout.Shrink(0),
 			layout.Margin(geom.Insets{Right: 3})).Border(1, p.Line)
@@ -149,14 +157,16 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	if checked {
 		box.Bg(p.KindSoft(k))
 	}
-	hit := buttonHit(c, box, it.Label, !enabled && !it.Dropdown, p.Hover)
-	if it.Dropdown && !enabled {
+	hit := buttonHit(c, box, it.Label, !enabled && (!it.Dropdown || xls), p.Hover)
+	if it.Dropdown && !enabled && !xls {
 		box.Opacity(.45)
 	}
 	s.controlTip(c, box, hit, it.Label, "", stage)
 	if hit.Clicked {
-		if it.Dropdown {
+		if it.Dropdown || xls && it.Kind == ribbon.Select {
 			s.openRibbonDropdown(c, box.Rect(), it.Label, stage)
+		} else if xls && it.Action == "" {
+			s.runXLSRibbon(c, it.Label)
 		} else if enabled {
 			s.run(c, it.Action)
 		}
@@ -164,6 +174,12 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if x := s.activeXLS(); x != nil && x.book != nil {
+		if items := s.xlsMenu(c, x, title); len(items) != 0 {
+			widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+			return
+		}
+	}
 	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {
 		widget.OpenMenu(c, title, s.pdfPageRibbonMenu(v, title), geom.Pt(r.X, r.Y+r.H+3))
 		return

@@ -1,0 +1,309 @@
+package shell
+
+import (
+	"fmt"
+	"strconv"
+	"strings"
+
+	"gooffice/internal/command"
+	"gooffice/internal/kind"
+	"gooffice/internal/ribbon"
+	"gooffice/internal/sheet"
+)
+
+func (s *Shell) registerXLSCommands(add func(command.Command)) {
+	ready := func() bool { x := s.activeXLS(); return x != nil && x.book != nil }
+	labels := make(map[string]string)
+	var labelsOf func([]ribbon.Item)
+	labelsOf = func(items []ribbon.Item) {
+		for _, it := range items {
+			if it.Action != "" {
+				labels[it.Action] = it.Label
+			}
+			labelsOf(it.Children)
+		}
+	}
+	for _, tab := range ribbon.For(kind.XLS) {
+		labelsOf(tab.Items)
+	}
+	for _, action := range ribbon.Actions(kind.XLS) {
+		if !strings.HasPrefix(action, "x:") && !strings.HasPrefix(action, "flag:x") &&
+			action != "brush" && action != "fr:find" {
+			continue
+		}
+		if action == "x:chart" {
+			add(command.Command{ID: action, Label: "图表", Stage: "M5"})
+			continue
+		}
+		add(command.Command{
+			ID: action, Label: labels[action], Shortcut: prototypeTips[labels[action]][0],
+			Enabled: ready, Checked: func() bool {
+				x := s.activeXLS()
+				return x != nil && x.book != nil && x.commandChecked(action)
+			},
+			Run: func(arg string) {
+				if x := s.activeXLS(); x != nil && x.book != nil {
+					xlsToast(x.runCommand(action, arg))
+				}
+			},
+		})
+	}
+}
+
+func (x *xlsDocument) commandChecked(action string) bool {
+	ws, v := x.current()
+	switch action {
+	case "flag:xgrid":
+		return !v.hideGrid
+	case "flag:xfbar":
+		return !x.hideFormulaBar
+	case "flag:xfreeze":
+		rows, cols := ws.Freeze()
+		return rows != 0 || cols != 0
+	case "flag:xshowf", "x:showf":
+		return v.showFormulas
+	case "flag:xcond":
+		return ws.HasConditions()
+	case "x:filter":
+		_, active := ws.FilterRange()
+		return active
+	case "brush":
+		return x.painter != nil
+	case "x:bold", "x:italic", "x:u", "x:wrap", "x:al:l", "x:al:c", "x:al:r":
+		st := x.activeStyle()
+		switch action {
+		case "x:bold":
+			return st.Font.Bold
+		case "x:italic":
+			return st.Font.Italic
+		case "x:u":
+			return st.Font.Underline != ""
+		case "x:wrap":
+			return st.Wrap
+		case "x:al:l":
+			return st.HAlign == "left"
+		case "x:al:c":
+			return st.HAlign == "center"
+		default:
+			return st.HAlign == "right"
+		}
+	}
+	return false
+}
+
+func (x *xlsDocument) runCommand(action, arg string) error {
+	ws, v := x.current()
+	st := x.activeStyle()
+	var patch sheet.StylePatch
+	option := func() string {
+		_, value, _ := strings.Cut(arg, ":")
+		return value
+	}
+	switch action {
+	case "x:font":
+		value := option()
+		if value == "" {
+			value = "微软雅黑"
+		}
+		patch.FontName = &value
+	case "x:size":
+		size, _ := strconv.ParseFloat(option(), 64)
+		if size <= 0 {
+			size = 11
+		}
+		patch.FontSize = &size
+	case "x:grow", "x:shrink":
+		delta := 1.0
+		if action == "x:shrink" {
+			delta = -1
+		}
+		patch.FontSize = xlsPtr(max(1, min(409, max(1, st.Font.Size)+delta)))
+	case "x:bold":
+		patch.Bold = xlsPtr(!st.Font.Bold)
+	case "x:italic":
+		patch.Italic = xlsPtr(!st.Font.Italic)
+	case "x:u":
+		underline := ""
+		if st.Font.Underline == "" {
+			underline = "single"
+		}
+		patch.Underline = &underline
+	case "x:fill":
+		patch.Fill = xlsPtr(x.colorFill)
+	case "x:color":
+		patch.FontColor = xlsPtr(x.colorInk)
+	case "x:border:all":
+		return x.applyBorder("all")
+	case "x:clear":
+		patch = xlsFullStyle(sheet.Style{Locked: true})
+	case "x:al:l", "x:al:c", "x:al:r":
+		align := map[string]string{"l": "left", "c": "center", "r": "right"}[option()]
+		patch.HAlign = &align
+	case "x:indent:-1", "x:indent:1":
+		delta, _ := strconv.Atoi(option())
+		patch.Indent = xlsPtr(max(0, min(250, st.Indent+delta)))
+	case "x:wrap":
+		patch.Wrap = xlsPtr(!st.Wrap)
+	case "x:merge:center":
+		return x.mergeSelection("center")
+	case "x:fmt", "x:fmt:cur", "x:fmt:pct", "x:fmt:num":
+		patch.NumFmt = xlsPtr(xlsNumFormat(option()))
+	case "x:dp:1", "x:dp:-1":
+		delta, _ := strconv.Atoi(option())
+		patch.NumFmt = xlsPtr(xlsChangeDecimals(st.NumFmt, delta))
+	case "x:fmtdlg:0", "x:fmtdlg:1", "x:fmtdlg:2":
+		tab, _ := strconv.Atoi(option())
+		x.openFormat(tab)
+		return nil
+	case "x:cond":
+		x.openCondition(sheet.CondGreater, "大于")
+		return nil
+	case "x:sum":
+		return x.autoSum("SUM")
+	case "x:insfx":
+		x.openFunctions("")
+		return nil
+	case "x:filter":
+		return x.toggleFilter()
+	case "x:sort":
+		x.openSort()
+		return nil
+	case "x:recalc":
+		x.recalc(nil)
+		return nil
+	case "x:showf", "flag:xshowf":
+		v.showFormulas = !v.showFormulas
+		return nil
+	case "flag:xgrid":
+		v.hideGrid = !v.hideGrid
+		return nil
+	case "flag:xfbar":
+		x.hideFormulaBar = !x.hideFormulaBar
+		return nil
+	case "flag:xfreeze":
+		freezeRows, freezeCols := ws.Freeze()
+		if freezeRows == 0 && freezeCols == 0 {
+			at := v.Active()
+			freezeRows, freezeCols = at.Row, at.Col
+			if freezeRows == 0 && freezeCols == 0 {
+				freezeRows = 1
+			}
+		} else {
+			freezeRows, freezeCols = 0, 0
+		}
+		return x.setFreeze(freezeRows, freezeCols)
+	case "brush":
+		x.armPainter()
+		return nil
+	case "fr:find":
+		x.openFind("查找")
+		return nil
+	case "flag:xcond":
+		x.conditions.manager = true
+		return nil
+	default:
+		return fmt.Errorf("不支持的表格命令 %s", action)
+	}
+	return x.applyStyle(patch)
+}
+
+func (x *xlsDocument) applyBorder(mode string) error {
+	border := x.activeStyle().Border
+	b := sheet.BorderSide{Style: 1, Color: "1F2328"}
+	switch mode {
+	case "none":
+		border = [4]sheet.BorderSide{}
+	case "all", "outer", "inner":
+		border = [4]sheet.BorderSide{b, b, b, b}
+	case "thick":
+		b.Style = 2
+		border = [4]sheet.BorderSide{b, b, b, b}
+	case "b", "t", "l", "r":
+		border[map[string]int{"l": 0, "r": 1, "t": 2, "b": 3}[mode]] = b
+	case "bb":
+		b.Style = 2
+		border[3] = b
+	}
+	return x.applyStyle(sheet.StylePatch{Border: &border})
+}
+
+func (x *xlsDocument) mergeSelection(mode string) error {
+	ws, v := x.current()
+	rng := v.Primary()
+	if mode == "un" {
+		var ops []sheet.Op
+		for _, m := range ws.Merges() {
+			if intersectsXLS(rng, m) {
+				ops = append(ops, sheet.Unmerge{Sheet: ws.Name(), Rng: m})
+			}
+		}
+		return x.mutate(ops...)
+	}
+	if rng.Start == rng.End {
+		return nil
+	}
+	var ops []sheet.Op
+	if mode == "rows" {
+		for r := rng.Start.Row; r <= rng.End.Row; r++ {
+			ops = append(ops, sheet.Merge{Sheet: ws.Name(), Rng: xlsRange(r, rng.Start.Col, r, rng.End.Col)})
+		}
+	} else {
+		if mode == "content" {
+			var values []string
+			ws.Iter(rng, func(_, _ int, c sheet.Cell) bool {
+				values = append(values, xlsCellText(c.Value))
+				return true
+			})
+			cell := ws.Cell(rng.Start.Row, rng.Start.Col)
+			cell.Value, cell.Formula = sheet.Value{Kind: sheet.String, Str: strings.Join(values, " ")}, ""
+			ops = append(ops, sheet.SetCells{Sheet: ws.Name(), At: rng.Start, Cells: [][]sheet.Cell{{cell}}})
+		}
+		ops = append(ops, sheet.Merge{Sheet: ws.Name(), Rng: rng})
+	}
+	if mode == "center" {
+		ops = append(ops, sheet.SetStyle{Sheet: ws.Name(), Rng: sheet.Range{Start: rng.Start, End: rng.Start}, Patch: sheet.StylePatch{HAlign: xlsPtr("center")}})
+	}
+	if err := x.mutate(ops...); err != nil {
+		return err
+	}
+	x.recalc(nil)
+	return nil
+}
+
+func (x *xlsDocument) setFreeze(rows, cols int) error {
+	ws, _ := x.current()
+	return x.mutate(sheet.SetFreeze{Sheet: ws.Name(), Rows: rows, Cols: cols})
+}
+
+func (x *xlsDocument) autoSum(name string) error {
+	ws, v := x.current()
+	rng := v.Primary()
+	at := v.Active()
+	if rng.Start == rng.End {
+		last := at
+		first := at
+		for first.Row > 0 && ws.Cell(first.Row-1, at.Col).Value.Kind == sheet.Number {
+			first.Row--
+		}
+		if first.Row < at.Row {
+			last.Row--
+		} else {
+			for first.Col > 0 && ws.Cell(at.Row, first.Col-1).Value.Kind == sheet.Number {
+				first.Col--
+			}
+			if first.Col < at.Col {
+				last.Col--
+			} else {
+				x.pendingFormula = "=" + name + "("
+				return nil
+			}
+		}
+		rng = sheet.Range{Start: first, End: last}
+	} else {
+		at = sheet.Ref{Row: rng.End.Row + 1, Col: rng.Start.Col}
+	}
+	if !at.Valid() {
+		return fmt.Errorf("结果超出了工作表范围")
+	}
+	return x.setCellInput(ws.Name(), at, "="+name+"("+sheet.FormatRef(rng.Start)+":"+sheet.FormatRef(rng.End)+")")
+}

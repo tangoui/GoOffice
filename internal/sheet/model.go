@@ -37,6 +37,7 @@ type Sheet struct {
 	filterHidden                      map[int]bool
 	part                              string
 	tabColor                          string
+	protected                         bool
 	filter                            *sheetFilter
 	conditions                        []condition
 	guard                             *sync.RWMutex
@@ -58,6 +59,8 @@ func newSheet(name string) *Sheet {
 
 // Name returns the worksheet name.
 func (s *Sheet) Name() string { return s.name }
+
+func (s *Sheet) Protected() bool { return s.protected }
 
 // Cell returns a copy of the cell at zero-based coordinates.
 func (s *Sheet) Cell(r, c int) Cell {

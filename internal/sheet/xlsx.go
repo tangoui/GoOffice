@@ -206,6 +206,8 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 		switch start.Name.Local {
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
+		case "sheetProtection":
+			s.protected, _ = strconv.ParseBool(attribute(start.Attr, "sheet"))
 		case "row":
 			clear(data.Cells)
 			data = rowXML{Cells: data.Cells[:0]}

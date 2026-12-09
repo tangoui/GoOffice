@@ -77,6 +77,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
 	s.registerPDFToolPages(add)
+	s.registerXLSCommands(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
 	} {

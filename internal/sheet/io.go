@@ -249,13 +249,15 @@ type BorderSide struct {
 // Style describes display formatting. Colors are RGB hex, and borders are
 // ordered left, right, top, bottom.
 type Style struct {
-	Font   Font
-	Fill   string
-	Border [4]BorderSide
-	HAlign string
-	VAlign string
-	Wrap   bool
-	NumFmt string
+	Font                  Font
+	Fill                  string
+	Border                [4]BorderSide
+	HAlign                string
+	VAlign                string
+	Wrap                  bool
+	NumFmt                string
+	Indent                int
+	Locked, FormulaHidden bool
 }
 
 var borderNames = [...]string{"left", "right", "top", "bottom"}
@@ -269,7 +271,7 @@ func (w *Workbook) Style(id int) Style {
 	if err != nil || xs == nil {
 		return Style{}
 	}
-	s := Style{}
+	s := Style{Locked: true}
 	if xs.Font != nil {
 		f := xs.Font
 		s.Font = Font{f.Family, f.Size, f.Bold, f.Italic, f.Underline, f.Strike,
@@ -285,6 +287,10 @@ func (w *Workbook) Style(id int) Style {
 	}
 	if a := xs.Alignment; a != nil {
 		s.HAlign, s.VAlign, s.Wrap = a.Horizontal, a.Vertical, a.WrapText
+		s.Indent = a.Indent
+	}
+	if xs.Protection != nil {
+		s.Locked, s.FormulaHidden = xs.Protection.Locked, xs.Protection.Hidden
 	}
 	if xs.CustomNumFmt != nil {
 		s.NumFmt = *xs.CustomNumFmt

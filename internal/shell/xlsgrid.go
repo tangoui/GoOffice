@@ -34,6 +34,9 @@ func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {
 func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	ws, view := x.current()
 	p := s.palette()
+	if view.eye {
+		p.Panel = xlsTint(p.Panel, p.XLS, .10)
+	}
 	zoom := x.doc.Zoom
 	box := ui.Div(c, layout.Fill()).Bg(p.Panel).Clip()
 	box.Semantics(a11y.RoleGrid, "工作表网格").A11y(func(node *a11y.Node) {
@@ -66,9 +69,19 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		c.Invalidate()
 	}
 	view.grid = grid
-	if !widget.MenuOpen(c) && !x.deleteOpen && !x.pasteDialog.open && !x.series.open && !x.functions.open {
+	if !widget.MenuOpen(c) && !x.deleteOpen && !x.pasteDialog.open && !x.series.open && !x.functions.open &&
+		!x.format.open && !x.sort.open && !x.conditions.open && !x.conditions.manager && !x.filter.numberOpen &&
+		!x.size.open && !x.structure.open && !x.namesOpen {
 		s.xlsGridPointer(c, x, r)
 		s.xlsGridKeys(c, x)
+	}
+	if pos, ok := c.ContextMenuFor(box.ID()); ok {
+		row, col, area := view.grid.CellAt(geom.Pt(pos.X-r.X, pos.Y-r.Y))
+		if area == sheetview.Cell && !view.Contains(row, col) {
+			view.Select(ws, row, col, area, false, false)
+			x.updateSelection()
+		}
+		s.xlsGridMenu(c, x, pos)
 	}
 	box.Paint(func(l *paint.List, bounds geom.Rect) {
 		view.grid = view.Layout(ws, bounds.Size(), zoom).WithFillHandle(view.Primary())
@@ -90,6 +103,29 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 				continue
 			}
 			row, col, area := v.grid.CellAt(geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y))
+			if area == sheetview.ColResize || area == sheetview.RowResize {
+				isRow := area == sheetview.RowResize
+				index, axis := col, e.Pos.X
+				px := sheetview.ColPixels(ws, col)
+				if isRow {
+					index, axis, px = row, e.Pos.Y, sheetview.RowPixels(ws, row)
+				}
+				if e.Clicks >= 2 {
+					s.xlsAutoFit(c, x, isRow, index, index)
+				} else {
+					v.resize = &xlsResizeDrag{row: isRow, index: index, start: axis, preview: axis, original: px}
+				}
+				c.Invalidate()
+				continue
+			}
+			if region, hasFilter := ws.FilterRange(); hasFilter && area == sheetview.Cell &&
+				row == region.Start.Row && col >= region.Start.Col && col <= region.End.Col {
+				if rect := filterButtonRect(v.grid.RectOf(row, col)); xlsFilterPress(e, bounds, rect) {
+					x.openFilter(col, geom.Pt(bounds.X+rect.X, bounds.Y+rect.Bottom()))
+					c.Invalidate()
+					continue
+				}
+			}
 			if area == sheetview.FillHandle && x.edit == nil {
 				if e.Clicks >= 2 {
 					xlsToast(x.fillDoubleClick())
@@ -131,6 +167,27 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 			}
 			c.Invalidate()
 		case input.Move, input.Release:
+			if resize := v.resize; resize != nil {
+				axis := e.Pos.X
+				if resize.row {
+					axis = e.Pos.Y
+				}
+				resize.preview = axis
+				if e.Kind == input.Release && e.Button == input.ButtonLeft {
+					v.resize = nil
+					delta := (axis - resize.start) * 100 / float32(max(1, v.Zoom))
+					if delta != 0 {
+						px := max(12, resize.original+delta)
+						units := xlsColumnUnits(px)
+						if resize.row {
+							units = float64(px) * .75
+						}
+						xlsToast(x.resizeAxis(resize.row, resize.index, resize.index, units))
+					}
+				}
+				c.Invalidate()
+				continue
+			}
 			if f := v.fill; f != nil {
 				p := geom.Pt(max(v.grid.HeaderWidth, min(bounds.W-1, e.Pos.X-bounds.X)),
 					max(v.grid.HeaderHeight, min(bounds.H-1, e.Pos.Y-bounds.Y)))
@@ -183,6 +240,10 @@ func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) 
 			}
 			if e.Kind == input.Release {
 				v.dragArea = sheetview.Outside
+				if x.painter != nil {
+					xlsToast(x.applyPainter())
+					c.Invalidate()
+				}
 			}
 		}
 	}
@@ -260,11 +321,18 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 			continue
 		case input.KeyEscape:
 			x.clip, v.fill = nil, nil
+			x.painter = nil
 			c.Invalidate()
 			continue
 		case input.KeyF2:
 			s.beginXLSEdit(c, x, nil, false)
 			return
+		case input.KeyF, input.KeyH, input.KeyG:
+			if mod {
+				x.openFind(map[input.Key]string{input.KeyF: "查找", input.KeyH: "替换", input.KeyG: "定位"}[key.Key])
+				c.Invalidate()
+			}
+			continue
 		case input.KeyF3:
 			if shift {
 				x.openFunctions("")
@@ -303,11 +371,13 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 	}
 	list.Clip(bounds, geom.Rad(0))
 	list.Transform(geom.Translate(bounds.X, bounds.Y))
-	for _, t := range g.Rows() {
-		xlsHLine(list, 0, g.Viewport.W, t.End, grid)
-	}
-	for _, t := range g.Cols() {
-		xlsVLine(list, t.End, 0, g.Viewport.H, grid)
+	if !v.hideGrid {
+		for _, t := range g.Rows() {
+			xlsHLine(list, 0, g.Viewport.W, t.End, grid)
+		}
+		for _, t := range g.Cols() {
+			xlsVLine(list, t.End, 0, g.Viewport.H, grid)
+		}
 	}
 	scale := float32(v.Zoom) / 100
 	active := v.Active()
@@ -331,13 +401,13 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 		list.Fill(r, geom.Rad(0), p.Panel)
 		xlsHLine(list, r.X, r.Right(), r.Bottom(), grid)
 		xlsVLine(list, r.Right(), r.Y, r.Bottom(), grid)
-		paintXLSCell(c, list, p, x.book, ws, v, row, col, ws.Cell(row, col), r, true)
+		paintXLSCell(c, list, p, x, ws, v, row, col, ws.Cell(row, col), r, true)
 	}
 	iterXLSViewport(ws, g, func(row, col int, cell sheet.Cell) bool {
 		if _, merged := g.MergeAt(row, col); !merged {
 			r := g.RectOf(row, col)
 			if !r.Empty() {
-				paintXLSCell(c, list, p, x.book, ws, v, row, col, cell, r, false)
+				paintXLSCell(c, list, p, x, ws, v, row, col, cell, r, false)
 			}
 		}
 		return true
@@ -380,6 +450,9 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 			list.Stroke(r, geom.Rad(5), 1, p.Line)
 			xlsGridText(c, list, f.preview, r, "center", "center", st, p.Ink, false, false, false)
 		}
+	}
+	if v.resize != nil {
+		list.Fill(xlsResizePreview(bounds, v.resize), geom.Rad(0), p.XLS)
 	}
 	list.Pop()
 	list.Pop()
@@ -457,11 +530,8 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 	l.Pop()
 }
 
-func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, book *sheet.Workbook, ws *sheet.Sheet, v *xlsSheetView, row, col int, cell sheet.Cell, r geom.Rect, merged bool) {
-	style := sheet.Style{}
-	if cell.StyleID != 0 {
-		style = book.Style(cell.StyleID)
-	}
+func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument, ws *sheet.Sheet, v *xlsSheetView, row, col int, cell sheet.Cell, r geom.Rect, merged bool) {
+	style, bar := x.styleAt(ws, row, col, cell)
 	ink := xlsColor(style.Font.Color, p.Ink)
 	if cell.Value.Kind == sheet.Error {
 		ink = p.Err
@@ -473,6 +543,13 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, book *sheet.Wor
 			fill = xlsTint(fill, p.XLS, .11)
 		}
 		l.Fill(r, geom.Rad(0), fill)
+	}
+	if bar != nil && r.W > 4 {
+		b := geom.R(r.X+2, r.Y+4, (r.W-4)*float32(bar.Fraction), max(0, r.H-8))
+		l.Fill(b, geom.Rad(2), xlsColor(bar.Color, p.XLS))
+	}
+	if x.find.position == (sheet.Ref{Row: row, Col: col}) && x.find.matched {
+		l.Fill(r.Inset(geom.VH(1, 1)), geom.Rad(0), xlsTint(p.Panel, xlsColor("FFC800", p.Warn), .42))
 	}
 	for i, b := range style.Border {
 		if b.Style == 0 {
@@ -491,6 +568,22 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, book *sheet.Wor
 		}
 	}
 	value := xlsDisplay(cell.Value, style.NumFmt)
+	if v.showFormulas && cell.Formula != "" {
+		value = "=" + cell.Formula
+	}
+	if region, ok := ws.FilterRange(); ok && row == region.Start.Row && col >= region.Start.Col && col <= region.End.Col {
+		b := filterButtonRect(r)
+		bg, ink := p.Panel, p.Ink3
+		if ws.FilteredColumn(col) {
+			bg, ink = p.XLS, p.Panel
+		}
+		l.Fill(b, geom.Rad(3), bg)
+		l.Stroke(b, geom.Rad(3), 1, p.Line2)
+		cx, cy := b.Center().X, b.Center().Y
+		l.Line(geom.Pt(cx-3, cy-1), geom.Pt(cx, cy+2), 1, ink)
+		l.Line(geom.Pt(cx, cy+2), geom.Pt(cx+3, cy-1), 1, ink)
+		r.W -= 18
+	}
 	if value == "" {
 		return
 	}
@@ -539,7 +632,12 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, book *sheet.Wor
 	if style.Font.Name != "" && style.Font.Name != "Calibri" {
 		font.FontFamily = style.Font.Name
 	}
-	xlsGridText(c, l, value, r.Inset(geom.VH(0, 6*scale)), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+	inset := geom.Insets{Left: (6 + float32(style.Indent)*12) * scale, Right: 6 * scale}
+	xlsGridText(c, l, value, r.Inset(inset), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+}
+
+func filterButtonRect(r geom.Rect) geom.Rect {
+	return geom.R(r.Right()-18, r.Y+(r.H-16)/2, 16, 16)
 }
 
 func xlsGridText(c *ui.Context, l *paint.List, value string, r geom.Rect, align, vertical string, st text.Style, ink color.NRGBA, wrap, underline, strike bool) {

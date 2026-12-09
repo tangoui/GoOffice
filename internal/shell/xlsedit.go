@@ -65,6 +65,10 @@ func (s *Shell) beginXLSEdit(c *ui.Context, x *xlsDocument, initial *string, fro
 	if merge, ok := v.grid.MergeAt(position.Row, position.Col); ok {
 		position = merge.Start
 	}
+	if ws.Protected() && x.book.Style(ws.Cell(position.Row, position.Col).StyleID).Locked {
+		widget.Toast("工作表已保护，无法编辑锁定的单元格")
+		return
+	}
 	value := sheetview.EditText(ws.Cell(position.Row, position.Col), initial)
 	model := editor.NewModel("", value, nil)
 	t := editortheme.Base("vs")
@@ -118,19 +122,38 @@ func (x *xlsDocument) setCellInput(name string, at sheet.Ref, value string) erro
 		return fmt.Errorf("工作表已删除")
 	}
 	prior := ws.Cell(at.Row, at.Col)
+	if ws.Protected() && x.book.Style(prior.StyleID).Locked {
+		return fmt.Errorf("工作表已保护，无法编辑锁定的单元格")
+	}
 	if value == sheetview.EditText(prior, nil) {
 		return nil
 	}
-	cell, format := sheetview.ParseEntry(value, prior)
-	ops := []sheet.Op{sheet.SetCells{Sheet: name, At: at, Cells: [][]sheet.Cell{{cell}}}}
-	if format != nil {
-		ops = append(ops, sheet.SetStyle{Sheet: name, Rng: sheet.Range{Start: at, End: at}, Patch: sheet.StylePatch{NumFmt: format}})
+	names := []string{name}
+	if x.groupSheets {
+		names = x.sheetNames()
+	}
+	var ops []sheet.Op
+	for _, target := range names {
+		targetSheet := x.book.Sheet(target)
+		prior := targetSheet.Cell(at.Row, at.Col)
+		if targetSheet.Protected() && x.book.Style(prior.StyleID).Locked {
+			return fmt.Errorf("工作表“%s”已保护，无法编辑锁定的单元格", target)
+		}
+		cell, format := sheetview.ParseEntry(value, prior)
+		ops = append(ops, sheet.SetCells{Sheet: target, At: at, Cells: [][]sheet.Cell{{cell}}})
+		if format != nil {
+			ops = append(ops, sheet.SetStyle{Sheet: target, Rng: sheet.Range{Start: at, End: at}, Patch: sheet.StylePatch{NumFmt: format}})
+		}
 	}
 	if err := x.mutate(ops...); err != nil {
 		return err
 	}
-	at.Sheet = name
-	x.recalc([]sheet.Ref{at})
+	refs := make([]sheet.Ref, 0, len(names))
+	for _, target := range names {
+		at.Sheet = target
+		refs = append(refs, at)
+	}
+	x.recalc(refs)
 	return nil
 }
 

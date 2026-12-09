@@ -22,39 +22,55 @@ import (
 )
 
 type xlsDocument struct {
-	doc          *workspace.Doc
-	book         *sheet.Workbook
-	openError    error
-	views        map[string]*xlsSheetView
-	aggregate    string
-	gridID       ui.ID
-	address      string
-	addressFocus bool
-	dragTab      string
-	dragStart    geom.Point
-	renameTab    string
-	renameValue  string
-	renameFocus  bool
-	deleteTab    string
-	deleteOpen   bool
-	edit         *xlsEditing
-	functions    xlsFunctions
-	calcPost     func(func())
-	calculating  bool
-	calcAgain    bool
-	calcStatus   string
-	pendingEdits []xlsPendingEdit
-	clip         *xlsClipboard
-	pasteDialog  xlsPasteDialog
-	series       xlsSeriesDialog
+	doc                 *workspace.Doc
+	book                *sheet.Workbook
+	openError           error
+	views               map[string]*xlsSheetView
+	aggregate           string
+	gridID              ui.ID
+	address             string
+	addressFocus        bool
+	dragTab             string
+	dragStart           geom.Point
+	renameTab           string
+	renameValue         string
+	renameFocus         bool
+	deleteTab           string
+	deleteOpen          bool
+	edit                *xlsEditing
+	functions           xlsFunctions
+	calcPost            func(func())
+	calculating         bool
+	calcAgain           bool
+	calcStatus          string
+	pendingEdits        []xlsPendingEdit
+	clip                *xlsClipboard
+	pasteDialog         xlsPasteDialog
+	series              xlsSeriesDialog
+	format              xlsCellDialog
+	sort                xlsSortDialog
+	filter              xlsFilterPane
+	conditions          xlsConditions
+	find                xlsFind
+	painter             *sheet.Style
+	hideFormulaBar      bool
+	pendingFormula      string
+	colorFill, colorInk string
+	size                xlsSizeDialog
+	structure           xlsStructureDialog
+	namesOpen           bool
+	protection          xlsProtection
+	groupSheets         bool
 }
 
 type xlsSheetView struct {
 	sheetview.View
 	sheetview.Selection
-	grid     sheetview.Grid
-	dragArea sheetview.Area
-	fill     *xlsFillDrag
+	grid                        sheetview.Grid
+	dragArea                    sheetview.Area
+	fill                        *xlsFillDrag
+	hideGrid, showFormulas, eye bool
+	resize                      *xlsResizeDrag
 }
 
 func (s *Shell) activeXLS() *xlsDocument {
@@ -253,13 +269,31 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 	}
 	x.calcPost = s.pdf.post
 	s.xlsEditCommands(c, x)
-	ui.Key(c, d.ID, func() {
-		s.drawXLSFormulaBar(c, x)
-		s.drawXLSGrid(c, x)
-		s.drawXLSTabs(c, x)
-		s.drawXLSFunctions(c, x)
-		s.drawXLSPaste(c, x)
-		s.drawXLSSeries(c, x)
+	ui.ConfigProvider(c).PrimaryColor(s.palette().XLS).Body(func() {
+		ui.Key(c, d.ID, func() {
+			if x.pendingFormula != "" {
+				value := x.pendingFormula
+				x.pendingFormula = ""
+				s.beginXLSEdit(c, x, &value, false)
+			}
+			s.drawXLSFind(c, x)
+			if !x.hideFormulaBar {
+				s.drawXLSFormulaBar(c, x)
+			}
+			s.drawXLSGrid(c, x)
+			s.drawXLSTabs(c, x)
+			s.drawXLSFunctions(c, x)
+			s.drawXLSPaste(c, x)
+			s.drawXLSSeries(c, x)
+			s.drawXLSFormat(c, x)
+			s.drawXLSSort(c, x)
+			s.drawXLSFilter(c, x)
+			s.drawXLSConditions(c, x)
+			s.drawXLSSize(c, x)
+			s.drawXLSStructure(c, x)
+			s.drawXLSNames(c, x)
+			s.drawXLSProtection(c, x)
+		})
 	})
 }
 
@@ -284,8 +318,12 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 				c.SetFocus(x.gridID)
 				c.Invalidate()
 			}
-			ui.Row(c, func() { chevron(c, p.Ink4) }, layout.Abs(layout.Unset, 1, 1, 1),
+			names := ui.Row(c, func() { chevron(c, p.Ink4) }, layout.Abs(layout.Unset, 1, 1, 1),
 				layout.W(17), layout.Center(), layout.Middle())
+			if buttonHit(c, names, "名称", false, p.Hover).Clicked {
+				r := names.Rect()
+				widget.OpenMenu(c, "xls-names", s.xlsMenu(c, x, "名称管理器"), geom.Pt(r.X, r.Bottom()+3))
+			}
 		}, layout.W(96), layout.H(24), layout.Shrink(0))
 		ui.Row(c, func() {
 			for i, icon := range []string{"x", "check", "fx"} {
@@ -344,7 +382,7 @@ func (s *Shell) drawXLSTabs(c *ui.Context, x *xlsDocument) {
 		ui.ScrollH(c, func() {
 			ui.Row(c, func() {
 				for i, name := range names {
-					ui.Key(c, name, func() { s.drawXLSTab(c, x, name, name == active, i, len(names)) })
+					ui.Key(c, name, func() { s.drawXLSTab(c, x, name, name == active || x.groupSheets, i, len(names)) })
 				}
 			}, layout.Gap(1), layout.H(29))
 		}, layout.H(29), layout.MinW(0))
@@ -419,6 +457,7 @@ func (s *Shell) drawXLSTab(c *ui.Context, x *xlsDocument, name string, active bo
 		box.Bg(p.Hover)
 	}
 	if hit.Clicked && x.dragTab == "" && x.renameTab == "" {
+		x.groupSheets = false
 		xlsToast(x.switchSheet(name))
 		c.Invalidate()
 	}
@@ -437,6 +476,7 @@ func (s *Shell) drawXLSTab(c *ui.Context, x *xlsDocument, name string, active bo
 			if x.dragTab != name && xlDistance(x.dragStart, e.Pos) > 4 {
 				xlsToast(x.moveSheet(x.dragTab, index))
 			} else {
+				x.groupSheets = false
 				xlsToast(x.switchSheet(name))
 			}
 			c.Invalidate()
@@ -472,6 +512,14 @@ func xlsTabMenu(x *xlsDocument, name string, index, count int) []widget.MenuItem
 		colors = append(colors, widget.MenuItem{Label: v.label, Swatch: &swatch, Run: func() { xlsToast(x.colorSheet(name, v.hex)) }})
 	}
 	colors = append(colors, widget.MenuItem{Label: "无颜色", Run: func() { xlsToast(x.colorSheet(name, "")) }})
+	protection := "保护工作表…"
+	if ws := x.book.Sheet(name); ws != nil && ws.Protected() {
+		protection = "撤销工作表保护…"
+	}
+	group := "选定全部工作表"
+	if x.groupSheets {
+		group = "取消工作表组合"
+	}
 	return []widget.MenuItem{
 		{Label: "插入工作表", Icon: "inspage", Run: func() { xlsToast(x.addSheet(index + 1)) }},
 		{Label: "删除工作表", Icon: "delpage", Disabled: count < 2, Run: func() { x.deleteTab, x.deleteOpen = name, true }},
@@ -481,6 +529,9 @@ func xlsTabMenu(x *xlsDocument, name string, index, count int) []widget.MenuItem
 		{Label: "工作表标签颜色", Icon: "fill", Sub: func() []widget.MenuItem { return colors }},
 		{Label: "隐藏工作表", Icon: "eye", Disabled: count < 2, Run: func() { xlsToast(x.hideSheet(name)) }},
 		{Label: "取消隐藏…", Disabled: count == len(x.book.Sheets()), Run: func() { xlsToast(x.revealSheets()) }},
+		{Separator: true},
+		{Label: protection, Icon: "lock", Run: func() { x.openProtection(name) }},
+		{Label: group, Disabled: count < 2, Run: func() { x.groupSheets = !x.groupSheets }},
 	}
 }
 
