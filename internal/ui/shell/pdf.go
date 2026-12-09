@@ -20,6 +20,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/workspace"
@@ -58,6 +59,8 @@ type pdfShell struct {
 }
 
 type pdfDocument struct {
+	fixed     *ofd.Document
+	exporting bool
 	pdfview.View
 	id                       string
 	bytes                    int64
@@ -140,7 +143,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 	s.pdf.opening[path] = true
 	post := s.pdf.post
 	work := func() {
-		view, err := loadPDF(path, password, post != nil)
+		view, err := loadFixedLayout(path, password, post != nil)
 		if view != nil {
 			s.pdf.sessions.Store(view.Session, struct{}{})
 		}
@@ -184,7 +187,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 			view.id = doc.ID
 			doc.Payload = view
 			s.addRecent(path)
-			if s.pdf.signAfterOpen {
+			if s.pdf.signAfterOpen && view.fixed == nil {
 				s.pdf.signAfterOpen = false
 				s.initPDFSignature(view)
 			}
@@ -433,7 +436,9 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 
 func pdfStatus(doc *workspace.Doc, view *pdfDocument) (left, indicators []string) {
 	state := "所有修改已保存"
-	if doc.Dirty {
+	if view.fixed != nil {
+		state = ofdStatus(view.fixed)
+	} else if doc.Dirty {
 		state = "有未保存的修改"
 	}
 	size := ""

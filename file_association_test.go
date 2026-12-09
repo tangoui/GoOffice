@@ -24,6 +24,7 @@ func TestFileAssociationArgs(t *testing.T) {
 	}
 	mimeTypes := map[string]string{
 		"pdf":  "application/pdf",
+		"ofd":  "application/ofd",
 		"docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 		"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 		"pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",

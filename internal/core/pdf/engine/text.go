@@ -126,6 +126,11 @@ func shareLine(a, b Rect, rotation int) bool {
 }
 
 func (d *pdfDoc) Search(ctx context.Context, q string, opt SearchOpt) ([]Hit, error) {
+	return SearchPages(ctx, d.count, d.Text, q, opt)
+}
+
+// SearchPages matches Unicode text with the same options across page formats.
+func SearchPages(ctx context.Context, count int, text func(context.Context, int) (PageText, error), q string, opt SearchOpt) ([]Hit, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -134,8 +139,8 @@ func (d *pdfDoc) Search(ctx context.Context, q string, opt SearchOpt) ([]Hit, er
 		return nil, nil
 	}
 	var results []Hit
-	for page := range d.count {
-		p, err := d.Text(ctx, page)
+	for page := range count {
+		p, err := text(ctx, page)
 		if err != nil {
 			return nil, err
 		}

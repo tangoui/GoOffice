@@ -3,6 +3,7 @@ module gooffice
 go 1.27
 
 require (
+	github.com/emmansun/gmsm v0.44.0
 	github.com/go-text/typesetting v0.3.5
 	github.com/klippa-app/go-pdfium v1.21.6
 	github.com/pdfcpu/pdfcpu v0.16.0

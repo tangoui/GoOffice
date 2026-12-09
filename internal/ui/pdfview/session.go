@@ -20,8 +20,10 @@ import (
 const maxUndo = 60
 
 var ErrExternalChange = errors.New("文件已被其他程序修改")
+var errReadOnly = errors.New("版式文档为只读")
 
 type Session struct {
+	readOnly bool
 	mu       sync.Mutex
 	eng      engine.Engine
 	doc      engine.Doc
@@ -78,6 +80,14 @@ func Open(ctx context.Context, eng engine.Engine, path, password string) (*Sessi
 	}
 	return s, nil
 }
+
+// OpenReadOnly takes ownership of a fixed-layout document for viewing and
+// exporting through the same page cache and selection workflows as PDF.
+func OpenReadOnly(doc engine.Doc) *Session {
+	return &Session{doc: doc, readOnly: true}
+}
+
+func (s *Session) ReadOnly() bool { return s.readOnly }
 
 type contextReader struct {
 	ctx context.Context
@@ -176,6 +186,9 @@ func (s *Session) travel(redo bool) bool {
 func (s *Session) AddAnnot(ctx context.Context, page int, a engine.Annot) (string, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.readOnly {
+		return "", errReadOnly
+	}
 	if s.doc == nil {
 		return "", engine.ErrClosed
 	}
@@ -197,6 +210,9 @@ func (s *Session) AddAnnot(ctx context.Context, page int, a engine.Annot) (strin
 func (s *Session) UpdateAnnot(ctx context.Context, page int, a engine.Annot) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.readOnly {
+		return errReadOnly
+	}
 	before, err := s.findAnnot(ctx, page, a.ID)
 	if err != nil {
 		return err
@@ -217,6 +233,9 @@ func (s *Session) UpdateAnnot(ctx context.Context, page int, a engine.Annot) err
 func (s *Session) DeleteAnnot(ctx context.Context, page int, id string) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.readOnly {
+		return errReadOnly
+	}
 	before, err := s.findAnnot(ctx, page, id)
 	if err != nil {
 		return err
@@ -318,6 +337,9 @@ func (s *Session) Move(pages []int, before int) error {
 }
 
 func (s *Session) Extract(pages []int, out string, eachFile bool) error {
+	if s.readOnly {
+		return errReadOnly
+	}
 	return s.WithDoc(func(doc engine.Doc) error {
 		if err := validatePages(pages, doc.PageCount()); err != nil {
 			return err
@@ -363,6 +385,9 @@ var errUnchanged = errors.New("pdfview: page order is unchanged")
 
 func (s *Session) editPages(transform func(context.Context, string, string) error) error {
 	return s.WithDoc(func(doc engine.Doc) error {
+		if s.readOnly {
+			return errReadOnly
+		}
 		files, cleanup, err := s.stage()
 		if err != nil {
 			return err
@@ -417,6 +442,9 @@ func (s *Session) restore(ctx context.Context, file string) error {
 
 func (s *Session) Save(ctx context.Context) error {
 	return s.WithDoc(func(doc engine.Doc) error {
+		if s.readOnly {
+			return errReadOnly
+		}
 		current, err := os.Stat(s.path)
 		if os.IsNotExist(err) {
 			return ErrExternalChange
@@ -433,6 +461,9 @@ func (s *Session) Save(ctx context.Context) error {
 
 func (s *Session) SaveAs(ctx context.Context, path string) error {
 	return s.WithDoc(func(doc engine.Doc) error {
+		if s.readOnly {
+			return errReadOnly
+		}
 		return s.save(ctx, doc, path)
 	})
 }
@@ -458,7 +489,10 @@ func (s *Session) Close() error {
 		s.doc = nil
 	}
 	s.past, s.future, s.password = nil, nil, ""
-	return errors.Join(err, os.RemoveAll(s.dir))
+	if s.dir != "" {
+		err = errors.Join(err, os.RemoveAll(s.dir))
+	}
+	return err
 }
 
 func (s *Session) Duplicate(pages []int) error {

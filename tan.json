@@ -7,6 +7,7 @@
   "linux": {"maintainer": "GoOffice <release@example.invalid>"},
   "fileAssociations": [
     {"ext": "pdf", "name": "PDF 文档", "role": "viewer", "mime": "application/pdf"},
+    {"ext": "ofd", "name": "OFD 版式文档", "role": "viewer", "mime": "application/ofd"},
     {"ext": "docx", "name": "Word 文档", "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
     {"ext": "xlsx", "name": "Excel 工作簿", "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
     {"ext": "pptx", "name": "PowerPoint 演示文稿", "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation"},

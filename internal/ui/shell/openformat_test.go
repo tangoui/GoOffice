@@ -116,3 +116,42 @@ func TestSniffMislabeledDoc(t *testing.T) {
 		}
 	}
 }
+
+func TestOfdViewerReadOnly(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{filepath.Join("..", "..", "core", "pdf", "testdata", "simple.pdf")})
+	in := s.activePDF()
+	if in == nil {
+		t.Fatal("fixture PDF did not open")
+	}
+	dir := t.TempDir()
+	target := filepath.Join(dir, "fixture.ofd")
+	s.ofdOutput = func(string) (string, error) { return target, nil }
+	s.exportPDFAsOFD(in)
+	s.OpenPaths([]string{target})
+	view := s.activePDF()
+	if view == nil || view.fixed == nil || s.ws.Active().Path != target {
+		t.Fatal("OFD did not open in the fixed-layout viewer")
+	}
+	if enabled, _, _ := s.reg.State("save"); enabled {
+		t.Fatal("read-only OFD exposes in-place save")
+	}
+	if enabled, _, _ := s.reg.State("pd:pg:del"); enabled {
+		t.Fatal("read-only OFD exposes page deletion")
+	}
+	if !view.Session.ReadOnly() {
+		t.Fatal("the OFD session permits changes")
+	}
+	if _, err := s.buildPrintPDF(context.Background(), view, []int{1}, false, false); err != nil {
+		t.Fatalf("OFD print PDF: %v", err)
+	}
+	out := filepath.Join(dir, "fixture.pdf")
+	s.pdf.output = func(_, _ string, _ bool) (string, error) { return out, nil }
+	s.saveActiveDocument(true)
+	if b, err := os.ReadFile(out); err != nil || !bytes.HasPrefix(b, []byte("%PDF-")) {
+		t.Fatalf("OFD export produced %d PDF bytes: %v", len(b), err)
+	}
+	if view.Session.Dirty() || s.ws.Active().Path != target {
+		t.Fatal("OFD export changed its source tab")
+	}
+}

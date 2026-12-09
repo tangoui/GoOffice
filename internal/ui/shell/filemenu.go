@@ -51,11 +51,24 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
-		for _, i := range []int{4, 5, 8, 9, 14} {
+		for _, i := range []int{5, 6, 8, 9, 14} {
 			items[i].Stage = ""
 		}
-		items[4].Run = func() { s.saveActivePDF(false) }
-		items[5].Run = func() { s.saveActivePDF(true) }
+		if view.fixed == nil {
+			items[4].Stage = ""
+			items[4].Run = func() { s.saveActivePDF(false) }
+			items[6].Sub = func() []widget.MenuItem {
+				return []widget.MenuItem{
+					{Label: "导出为 OFD", Run: func() { s.exportPDFAsOFD(view) }},
+					{Label: "导出批注", Run: func() { _ = s.reg.Run("pd:export") }},
+				}
+			}
+		} else {
+			items[6].Sub = func() []widget.MenuItem {
+				return []widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportOFDAsPDF(view) }}}
+			}
+		}
+		items[5].Run = func() { s.saveActiveDocument(true) }
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
 		items[14].Run = func() { view.infoOpen = true }

@@ -26,6 +26,7 @@ import (
 )
 
 type Shell struct {
+	ofdOutput    func(string) (string, error)
 	pptDisplays  func() []screen.Display
 	pptSave      pptSaveState
 	pptLaunch    func(*pptDocument, *pptShowState)

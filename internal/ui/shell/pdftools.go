@@ -26,7 +26,7 @@ func pdfTool(v *pdfDocument) string {
 
 func (s *Shell) registerPDFTools(add func(command.Command)) {
 	for _, tool := range []string{"select", "hand", "hl", "ul", "st", "note", "pen", "rect", "ellipse", "line", "arrow", "text", "img", "link"} {
-		add(command.Command{ID: "tool:" + tool, Label: pdfTools[tool], Enabled: func() bool { return s.activePDF() != nil },
+		add(command.Command{ID: "tool:" + tool, Label: pdfTools[tool], Enabled: func() bool { return s.pdfToolAllowed(tool) },
 			Run: func(string) { s.setPDFTool(s.activePDF(), tool) }, Checked: func() bool { return s.activePDF() != nil && pdfTool(s.activePDF()) == tool }})
 	}
 	add(command.Command{ID: "pd:showann", Label: "显示批注", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
@@ -39,7 +39,7 @@ func (s *Shell) registerPDFTools(add func(command.Command)) {
 		v.SideTab = 2
 		s.loadPDFAnnots(v)
 	}})
-	add(command.Command{ID: "pd:delall", Label: "全部删除", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "pd:delall", Label: "全部删除", Enabled: s.pdfEditable, Run: func(string) {
 		v := s.activePDF()
 		s.loadPDFAnnots(v)
 		if len(v.annotations) == 0 {
@@ -50,7 +50,15 @@ func (s *Shell) registerPDFTools(add func(command.Command)) {
 	}})
 }
 
+func (s *Shell) pdfToolAllowed(tool string) bool {
+	v := s.activePDF()
+	return v != nil && (v.fixed == nil || tool == "select" || tool == "hand")
+}
+
 func (s *Shell) setPDFTool(v *pdfDocument, tool string) {
+	if v.fixed != nil && tool != "select" && tool != "hand" {
+		return
+	}
 	v.Tool = tool
 	v.SelectedAnnot = ""
 	if tool != "select" && !textMarkup(tool) {

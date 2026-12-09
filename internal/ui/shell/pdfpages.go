@@ -72,7 +72,7 @@ func (s *Shell) registerPDFPages(add func(command.Command)) {
 		{"up", "上移", func(v *pdfDocument) { s.shiftPDFPages(v, -1) }}, {"down", "下移", func(v *pdfDocument) { s.shiftPDFPages(v, 1) }},
 		{"dup", "复制页面", s.duplicatePDFPages},
 	} {
-		add(command.Command{ID: "pd:pg:" + entry.id, Label: entry.title, Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { entry.run(s.activePDF()) }})
+		add(command.Command{ID: "pd:pg:" + entry.id, Label: entry.title, Enabled: s.pdfEditable, Run: func(string) { entry.run(s.activePDF()) }})
 	}
 }
 
