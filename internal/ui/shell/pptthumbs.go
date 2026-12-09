@@ -48,6 +48,10 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 				}
 				name := fmt.Sprintf(i18n.T("slides.thumbs.slide"), i+1)
 				row := ui.Row(c, func() {
+					if v.thumbEnd > v.thumbFirst && (i < v.thumbFirst || i >= v.thumbEnd) {
+						ui.Div(c, layout.Size(16+6+thumbW, thumbH), layout.Shrink(0))
+						return
+					}
 					ui.Column(c, func() {
 						label(c, fmt.Sprint(i+1), 11.5, ink)
 						if slide.Timing != nil || slide.Transition != nil {
@@ -176,6 +180,10 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 	}
 	_, offset := scroll.Offset()
 	first, end := pptThumbWindow(offset, float64(max(scroll.Rect().H, c.Size().H/2)), float64(thumbH+10), len(v.p.Slides))
+	if first != v.thumbFirst || end != v.thumbEnd {
+		v.thumbFirst, v.thumbEnd = first, end
+		c.Invalidate()
+	}
 	s.queuePPTThumbnailsIn(v, first, end)
 }
 

@@ -1,6 +1,10 @@
 package docview
 
-import "time"
+import (
+	"time"
+
+	"gooffice/internal/core/ooxml/docx"
+)
 
 const undoLimit = 80
 const typingInterval = 900 * time.Millisecond
@@ -8,8 +12,9 @@ const typingInterval = 900 * time.Millisecond
 var timeZero time.Time
 
 type action struct {
-	apply   func(undo bool)
-	changed []int
+	apply        func(undo bool)
+	changed      []int
+	bodyTextOnly bool
 }
 
 type change struct {
@@ -23,6 +28,13 @@ func (e *Editor) apply(actions []action, after Selection, typedAt time.Time) {
 		return
 	}
 	before := e.Selection
+	localText := len(actions) == 1 && actions[0].bodyTextOnly && len(actions[0].changed) == 1
+	cachedCount := e.statusWordsValid && localText
+	var oldWords int
+	if cachedCount {
+		p := e.Document.Body[actions[0].changed[0]].(*docx.Paragraph)
+		oldWords = paragraphWordStats(p).Words
+	}
 	var changed []int
 	for _, op := range actions {
 		op.apply(false)
@@ -45,14 +57,28 @@ func (e *Editor) apply(actions []action, after Selection, typedAt time.Time) {
 		}
 	}
 	e.version = e.nextVersion
-	e.refresh(changed, after)
+	e.refreshLayout(changed, after, localText)
+	if cachedCount {
+		p := e.Document.Body[changed[0]].(*docx.Paragraph)
+		e.statusWords += paragraphWordStats(p).Words - oldWords
+		e.statusWordsValid = true
+	}
 }
 
 func (e *Editor) refresh(changed []int, selection Selection) {
+	e.refreshLayout(changed, selection, false)
+}
+
+func (e *Editor) refreshLayout(changed []int, selection Selection, bodyTextOnly bool) {
+	e.statusWordsValid = false
 	e.cancelComposition()
-	e.paragraphs = e.paragraphs[:0]
-	paragraphs(e.Document.Body, nil, &e.paragraphs)
-	e.Layout.Relayout(changed)
+	if bodyTextOnly && len(changed) == 1 {
+		e.Layout.RelayoutParagraphText(changed[0])
+	} else {
+		e.paragraphs = e.paragraphs[:0]
+		paragraphs(e.Document.Body, nil, &e.paragraphs)
+		e.Layout.Relayout(changed)
+	}
 	e.refreshWeb()
 	e.Selection = Selection{e.clamped(selection.Anchor), e.clamped(selection.Focus)}
 	e.verticalMove = false

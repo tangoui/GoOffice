@@ -28,6 +28,8 @@ type Editor struct {
 	painter                     *painterState
 	web                         *layout.DocLayout
 	webWidth                    float64
+	statusWords                 int
+	statusWordsValid            bool
 }
 
 func New(d *docx.Document, sh layout.Shaper, opt layout.Options) *Editor {
@@ -105,7 +107,18 @@ func (e *Editor) replaceText(text string, t time.Time) {
 	}
 	next := replaceInlineText(p.Inlines, a.Offset, b.Offset, text, e.pendingStyle, "")
 	caret := Pos{a.Path, a.Offset + utf8.RuneCountInString(text)}
-	e.apply([]action{e.setParagraph(a, p, p.Props, next)}, Selection{caret, caret}, t)
+	edit := e.setParagraph(a, p, p.Props, next)
+	edit.bodyTextOnly = len(a.Path) == 1 && plainTextRuns(p.Inlines) && plainTextRuns(next)
+	e.apply([]action{edit}, Selection{caret, caret}, t)
+}
+
+func plainTextRuns(inlines []docx.Inline) bool {
+	for _, inline := range inlines {
+		if _, ok := inline.(*docx.Run); !ok {
+			return false
+		}
+	}
+	return true
 }
 
 func (e *Editor) Delete(backward bool) {

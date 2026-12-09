@@ -231,23 +231,42 @@ type WordStats struct {
 func (e *Editor) WordCount() WordStats {
 	var count WordStats
 	for _, ref := range e.paragraphs {
-		t := visible(ref.p)
+		p := paragraphWordStats(ref.p)
 		count.Paragraphs++
-		count.Characters += len(t)
-		latin := false
-		for _, r := range t {
-			if !unicode.IsSpace(r) {
-				count.NonSpace++
-			}
-			word := r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9'
-			if r >= '一' && r <= '鿿' {
-				count.CJK++
-			}
-			if word && !latin {
-				count.Western++
-			}
-			latin = word
+		count.Characters += p.Characters
+		count.NonSpace += p.NonSpace
+		count.CJK += p.CJK
+		count.Western += p.Western
+	}
+	count.Words = count.Western + count.CJK
+	return count
+}
+
+// StatusWords returns the cached count for status-bar draws.
+func (e *Editor) StatusWords() int {
+	if !e.statusWordsValid {
+		e.statusWords = e.WordCount().Words
+		e.statusWordsValid = true
+	}
+	return e.statusWords
+}
+
+func paragraphWordStats(p *docx.Paragraph) WordStats {
+	text := visible(p)
+	count := WordStats{Characters: len(text)}
+	latin := false
+	for _, r := range text {
+		if !unicode.IsSpace(r) {
+			count.NonSpace++
 		}
+		word := r >= 'A' && r <= 'Z' || r >= 'a' && r <= 'z' || r >= '0' && r <= '9'
+		if r >= '一' && r <= '鿿' {
+			count.CJK++
+		}
+		if word && !latin {
+			count.Western++
+		}
+		latin = word
 	}
 	count.Words = count.Western + count.CJK
 	return count

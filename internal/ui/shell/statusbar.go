@@ -48,7 +48,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 				label(c, i18n.T("legacy.document.partialDisplay"), 11.8, p.Warn)
 			}
 			if wordReady {
-				words := fmt.Sprintf(i18n.T("statusbar.words"), word.editor.WordCount().Words)
+				words := fmt.Sprintf(i18n.T("statusbar.words"), word.editor.StatusWords())
 				box := ui.Row(c, func() { label(c, words, 11.8, p.Ink3) }, layout.H(24), layout.Middle())
 				if buttonHit(c, box, words, false, p.Hover).Clicked {
 					s.wordFormatCommand("d:count", "")
