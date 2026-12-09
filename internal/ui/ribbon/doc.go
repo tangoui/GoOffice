@@ -110,7 +110,7 @@ var doc = []Tab{
 			I("下一处", "down", "d:trk:next"),
 		),
 		Sep(),
-		B("比较", "compare", ""),
+		B("比较", "compare", "d:compare"),
 		B("限制编辑", "lock", "d:restrict"),
 	}},
 	{Name: "视图", Items: []Item{

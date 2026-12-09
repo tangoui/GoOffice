@@ -1866,7 +1866,8 @@
         {
           "k": "b",
           "l": "比较",
-          "i": "compare"
+          "i": "compare",
+          "a": "d:compare"
         },
         {
           "k": "b",
