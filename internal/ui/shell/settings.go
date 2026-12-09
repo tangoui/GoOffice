@@ -7,7 +7,6 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/appinfo"
 	"gooffice/internal/ui/keys"
 	"gooffice/internal/ui/widget"
 )
@@ -132,15 +131,7 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 			})
 		}
 	case 5:
-		ui.Column(c, func() {
-			ui.Row(c, func() { label(c, "G", 24, white).Weight(text.Weight(700)) },
-				layout.Size(56, 56), layout.Center(), layout.Middle()).Bg(p.Accent).Radius(14)
-			label(c, appinfo.Name, 16, p.Ink).Weight(text.Weight(700))
-			label(c, "版本 "+appinfo.Version+" · 开源软件", 12.5, p.Ink3)
-			s.settingControl(c, "检查更新", "M5")
-		}, layout.AlignItems(layout.AlignCenter), layout.Gap(8), layout.PadVH(16, 0))
-		s.settingRow(c, "许可证", "", func() { label(c, "待定", 12.5, p.Ink3) })
-		s.stagedSetting(c, "第三方组件", "PDF 渲染、表格读写等开源库", "查看", "M5")
+		s.drawAbout(c)
 	}
 }
 
