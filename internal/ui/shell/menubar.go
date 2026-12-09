@@ -67,7 +67,7 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 				if display != name && hit.Hovered && !widget.MenuOpen(c) {
 					widget.TipAt(c, box.Rect(), name, "", "")
 				}
-				if s.ribbonKeyControl(c, box, hit, true, true) {
+				if s.ribbonKeyTab(c, box, hit, tab.Name) {
 					d.RibbonTab = tab.Name
 					s.collapsed = hit.Clicks == 2
 					c.Invalidate()

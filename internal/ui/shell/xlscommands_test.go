@@ -56,6 +56,24 @@ func TestEveryXlsCommandWired(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
+			if action == "x:show-all" {
+				if err := x.mutate(sheet.SetFilter{Sheet: "Sheet1", Rng: xlsRange(0, 0, 1, 0), Col: 0, Allowed: []string{"2"}}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if strings.HasPrefix(action, "x:note:") {
+				at := sheet.Ref{}
+				if action != "x:note:delete" {
+					at.Row = 1
+				}
+				if err := x.mutate(sheet.SetSheetNote{Sheet: "Sheet1", At: at, Text: "Note"}); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if action == "x:trace:clear" {
+				_, view := x.current()
+				view.trace = []sheet.Range{xlsRange(0, 0, 0, 0)}
+			}
 			_, _, stage := s.reg.State(action)
 			if stage != "" {
 				t.Fatalf("unexpected stage %q", stage)
@@ -98,6 +116,20 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:sort": x.sort.open, "x:recalc": ws.Cell(0, 1).Value.Num == 4, "x:showf": view.showFormulas,
 				"flag:xgrid": view.hideGrid, "flag:xfbar": x.hideFormulaBar, "flag:xfreeze": frozenRows == 1,
 				"brush": x.painter != nil, "fr:find": x.find.open,
+				"x:strike": style.Font.Strike, "x:va:top": style.VAlign == "top", "x:va:center": style.VAlign == "center", "x:va:bottom": style.VAlign == "bottom",
+				"x:print-preview": x.printView.open && len(x.printView.pages) > 0,
+				"x:print-grid":    ws.PrintSettings().Grid, "x:print-headings": ws.PrintSettings().Headings,
+				"x:define-name":      x.advanced.names.open && x.advanced.names.value.Ref != "",
+				"x:trace:precedents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.precedents",
+				"x:trace:dependents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.dependents",
+				"x:trace:clear":      len(view.trace) == 0,
+				"x:show-all":         filtered && !ws.FilteredColumn(0) && ws.RowVisible(1),
+				"x:split-text":       x.textColumns.open,
+				"x:note:new":         x.objectDialog.open && x.objectDialog.at.Row == 0,
+				"x:note:delete":      x.book.SheetNote(ws.Name(), sheet.Ref{}) == "",
+				"x:note:prev":        view.Active().Row == 1 && x.objectDialog.value == "Note",
+				"x:note:next":        view.Active().Row == 1 && x.objectDialog.value == "Note",
+				"x:lock-cell":        !style.Locked, "flag:xheadings": view.HideHeaders,
 			}
 			if ok := result[action]; !ok {
 				t.Errorf("command did not produce its expected state, style %+v", style)

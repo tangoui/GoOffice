@@ -41,13 +41,14 @@ type PaintTarget interface {
 }
 
 type TextSpan struct {
-	Text        string
-	Font        layout.FontSpec
-	Origin      geom.Point
-	Size, Width float32
-	Color       color.NRGBA
-	Underline   bool
-	Strike      bool
+	Text          string
+	Font          layout.FontSpec
+	Origin        geom.Point
+	Size, Width   float32
+	LetterSpacing float32
+	Color         color.NRGBA
+	Underline     bool
+	Strike        bool
 }
 
 type ObjectFrame struct {
@@ -251,15 +252,7 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 	defer a.c.Pop()
 	switch s := shape.(type) {
 	case *pptx.SpShape:
-		if s.OuterShadow {
-			shadow := presetPaths(s.Geom, float64(r.W), float64(r.H), nil)
-			for _, path := range shadow {
-				if path.Fill != "none" {
-					a.c.Path(tangoPath(path.Ops).Transformed(1, 2*a.scale, 4*a.scale), color.NRGBA{A: 65})
-				}
-			}
-		}
-		a.vector(s, r)
+		a.vector(s, r, location)
 		if !template && a.opt.SkipTextID != 0 && a.opt.SkipTextID == s.ID {
 			return
 		}
@@ -313,15 +306,24 @@ func ShapeTransform(slide *pptx.Slide, p *pptx.Presentation, s *pptx.SpShape) dm
 	return x
 }
 
-func (a painter) vector(s *pptx.SpShape, r geom.Rect) {
-	if s.Geom == "" && s.Fill.Kind == "" && s.Line.Kind == "" {
+func (a painter) vector(s *pptx.SpShape, r geom.Rect, location geom.Affine) {
+	props := s.DrawingProperties()
+	ns := drawingNS(props)
+	if s.Geom == "" && s.Fill.Kind == "" && s.Line.Kind == "" && props.Child(ns, "custGeom") == nil {
 		return
 	}
-	props := s.DrawingProperties()
-	a.drawingVector(r, s.Geom, s.Fill, s.Line, props, s.StyleReferences(), drawingNS(props))
+	var effect *xmlx.Node
+	if s.OuterShadow {
+		effect = props.Child(ns, "effectLst").Child(ns, "outerShdw")
+	}
+	a.paintVector(r, s.Geom, s.Fill, s.Line, props, s.StyleReferences(), ns, s.OuterShadow, effect, location)
 }
 
 func (a painter) drawingVector(r geom.Rect, geometry string, fill, line dml.Paint, props, refs *xmlx.Node, ns string) {
+	a.paintVector(r, geometry, fill, line, props, refs, ns, false, nil, geom.Identity())
+}
+
+func (a painter) paintVector(r geom.Rect, geometry string, fill, line dml.Paint, props, refs *xmlx.Node, ns string, shadow bool, effect *xmlx.Node, location geom.Affine) {
 	adj := map[string]float64{}
 	for _, gd := range props.Child(ns, "prstGeom").Child(ns, "avLst").Elements(ns, "gd") {
 		if _, value, ok := strings.Cut(gd.Get("", "fmla"), " "); ok {
@@ -341,6 +343,9 @@ func (a painter) drawingVector(r geom.Rect, geometry string, fill, line dml.Pain
 	paths := presetPaths(geometry, float64(r.W), float64(r.H), adj)
 	if custom := props.Child(ns, "custGeom"); custom != nil {
 		paths = customPaths(custom, float64(r.W), float64(r.H))
+	}
+	if shadow {
+		a.outerShadow(paths, fill, line, effect, ns, location)
 	}
 	for _, path := range paths {
 		p := tangoPath(path.Ops)
@@ -396,7 +401,11 @@ func (a painter) fill(path *paint.Path, r geom.Rect, p dml.Paint) {
 			stops = append(stops, paint.Stop{Offset: float32(percentage(s.Get("", "pos"))), Color: ResolveColor(dml.ReadColor(s, ns), a.theme, a.mapping)})
 		}
 		if len(stops) > 0 {
-			ang := float64(p.Source.Child(ns, "lin").Int("", "ang")) * angleUnit
+			linear := p.Source.Child(ns, "lin")
+			ang := float64(linear.Int("", "ang")) * angleUnit
+			if dml.Flag(linear.Get("", "scaled")) {
+				ang = math.Atan2(float64(r.H)*math.Sin(ang), float64(r.W)*math.Cos(ang))
+			}
 			cx, cy := r.W/2, r.H/2
 			x, y := float32(math.Cos(ang)), float32(math.Sin(ang))
 			d := float32(math.Abs(float64(cx*x)) + math.Abs(float64(cy*y)))
@@ -566,7 +575,8 @@ func (a painter) drawSpan(value string, sp layout.Span, r layout.Run, x, y float
 	alpha, _ := strconv.ParseUint(r.Color[6:], 16, 8)
 	c.A = uint8(alpha)
 	span := TextSpan{Text: value, Font: r.Font, Origin: geom.Pt(x+float32(sp.X)*a.scale, y),
-		Size: float32(sp.SizePt) * a.scale, Width: float32(sp.Width) * a.scale, Color: c, Underline: r.Underline != "" && r.Underline != "none", Strike: r.Strike}
+		Size: float32(sp.SizePt) * a.scale, Width: float32(sp.Width) * a.scale, LetterSpacing: float32(r.LetterSpacing) * a.scale,
+		Color: c, Underline: r.Underline != "" && r.Underline != "none", Strike: r.Strike}
 	if a.opt.DrawText != nil {
 		a.opt.DrawText(a.c, span)
 	} else {
@@ -579,6 +589,7 @@ func DrawText(c PaintTarget, sp TextSpan) {
 		return
 	}
 	style, _ := textStyle(sp.Font, float64(sp.Size), []rune(sp.Text))
+	style.LetterSpacing = sp.LetterSpacing
 	shaped := text.Shape(sp.Text, style, text.Options{NoWrap: true})
 	if len(shaped.Glyphs) == 0 {
 		return

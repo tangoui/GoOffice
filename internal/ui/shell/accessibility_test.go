@@ -5,10 +5,12 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/input"
 	tangoTheme "github.com/tangoui/tango/ui/theme"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 )
 
@@ -44,24 +46,32 @@ func TestKeyboardReachesAllRibbonCommands(t *testing.T) {
 	s.OpenPaths([]string{filepath.Join("..", "..", "core", "pdf", "testdata", "simple.pdf")})
 	d := driverFor(s)
 	d.Key(input.KeyAltLeft, input.ModAlt)
+	if tip := ribbonTabKeyTip(d, i18n.T("ribbon.tab.home")); tip != "H" {
+		t.Fatalf("home tab key tip = %q, want H", tip)
+	}
+	typeKeyTip(d, "H")
 	var shortcuts = make(map[string]bool)
 	for _, n := range d.AccessibilityTree().Nodes() {
 		if n.Role != a11y.RoleButton || n.Bounds.Y < 76 || n.Bounds.Y >= 162 || !n.States.Has(a11y.Focusable) {
 			continue
 		}
-		if len(n.Shortcut) != 2 || shortcuts[n.Shortcut] {
+		if n.Shortcut == "" || shortcuts[n.Shortcut] {
 			t.Errorf("%s has missing or duplicate keyboard hint %q", n.Name, n.Shortcut)
 		}
 		shortcuts[n.Shortcut] = true
 	}
+	for a := range shortcuts {
+		for b := range shortcuts {
+			if a != b && strings.HasPrefix(b, a) {
+				t.Errorf("key tip %q is a prefix of %q", a, b)
+			}
+		}
+	}
 	hand, ok := d.A11yFind(a11y.RoleButton, "抓手")
-	if !ok || len(hand.Shortcut) != 2 {
+	if !ok || hand.Shortcut == "" {
 		t.Fatal("hand tool has no keyboard hint")
 	}
-	keys := []input.Key{input.Key0, input.Key1, input.Key2, input.Key3, input.Key4, input.Key5, input.Key6, input.Key7, input.Key8, input.Key9}
-	for _, digit := range hand.Shortcut {
-		d.Key(keys[digit-'0'], 0)
-	}
+	typeKeyTip(d, hand.Shortcut)
 	if got := pdfTool(s.activePDF()); got != "hand" {
 		t.Errorf("the typed hint selected tool %q, want hand", got)
 	}
@@ -142,4 +152,23 @@ func TestSettingsKeyboardFocusStaysInDialog(t *testing.T) {
 	if s.settingsOpen {
 		t.Error("Escape did not close Settings")
 	}
+}
+
+// typeKeyTip types a ribbon key tip letter by letter.
+func typeKeyTip(d *ui.Driver, tip string) {
+	for _, r := range strings.ToLower(tip) {
+		d.Key(input.KeyForRune(r), 0)
+	}
+	d.Settle()
+}
+
+// ribbonTabKeyTip returns the key tip of the named ribbon tab. The document
+// tab bar may have a tab of the same name, without a tip.
+func ribbonTabKeyTip(d *ui.Driver, name string) string {
+	for _, n := range d.AccessibilityTree().Nodes() {
+		if n.Role == a11y.RoleTab && n.Name == name && n.Shortcut != "" {
+			return n.Shortcut
+		}
+	}
+	return ""
 }

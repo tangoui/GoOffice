@@ -19,6 +19,15 @@ type xlsNameEditor struct {
 	value    sheet.DefinedName
 }
 
+func (x *xlsDocument) openXLSDefinedName() {
+	ws, v := x.current()
+	start, end := v.Primary().Start, v.Primary().End
+	start.Sheet, start.AbsCol, start.AbsRow = ws.Name(), true, true
+	end.Sheet, end.AbsCol, end.AbsRow = "", true, true
+	ref := sheet.FormatRef(start) + ":" + sheet.FormatRef(end)
+	x.advanced.names = xlsNameEditor{open: true, value: sheet.DefinedName{Ref: ref, Scope: "Workbook"}}
+}
+
 func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 	d := &x.advanced.names
 	if x.namesOpen && !d.open && !d.deleting {
@@ -27,12 +36,7 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
 					if s.xlsDialogButton(c, i18n.T("sheet.advancednames.newName"), false, false) {
-						ws, v := x.current()
-						start, end := v.Primary().Start, v.Primary().End
-						start.Sheet, start.AbsCol, start.AbsRow = ws.Name(), true, true
-						end.Sheet, end.AbsCol, end.AbsRow = "", true, true
-						ref := sheet.FormatRef(start) + ":" + sheet.FormatRef(end)
-						*d = xlsNameEditor{open: true, value: sheet.DefinedName{Ref: ref, Scope: "Workbook"}}
+						x.openXLSDefinedName()
 					}
 					names := x.book.DefinedNames()
 					if len(names) == 0 {

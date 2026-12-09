@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"reflect"
-	"slices"
 	"testing"
 
 	"gooffice/internal/core/i18n"
@@ -51,7 +50,6 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			want := readGoldenTabs(t, golden.RIB[tt.name])
-			applyM5CommandBindings(tt.k, want)
 			got := For(tt.k)
 			if len(want) != len(got) {
 				t.Fatalf("tab count = %d, want %d", len(got), len(want))
@@ -83,45 +81,6 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 				compareItems(t, tab.Name, items, tab.Items)
 			}
 		})
-	}
-}
-
-// The reference uses demo actions for several controls. Keep comparing every
-// visual field and record how those controls are wired in the desktop app.
-func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
-	var bindings map[string]string
-	switch k {
-	case kind.XLS:
-		bindings = map[string]string{
-			"数据透视表": "x:pivot", "数据验证": "x:validation",
-			"表格": "x:table", "重复项": "x:duplicates",
-			"导入数据": "x:text-import",
-			"柱形图":  "x:chart:column", "饼图": "x:chart:pie", "更多图表": "x:chart:more",
-		}
-	}
-	var bind func([]Item)
-	bind = func(items []Item) {
-		for i := range items {
-			if action, ok := bindings[items[i].Label]; ok {
-				items[i].Action = action
-			}
-			bind(items[i].Children)
-		}
-	}
-	for i := range tabs {
-		bind(tabs[i].Items)
-		if k == kind.XLS && tabs[i].Name == "数据" {
-			tabs[i].Items = append(tabs[i].Items, B("模拟分析", "fx", "x:goal-seek", Item{Dropdown: true}))
-		}
-		if k == kind.XLS && tabs[i].Name == "插入" {
-			items := tabs[i].Items
-			for j, item := range items {
-				if item.Action == "x:chart:more" {
-					tabs[i].Items = slices.Insert(items, j+1, B("迷你图", "chart", "x:sparkline"), B("切片器", "filter", "x:slicer"))
-					break
-				}
-			}
-		}
 	}
 }
 

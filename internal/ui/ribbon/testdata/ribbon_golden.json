@@ -516,7 +516,6 @@
           "k": "b",
           "l": "粘贴",
           "i": "paste",
-          "a": null,
           "dd": 1
         },
         {
@@ -552,8 +551,10 @@
               "x": [
                 {
                   "k": "sel",
-                  "id": "x-font",
+                  "a": "x:font",
                   "w": 96,
+                  "id": "x-font",
+                  "t": "字体",
                   "opts": [
                     "微软雅黑",
                     "宋体",
@@ -562,14 +563,14 @@
                     "楷体",
                     "Arial",
                     "Times New Roman"
-                  ],
-                  "a": "x:font",
-                  "t": "字体"
+                  ]
                 },
                 {
                   "k": "sel",
-                  "id": "x-size",
+                  "a": "x:size",
                   "w": 48,
+                  "id": "x-size",
+                  "t": "字号",
                   "opts": [
                     "8",
                     "9",
@@ -583,20 +584,18 @@
                     "24",
                     "28",
                     "36"
-                  ],
-                  "a": "x:size",
-                  "t": "字号"
+                  ]
                 },
                 {
                   "k": "t",
-                  "i": "grow",
                   "l": "增大字号",
+                  "i": "grow",
                   "a": "x:grow"
                 },
                 {
                   "k": "t",
-                  "i": "shrink",
                   "l": "减小字号",
+                  "i": "shrink",
                   "a": "x:shrink"
                 }
               ]
@@ -606,51 +605,52 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "bold",
                   "l": "加粗",
+                  "i": "bold",
                   "a": "x:bold",
                   "p": "x:bold"
                 },
                 {
                   "k": "t",
-                  "i": "italic",
                   "l": "倾斜",
+                  "i": "italic",
                   "a": "x:italic",
                   "p": "x:italic"
                 },
                 {
                   "k": "t",
-                  "i": "ul",
                   "l": "下划线",
+                  "i": "ul",
                   "a": "x:u",
                   "p": "x:u"
                 },
                 {
                   "k": "t",
-                  "i": "border",
+                  "l": "删除线",
+                  "i": "strike",
+                  "a": "x:strike",
+                  "p": "x:strike"
+                },
+                {
+                  "k": "t",
                   "l": "边框",
+                  "i": "border",
                   "a": "x:border:all",
                   "dd": 1
                 },
                 {
                   "k": "t",
-                  "i": "fill",
                   "l": "填充颜色",
+                  "i": "fill",
                   "a": "x:fill",
                   "dd": 1
                 },
                 {
                   "k": "t",
-                  "i": "fcolor",
                   "l": "字体颜色",
+                  "i": "fcolor",
                   "a": "x:color",
                   "dd": 1
-                },
-                {
-                  "k": "t",
-                  "i": "clear",
-                  "l": "清除格式",
-                  "a": "x:clear"
                 }
               ]
             }
@@ -658,8 +658,8 @@
         },
         {
           "k": "launch",
-          "a": "x:fmtdlg:2",
-          "l": "设置单元格格式"
+          "l": "设置单元格格式",
+          "a": "x:fmtdlg:2"
         },
         {
           "k": "sep"
@@ -672,22 +672,45 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "al",
+                  "l": "顶端对齐",
+                  "i": "xls-valign-top",
+                  "a": "x:va:top"
+                },
+                {
+                  "k": "t",
+                  "l": "垂直居中",
+                  "i": "xls-valign-center",
+                  "a": "x:va:center"
+                },
+                {
+                  "k": "t",
+                  "l": "底端对齐",
+                  "i": "xls-valign-bottom",
+                  "a": "x:va:bottom"
+                }
+              ]
+            },
+            {
+              "k": "r",
+              "x": [
+                {
+                  "k": "t",
                   "l": "左对齐",
+                  "i": "al",
                   "a": "x:al:l",
                   "p": "x:al:l"
                 },
                 {
                   "k": "t",
-                  "i": "alc",
                   "l": "居中",
+                  "i": "alc",
                   "a": "x:al:c",
                   "p": "x:al:c"
                 },
                 {
                   "k": "t",
-                  "i": "ar",
                   "l": "右对齐",
+                  "i": "ar",
                   "a": "x:al:r",
                   "p": "x:al:r"
                 }
@@ -698,20 +721,20 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "outdent",
                   "l": "减少缩进",
+                  "i": "outdent",
                   "a": "x:indent:-1"
                 },
                 {
                   "k": "t",
-                  "i": "indent",
                   "l": "增加缩进",
+                  "i": "indent",
                   "a": "x:indent:1"
                 },
                 {
                   "k": "t",
-                  "i": "wrap",
                   "l": "自动换行",
+                  "i": "wrap",
                   "a": "x:wrap",
                   "p": "x:wrap"
                 }
@@ -721,8 +744,8 @@
         },
         {
           "k": "launch",
-          "a": "x:fmtdlg:1",
-          "l": "设置单元格格式"
+          "l": "设置单元格格式",
+          "a": "x:fmtdlg:1"
         },
         {
           "k": "b",
@@ -742,8 +765,10 @@
               "x": [
                 {
                   "k": "sel",
-                  "id": "x-fmt",
+                  "a": "x:fmt",
                   "w": 100,
+                  "id": "x-fmt",
+                  "t": "数字格式",
                   "opts": [
                     "常规",
                     "数值",
@@ -753,9 +778,7 @@
                     "科学记数",
                     "日期",
                     "文本"
-                  ],
-                  "a": "x:fmt",
-                  "t": "数字格式"
+                  ]
                 }
               ]
             },
@@ -764,32 +787,32 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "cur",
                   "l": "货币",
+                  "i": "cur",
                   "a": "x:fmt:cur"
                 },
                 {
                   "k": "t",
-                  "i": "pct",
                   "l": "百分比",
+                  "i": "pct",
                   "a": "x:fmt:pct"
                 },
                 {
                   "k": "t",
-                  "i": "thou",
                   "l": "千分位",
+                  "i": "thou",
                   "a": "x:fmt:num"
                 },
                 {
                   "k": "t",
-                  "i": "decup",
                   "l": "增加小数位",
+                  "i": "decup",
                   "a": "x:dp:1"
                 },
                 {
                   "k": "t",
-                  "i": "decdn",
                   "l": "减少小数位",
+                  "i": "decdn",
                   "a": "x:dp:-1"
                 }
               ]
@@ -798,26 +821,8 @@
         },
         {
           "k": "launch",
-          "a": "x:fmtdlg:0",
-          "l": "设置单元格格式"
-        },
-        {
-          "k": "sep"
-        },
-        {
-          "k": "b",
-          "l": "条件格式",
-          "i": "cond",
-          "a": "x:cond",
-          "dd": 1,
-          "p": "flag:xcond"
-        },
-        {
-          "k": "b",
-          "l": "表格样式",
-          "i": "tstyle",
-          "a": null,
-          "dd": 1
+          "l": "设置单元格格式",
+          "a": "x:fmtdlg:0"
         },
         {
           "k": "sep"
@@ -829,21 +834,46 @@
               "k": "i",
               "l": "插入",
               "i": "insrow",
-              "a": null,
               "dd": 1
             },
             {
               "k": "i",
               "l": "删除",
               "i": "delrow",
-              "a": null,
               "dd": 1
             },
             {
               "k": "i",
               "l": "格式",
               "i": "grid",
-              "a": null,
+              "dd": 1
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "条件格式",
+          "i": "cond",
+          "a": "x:cond",
+          "p": "flag:xcond",
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "表格样式",
+              "i": "tstyle",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "单元格样式",
+              "i": "grid",
               "dd": 1
             }
           ]
@@ -856,8 +886,8 @@
           "l": "求和",
           "i": "sum",
           "a": "x:sum",
-          "dd": 1,
-          "ic": "var(--xls)"
+          "ic": "var(--xls)",
+          "dd": 1
         },
         {
           "k": "b",
@@ -880,7 +910,6 @@
               "k": "i",
               "l": "填充",
               "i": "filld",
-              "a": null,
               "dd": 1
             },
             {
@@ -895,22 +924,31 @@
               "l": "冻结窗格",
               "i": "freeze",
               "a": "flag:xfreeze",
-              "dd": 1,
-              "p": "flag:xfreeze"
+              "p": "flag:xfreeze",
+              "dd": 1
             }
           ]
+        },
+        {
+          "k": "b",
+          "l": "清除",
+          "i": "clear",
+          "a": "x:clear",
+          "dd": 1
         }
       ],
       "插入": [
         {
           "k": "b",
           "l": "数据透视表",
-          "i": "pivot"
+          "i": "pivot",
+          "a": "x:pivot"
         },
         {
           "k": "b",
           "l": "表格",
-          "i": "table"
+          "i": "table",
+          "a": "x:table"
         },
         {
           "k": "sep"
@@ -919,38 +957,58 @@
           "k": "b",
           "l": "图片",
           "i": "image",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "形状",
           "i": "shape",
-          "a": null,
           "dd": 1
         },
         {
           "k": "sep"
         },
         {
-          "k": "b",
-          "l": "柱形图",
-          "i": "chart",
-          "a": "x:chart",
-          "ic": "var(--xls)"
-        },
-        {
-          "k": "b",
-          "l": "饼图",
-          "i": "pie",
-          "a": "x:chart"
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "柱形图",
+              "i": "chart",
+              "a": "x:chart:column"
+            },
+            {
+              "k": "i",
+              "l": "折线图",
+              "i": "xls-chart-line",
+              "a": "x:chart:line"
+            },
+            {
+              "k": "i",
+              "l": "饼图",
+              "i": "pie",
+              "a": "x:chart:pie"
+            }
+          ]
         },
         {
           "k": "b",
           "l": "更多图表",
           "i": "chart",
-          "a": "x:chart",
+          "a": "x:chart:more",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "迷你图",
+          "i": "chart",
+          "a": "x:sparkline"
+        },
+        {
+          "k": "b",
+          "l": "切片器",
+          "i": "filter",
+          "a": "x:slicer"
         },
         {
           "k": "sep"
@@ -974,49 +1032,50 @@
           "k": "b",
           "l": "符号",
           "i": "symbol",
-          "a": null,
           "dd": 1
         }
       ],
       "页面": [
         {
           "k": "b",
-          "l": "页边距",
-          "i": "margin",
-          "a": null,
-          "dd": 1
+          "l": "打印预览",
+          "i": "print",
+          "a": "x:print-preview"
         },
         {
-          "k": "b",
-          "l": "纸张方向",
-          "i": "orient",
-          "a": null,
-          "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "纸张大小",
-          "i": "paper",
-          "a": null,
-          "dd": 1
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "页边距",
+              "i": "margin",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "纸张方向",
+              "i": "orient",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "纸张大小",
+              "i": "paper",
+              "dd": 1
+            }
+          ]
         },
         {
           "k": "b",
           "l": "打印区域",
-          "i": "crop"
-        },
-        {
-          "k": "sep"
-        },
-        {
-          "k": "b",
-          "l": "页眉页脚",
-          "i": "header"
+          "i": "crop",
+          "dd": 1
         },
         {
           "k": "b",
-          "l": "打印标题",
-          "i": "table"
+          "l": "打印缩放",
+          "i": "xls-paper-scale",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -1026,15 +1085,42 @@
           "x": [
             {
               "k": "i",
-              "l": "网格线",
+              "l": "打印网格线",
               "i": "grid",
-              "a": "flag:xgrid",
-              "p": "flag:xgrid"
+              "a": "x:print-grid"
             },
             {
               "k": "i",
-              "l": "打印预览",
-              "i": "print"
+              "l": "打印行列标题",
+              "i": "xls-headings",
+              "a": "x:print-headings"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "分页",
+          "i": "pagebreak",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "打印标题",
+              "i": "table"
+            },
+            {
+              "k": "i",
+              "l": "页眉页脚",
+              "i": "header"
             }
           ]
         }
@@ -1051,8 +1137,8 @@
           "l": "自动求和",
           "i": "sum",
           "a": "x:sum",
-          "dd": 1,
-          "ic": "var(--xls)"
+          "ic": "var(--xls)",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -1061,60 +1147,107 @@
           "k": "b",
           "l": "常用函数",
           "i": "fx",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "财务",
           "i": "cur",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "逻辑",
           "i": "check",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "文本",
           "i": "text",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "日期时间",
           "i": "clock",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "查找引用",
           "i": "find",
-          "a": null,
           "dd": 1
-        },
-        {
-          "k": "sep"
-        },
-        {
-          "k": "b",
-          "l": "名称管理器",
-          "i": "toc"
         },
         {
           "k": "s",
           "x": [
             {
               "k": "i",
-              "l": "追踪引用",
-              "i": "link"
+              "l": "数学",
+              "i": "sum",
+              "dd": 1
             },
+            {
+              "k": "i",
+              "l": "统计",
+              "i": "chart",
+              "dd": 1
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "名称管理器",
+              "i": "toc",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "定义名称",
+              "i": "toc",
+              "a": "x:define-name"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "追踪引用单元格",
+              "i": "xls-precedents",
+              "a": "x:trace:precedents"
+            },
+            {
+              "k": "i",
+              "l": "追踪从属单元格",
+              "i": "xls-dependents",
+              "a": "x:trace:dependents"
+            },
+            {
+              "k": "i",
+              "l": "清除追踪",
+              "i": "clear",
+              "a": "x:trace:clear"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
             {
               "k": "i",
               "l": "显示公式",
@@ -1134,17 +1267,37 @@
       "数据": [
         {
           "k": "b",
+          "l": "数据透视表",
+          "i": "pivot",
+          "a": "x:pivot"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
           "l": "筛选",
           "i": "filter",
           "a": "x:filter",
           "p": "x:filter"
         },
         {
-          "k": "b",
-          "l": "排序",
-          "i": "sort",
-          "a": "x:sort",
-          "dd": 1
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "排序",
+              "i": "sort",
+              "a": "x:sort",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "清除筛选条件",
+              "i": "xls-filter-clear",
+              "a": "x:show-all"
+            }
+          ]
         },
         {
           "k": "sep"
@@ -1153,24 +1306,25 @@
           "k": "b",
           "l": "重复项",
           "i": "dup",
-          "a": null,
+          "a": "x:duplicates",
           "dd": 1
         },
         {
           "k": "b",
           "l": "分列",
-          "i": "cols"
+          "i": "cols",
+          "a": "x:split-text"
         },
         {
           "k": "b",
           "l": "数据验证",
-          "i": "valid"
+          "i": "valid",
+          "a": "x:validation"
         },
         {
           "k": "b",
           "l": "填充",
           "i": "filld",
-          "a": null,
           "dd": 1
         },
         {
@@ -1193,16 +1347,18 @@
           "k": "b",
           "l": "导入数据",
           "i": "open",
-          "a": null,
+          "a": "x:text-import",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "模拟分析",
+          "i": "fx",
+          "a": "x:goal-seek",
           "dd": 1
         }
       ],
       "审阅": [
-        {
-          "k": "b",
-          "l": "新建批注",
-          "i": "comment"
-        },
         {
           "k": "b",
           "l": "拼写检查",
@@ -1210,6 +1366,44 @@
         },
         {
           "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "新建批注",
+          "i": "comment",
+          "a": "x:note:new"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "删除批注",
+              "i": "trash",
+              "a": "x:note:delete"
+            },
+            {
+              "k": "i",
+              "l": "上一条",
+              "i": "prev",
+              "a": "x:note:prev"
+            },
+            {
+              "k": "i",
+              "l": "下一条",
+              "i": "next",
+              "a": "x:note:next"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "锁定单元格",
+          "i": "lock",
+          "a": "x:lock-cell"
         },
         {
           "k": "b",
@@ -1235,13 +1429,17 @@
           "k": "b",
           "l": "普通",
           "i": "grid",
-          "a": null,
           "p": "always"
         },
         {
           "k": "b",
           "l": "分页预览",
           "i": "page1"
+        },
+        {
+          "k": "b",
+          "l": "护眼模式",
+          "i": "eye"
         },
         {
           "k": "sep"
@@ -1265,10 +1463,30 @@
             },
             {
               "k": "i",
-              "l": "显示公式",
-              "i": "fx",
-              "a": "x:showf",
-              "p": "flag:xshowf"
+              "l": "行列标题",
+              "i": "xls-headings",
+              "a": "flag:xheadings"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "显示比例",
+              "i": "find",
+              "a": "zoomto",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "100%",
+              "i": "xls-paper-scale",
+              "a": "zoomto:100"
             }
           ]
         },
@@ -1280,22 +1498,47 @@
           "l": "冻结窗格",
           "i": "freeze",
           "a": "flag:xfreeze",
-          "dd": 1,
-          "p": "flag:xfreeze"
-        },
-        {
-          "k": "b",
-          "l": "护眼模式",
-          "i": "eye"
+          "p": "flag:xfreeze",
+          "dd": 1
         },
         {
           "k": "sep"
         },
         {
           "k": "b",
-          "l": "显示比例",
-          "i": "find",
-          "a": "zoomto:100"
+          "l": "宏管理器",
+          "i": "play",
+          "a": "macros"
+        }
+      ],
+      "工具": [
+        {
+          "k": "b",
+          "l": "宏管理器",
+          "i": "play",
+          "a": "macros"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本导入向导",
+          "i": "open",
+          "a": "x:text-import"
+        },
+        {
+          "k": "b",
+          "l": "删除重复项",
+          "i": "dup",
+          "a": "x:duplicates"
+        },
+        {
+          "k": "b",
+          "l": "模拟分析",
+          "i": "fx",
+          "a": "x:goal-seek",
+          "dd": 1
         }
       ]
     },

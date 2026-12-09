@@ -2,19 +2,22 @@ package dml
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
 type TextBody struct {
-	Paras     []Para
-	Raw       []xmlx.Node
-	Fit       string // noAutofit, normAutofit or spAutoFit.
-	FontScale int    // Hundred-thousandths, used by normAutofit.
-	Vertical  string
-	Anchor    string // t, ctr or b.
-	source    *xmlx.Node
+	Paras                []Para
+	Raw                  []xmlx.Node
+	Fit                  string // noAutofit, normAutofit or spAutoFit.
+	FontScale            int    // Hundred-thousandths, used by normAutofit.
+	LineSpacingReduction int    // Hundred-thousandths, used by normAutofit.
+	Vertical             string
+	Anchor               string // t, ctr or b.
+	source               *xmlx.Node
+	bodyProps            *xmlx.Node
 }
 
 type Para struct {
@@ -29,7 +32,11 @@ type Para struct {
 
 type Run struct {
 	Text, Font      string
+	EastAsiaFont    string
+	Language        string
 	SizeHundredthPt int
+	Spacing         int // Hundredths of a point.
+	SpacingSet      bool
 	Bold, Italic    bool
 	Underline       string
 	Strike          string
@@ -46,7 +53,7 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 	props := n.Child(ns, "bodyPr")
 	out.Anchor = props.Get("", "anchor")
 	out.Vertical = props.Get("", "vert")
-	out.Fit, out.FontScale = readTextFit(props, ns)
+	out.Fit, out.FontScale, out.LineSpacingReduction = readTextFit(props, ns)
 	for i := range n.Children {
 		child := &n.Children[i]
 		if child.Is(ns, "p") {
@@ -58,13 +65,22 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 	return out
 }
 
-func readTextFit(props *xmlx.Node, ns string) (string, int) {
+func readTextFit(props *xmlx.Node, ns string) (string, int, int) {
 	for _, mode := range []string{"noAutofit", "normAutofit", "spAutoFit"} {
 		if fit := props.Child(ns, mode); fit != nil {
-			return mode, fit.Int("", "fontScale")
+			return mode, textFitPercentage(fit.Get("", "fontScale")), textFitPercentage(fit.Get("", "lnSpcReduction"))
 		}
 	}
-	return "", 0
+	return "", 0, 0
+}
+
+func textFitPercentage(value string) int {
+	if percent, ok := strings.CutSuffix(value, "%"); ok {
+		n, _ := strconv.ParseFloat(percent, 64)
+		return int(n * 1000)
+	}
+	n, _ := strconv.Atoi(value)
+	return n
 }
 
 func readPara(n *xmlx.Node, ns string) Para {
@@ -114,8 +130,9 @@ func readRun(n *xmlx.Node, ns string) Run {
 }
 
 func ReadRunProps(p *xmlx.Node, ns string) Run {
-	return Run{Font: p.Child(ns, "latin").Get("", "typeface"),
-		SizeHundredthPt: p.Int("", "sz"), Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"), Strike: p.Get("", "strike"),
+	return Run{Font: p.Child(ns, "latin").Get("", "typeface"), EastAsiaFont: p.Child(ns, "ea").Get("", "typeface"), Language: p.Get("", "lang"),
+		SizeHundredthPt: p.Int("", "sz"), Spacing: p.Int("", "spc"), SpacingSet: p.Get("", "spc") != "",
+		Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"), Strike: p.Get("", "strike"),
 		Color: ReadColor(p.Child(ns, "solidFill"), ns)}
 }
 
@@ -124,6 +141,36 @@ func (b *TextBody) Source() *xmlx.Node {
 		return nil
 	}
 	return b.source
+}
+
+func (b *TextBody) BodyProperties() *xmlx.Node {
+	if b == nil || b.bodyProps == nil {
+		source := b.Source()
+		if props := source.Child(Namespace, "bodyPr"); props != nil {
+			return props
+		}
+		return source.Child(StrictNamespace, "bodyPr")
+	}
+	return b.bodyProps
+}
+
+// InheritBodyProperties fills absent body properties on a rendering copy.
+func (b *TextBody) InheritBodyProperties(base *TextBody) {
+	from := base.BodyProperties()
+	if from == nil {
+		return
+	}
+	if b.BodyProperties() == nil {
+		b.bodyProps = from
+		return
+	}
+	props := *b.BodyProperties()
+	for _, key := range []string{"lIns", "tIns", "rIns", "bIns", "wrap"} {
+		if value := from.Get("", key); value != "" && props.Get("", key) == "" {
+			props.SetAttr("", "", key, value)
+		}
+	}
+	b.bodyProps = &props
 }
 
 func (p Para) Source() *xmlx.Node { return p.source }
@@ -161,8 +208,8 @@ func WriteText(n *xmlx.Node, ns string, text *TextBody) xmlx.Node {
 		root.Children = append(slices.Clone(root.Children), xmlx.NewElement(&root, ns, "a", "bodyPr"))
 	}
 	props := root.Child(ns, "bodyPr")
-	mode, scale := readTextFit(props, ns)
-	if text.Fit != mode || text.FontScale != scale || text.Anchor != props.Get("", "anchor") || text.Vertical != props.Get("", "vert") {
+	mode, scale, reduction := readTextFit(props, ns)
+	if text.Fit != mode || text.FontScale != scale || text.LineSpacingReduction != reduction || text.Anchor != props.Get("", "anchor") || text.Vertical != props.Get("", "vert") {
 		fresh := Element(&root, props, ns, "a", "bodyPr")
 		SetString(&fresh, "anchor", props.Get("", "anchor"), text.Anchor)
 		SetString(&fresh, "vert", props.Get("", "vert"), text.Vertical)
@@ -171,7 +218,10 @@ func WriteText(n *xmlx.Node, ns string, text *TextBody) xmlx.Node {
 		}
 		if slices.Contains([]string{"noAutofit", "normAutofit", "spAutoFit"}, text.Fit) {
 			fit := Element(&fresh, props.Child(ns, text.Fit), ns, "a", text.Fit)
-			SetInt(&fit, "fontScale", int64(fit.Int("", "fontScale")), int64(text.FontScale))
+			if text.Fit == "normAutofit" {
+				SetInt(&fit, "fontScale", int64(scale), int64(text.FontScale))
+				SetInt(&fit, "lnSpcReduction", int64(reduction), int64(text.LineSpacingReduction))
+			}
 			InsertBefore(&fresh, fit, func(n *xmlx.Node) bool {
 				return n.Is(ns, "scene3d") || n.Is(ns, "sp3d") || n.Is(ns, "flatTx") || n.Is(ns, "extLst")
 			})
@@ -258,7 +308,9 @@ func writeRun(parent *xmlx.Node, ns string, run Run) xmlx.Node {
 	n := Element(parent, run.source, ns, "a", tag)
 	n.Name.Local = tag
 	before := readRun(run.source, ns)
-	if before.Font != run.Font || before.SizeHundredthPt != run.SizeHundredthPt || before.Bold != run.Bold ||
+	if before.Font != run.Font || before.EastAsiaFont != run.EastAsiaFont || before.Language != run.Language ||
+		before.Spacing != run.Spacing || before.SpacingSet != run.SpacingSet ||
+		before.SizeHundredthPt != run.SizeHundredthPt || before.Bold != run.Bold ||
 		before.Italic != run.Italic || before.Underline != run.Underline || before.Strike != run.Strike || before.Color != run.Color {
 		old := n.Child(ns, "rPr")
 		p := Element(&n, old, ns, "a", "rPr")
@@ -267,6 +319,14 @@ func writeRun(parent *xmlx.Node, ns string, run Run) xmlx.Node {
 		SetBool(&p, "i", before.Italic, run.Italic)
 		SetString(&p, "u", before.Underline, run.Underline)
 		SetString(&p, "strike", before.Strike, run.Strike)
+		SetString(&p, "lang", before.Language, run.Language)
+		if before.Spacing != run.Spacing || before.SpacingSet != run.SpacingSet {
+			if run.SpacingSet || run.Spacing != 0 {
+				p.SetAttr("", "", "spc", strconv.Itoa(run.Spacing))
+			} else {
+				p.DelAttr("", "spc")
+			}
+		}
 		if before.Color != run.Color {
 			fill := n.Child(ns, "rPr").Child(ns, "solidFill")
 			WritePaint(&p, ns, Paint{Color: run.Color})
@@ -277,20 +337,25 @@ func writeRun(parent *xmlx.Node, ns string, run Run) xmlx.Node {
 				InsertBefore(&p, value, func(n *xmlx.Node) bool { return n.Kind == xmlx.Element && !n.Is(ns, "ln") })
 			}
 		}
-		if before.Font != run.Font {
-			font := p.Child(ns, "latin")
-			fresh := Element(&p, font, ns, "a", "latin")
-			SetString(&fresh, "typeface", before.Font, run.Font)
-			if run.Font == "" {
+		setFont := func(tag, before, after string) {
+			if before == after {
+				return
+			}
+			font := p.Child(ns, tag)
+			fresh := Element(&p, font, ns, "a", tag)
+			SetString(&fresh, "typeface", before, after)
+			if after == "" {
 				RemoveChild(&p, font)
 			} else if font != nil {
 				ReplaceChild(&p, font, fresh)
 			} else {
 				InsertBefore(&p, fresh, func(n *xmlx.Node) bool {
-					return n.Is(ns, "ea") || n.Is(ns, "cs") || n.Is(ns, "sym") || n.Is(ns, "hlinkClick") || n.Is(ns, "hlinkMouseOver") || n.Is(ns, "extLst")
+					return tag == "latin" && n.Is(ns, "ea") || n.Is(ns, "cs") || n.Is(ns, "sym") || n.Is(ns, "hlinkClick") || n.Is(ns, "hlinkMouseOver") || n.Is(ns, "extLst")
 				})
 			}
 		}
+		setFont("latin", before.Font, run.Font)
+		setFont("ea", before.EastAsiaFont, run.EastAsiaFont)
 		if old != nil {
 			ReplaceChild(&n, old, p)
 		} else {

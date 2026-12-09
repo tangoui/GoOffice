@@ -549,7 +549,7 @@ func (s *Shell) drawXLSFunctions(c *ui.Context, x *xlsDocument) {
 				s.xlsField(c, i18n.T("sheet.edit.selectACategory"), &f.category, ui.Opts(categories...))
 				ui.Scroll(c, func() {
 					for _, fn := range xlsFunctionsList {
-						if f.category != i18n.T("home.all") && f.category != fn.Category {
+						if f.category != i18n.T("home.all") && f.category != i18n.T(fn.Category) {
 							continue
 						}
 						ui.Key(c, fn.Name, func() {

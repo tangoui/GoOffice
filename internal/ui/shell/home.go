@@ -26,7 +26,9 @@ var white = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
 
 func (s *Shell) drawHome(c *ui.Context) {
 	p := s.palette()
-	width := min(1000, c.Size().W-260)
+	// The content column follows the window (minus the rail and side
+	// margins) up to a comfortable reading width.
+	width := min(1440, c.Size().W-260)
 	ui.Row(c, func() {
 		s.homeRail(c)
 		ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
@@ -44,9 +46,13 @@ func (s *Shell) drawHome(c *ui.Context) {
 					s.recentSection(c, width)
 					s.homeTools(c, width)
 				} else {
+					tools := float32(260)
+					if width >= 1200 {
+						tools = 300
+					}
 					ui.Row(c, func() {
-						s.recentSection(c, width-280)
-						s.homeTools(c, 260)
+						s.recentSection(c, width-tools-20)
+						s.homeTools(c, tools)
 					}, layout.Gap(20), layout.NoStretch())
 				}
 			}, layout.W(width), layout.Gap(24), layout.Shrink(0), layout.NoStretch())
@@ -420,8 +426,10 @@ func (s *Shell) homeTools(c *ui.Context, width float32) {
 			}
 		}, layout.Pad(8)).Bg(p.Panel).Border(1, p.Line).Radius(10)
 		ui.Column(c, func() {
-			label(c, i18n.T("shell.ai.dropAFileHereToOpenIt"), 12.5, p.Ink3)
-			label(c, i18n.T("home.pdfWordExcelPptMarkdownImages"), 12.5, p.Ink3)
+			for _, line := range []string{i18n.T("shell.ai.dropAFileHereToOpenIt"), i18n.T("home.pdfWordExcelPptMarkdownImages")} {
+				ui.Text(c, line).Size(12.5).LineHeight(12.5*1.35).Color(p.Ink3).Align(ui.AlignCenter).
+					Layout(layout.W(width-28-3), layout.MinW(0))
+			}
 		}, layout.Pad(14), layout.AlignItems(layout.AlignCenter)).
 			Radius(10).DashedBorder(1.5, p.Line2)
 	}, layout.W(width), layout.Gap(8), layout.Shrink(0))

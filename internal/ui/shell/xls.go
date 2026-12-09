@@ -61,6 +61,8 @@ type xlsDocument struct {
 	colorFill, colorInk string
 	size                xlsSizeDialog
 	structure           xlsStructureDialog
+	textColumns         xlsTextColumns
+	traceDialog         xlsTraceDialog
 	namesOpen           bool
 	chartDialog         xlsChartDialog
 	objectDialog        xlsObjectDialog
@@ -83,6 +85,7 @@ type xlsSheetView struct {
 	dragArea                    sheetview.Area
 	fill                        *xlsFillDrag
 	hideGrid, showFormulas, eye bool
+	trace                       []sheet.Range
 	resize                      *xlsResizeDrag
 	textCache                   map[xlsTextKey]*text.Layout
 	numericGlyphs               []paint.Glyph
@@ -326,6 +329,8 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 			s.drawXLSObjectDialog(c, x)
 			s.drawXLSShapeGallery(c, x)
 			s.drawXLSProtection(c, x)
+			s.drawXLSTextColumns(c, x)
+			s.drawXLSTrace(c, x)
 		})
 	})
 }
