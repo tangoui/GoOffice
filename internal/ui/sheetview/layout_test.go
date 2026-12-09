@@ -104,3 +104,19 @@ func applyLayoutOps(t *testing.T, b *sheet.Workbook, ops ...sheet.Op) {
 		t.Fatal(err)
 	}
 }
+
+func TestScrollToClampsToFrozenPane(t *testing.T) {
+	s := testWorkbook(t).ActiveSheet()
+	var v View
+	v.FrozenRows, v.FrozenCols = 2, 1
+	v.OffsetY, v.OffsetX = 5, 5
+	v.ScrollTo(true, 0)
+	v.ScrollTo(false, sheet.MaxCols+10)
+	if v.ScrollRow != 2 || v.OffsetY != 0 || v.ScrollCol != sheet.MaxCols-1 || v.OffsetX != 0 {
+		t.Fatalf("view = %+v", v)
+	}
+	g := v.Layout(s, geom.Size{W: 400, H: 300}, 100)
+	if g.Scrolled(true) == 0 || g.Scrolled(false) == 0 {
+		t.Fatalf("scrolled rows=%d cols=%d", g.Scrolled(true), g.Scrolled(false))
+	}
+}

@@ -25,11 +25,20 @@ import (
 )
 
 func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {
-	ui.StackBox(c, func() {
-		s.drawXLSGridBody(c, x)
-		ws, view := x.current()
-		s.drawXLSCellEditor(c, x, ws, view)
-	}, layout.Grow(1), layout.MinH(0)).Clip()
+	ui.Column(c, func() {
+		ui.Row(c, func() {
+			ui.StackBox(c, func() {
+				s.drawXLSGridBody(c, x)
+				ws, view := x.current()
+				s.drawXLSCellEditor(c, x, ws, view)
+			}, layout.Grow(1), layout.MinW(0), layout.MinH(0)).Clip()
+			s.drawXLSScrollbar(c, x, true)
+		}, layout.Grow(1), layout.MinH(0))
+		ui.Row(c, func() {
+			s.drawXLSScrollbar(c, x, false)
+			ui.Div(c, layout.Size(xlsBarSize, xlsBarSize), layout.Shrink(0)).Bg(s.palette().Panel2)
+		}, layout.Shrink(0))
+	}, layout.Grow(1), layout.MinH(0))
 }
 
 func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {

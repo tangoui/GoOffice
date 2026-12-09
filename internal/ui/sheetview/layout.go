@@ -299,3 +299,28 @@ func nearEdge(t Track, pos float32) bool {
 	end := t.Origin + t.Size
 	return end == t.End && pos >= end-resizeSlop && pos < end+resizeSlop
 }
+
+// ScrollTo puts track index first in the unfrozen pane of one axis.
+func (v *View) ScrollTo(row bool, index int) {
+	if row {
+		v.ScrollRow, v.OffsetY = max(v.FrozenRows, min(sheet.MaxRows-1, index)), 0
+		return
+	}
+	v.ScrollCol, v.OffsetX = max(v.FrozenCols, min(sheet.MaxCols-1, index)), 0
+}
+
+// Scrolled returns how many unfrozen tracks of one axis the grid shows,
+// counting partly visible ones.
+func (g Grid) Scrolled(row bool) int {
+	tracks := g.cols
+	if row {
+		tracks = g.rows
+	}
+	n := 0
+	for _, t := range tracks {
+		if !t.Frozen {
+			n++
+		}
+	}
+	return n
+}

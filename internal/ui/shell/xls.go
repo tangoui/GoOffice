@@ -88,6 +88,7 @@ type xlsSheetView struct {
 	numericGlyphs               []paint.Glyph
 	chartID                     string
 	chartDrag                   xlsChartDrag
+	bar                         *xlsBarDrag
 }
 
 func (s *Shell) activeXLS() *xlsDocument {
