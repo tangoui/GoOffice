@@ -179,9 +179,9 @@ func wordPDFText(boxes []layout.Box) []engine.TextOverlay {
 
 func sheetPDFText(p xlsPrintPage) []engine.TextOverlay {
 	var lines []engine.TextOverlay
-	y := p.margin
+	y := p.top
 	for _, row := range p.rows {
-		x := p.margin
+		x := p.left
 		for _, col := range p.columns {
 			c := p.ws.Cell(row.index, col.index)
 			var format string

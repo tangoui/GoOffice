@@ -28,10 +28,13 @@ func (d *Document) writeTable(parent *xmlx.Node, table *Table) xmlx.Node {
 				props.Children = append(props.Children, item)
 			}
 		}
+		if table.Props.Align != "" {
+			props.Children = append(props.Children, d.val(&props, "jc", string(table.Props.Align)))
+		}
 		if len(table.Props.Borders) != 0 {
 			props.Children = append(props.Children, d.writeBorders(&props, "tblBorders", table.Props.Borders))
 		}
-		d.patchTableProperties(&n, "tblPr", props, []string{"tblStyle", "tblW", "tblInd", "tblBorders"})
+		d.patchTableProperties(&n, "tblPr", props, []string{"tblStyle", "tblW", "jc", "tblInd", "tblBorders"})
 		grid := d.node(&n, "tblGrid")
 		for _, width := range table.Grid {
 			col := d.node(&grid, "gridCol")

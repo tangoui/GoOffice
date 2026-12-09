@@ -85,6 +85,7 @@ type ParaProps struct {
 	Align                                               Align
 	IndentLeftTwips, IndentRightTwips, IndentFirstTwips int
 	SpacingBeforeTwips, SpacingAfterTwips               int
+	SpacingBeforeSet, SpacingAfterSet                   bool
 	LineRule                                            LineRule
 	Line                                                int // Twips, or 240ths of a line when LineRule is auto.
 	NumID, NumLevel                                     int
@@ -197,6 +198,7 @@ type Table struct {
 }
 
 type TableProps struct {
+	Align              Align
 	StyleID            string
 	Width, IndentTwips int
 	WidthType          string // dxa (twips), pct (50ths of a percent) or auto

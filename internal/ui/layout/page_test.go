@@ -261,3 +261,18 @@ func TestFirstPageCallbackStopsAfterInitialLayout(t *testing.T) {
 		t.Fatalf("edit called the initial-load hook again %d times", published-1)
 	}
 }
+
+func TestTableAutoWidthUsesGridTracks(t *testing.T) {
+	table := &docx.Table{
+		Props: docx.TableProps{WidthType: "auto"},
+		Grid:  []int{400, 800},
+		Rows:  []docx.Row{{Cells: []docx.TableCell{cell("A"), cell("B")}}},
+	}
+	d := document(200, 100, table)
+	page := LayoutDoc(d, fakeShaper{}, Options{}).Pages[0]
+	box := page.Body[0].(TableBox)
+	if box.Frame.W != 60 || box.Cells[0].Bounds.W != 20 || box.Cells[1].Bounds.W != 40 {
+		t.Fatalf("table width=%v and cell widths=%v, %v, want 60 with 20 and 40 point tracks",
+			box.Frame.W, box.Cells[0].Bounds.W, box.Cells[1].Bounds.W)
+	}
+}
