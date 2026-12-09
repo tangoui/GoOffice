@@ -51,13 +51,14 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
-		for _, i := range []int{4, 5, 8, 9} {
+		for _, i := range []int{4, 5, 8, 9, 14} {
 			items[i].Stage = ""
 		}
 		items[4].Run = func() { s.saveActivePDF(false) }
 		items[5].Run = func() { s.saveActivePDF(true) }
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
+		items[14].Run = func() { view.infoOpen = true }
 	}
 	if view := s.activeDocument(); view != nil && view.editor != nil {
 		for _, i := range []int{4, 5, 6, 8, 9, 10} {
@@ -74,6 +75,12 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[8].Run = s.printActiveDocument
 		items[9].Run = s.printActiveDocument
 		items[10].Run = func() { s.openWordPageSettings(view, 0) }
+	}
+	if x := s.activeXLS(); x != nil && x.book != nil {
+		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
+			items[index].Stage = ""
+			items[index].Run = func() { _ = s.reg.Run(action) }
+		}
 	}
 	return items
 }

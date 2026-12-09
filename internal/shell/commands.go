@@ -15,11 +15,11 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 			reg.Register(c)
 		}
 	}
-	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: s.canTravelDocument, Run: func(string) { s.saveActiveDocument(false) }})
-	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: s.canTravelDocument, Run: func(string) { s.saveActiveDocument(true) }})
-	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: s.canTravelDocument, Run: func(string) { s.printActiveDocument() }})
-	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: s.canTravelDocument, Run: func(string) { s.travelDocument(false) }})
-	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: s.canTravelDocument, Run: func(string) { s.travelDocument(true) }})
+	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: s.canSaveDocument, Run: func(string) { s.saveActiveDocument(false) }})
+	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: s.canSaveDocument, Run: func(string) { s.saveActiveDocument(true) }})
+	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: s.canSaveDocument, Run: func(string) { s.printActiveDocument() }})
+	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: func() bool { return s.canTravelDocument(false) }, Run: func(string) { s.travelDocument(false) }})
+	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: func() bool { return s.canTravelDocument(true) }, Run: func(string) { s.travelDocument(true) }})
 	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Run: func(string) { s.openAI() }})
 	add(command.Command{ID: "share", Label: "分享", Stage: "M5"})
 	add(command.Command{ID: "open", Label: "打开…", Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
@@ -63,10 +63,38 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
 	s.registerPDFToolPages(add)
+	canEditOffice := func() bool { return s.wordReady() || s.xlsReady() }
+	add(command.Command{
+		ID: "brush", Label: "格式刷", Enabled: canEditOffice,
+		Checked: func() bool {
+			if s.xlsReady() {
+				return s.activeXLS().commandChecked("brush")
+			}
+			return s.wordChecked("brush")
+		},
+		Run: func(arg string) {
+			if s.xlsReady() {
+				s.activeXLS().armPainter()
+			} else {
+				s.wordFormatCommand("brush", arg)
+			}
+		},
+	})
+	add(command.Command{
+		ID: "fr:find", Label: "查找替换", Enabled: canEditOffice,
+		Run: func(string) {
+			if s.xlsReady() {
+				s.activeXLS().openFind("查找")
+			} else {
+				s.wordReviewCommand("fr:find")
+			}
+		},
+	})
 	s.registerWordFormat(add)
 	s.registerWordInsert(add)
 	s.registerWordReview(add)
 	s.registerWordViews(add)
+	s.registerXLSCommands(add)
 	s.registerPPTCommands(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},

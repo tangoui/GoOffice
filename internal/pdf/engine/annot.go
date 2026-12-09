@@ -93,6 +93,8 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 		return nil, err
 	}
 	var out []Annot
+	parents := make(map[types.IndirectRef]int)
+	replies := make(map[types.IndirectRef]int)
 	for index := range p.list {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -101,9 +103,19 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 		if err != nil {
 			return nil, err
 		}
+		if parent, ok := dict["IRT"].(types.IndirectRef); ok {
+			replies[parent]++
+			continue
+		}
 		if a, ok := p.read(dict, id); ok {
+			if ref, ok := p.list[index].(types.IndirectRef); ok {
+				parents[ref] = len(out)
+			}
 			out = append(out, a)
 		}
+	}
+	for ref, i := range parents {
+		out[i].ReplyCount = replies[ref]
 	}
 	return out, nil
 }
@@ -335,6 +347,23 @@ func (d *pdfDoc) changeAnnot(ctx context.Context, page int, a Annot, add, remove
 		} else if old, ok := p.read(dict, a.ID); !ok || old.Type != a.Type {
 			return errors.New("pdf: annotation type cannot be changed")
 		}
+		if a.ReplyTo != "" {
+			var found bool
+			for i, object := range p.list {
+				_, id, err := p.entry(i)
+				if err != nil {
+					return err
+				}
+				if ref, ok := object.(types.IndirectRef); ok && id == a.ReplyTo {
+					dict["IRT"], dict["RT"], dict["F"] = ref, types.Name("R"), types.Integer(2)
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("reply parent: %w", ErrAnnot)
+			}
+		}
 		if err := p.writeAnnot(dict, a); err != nil {
 			return err
 		}
@@ -350,6 +379,9 @@ func (d *pdfDoc) changeAnnot(ctx context.Context, page int, a Annot, add, remove
 	}
 	p.page["Annots"] = p.list
 	p.doc.Write.ObjNrs = append(p.doc.Write.ObjNrs, p.ref.ObjectNumber.Value())
+	// Match the source cross-reference format. Older readers reject a
+	// classic PDF whose first xref stream only appears in an increment.
+	p.doc.WriteXRefStream = p.doc.Read.UsingXRefStreams
 	p.doc.Write.Increment = true
 	var updated bytes.Buffer
 	updated.Write(d.source)
@@ -454,7 +486,7 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 	r := normalizedRect(p.g.toPDF(a.Rect.Min), p.g.toPDF(a.Rect.Max))
 	dict["Type"], dict["Subtype"] = types.Name("Annot"), types.Name(annotSubtypes[a.Type])
 	dict["P"], dict["NM"], dict["T"], dict["Contents"] = p.ref, pdfString(a.ID), pdfString(a.Author), pdfString(a.Contents)
-	dict["M"] = types.StringLiteral(a.Modified.UTC().Format("D:20060102150405Z"))
+	dict["M"] = types.StringLiteral(types.DateString(a.Modified.UTC()))
 	dict["Rect"] = pdfArray(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y)
 	dict["C"] = pdfArray(float64(a.Color.R)/255, float64(a.Color.G)/255, float64(a.Color.B)/255)
 	dict["CA"], dict["GoOfficeColorAlpha"] = types.Float(a.Opacity), types.Float(float64(a.Color.A)/255)
@@ -475,7 +507,9 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 		border = border.Clone().(types.Dict)
 	}
 	border["W"] = types.Float(a.Width)
-	dict["BS"] = border
+	if a.Type != "text" || p.doc.XRefTable.Version() >= model.V16 {
+		dict["BS"] = border
+	}
 	dict["Border"] = pdfArray(0, 0, a.Width)
 	if dict["F"] == nil {
 		dict["F"] = types.Integer(4) // Print

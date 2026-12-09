@@ -88,7 +88,7 @@ func Open(ctx context.Context, path string) (*Workbook, error) {
 	if err != nil {
 		return nil, err
 	}
-	file, err := excelize.OpenReader(contextReader{ctx, source})
+	file, err := excelize.OpenReader(contextReader{ctx, source}, excelize.Options{UnzipXMLSizeLimit: 64 << 20})
 	if err != nil {
 		if file != nil {
 			_ = file.Close()
@@ -106,6 +106,15 @@ func Open(ctx context.Context, path string) (*Workbook, error) {
 // Save writes a file in the destination directory, then atomically replaces
 // the destination. A .csv destination exports the current worksheet's values.
 func (w *Workbook) Save(ctx context.Context, path string) error {
+	if err := w.WriteCopy(ctx, path); err != nil {
+		return err
+	}
+	w.history.saved = w.history.revision
+	return nil
+}
+
+// WriteCopy exports a workbook without advancing its saved revision.
+func (w *Workbook) WriteCopy(ctx context.Context, path string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -155,7 +164,6 @@ func (w *Workbook) Save(ctx context.Context, path string) error {
 	if err := os.Rename(f.Name(), path); err != nil {
 		return err
 	}
-	w.history.saved = w.history.revision
 	return nil
 }
 
@@ -249,13 +257,15 @@ type BorderSide struct {
 // Style describes display formatting. Colors are RGB hex, and borders are
 // ordered left, right, top, bottom.
 type Style struct {
-	Font   Font
-	Fill   string
-	Border [4]BorderSide
-	HAlign string
-	VAlign string
-	Wrap   bool
-	NumFmt string
+	Font                  Font
+	Fill                  string
+	Border                [4]BorderSide
+	HAlign                string
+	VAlign                string
+	Wrap                  bool
+	NumFmt                string
+	Indent                int
+	Locked, FormulaHidden bool
 }
 
 var borderNames = [...]string{"left", "right", "top", "bottom"}
@@ -269,7 +279,7 @@ func (w *Workbook) Style(id int) Style {
 	if err != nil || xs == nil {
 		return Style{}
 	}
-	s := Style{}
+	s := Style{Locked: true}
 	if xs.Font != nil {
 		f := xs.Font
 		s.Font = Font{f.Family, f.Size, f.Bold, f.Italic, f.Underline, f.Strike,
@@ -285,6 +295,10 @@ func (w *Workbook) Style(id int) Style {
 	}
 	if a := xs.Alignment; a != nil {
 		s.HAlign, s.VAlign, s.Wrap = a.Horizontal, a.Vertical, a.WrapText
+		s.Indent = a.Indent
+	}
+	if xs.Protection != nil {
+		s.Locked, s.FormulaHidden = xs.Protection.Locked, xs.Protection.Hidden
 	}
 	if xs.CustomNumFmt != nil {
 		s.NumFmt = *xs.CustomNumFmt

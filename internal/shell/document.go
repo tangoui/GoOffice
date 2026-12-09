@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"image/color"
 	"math"
 
@@ -127,60 +126,6 @@ func (s *Shell) drawRuler(c *ui.Context, w float32) {
 			}
 		})
 	}, layout.H(18), layout.Center(), layout.Shrink(0)).Bg(p.Panel)
-}
-
-func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
-	p := s.palette()
-	head := p.Panel2
-	if s.themeName == "dark" || s.themeName == "system" && s.themeDark {
-		head = color.NRGBA{R: 0x23, G: 0x27, B: 0x31, A: 255}
-	}
-	zoom := float32(d.Zoom) / 100
-	cw, rh, margin := 104*zoom, 24*zoom, 42*zoom
-	ui.Row(c, func() {
-		label(c, "A1", 12, p.Ink2).Layout(layout.W(84), layout.Margin(geom.Insets{Left: 10}))
-		for _, name := range []string{"x", "check", "fx"} {
-			s.symbol(c, name, 14, p.Ink3)
-		}
-	}, layout.H(34), layout.Middle(), layout.Gap(14)).Bg(p.Panel)
-	ui.StackBox(c, func() {
-		ui.Div(c, layout.Fill()).Paint(func(l *paint.List, r geom.Rect) {
-			l.Fill(geom.R(r.X, r.Y, r.W, rh), geom.Rad(0), head)
-			l.Fill(geom.R(r.X, r.Y, margin, r.H), geom.Rad(0), head)
-			for x := r.X + margin; x < r.X+r.W; x += cw {
-				l.Line(geom.Pt(x, r.Y), geom.Pt(x, r.Y+r.H), 1, p.Line)
-			}
-			for y := r.Y + rh; y < r.Y+r.H; y += rh {
-				l.Line(geom.Pt(r.X, y), geom.Pt(r.X+r.W, y), 1, p.Line)
-			}
-		})
-		ui.Column(c, func() {
-			ui.Row(c, func() {
-				ui.Div(c, layout.W(margin))
-				for i := range int(c.Size().W / cw) {
-					ui.Row(c, func() { label(c, string(rune('A'+i)), 11.5, p.Ink3) },
-						layout.W(cw), layout.Shrink(0), layout.Center(), layout.Middle())
-				}
-			}, layout.H(rh))
-			ui.Column(c, func() {
-				for i := range int(c.Size().H / rh) {
-					ui.Row(c, func() { label(c, fmt.Sprint(i+1), 11.5, p.Ink3) },
-						layout.Size(margin, rh), layout.Shrink(0), layout.Center(), layout.Middle())
-				}
-			}, layout.Abs(0, rh, layout.Unset, layout.Unset), layout.W(margin))
-			ui.Column(c, func() { s.documentPlaceholder(c, d.Kind) },
-				layout.Grow(1), layout.AlignItems(layout.AlignCenter), layout.Center())
-		}, layout.Fill())
-	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel).Clip()
-	ui.Row(c, func() {
-		for _, icon := range []string{"first", "prev", "next", "last"} {
-			s.symbol(c, icon, 14, p.Ink3)
-		}
-		ui.Row(c, func() { label(c, "工作表 1", 12.5, p.XLS) },
-			layout.H(29), layout.PadVH(0, 14), layout.Middle()).Bg(p.Panel).
-			PaintOver(func(l *paint.List, r geom.Rect) { l.Fill(geom.R(r.X, r.Y+r.H-2, r.W, 2), geom.Rad(0), p.XLS) })
-		label(c, "＋", 14, p.Ink3).Layout(layout.Margin(geom.VH(0, 10)))
-	}, layout.H(30), layout.Middle(), layout.Gap(6), layout.PadVH(0, 6)).Bg(p.Panel2)
 }
 
 func (s *Shell) documentPlaceholder(c *ui.Context, k kind.Kind) {

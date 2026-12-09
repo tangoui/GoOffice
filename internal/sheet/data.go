@@ -17,7 +17,16 @@ import (
 type SortKey struct {
 	Col  int // Absolute zero-based column.
 	Desc bool
+	By   SortBy
 }
+
+type SortBy uint8
+
+const (
+	SortByValue SortBy = iota
+	SortByFill
+	SortByFontColor
+)
 
 type SortOp struct {
 	Sheet     string
@@ -59,7 +68,22 @@ func (op SortOp) Apply(w *Workbook) (Op, error) {
 	}
 	slices.SortStableFunc(order, func(a, b int) int {
 		for _, key := range op.Keys {
-			x, y := s.Cell(a, key.Col).Value, s.Cell(b, key.Col).Value
+			ca, cb := s.Cell(a, key.Col), s.Cell(b, key.Col)
+			x, y := ca.Value, cb.Value
+			if key.By != SortByValue {
+				extract := func(cell Cell) Value {
+					style := w.Style(cell.StyleID)
+					color := style.Fill
+					if key.By == SortByFontColor {
+						color = style.Font.Color
+					}
+					if color == "" {
+						return Value{}
+					}
+					return Value{Kind: String, Str: color}
+				}
+				x, y = extract(ca), extract(cb)
+			}
 			if (x.Kind == Empty) != (y.Kind == Empty) {
 				if x.Kind == Empty {
 					return 1
@@ -122,6 +146,63 @@ type SetFilter struct {
 type sheetFilter struct {
 	rng     Range
 	allowed map[int]map[string]bool
+}
+
+// FilterRange reports the persisted auto-filter region.
+func (s *Sheet) FilterRange() (Range, bool) {
+	if s.filter == nil {
+		return Range{}, false
+	}
+	return s.filter.rng, true
+}
+
+func (s *Sheet) FilterAllows(col int, value string) bool {
+	return s.filter == nil || s.filter.allowed[col] == nil || s.filter.allowed[col][strings.ToLower(value)]
+}
+
+func (s *Sheet) FilteredColumn(col int) bool {
+	return s.filter != nil && s.filter.allowed[col] != nil
+}
+
+type ClearFilter struct{ Sheet string }
+
+func (op ClearFilter) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil || s.filter == nil {
+		return nil, err
+	}
+	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
+		for row := range s.filterHidden {
+			if !s.Hidden(true, row) {
+				if err := w.file.SetRowVisible(s.name, row+1, true); err != nil {
+					return err
+				}
+			}
+		}
+		if _, err := w.file.WriteToBuffer(); err != nil {
+			return err
+		}
+		part, found := w.file.Pkg.Load(s.part)
+		if !found {
+			return fmt.Errorf("missing worksheet part %q", s.part)
+		}
+		raw := part.([]byte)
+		at := bytes.Index(raw, []byte("<autoFilter"))
+		if at < 0 {
+			return nil
+		}
+		decoder := xml.NewDecoder(bytes.NewReader(raw[at:]))
+		var filter filterXML
+		if err := decoder.Decode(&filter); err != nil {
+			return err
+		}
+		out := make([]byte, 0, len(raw)-int(decoder.InputOffset()))
+		out = append(out, raw[:at]...)
+		out = append(out, raw[at+int(decoder.InputOffset()):]...)
+		w.file.Pkg.Store(s.part, out)
+		w.file.Sheet.Delete(s.part)
+		return nil
+	})
 }
 
 func (op SetFilter) Apply(w *Workbook) (Op, error) {

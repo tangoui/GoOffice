@@ -36,7 +36,11 @@ type aiView struct {
 func (s *Shell) openAI() {
 	tab := s.ws.Active()
 	path := tab.Path
-	s.pdf.ai.word = nil
+	s.pdf.ai.word, s.pdf.ai.ppt = nil, nil
+	if s.xlsReady() {
+		s.openXLSAI(s.activeXLS())
+		return
+	}
 	s.pdf.ai.ppt = s.activePPT()
 	if s.pdf.ai.ppt != nil {
 		if path == "" {
@@ -69,12 +73,8 @@ func (s *Shell) convertAI(path string) {
 	word := a.word
 	ppt := a.ppt
 	if path != a.path {
-		ppt = nil
-		a.ppt = nil
-	}
-	if path != a.path {
-		word = nil
-		a.word = nil
+		word, ppt = nil, nil
+		a.word, a.ppt = nil, nil
 	}
 	if doc := s.ws.FindPath(path); doc != nil {
 		if v, ok := doc.Payload.(*pptDocument); ok {

@@ -95,7 +95,7 @@ func TestHomeFilter(t *testing.T) {
 
 func TestOpenPathsMixed(t *testing.T) {
 	s := newTestShell(t, kind.Home)
-	s.OpenPaths([]string{filepath.Join("..", "pdf", "testdata", "simple.pdf"), "b.txt", "c.xlsx"})
+	s.OpenPaths([]string{filepath.Join("..", "pdf", "testdata", "simple.pdf"), "b.txt", xlsFixture()})
 	if len(s.ws.Docs()) != 3 || len(s.st.Recents(kind.Home)) != 2 {
 		t.Fatalf("opened %d tabs, %d recents", len(s.ws.Docs()), len(s.st.Recents(kind.Home)))
 	}
@@ -125,7 +125,7 @@ func TestShortcuts(t *testing.T) {
 	opened := 0
 	s.opener = func(kind.Kind) ([]string, error) {
 		opened++
-		return []string{pdfFixture("simple"), "b.xlsx"}, nil
+		return []string{pdfFixture("simple"), xlsFixture()}, nil
 	}
 	d := driverFor(s)
 	d.Key(input.KeyO, input.ModMeta)

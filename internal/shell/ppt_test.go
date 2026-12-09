@@ -31,6 +31,54 @@ func testPresentation(t *testing.T) *pptDocument {
 	return newPPTDocument(p)
 }
 
+func TestPPTSharedDocumentCommands(t *testing.T) {
+	s := newTestShell(t, kind.PPT)
+	tab := s.ws.Active()
+	v := testPresentation(t)
+	tab.Payload = v
+	path := filepath.Join(t.TempDir(), "first.pptx")
+	s.pptSave.pick = func(string) (string, error) { return path, nil }
+	run := func(action string) {
+		t.Helper()
+		if err := s.reg.Run(action); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	run("save")
+	if tab.Path != path {
+		t.Fatalf("save wrote to %q, want %q", tab.Path, path)
+	}
+	path = filepath.Join(t.TempDir(), "copy.pptx")
+	run("saveas")
+	if tab.Path != path {
+		t.Fatalf("save as wrote to %q, want %q", tab.Path, path)
+	}
+	if _, err := pptx.Open(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+
+	run("print")
+	if !v.print.open {
+		t.Fatal("print did not open the PPT handout dialog")
+	}
+	v.print.open = false
+	original := v.current().Notes
+	v.setNotes("PPT command integration")
+	run("undo")
+	if v.current().Notes != original {
+		t.Fatal("undo did not restore the original slide notes")
+	}
+	run("redo")
+	if v.current().Notes != "PPT command integration" {
+		t.Fatal("redo did not restore the revised slide notes")
+	}
+	run("ai")
+	if s.ws.Active().Kind != kind.AI || !strings.Contains(s.pdf.ai.output, "PPT command integration") {
+		t.Fatal("AI did not open with a snapshot of the edited presentation")
+	}
+}
+
 func TestThumbReorder(t *testing.T) {
 	v := testPresentation(t)
 	first := v.p.Slides[0]
