@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"flag"
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -274,6 +275,7 @@ func (p *perfRun) start() {
 			p.phases = make(map[string][]time.Duration)
 		}
 		st.pdf.observe = p.trace
+		st.frameObserve = p.trace
 	}
 	RegisterCommands(reg, st)
 	p.s = st
@@ -346,6 +348,9 @@ func (p *perfRun) interactions() {
 	}
 	var before, after runtime.MemStats
 	frames := make([]time.Duration, *perfFrames)
+	if *perfProbe {
+		p.addPhases("settle")
+	}
 	draws := make([]time.Duration, *perfFrames)
 	runtime.ReadMemStats(&before)
 	for i := range frames {
@@ -364,6 +369,7 @@ func (p *perfRun) interactions() {
 	*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: "scroll.frame", Time: perfmeasure.Summarize(frames), Allocs: float64(after.Mallocs-before.Mallocs) / float64(len(frames)), Detail: "event and one CPU-rendered frame, including background allocations"})
 	p.add("scroll.shell_draw", draws, "Shell.Draw wall time within scroll frame")
 	if *perfProbe {
+		p.addPhases("scroll")
 		p.replay()
 		if v := p.s.activePDF(); v != nil {
 			p.pdfZoomReady(v, at)
@@ -393,18 +399,53 @@ func (p *perfRun) interactions() {
 		first, second := tabs[0], tabs[1]
 		a := p.target(a11y.RoleTab, i18n.T(first.Name))
 		b := p.target(a11y.RoleTab, i18n.T(second.Name))
-		p.repeat("ribbon.switch", 20, func(i int) {
+		times := p.repeat("ribbon.switch", 20, func(i int) {
 			if i%2 == 0 {
 				d.Click(b)
 			} else {
 				d.Click(a)
 			}
 		})
+		p.add("ribbon.first_switch", times[:1], "first click to presented frame")
 		if tab.RibbonTab != first.Name {
 			p.t.Fatal("ribbon switch did not reach its target")
 		}
 	}
 	p.typing(tab.Kind)
+	if tab.Kind == kind.DOC && *perfProbe {
+		p.commonFirstOpen()
+	}
+}
+
+func (p *perfRun) commonFirstOpen() {
+	d, s := p.driver, p.s
+	measure := func(metric string, run func()) {
+		start := time.Now()
+		run()
+		p.add(metric, []time.Duration{time.Since(start)}, "first interaction to CPU presentation")
+		p.replayProbe(metric)
+	}
+	s.openSettings(0)
+	d.Settle()
+	about := p.target(a11y.RoleButton, i18n.T("settings.about"))
+	measure("ui.about.first_open", func() { d.Click(about) })
+	if s.settingsTab != aboutSettingsTab {
+		p.t.Fatal("About page did not open")
+	}
+	license := p.target(a11y.RoleButton, i18n.T("about.view"))
+	measure("ui.licenses.first_open", func() { d.Click(license) })
+	if !s.about.showLicenses || len(s.about.licenses) == 0 {
+		p.t.Fatal("license page did not open")
+	}
+	s.settingsOpen = false
+	d.Settle()
+	measure("ui.palette.first_open", func() {
+		if err := s.reg.Run("palette"); err != nil {
+			p.t.Fatal(err)
+		}
+		d.Settle()
+	})
+	p.target(a11y.RoleTextbox, i18n.T("palette.findACommandOrFile"))
 }
 
 func (p *perfRun) replay() {
@@ -479,7 +520,7 @@ func (p *perfRun) target(role a11y.Role, name string) geom.Point {
 	return center(n.Bounds)
 }
 
-func (p *perfRun) repeat(metric string, n int, action func(int)) {
+func (p *perfRun) repeat(metric string, n int, action func(int)) []time.Duration {
 	times := make([]time.Duration, n)
 	for i := range times {
 		p.driver.Advance(time.Second / 30)
@@ -488,6 +529,7 @@ func (p *perfRun) repeat(metric string, n int, action func(int)) {
 		times[i] = time.Since(start)
 	}
 	p.add(metric, times, "input dispatch to CPU presentation")
+	return times
 }
 
 func (p *perfRun) typing(k kind.Kind) {
@@ -534,8 +576,85 @@ func (p *perfRun) typing(k kind.Kind) {
 	if on, _ := d.TextInputActive(); !on {
 		p.t.Fatalf("%s did not activate text input", k.Label())
 	}
-	p.repeat("input.type", 30, func(_ int) { d.Type("字") })
+	if *perfProbe {
+		p.addPhases("before_input")
+	}
+	var builds, other []time.Duration
+	frames := 0
+	p.repeat("input.type", 30, func(_ int) {
+		p.build = 0
+		start, before := time.Now(), d.Presented()
+		d.Type("字")
+		builds = append(builds, p.build)
+		other = append(other, time.Since(start)-p.build)
+		frames += d.Presented() - before
+	})
+	if *perfProbe {
+		p.add("input.shell_draw", builds, fmt.Sprintf("%d presented frames over 30 input events", frames))
+		p.add("input.outside_shell_draw", other, "event dispatch, layout, painting, accessibility and CPU raster")
+		p.addPhases("input")
+		if k == kind.DOC {
+			p.replayProbe("input")
+		}
+	}
 	if v := p.s.activeDocument(); v != nil && *perfProbe {
 		p.repeat("input.editor_only", 30, func(_ int) { v.editor.Type("字", d.Now()) })
+	}
+}
+
+func (p *perfRun) replayProbe(group string) {
+	r := p.driver.Runner()
+	size, scale := r.FrameMetrics()
+	for _, variant := range []string{"full", "no_shadows", "no_text", "square_clips"} {
+		frame := *r.List()
+		frame.Ops = make([]paint.Op, 0, len(frame.Ops))
+		for _, op := range r.List().Ops {
+			switch v := op.(type) {
+			case paint.ShadowRect:
+				if variant == "no_shadows" {
+					continue
+				}
+			case paint.Text:
+				if variant == "no_text" {
+					continue
+				}
+			case paint.PushClip:
+				if variant == "square_clips" {
+					v.Radii = geom.Rad(0)
+					op = v
+				}
+			}
+			frame.Ops = append(frame.Ops, op)
+		}
+		cpu := paint.NewCPU()
+		first := time.Now()
+		if err := cpu.Render(&frame, size, scale); err != nil {
+			p.t.Fatal(err)
+		}
+		p.add(group+".replay.cold."+variant, []time.Duration{time.Since(first)}, "new CPU renderer; subtractions are diagnostic")
+		p.repeat(group+".replay.warm."+variant, 6, func(_ int) {
+			if err := cpu.Render(&frame, size, scale); err != nil {
+				p.t.Fatal(err)
+			}
+		})
+	}
+	if group == "input" {
+		for _, region := range []struct {
+			name        string
+			top, bottom int
+		}{
+			{"top", 0, 170},
+			{"body", 170, int(size.H) - 30},
+			{"status", int(size.H) - 30, int(size.H)},
+		} {
+			cpu := paint.NewCPU()
+			pixels := image.Rect(0, int(float32(region.top)*scale),
+				int(size.W*scale), int(float32(region.bottom)*scale))
+			img := cpu.RenderRegion(r.List().Ops, pixels, scale)
+			p.repeat("input.region."+region.name, 6, func(_ int) {
+				cpu.BeginFrame(scale)
+				img = cpu.RenderRegionInto(img, r.List().Ops, pixels, scale)
+			})
+		}
 	}
 }

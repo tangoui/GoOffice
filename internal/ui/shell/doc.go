@@ -20,6 +20,7 @@ import (
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
+	"gooffice/internal/core/pdf/perftrace"
 	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/docview"
@@ -34,6 +35,7 @@ type wordDocument struct {
 	border           wordBorderDialog
 	editor           *docview.Editor
 	firstPage        *layout.Page
+	pageGeometry     wordGeometryCache
 	focus            ui.ID
 	page, dragPage   int
 	dragging         bool
@@ -110,13 +112,16 @@ func (s *Shell) openDocument(name string) {
 		s.addRecent(tab.Path)
 	}
 	work := func() {
+		ctx := perftrace.WithObserver(context.Background(), s.frameObserve)
+		parse := perftrace.Start(ctx, "word_parse")
 		info, err := os.Stat(path)
 		var d *docx.Document
 		var format textformat.Format
 		var encoding textformat.Encoding
 		if err == nil {
-			d, format, encoding, err = loadWordFile(context.Background(), path)
+			d, format, encoding, err = loadWordFile(ctx, path)
 		}
+		parse()
 		if err != nil {
 			if post != nil {
 				post(func() { complete(nil, err) })
@@ -128,11 +133,15 @@ func (s *Shell) openDocument(name string) {
 		view := &wordDocument{origin: info, textFormat: format, textEncoding: encoding, review: wordReviewState{mode: layout.Markup}}
 		opt := layout.Options{Revisions: layout.Markup}
 		if post != nil {
+			firstPage := perftrace.Start(ctx, "word_first_page")
 			opt.OnPage = func(i int, page layout.Page) {
 				if i != 0 {
 					return
 				}
+				firstPage()
+				dispatched := perftrace.Start(ctx, "word_first_page_post")
 				post(func() {
+					dispatched()
 					tab, err := s.ws.Open(path)
 					if err == nil && tab.Payload == nil {
 						view.firstPage = &page
@@ -141,7 +150,9 @@ func (s *Shell) openDocument(name string) {
 				})
 			}
 		}
+		allPages := perftrace.Start(ctx, "word_full_layout")
 		editor := docview.New(d, docShaper{replaced: &view.fontsReplaced}, opt)
+		allPages()
 		finish := func() {
 			view.firstPage = nil
 			view.editor = editor
@@ -228,6 +239,30 @@ type wordPageGeometry struct {
 	x, y, w, h, scale float32
 }
 
+type wordGeometryCache struct {
+	positions                       []wordPageGeometry
+	width, zoom, contentW, contentH float32
+}
+
+func (v *wordGeometryCache) get(pages []layout.Page, width, zoom float32) ([]wordPageGeometry, float32, float32) {
+	if len(v.positions) == len(pages) && v.width == width && v.zoom == zoom {
+		same := true
+		for i, page := range pages {
+			pos := v.positions[i]
+			if pos.w != float32(page.Size.W)*zoom || pos.h != float32(page.Size.H)*zoom {
+				same = false
+				break
+			}
+		}
+		if same {
+			return v.positions, v.contentW, v.contentH
+		}
+	}
+	v.positions, v.contentW, v.contentH = wordPagePositions(pages, width, zoom)
+	v.width, v.zoom = width, zoom
+	return v.positions, v.contentW, v.contentH
+}
+
 func wordPagePositions(pages []layout.Page, width, zoom float32) ([]wordPageGeometry, float32, float32) {
 	w := width
 	for _, page := range pages {
@@ -252,7 +287,18 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 		v.editor.SetWebWidth(float64(min(960, width-40)) * 100 / float64(tab.Zoom))
 	}
 	pages := v.pages()
-	positions, w, h := wordPagePositions(pages, width, float32(tab.Zoom)/100)
+	positions, w, h := v.pageGeometry.get(pages, width, float32(tab.Zoom)/100)
+	caretPage := -1
+	var visibleCaret layout.Rect
+	if v.editor != nil && v.focus != 0 && c.Focused() == v.focus {
+		elapsed := max(time.Duration(0), c.Now().Sub(v.blinkStart))
+		if elapsed%time.Second < time.Second/2 {
+			if page, caret, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok {
+				caretPage, visibleCaret = page, caret
+			}
+		}
+		c.WakeAt(c.Now().Add(time.Second/2 - elapsed%(time.Second/2)))
+	}
 	lo := sort.Search(len(positions), func(i int) bool {
 		page := positions[i]
 		return page.y+page.h >= v.scrollY
@@ -288,7 +334,11 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 								l.Fill(r, geom.Rad(0), p.Paper)
 							})
 						}
-						s.drawWordPage(c, v, i, pages[i], g, box)
+						var caret layout.Rect
+						if i == caretPage {
+							caret = visibleCaret
+						}
+						s.drawWordPage(c, v, i, pages[i], g, box, caret)
 						s.drawWordNoteLinks(c, v, pages[i], g, i)
 						s.drawWordInlineHeader(c, v, i, pages[i], g)
 					})
@@ -301,7 +351,7 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 			v.focus = stack.ID()
 		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Both()
 		if v.editor != nil && c.Focused() == v.focus && !v.smartArt.editor.open {
-			s.editDocumentInput(c, tab, v)
+			s.measureDraw("word_edit", func() { s.editDocumentInput(c, tab, v) })
 			if page, caret, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && page < len(positions) {
 				g := positions[page]
 				if v.jump && v.jumpPage < 0 {

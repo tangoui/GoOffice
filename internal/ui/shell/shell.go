@@ -30,6 +30,7 @@ import (
 )
 
 type Shell struct {
+	frameObserve     func(string, time.Duration)
 	macros           macroShell
 	commandLocale    string
 	ofdOutput        func(string) (string, error)
@@ -79,25 +80,26 @@ type Shell struct {
 	xlsSaveDoc          *xlsDocument
 	xlsExternal         xlsExternalServices
 
-	opener       func(kind.Kind) ([]string, error)
-	revealPath   func(string) error
-	queuedKeys   []input.KeyEvent
-	queuedZoom   []float32 // Ctrl+wheel deltas, zoomwheel.go
-	zoomWheel    float32
-	homeFilter   kind.Kind
-	homeQuery    string
-	homeStars    bool
-	settingsOpen bool
-	settingsTab  int
-	translation  wordTranslationSettings
-	about        aboutState
-	paletteOpen  bool
-	paletteNew   bool
-	paletteQuery string
-	paletteIndex int
-	missingPath  string
-	missingOpen  bool
-	legacy       legacyOpenState
+	opener        func(kind.Kind) ([]string, error)
+	revealPath    func(string) error
+	queuedKeys    []input.KeyEvent
+	queuedZoom    []float32 // Ctrl+wheel deltas, zoomwheel.go
+	zoomWheel     float32
+	homeFilter    kind.Kind
+	homeQuery     string
+	homeStars     bool
+	settingsOpen  bool
+	settingsTab   int
+	translation   wordTranslationSettings
+	about         aboutState
+	paletteOpen   bool
+	paletteNew    bool
+	paletteQuery  string
+	paletteIndex  int
+	paletteScroll float64
+	missingPath   string
+	missingOpen   bool
+	legacy        legacyOpenState
 
 	recordingMinutes, recordingShortcut string
 }
@@ -214,7 +216,7 @@ func (s *Shell) draw(c *ui.Context) {
 			if doc.Kind == kind.XLS {
 				ui.Column(c, func() { s.drawTabs(c) }, layout.Shrink(0)).Clip()
 			} else {
-				s.drawTabs(c)
+				s.measureDraw("tabs", func() { s.drawTabs(c) })
 			}
 			s.drawLegacyProgress(c)
 			s.drawMacroNotice(c, doc)
@@ -249,13 +251,13 @@ func (s *Shell) draw(c *ui.Context) {
 			if doc.Kind == kind.XLS {
 				ui.Column(c, func() { s.drawMenuBar(c, doc) }, layout.Shrink(0)).Clip()
 			} else {
-				s.drawMenuBar(c, doc)
+				s.measureDraw("menubar", func() { s.drawMenuBar(c, doc) })
 			}
 			if !s.collapsed {
-				s.drawRibbon(c, doc)
+				s.measureDraw("ribbon", func() { s.drawRibbon(c, doc) })
 			}
-			s.drawDocument(c, doc)
-			s.drawStatus(c, doc)
+			s.measureDraw("document", func() { s.drawDocument(c, doc) })
+			s.measureDraw("status", func() { s.drawStatus(c, doc) })
 		}, layout.Grow(1), layout.Stretch()).Bg(p.App)
 		root.PaintOver(s.keyboardPointer.paint)
 		root.Focusable(input.CursorDefault)
@@ -299,6 +301,16 @@ func (s *Shell) draw(c *ui.Context) {
 	widget.DrawPopups(c)
 	s.ribbonKeys.execute = 0
 	c.TerminalEvents(c.Focused(), s.captureKey)
+}
+
+func (s *Shell) measureDraw(phase string, draw func()) {
+	if s.frameObserve == nil {
+		draw()
+		return
+	}
+	start := time.Now()
+	draw()
+	s.frameObserve(phase, time.Since(start))
 }
 
 var (

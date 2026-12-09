@@ -32,10 +32,13 @@ import (
 var nativePPTPath = flag.String("perf-native-ppt", "", "100-slide deck for the Windows GPU window benchmark")
 
 type nativePPTResult struct {
-	Renderer string
-	Frames   []time.Duration
-	Wait     []time.Duration
-	Draw     []time.Duration
+	Renderer    string
+	Frames      []time.Duration
+	Wait        []time.Duration
+	Draw        []time.Duration
+	Enqueue     []time.Duration
+	Draws       int
+	ExtraFrames int
 }
 
 const pptMarker = "GOOFFICE_NATIVE_PPT "
@@ -79,7 +82,9 @@ func TestPerfNativePPT(t *testing.T) {
 			rows := []perfmeasure.Row{{Case: "pptx/stress", Metric: "native.scroll_to_submit",
 				Time: perfmeasure.Summarize(result.Frames), Detail: result.Renderer + " non-activating Windows panel"}}
 			rows = append(rows,
-				perfmeasure.Row{Case: "pptx/stress", Metric: "native.wait_for_draw", Time: perfmeasure.Summarize(result.Wait)},
+				perfmeasure.Row{Case: "pptx/stress", Metric: "native.wait_for_draw", Time: perfmeasure.Summarize(result.Wait),
+					Detail: fmt.Sprintf("%d builds and %d intervening frames over %d scroll events", result.Draws, result.ExtraFrames, len(result.Frames))},
+				perfmeasure.Row{Case: "pptx/stress", Metric: "native.enqueue", Time: perfmeasure.Summarize(result.Enqueue)},
 				perfmeasure.Row{Case: "pptx/stress", Metric: "native.draw_to_submit", Time: perfmeasure.Summarize(result.Draw)})
 			if err := perfmeasure.Write(output, "native-ppt", rows); err != nil {
 				t.Fatal(err)
@@ -108,6 +113,8 @@ func runNativePPT() int {
 	app := tango.New(tango.Options{Name: "GoOffice PPT benchmark", ID: "gooffice.perf.ppt"})
 	result := nativePPTResult{}
 	var runErr error
+	var measured, pending bool
+	var lastFrame time.Time
 	app.OnReady(func() {
 		var r *ui.Runner
 		var afterDraw func(time.Time)
@@ -117,6 +124,13 @@ func runNativePPT() int {
 				Width: 1400, Height: 900, Centered: true, Appearance: tango.Appearance{TitleBar: tango.TitleBarNone}},
 			Flavor: shell.NewTangoTheme,
 		}, func(c *ui.Context) {
+			if measured {
+				result.Draws++
+				if now := c.Now(); !pending && now != lastFrame {
+					result.ExtraFrames++
+				}
+				lastFrame = c.Now()
+			}
 			if afterDraw != nil {
 				callback, started := afterDraw, time.Now()
 				afterDraw = nil
@@ -151,8 +165,10 @@ func runNativePPT() int {
 					if (max(0, i)/5)%2 != 0 {
 						delta = -delta
 					}
+					measured, pending = i >= 0, true
 					afterDraw = func(drawn time.Time) {
 						submitted := time.Now()
+						pending = false
 						if i >= 0 {
 							if i == 0 && slices.Equal(before, thumbImagePositions(r.List())) {
 								finished <- fmt.Errorf("the wheel event did not move the thumbnail strip")
@@ -165,7 +181,11 @@ func runNativePPT() int {
 						result.Renderer = uihost.Renderer(r)
 						finished <- nil
 					}
+					enqueue := time.Now()
 					r.HandleEvent(input.Scroll{Pos: geom.Pt(100, 480), DY: delta})
+					if i >= 0 {
+						result.Enqueue = append(result.Enqueue, time.Since(enqueue))
+					}
 				})
 				if err := <-finished; err != nil {
 					app.Post(func() { runErr = err; app.Quit() })
