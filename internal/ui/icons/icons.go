@@ -165,3 +165,9 @@ func glyphPath(l layer) string {
 func paintColor(hex uint32, opacity uint8) color.NRGBA {
 	return color.NRGBA{R: uint8(hex >> 16), G: uint8(hex >> 8), B: uint8(hex), A: opacity}
 }
+
+// Has reports whether name is a registered prototype icon.
+func Has(name string) bool {
+	_, ok := prototypeIcons[name]
+	return ok
+}

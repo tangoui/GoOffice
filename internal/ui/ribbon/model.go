@@ -141,3 +141,29 @@ func clip(items ...Item) []Item {
 		S(I(i18n.T("ribbon.toolbar.cut"), "cut", ""), I(i18n.T("ribbon.toolbar.copy"), "copy", ""), I(i18n.T("ribbon.toolbar.formatPainter"), "brush", "brush", Item{Pressed: "brush"})),
 	}, items...)
 }
+
+// ActionIcons maps every ribbon action (all document kinds, contextual tabs
+// included) to the icon its button shows, so other surfaces such as the
+// command palette can reuse it. The first icon seen for an action wins.
+func ActionIcons() map[string]string {
+	out := make(map[string]string)
+	var walk func([]Item)
+	walk = func(items []Item) {
+		for _, item := range items {
+			if item.Action != "" && item.Icon != "" {
+				if _, ok := out[item.Action]; !ok {
+					out[item.Action] = item.Icon
+				}
+			}
+			walk(item.Children)
+		}
+	}
+	for _, k := range []kind.Kind{kind.DOC, kind.XLS, kind.PPT, kind.PDF} {
+		for _, tabs := range [][]Tab{For(k), contextual()[k]} {
+			for _, tab := range tabs {
+				walk(tab.Items)
+			}
+		}
+	}
+	return out
+}

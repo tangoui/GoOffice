@@ -1,9 +1,12 @@
 package shell
 
 import (
+	"gooffice/internal/ui/icons"
+	"gooffice/internal/ui/ribbon"
 	"image/color"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -154,14 +157,52 @@ func (s *Shell) drawPalette(c *ui.Context) {
 	}
 }
 
-// paletteCommandIcons gives registry commands the same icons the ribbon and
-// menus use; commands without one leave the icon slot blank.
+// paletteCommandIcons covers commands that have no ribbon button of their
+// own (menus, home tools, toolbar modes); everything else reuses the icon of
+// the ribbon button with the same action.
 var paletteCommandIcons = map[string]string{
 	"save": "save", "saveas": "saveas", "print": "print", "undo": "undo", "redo": "redo",
 	"ai": "ai", "share": "share", "open": "open", "settings": "gear", "close": "close",
-	"new": "new", "theme": "moon", "find": "find", "fr:find": "find", "pd:dual": "side",
-	"pd:read": "read", "pd:export": "extract", "zoomto": "fit", "sign": "sign",
-	"stamp": "stamp", "brush": "brush",
+	"new": "new", "theme": "moon", "find": "find", "fr:find": "find", "fr:replace": "find",
+	"fr:goto": "find", "pd:dual": "side", "pd:read": "read", "pd:export": "extract",
+	"zoomto": "fit", "sign": "sign", "stamp": "stamp", "brush": "brush", "palette": "cmd",
+	"macros": "play", "plugin": "box", "batch": "zip", "capture": "crop",
+	"merge": "merge", "split": "split", "zip": "zip", "ocr": "ocr",
+	"tools:merge": "merge", "tools:split": "split", "tools:compress": "zip", "tools:ocr": "ocr",
+	"tool:st": "strike", "tool:rect": "shape", "tool:ellipse": "shape", "tool:line": "pen",
+	"tool:arrow": "pen", "tool:img": "image", "tool:link": "link", "tool:redact": "lock",
+	"pd:redact": "lock", "pd:rdfind": "find", "pd:rdapply": "lock", "pd:sign-cert": "sign",
+	"pd:verify": "check", "pd:priv": "trash", "pd:compare": "compare", "annlist": "comment",
+	"poster:png": "image", "poster:pdf": "saveas", "diagram:png": "image", "diagram:svg": "image",
+	"diagram:pdf": "saveas", "diagram:connect": "link", "diagram:child": "plus2",
+	"diagram:sibling": "plus2", "diagram:fold": "down",
 }
 
-func paletteCommandIcon(id string) string { return paletteCommandIcons[id] }
+var paletteRibbonIcons = sync.OnceValue(ribbon.ActionIcons)
+
+// paletteCommandIcon picks the icon for a registry command: an explicit
+// entry, then the matching ribbon button, then the icon named by the part
+// after the last colon (tool:select → select), then the action family.
+func paletteCommandIcon(id string) string {
+	if name := paletteCommandIcons[id]; name != "" {
+		return name
+	}
+	if name := paletteRibbonIcons()[id]; name != "" {
+		return name
+	}
+	if i := strings.LastIndexByte(id, ':'); i >= 0 && icons.Has(id[i+1:]) {
+		return id[i+1:]
+	}
+	for _, family := range []struct{ prefix, icon string }{
+		{"pd:conv:", "conv"}, {"pd:pg:", "page1"}, {"pd:hf", "header"}, {"pd:", "page1"},
+		{"dimg:wrap:", "wrap"}, {"dimg:al:", "al"}, {"dimg:", "image"}, {"dt:st-", "tstyle"},
+		{"dt:", "table"}, {"d:block:", "text"}, {"d:view:", "eye"}, {"d:trk:", "track"},
+		{"d:cmt:", "comment"}, {"d:chinese:", "text"}, {"flag:", "check"}, {"exec:", "text"},
+		{"diagram:", "shape"}, {"x:", "table"}, {"p:", "newslide"}, {"d:", "text"},
+	} {
+		if strings.HasPrefix(id, family.prefix) {
+			return family.icon
+		}
+	}
+	return ""
+}
