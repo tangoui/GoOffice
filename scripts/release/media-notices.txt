@@ -1,0 +1,8 @@
+GoOffice PPT media runtime
+FFmpeg 6.1.7 and libmpv 0.36.0 are used under LGPL-2.1-or-later.
+The distribution includes the shared FFmpeg and FriBidi libraries and libmpv.
+The Release asset gooffice-media-source.tar.gz contains the corresponding
+source archives, SHA-256 hashes, and the exact build recipe.
+The build recipe links libass, FreeType (FreeType License), and HarfBuzz into
+libmpv. Their notices are provided with the runtime.
+Upstream archives and versions are listed in media-sources.tsv in the asset.

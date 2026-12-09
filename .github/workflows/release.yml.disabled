@@ -26,10 +26,18 @@ jobs:
         include:
           - platform: darwin
             runner: macos-15
+            artifact: darwin
           - platform: windows
             runner: ubuntu-24.04
+            artifact: windows
           - platform: linux
             runner: ubuntu-24.04
+            arch: amd64
+            artifact: linux-amd64
+          - platform: linux
+            runner: ubuntu-24.04-arm
+            arch: arm64
+            artifact: linux-arm64
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -39,9 +47,23 @@ jobs:
       - name: Verify release version
         run: test "${GITHUB_REF_NAME#v}" = "$(python3 -c 'import json; print(json.load(open("tan.json"))["version"])')"
       - run: go install "$TAN_MODULE"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install media build tools
+        run: python -m pip install meson==1.8.5 ninja==1.13.0
       - name: Install NSIS and Windows signing utility
         if: matrix.platform == 'windows'
-        run: sudo apt-get update && sudo apt-get install -y nsis osslsigncode
+        run: |
+          sudo apt-get update && sudo apt-get install -y nsis osslsigncode nasm pkg-config
+          archive=llvm-mingw-20260324-ucrt-ubuntu-22.04-x86_64.tar.xz
+          curl -fsSL --retry 3 "https://github.com/mstorsjo/llvm-mingw/releases/download/20260324/$archive" -o "$RUNNER_TEMP/$archive"
+          printf '%s  %s\n' f92b02c4f835470deb5ac5fb92ddb458239e80ddff9ce8867155679ee5f57ffc "$RUNNER_TEMP/$archive" | sha256sum -c
+          tar -xf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP"
+          printf '%s\n' "$RUNNER_TEMP/${archive%.tar.xz}/bin" >> "$GITHUB_PATH"
+      - name: Install macOS media build tools
+        if: matrix.platform == 'darwin'
+        run: HOMEBREW_NO_AUTO_UPDATE=1 brew install nasm pkgconf
       - name: Load Windows signing certificate
         if: matrix.platform == 'windows'
         env:
@@ -78,32 +100,41 @@ jobs:
           fi
       - name: Install AppImage tooling
         if: matrix.platform == 'linux'
+        env:
+          ARCH: ${{ matrix.arch }}
         run: |
-          sudo apt-get update && sudo apt-get install -y squashfs-tools
+          sudo apt-get update && sudo apt-get install -y squashfs-tools libpulse-dev patchelf nasm pkg-config
+          case "$ARCH" in
+            amd64) machine=x86_64; hash=ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 ;;
+            arm64) machine=aarch64; hash=f0837e7448a0c1e4e650a93bb3e85802546e60654ef287576f46c71c126a9158 ;;
+          esac
           tool="$RUNNER_TEMP/appimagetool"
-          curl -fsSL --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$tool"
-          printf '%s  %s\n' ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 "$tool" | sha256sum -c
+          curl -fsSL --retry 3 "https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-$machine.AppImage" -o "$tool"
+          printf '%s  %s\n' "$hash" "$tool" | sha256sum -c
           chmod +x "$tool"
           printf '%s\n' "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Build installers
         env:
           PLATFORM: ${{ matrix.platform }}
+          ARCH: ${{ matrix.arch }}
+          ARTIFACT: ${{ matrix.artifact }}
           TANGO_WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
           APPLE_SIGN_IDENTITY: ${{ vars.APPLE_SIGN_IDENTITY }}
           APPIMAGE_EXTRACT_AND_RUN: '1'
         run: |
           if [ "$PLATFORM" = darwin ]; then export TANGO_SIGN_IDENTITY="$APPLE_SIGN_IDENTITY"; fi
-          scripts/release/package.sh "$PLATFORM"
+          scripts/release/media-runtime.sh fetch build/media-runtime/sources
+          scripts/release/package.sh "$PLATFORM" build/release "$ARCH"
           cd build/release
           case "$PLATFORM" in
             darwin) tar -cf ../../darwin.tar darwin-* ./*.dmg ;;
             windows) tar -cf ../../windows.tar windows-* ./*-setup.exe ;;
-            linux) tar -cf ../../linux.tar linux-* ./*.deb ./*.AppImage ;;
+            linux) tar -cf "../../$ARTIFACT.tar" linux-* ./*.deb ./*.AppImage ;;
           esac
       - uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.platform }}
-          path: ${{ matrix.platform }}.tar
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.artifact }}.tar
           if-no-files-found: error
 
   release:
@@ -127,7 +158,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p build/release build/previous release
-          for platform in darwin windows linux; do
+          for platform in darwin windows linux-amd64 linux-arm64; do
             tar -xf "artifacts/$platform/$platform.tar" -C build/release
           done
           previous=$(gh release list --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // empty')
@@ -137,7 +168,9 @@ jobs:
               --pattern '*.app.tar.gz' --pattern '*.AppImage' --pattern '*-windows-*.exe'
             previous_args=(-prev build/previous)
           fi
-          tan release-manifest -build build/release -o release -linux appimage -windows exe "${previous_args[@]}"
+          tan release-manifest -build build/release -o release -linux appimage -windows nsis "${previous_args[@]}"
+          scripts/release/media-runtime.sh source build/media-runtime/sources
+          cp build/media-runtime/sources/gooffice-media-source.tar.gz release/
           jq -e '(.manifest.platforms | keys) == ["darwin-amd64","darwin-arm64","linux-amd64","linux-arm64","windows-amd64","windows-arm64"]' release/latest.json
-          cp build/release/*.dmg build/release/*-setup.exe build/release/*.deb release/
+          cp build/release/*.dmg build/release/*.deb release/
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes

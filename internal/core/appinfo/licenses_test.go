@@ -10,6 +10,8 @@ func TestThirdPartyLicenses(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := map[string]string{
+		"FFmpeg":                          "LGPL-2.1-or-later",
+		"libmpv":                          "LGPL-2.1-or-later",
 		"github.com/tangoui/tango":        "MIT",
 		"github.com/klippa-app/go-pdfium": "MIT",
 		"github.com/xuri/excelize/v2":     "BSD-3-Clause",
