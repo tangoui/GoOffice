@@ -44,7 +44,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		return dialog.Save(app, dialog.FileOptions{
 			Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
-				{Name: i18n.T("shell.open.excelWorkbook"), Patterns: []string{"*.xlsx"}},
+				{Name: i18n.T("shell.open.excelWorkbook"), Patterns: []string{"*.xlsx", "*.xlsm"}},
 				{Name: i18n.T("legacy.filter.excel"), Patterns: []string{"*.xls"}},
 				{Name: i18n.T("shell.open.csvCommaDelimited"), Patterns: []string{"*.csv"}},
 				{Name: i18n.T("shell.open.opendocumentSpreadsheet"), Patterns: []string{"*.ods"}},
@@ -304,7 +304,7 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.properties.open || s.protection.open || s.lockedOffice.open || s.templates.open || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.docSave.text.open || s.pptSave.open || widget.MenuOpen(c) {
+	if s.macroModalOpen() || s.settingsOpen || s.properties.open || s.protection.open || s.lockedOffice.open || s.templates.open || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.docSave.text.open || s.pptSave.open || widget.MenuOpen(c) {
 		return
 	}
 	if s.handleRibbonKey(c, key) {

@@ -62,6 +62,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	}})
 	add(command.Command{ID: "sign", Label: i18n.T("ribbon.toolbar.signature"), Enabled: func() bool { return s.activePDF() == nil || s.pdfEditable() }, Run: func(string) { s.openPDFSignature() }})
 	add(command.Command{ID: "stamp", Label: i18n.T("ribbon.toolbar.stamp"), Enabled: s.pdfEditable, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps()[0]) }})
+	s.registerMacros(add)
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
 	s.registerPDFToolPages(add)

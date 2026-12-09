@@ -29,6 +29,7 @@ import (
 )
 
 type Shell struct {
+	macros           macroShell
 	commandLocale    string
 	ofdOutput        func(string) (string, error)
 	pptDisplays      func() []screen.Display
@@ -176,6 +177,7 @@ func (s *Shell) draw(c *ui.Context) {
 				s.drawTabs(c)
 			}
 			s.drawLegacyProgress(c)
+			s.drawMacroNotice(c, doc)
 			if v, ok := doc.Payload.(*versionPreview); ok {
 				s.drawVersionPreview(c, v)
 				return
@@ -234,6 +236,7 @@ func (s *Shell) draw(c *ui.Context) {
 		}
 		c.Invalidate()
 	}
+	s.drawMacroManager(c)
 	s.drawClose(c)
 	s.drawSettings(c)
 	s.drawHistory(c)
