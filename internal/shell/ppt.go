@@ -20,6 +20,8 @@ import (
 )
 
 type pptDocument struct {
+	anim              pptAnimationState
+	show              *pptShowState
 	brush             *pptx.SpShape
 	dialog            pptDialogState
 	flags             map[string]bool
@@ -256,8 +258,13 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 				ui.Column(c, func() { s.drawPPTNotes(c, tab, v) }, layout.H(v.notesHeight), layout.Shrink(0)).Bg(p.Panel)
 			}
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0)).Bg(p.Desk)
+		if v.anim.pane {
+			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
+			s.drawPPTAnimation(c, tab, v)
+		}
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPPTDialogs(c, v, tab)
+	s.drawPPTShowSettings(c, v)
 }
 
 func (v *pptDocument) status() []string {

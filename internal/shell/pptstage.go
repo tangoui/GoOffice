@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/tangoui/tango/ui"
@@ -55,6 +56,9 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		h -= v.notesHeight
 	}
 	width := c.Size().W - left
+	if v.anim.pane {
+		width -= 261
+	}
 	box := ui.Div(c, layout.Size(width, max(1, h)), layout.MinW(0)).
 		Semantics(a11y.RoleGroup, "幻灯片编辑区").A11yKeyboard().Clip()
 	v.focus = box.ID()
@@ -119,10 +123,27 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 			skip = shape.ID
 		}
 	}
+	now := time.Now()
+	activePreview := v.anim.preview.Active(now)
+	var kind string
+	phase := 1.0
+	if tr := v.current().Transition; tr != nil && !v.anim.transition.IsZero() {
+		kind = tr.Kind
+		phase = slideview.Phase(now.Sub(v.anim.transition), tr.DurMs)
+	}
+	if activePreview || phase < 1 {
+		c.WakeAt(c.Now().Add(time.Second / 60))
+	}
 	box.Paint(func(l *paint.List, r geom.Rect) {
 		area, scale := pptStageRect(r, v, tab.Zoom)
 		l.Shadows(area, geom.Rad(2), []paint.Shadow{{Y: 2, Blur: 6, Color: color.NRGBA{A: 38}}, {Y: 16, Blur: 40, Spread: -16, Color: color.NRGBA{A: 89}}})
-		slidepaint.Paint(l, v.current(), v.p, scale, slidepaint.Opt{Origin: geom.Pt(area.X, area.Y), Assets: v.images, PlaceholderHints: true, SkipTextID: skip})
+		opt := slidepaint.Opt{Origin: geom.Pt(area.X, area.Y), Assets: v.images, PlaceholderHints: true, SkipTextID: skip}
+		if activePreview {
+			opt.Object = func(id int) slidepaint.ObjectFrame {
+				return visualAnimation(v.anim.preview.Object(id, now), objectBounds(v.current().Shapes, id, scale, v.p, v.current()), area.H)
+			}
+		}
+		paintPPTTransition(l, v.p, v.current(), area, scale, opt, kind, phase)
 		l.Clip(area, geom.Rad(2))
 		if v.flags["pgrid"] {
 			grid := color.NRGBA{A: 16}
@@ -134,6 +155,9 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 				y := area.Y + area.H*float32(i)/12
 				l.Line(geom.Pt(area.X, y), geom.Pt(area.X+area.W, y), 1, grid)
 			}
+		}
+		if v.anim.pane || tab.RibbonTab == "动画" {
+			drawAnimationBadges(l, area, scale, v)
 		}
 		drawPPTOverlays(l, area, scale, v)
 		if v.edit != nil && len(boxText.Paras) > 0 {

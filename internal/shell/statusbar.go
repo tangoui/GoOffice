@@ -78,7 +78,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					hit := buttonHit(c, box, control.label, ppt == nil && view == nil && (word == nil || word.editor == nil), p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
 					if ppt != nil && hit.Clicked {
-						ppt.viewMode = i
+						if i == 3 {
+							s.startPPTShow(ppt, ppt.index, false)
+						} else {
+							ppt.viewMode = i
+						}
 						c.Invalidate()
 					}
 					if view != nil && hit.Clicked {

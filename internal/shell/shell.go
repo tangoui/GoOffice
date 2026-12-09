@@ -25,6 +25,7 @@ import (
 )
 
 type Shell struct {
+	pptLaunch    func(*pptDocument, *pptShowState)
 	pptClipboard pptClipboardState
 	reg          *command.Registry
 	ws           *workspace.Workspace

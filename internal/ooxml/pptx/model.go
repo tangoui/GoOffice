@@ -141,8 +141,9 @@ func (*Group) isShape()        {}
 func (*RawShape) isShape()     {}
 
 type Transition struct {
-	Kind  string
-	DurMs int
+	Direction string
+	Kind      string
+	DurMs     int
 }
 
 type Timing struct {

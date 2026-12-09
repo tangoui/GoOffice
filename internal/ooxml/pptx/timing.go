@@ -29,6 +29,7 @@ func (p *Presentation) readTransition(n *xmlx.Node) *Transition {
 	for _, c := range n.Children {
 		if c.Kind == xmlx.Element && c.Namespace() == p.p && slices.Contains(transitions, c.Name.Local) {
 			out.Kind = c.Name.Local
+			out.Direction = c.Get("", "dir")
 			break
 		}
 	}
@@ -45,13 +46,16 @@ func (p *Presentation) writeTransition(parent, old *xmlx.Node, t Transition) xml
 			n.DelAttr(p14, "dur")
 		}
 	}
-	if before == nil || before.Kind != t.Kind {
+	if before == nil || before.Kind != t.Kind || before.Direction != t.Direction {
 		var previous *xmlx.Node
 		if before != nil {
 			previous = n.Child(p.p, before.Kind)
 		}
 		if slices.Contains(transitions, t.Kind) {
-			e := p.node(&n, t.Kind)
+			e := dml.Element(&n, n.Child(p.p, t.Kind), p.p, "p", t.Kind)
+			if t.Direction != "" {
+				e.SetAttr("", "", "dir", t.Direction)
+			}
 			if previous != nil {
 				dml.ReplaceChild(&n, previous, e)
 			} else {

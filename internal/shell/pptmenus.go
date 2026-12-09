@@ -28,6 +28,10 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 	case "形状", "版式", "排列", "符号", "配色方案", "背景", "幻灯片大小", "对齐", "旋转", "形状效果",
 		"文本对齐", "文字方向", "艺术字样式", "表格", "底纹", "插入", "删除", "复制", "剪切", "粘贴", "页眉页脚":
 		return true, ""
+	case "效果选项", "速度 0.7 秒":
+		return true, ""
+	case "声音":
+		return false, "M5"
 	case "音频", "视频", "比较", "拼写检查", "新建批注", "节":
 		return false, "M5"
 	}
@@ -57,6 +61,8 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 	}
 	if it.Action == "" {
 		switch it.Label {
+		case "速度 0.7 秒":
+			return s.openPPTAnimationMenu(c, r, it.Label)
 		case "复制", "剪切", "粘贴":
 			s.usePPTClipboard(c, v, it.Label)
 			return true
@@ -138,7 +144,12 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return true
 			}))
 		}
+	case "效果选项":
+		return s.openPPTAnimationMenu(c, r, title)
 	case "配色方案", "更多样式":
+		if title == "更多样式" && tab.RibbonTab == "动画" {
+			return s.openPPTAnimationMenu(c, r, title)
+		}
 		for _, name := range []string{"品牌蓝", "简白", "深夜", "暖橙"} {
 			items = append(items, act(name, "", "theme", name))
 		}

@@ -38,6 +38,7 @@ var pptActions = map[string]string{
 
 func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	s.registerPPTContext(add)
+	s.registerPPTAnimation(add)
 	for id, label := range pptActions {
 		add(command.Command{ID: "p:" + id, Label: label, Enabled: func() bool { return s.activePPT() != nil },
 			Run: func(arg string) { s.pptCommand(id, arg) }, Checked: func() bool { return s.pptChecked(id) }})
