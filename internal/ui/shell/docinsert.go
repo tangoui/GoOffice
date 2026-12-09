@@ -296,6 +296,13 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 	case "页码":
 		add("页脚", func() { s.openWordHeader(v, e.SectionIndex(), true, true) })
 		add("页眉", func() { s.openWordHeader(v, e.SectionIndex(), false, true) })
+	case "形状":
+		for _, shape := range wordShapes {
+			add(shape.name, func() {
+				e.InsertInline(&docx.TextBox{Geometry: shape.geometry, WidthEMU: 120 * 12700, HeightEMU: 80 * 12700,
+					Blocks: []docx.Block{&docx.Paragraph{}}})
+			})
+		}
 	case "文本框":
 		add("横排文本框", func() { p.textMode, p.textValue, p.textDialog = "文本框", "", true })
 		add("竖排文本框", func() { p.textMode, p.textValue, p.textDialog = "竖排文本框", "", true })

@@ -131,6 +131,7 @@ type Image struct {
 }
 
 type TextBox struct {
+	Geometry               string
 	Blocks                 []Block
 	WidthEMU, HeightEMU    int64
 	OffsetXEMU, OffsetYEMU int64

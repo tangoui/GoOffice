@@ -143,8 +143,12 @@ func (p wordPainter) boxes(boxes []layout.Box, x, y float32) {
 			}
 		case layout.TextBoxBox:
 			r := p.rect(v.Frame, x, y)
-			p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
-			p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			if v.TextBox != nil && v.TextBox.Geometry != "" {
+				p.drawWordShape(r, v.TextBox.Geometry)
+			} else {
+				p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
+				p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			}
 			p.list.Clip(r, geom.Rad(0))
 			p.boxes(v.Content, r.X, r.Y)
 			p.list.Pop()
