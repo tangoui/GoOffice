@@ -21,6 +21,9 @@ type Show struct {
 	started, stepStart, timeStarted, timePaused time.Time
 	paused, restore                             bool
 	number                                      string
+	visit                                       int
+	rehearsal                                   map[int]time.Duration
+	rehearsalStart                              time.Time
 }
 
 func NewShow(slides []*pptx.Slide, first int, now func() time.Time) *Show {
@@ -52,8 +55,11 @@ func (s *Show) Jump(index int) bool {
 	return true
 }
 func (s *Show) jump(index int, transition bool) {
+	now := s.now()
+	s.recordTime(now)
 	s.Index, s.Step, s.Blank = index, 0, ""
-	s.started, s.stepStart = s.now(), s.now()
+	s.started, s.stepStart = now, now
+	s.visit++
 	s.motions, s.lastStep = timeline(s.Slides[index], false)
 	s.restore = !transition
 }
@@ -77,7 +83,7 @@ func (s *Show) Next() {
 	} else if s.Loop {
 		s.jump(s.visible[0], true)
 	} else {
-		s.Ended = true
+		s.End()
 	}
 }
 func (s *Show) Prev() {
@@ -118,7 +124,7 @@ func (s *Show) Key(key string) {
 	case "left", "up", "backspace", "pageup", "p":
 		s.Prev()
 	case "escape":
-		s.Ended = true
+		s.End()
 	case "home":
 		if len(s.visible) > 0 {
 			s.Jump(s.visible[0])
@@ -202,6 +208,7 @@ func (s *Show) Presenter() PresenterState {
 }
 func (s *Show) ToggleTimer() {
 	now := s.now()
+	s.recordTime(now)
 	if s.paused {
 		s.timeStarted = s.timeStarted.Add(now.Sub(s.timePaused))
 	} else {
@@ -214,4 +221,68 @@ func (s *Show) ResetTimer() {
 	if s.paused {
 		s.timePaused = s.timeStarted
 	}
+}
+
+func (s *Show) Visit() int { return s.visit }
+
+func (s *Show) End() {
+	if !s.Ended {
+		s.recordTime(s.now())
+		s.Ended = true
+	}
+}
+
+func (s *Show) StartRehearsal() {
+	s.rehearsal = make(map[int]time.Duration)
+	s.rehearsalStart = s.now()
+}
+
+func (s *Show) recordTime(now time.Time) {
+	if s.rehearsal == nil {
+		return
+	}
+	if !s.paused && !s.Ended && now.After(s.rehearsalStart) {
+		s.rehearsal[s.Index] += now.Sub(s.rehearsalStart)
+	}
+	s.rehearsalStart = now
+}
+
+func (s *Show) FinishRehearsal() map[int]time.Duration {
+	s.recordTime(s.now())
+	result := s.rehearsal
+	s.rehearsal = nil
+	return result
+}
+
+func (s *Show) AdvanceDeadline(kiosk time.Duration) (time.Time, bool) {
+	if s.Ended || s.Blank != "" || s.rehearsal != nil {
+		return time.Time{}, false
+	}
+	if kiosk > 0 {
+		if d, ok := s.Slides[s.Index].AdvanceTime(); ok {
+			kiosk = max(time.Millisecond, d)
+		}
+		return s.stepStart.Add(kiosk), true
+	}
+	if s.Step >= s.lastStep {
+		if d, ok := s.Slides[s.Index].AdvanceTime(); ok {
+			return s.started.Add(d), true
+		}
+	}
+	return time.Time{}, false
+}
+
+// SetExportTime distributes click steps over the recorded slide duration.
+func (s *Show) SetExportTime(at, duration time.Duration) {
+	s.started = s.now().Add(-at)
+	s.Step = 0
+	var stepAt time.Duration
+	for step := 1; step <= s.lastStep; step++ {
+		next := duration * time.Duration(step) / time.Duration(s.lastStep+1)
+		if next > at {
+			break
+		}
+		s.Step, stepAt = step, next
+	}
+	s.stepStart = s.started.Add(stepAt)
 }

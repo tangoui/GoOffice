@@ -97,9 +97,9 @@ type Pic struct {
 }
 
 type GraphicFrame struct {
+	SmartArt    *smartart.Diagram
 	ID          int
 	Name        string
-	SmartArt    *smartart.Diagram
 	Xfrm        dml.Xfrm
 	URI, RelID  string // RelID is set for a chart.
 	Table       *Table
@@ -150,6 +150,8 @@ type Transition struct {
 	Direction string
 	Kind      string
 	DurMs     int
+	AdvanceMs *int
+	Sound     *TransitionSound
 }
 
 type Timing struct {

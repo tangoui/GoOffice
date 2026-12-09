@@ -134,6 +134,7 @@ func (p *Presentation) writeSlide(s *Slide) xmlx.Node {
 	} else {
 		dml.RemoveChild(&n, old)
 	}
+	p.writeMediaTiming(&n, s)
 	return n
 }
 
