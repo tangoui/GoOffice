@@ -11,6 +11,25 @@ import (
 
 const defaultWidth, defaultHeight = 12192000, 6858000
 
+// DefaultLayoutName is the name stored in GoOffice's original blank template.
+func DefaultLayoutName(kind string) string {
+	switch kind {
+	case "title":
+		return "标题幻灯片"
+	case "obj":
+		return "标题和内容"
+	case "twoObj":
+		return "两栏内容"
+	case "titleOnly":
+		return "仅标题"
+	case "blank":
+		return "空白"
+	case "twoTxTwoObj":
+		return "比较"
+	}
+	return ""
+}
+
 // New creates a widescreen presentation with a theme, master and editable layouts.
 func New() *Presentation {
 	p := &Presentation{pkg: opc.New(), p: pptNS, a: dml.Namespace, r: strings.TrimSuffix(opc.OfficeRel, "/"),
@@ -28,20 +47,21 @@ func New() *Presentation {
 	title := place{"title", 0, 7, 7, 86, 12}
 	body := place{"body", 1, 7, 24, 86, 64}
 	choices := []struct {
-		name, kind string
-		shapes     []place
+		kind   string
+		shapes []place
 	}{
-		{"标题幻灯片", "title", []place{{"ctrTitle", 0, 10, 32, 80, 18}, {"subTitle", 1, 15, 54, 70, 10}}},
-		{"标题和内容", "obj", []place{title, body}},
-		{"两栏内容", "twoObj", []place{title, {"body", 1, 7, 24, 41, 64}, {"body", 2, 52, 24, 41, 64}}},
-		{"仅标题", "titleOnly", []place{title}},
-		{"空白", "blank", nil},
-		{"比较", "twoTxTwoObj", []place{title, {"subTitle", 1, 7, 22, 41, 8}, {"body", 2, 7, 32, 41, 56}, {"subTitle", 3, 52, 22, 41, 8}, {"body", 4, 52, 32, 41, 56}}},
+		{"title", []place{{"ctrTitle", 0, 10, 32, 80, 18}, {"subTitle", 1, 15, 54, 70, 10}}},
+		{"obj", []place{title, body}},
+		{"twoObj", []place{title, {"body", 1, 7, 24, 41, 64}, {"body", 2, 52, 24, 41, 64}}},
+		{"titleOnly", []place{title}},
+		{"blank", nil},
+		{"twoTxTwoObj", []place{title, {"subTitle", 1, 7, 22, 41, 8}, {"body", 2, 7, 32, 41, 56}, {"subTitle", 3, 52, 22, 41, 8}, {"body", 4, 52, 32, 41, 56}}},
 	}
 	var list strings.Builder
 	for i, choice := range choices {
 		path := fmt.Sprintf("ppt/slideLayouts/slideLayout%d.xml", i+1)
-		layout := &Layout{PartName: path, Name: choice.name, Kind: choice.kind, Master: master, SlideStyle: SlideStyle{ShowMasterShapes: true}}
+		name := DefaultLayoutName(choice.kind)
+		layout := &Layout{PartName: path, Name: name, Kind: choice.kind, Master: master, SlideStyle: SlideStyle{ShowMasterShapes: true}}
 		var shapes strings.Builder
 		for j, ph := range choice.shapes {
 			size := 2200
@@ -51,7 +71,7 @@ func New() *Presentation {
 			fmt.Fprintf(&shapes, `<p:sp><p:nvSpPr><p:cNvPr id="%d" name="%s"/><p:cNvSpPr/><p:nvPr><p:ph type="%s" idx="%d"/></p:nvPr></p:nvSpPr><p:spPr><a:xfrm><a:off x="%d" y="%d"/><a:ext cx="%d" cy="%d"/></a:xfrm></p:spPr><p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:pPr><a:defRPr sz="%d"/></a:pPr><a:endParaRPr sz="%d"/></a:p></p:txBody></p:sp>`,
 				j+2, ph.kind, ph.kind, ph.index, ph.x*defaultWidth/100, ph.y*defaultHeight/100, ph.w*defaultWidth/100, ph.h*defaultHeight/100, size, size)
 		}
-		content := strings.Replace(emptyShapeTree, "<p:cSld>", `<p:cSld name="`+choice.name+`">`, 1)
+		content := strings.Replace(emptyShapeTree, "<p:cSld>", `<p:cSld name="`+name+`">`, 1)
 		content = strings.Replace(content, "</p:spTree>", shapes.String()+"</p:spTree>", 1)
 		data := `<p:sldLayout ` + ns + ` type="` + choice.kind + `" preserve="1">` + content + `<p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>`
 		p.pkg.AddPart(path, pptContentType+"slideLayout+xml", []byte(data))

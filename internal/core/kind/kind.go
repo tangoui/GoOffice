@@ -27,7 +27,7 @@ func FromPath(path string) (Kind, bool) {
 		return PDF, true
 	case ".xlsx", ".xlsm", ".csv", ".xls", ".et", ".ods":
 		return XLS, true
-	case ".docx", ".doc", ".wps", ".odt", ".rtf", ".txt", ".html", ".htm":
+	case ".docx", ".docm", ".doc", ".wps", ".odt", ".rtf", ".txt", ".html", ".htm":
 		return DOC, true
 	case ".pptx", ".ppt", ".dps", ".odp":
 		return PPT, true

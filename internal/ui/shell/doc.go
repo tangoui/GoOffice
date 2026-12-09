@@ -50,6 +50,10 @@ type wordDocument struct {
 	insert           wordInsertState
 	smartArt         wordSmartArtEditor
 	review           wordReviewState
+	chinese          wordChineseState
+	merge            wordMailMerge
+	speech           wordSpeechState
+	translation      wordTranslationState
 	mode             wordViewMode
 	folded           map[string]bool
 	pageSetup        wordPageSettings
@@ -172,6 +176,10 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	if !s.collapsed {
 		height -= theme.RibbonHeight
 	}
+	if view.speech.open {
+		s.drawWordSpeech(c, view)
+		height -= 44
+	}
 	ui.Row(c, func() {
 		if left > 0 {
 			s.drawWordOutline(c, view, left)
@@ -200,6 +208,9 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordSmartArtEditor(c, view)
 		s.drawWordReviewDialogs(c, view)
+		s.drawWordChinese(c, view)
+		s.drawWordMailMerge(c, view)
+		s.drawWordTranslation(c, view)
 		s.drawWordPageSettings(c, view)
 	}
 }
@@ -323,6 +334,7 @@ func (s *Shell) editDocumentInput(c *ui.Context, tab *workspace.Doc, v *wordDocu
 		default:
 			continue
 		}
+		v.speech.stop()
 		tab.Dirty = e.Dirty()
 		v.blinkStart = c.Now()
 		v.jump, v.jumpPage = true, -1

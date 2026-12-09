@@ -155,6 +155,16 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 		}
 		patch("sz", "val", value)
 	}
+	if before.Combine != props.Combine {
+		value := ""
+		if props.Combine {
+			value = "1"
+		}
+		patch("eastAsianLayout", "combine", value)
+	}
+	if before.CombineBrackets != props.CombineBrackets {
+		patch("eastAsianLayout", "combineBrackets", props.CombineBrackets)
+	}
 	if before.SpacingTwips != props.SpacingTwips {
 		patch("spacing", "val", strconv.Itoa(props.SpacingTwips))
 	}

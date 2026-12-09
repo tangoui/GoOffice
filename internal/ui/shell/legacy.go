@@ -59,7 +59,7 @@ func legacyPath(path string) bool {
 
 func modernOfficeFormat(path string) kind.Format {
 	switch strings.ToLower(filepath.Ext(path)) {
-	case ".docx":
+	case ".docx", ".docm":
 		return kind.FormatDOCX
 	case ".xlsx", ".xlsm":
 		return kind.FormatXLSX

@@ -112,7 +112,8 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		return false
 	}
 	path := x.doc.Path
-	if promptLegacySave(x.doc, saveAs, ".xlsx") || path == "" {
+	macroExt := sheetMacroExtension(x.book)
+	if promptLegacySave(x.doc, saveAs, ".xlsx") || path == "" || checkMacroSave(path, macroExt) != nil {
 		if s.xlsOutput == nil {
 			return false
 		}
@@ -120,6 +121,9 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		defaultExt := ".xlsx"
 		if extension(path) == ".ods" {
 			defaultExt = ".ods"
+		}
+		if macroExt != "" && checkMacroSave("workbook"+defaultExt, macroExt) != nil {
+			defaultExt = macroExt
 		}
 		out, err := s.xlsOutput(base + defaultExt)
 		if err != nil {
@@ -138,7 +142,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 			return saveAs && !closeAfter && s.saveOfficePDFPath(x.doc, path)
 		case "":
 			path += defaultExt
-		case ".xlsx", ".xls", ".csv", ".ods":
+		case ".xlsx", ".xlsm", ".xls", ".csv", ".ods":
 		default:
 			widget.Toast(i18n.T("sheet.io.selectAnXlsxCsvOdsOrPdfFile"))
 			return false

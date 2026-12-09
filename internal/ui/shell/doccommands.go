@@ -81,6 +81,10 @@ var wordFormatCommands = i18n.ByLocale(func() map[string]string {
 })
 
 func (s *Shell) registerWordFormat(add func(command.Command)) {
+	s.registerWordChinese(add)
+	s.registerWordMailMerge(add)
+	s.registerWordSpeech(add)
+	s.registerWordTranslation(add)
 	keys := make([]string, 0, len(wordFormatCommands()))
 	for key := range wordFormatCommands() {
 		keys = append(keys, key)
@@ -327,6 +331,7 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 
 func (s *Shell) wordChanged(v *wordDocument) {
 	if v == s.activeDocument() && v.editor != nil {
+		v.speech.stop()
 		s.ws.Active().Dirty = v.editor.Dirty()
 		v.blinkStart = time.Now()
 	}

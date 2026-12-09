@@ -12,6 +12,7 @@ type pptHistoryEntry struct {
 	slide   *pptx.Slide
 	local   *slideview.View
 	restore func()
+	reverse func()
 }
 
 func (v *pptDocument) record(entry pptHistoryEntry) {
@@ -73,7 +74,11 @@ func (v *pptDocument) travel(redo bool) bool {
 	v.edit = nil
 	other := entry
 	if entry.restore != nil {
-		other.restore = v.deckState()
+		if entry.reverse != nil {
+			other.restore, other.reverse = entry.reverse, entry.restore
+		} else {
+			other.restore = v.deckState()
+		}
 		entry.restore()
 	} else {
 		index := slices.Index(v.p.Slides, entry.slide)

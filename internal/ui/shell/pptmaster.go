@@ -1,0 +1,415 @@
+package shell
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+
+	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/ooxml/dml"
+	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/slidepaint"
+	"gooffice/internal/ui/widget"
+)
+
+const pptMasterMode = 4
+
+type pptMasterEditor struct {
+	master *pptx.Master
+	page   *pptx.Layout
+	open   bool
+	action string
+	name   string
+	bg     string
+	field  string
+	values [4]string
+	major  string
+	minor  string
+	color  string
+	rgb    string
+	phType string
+}
+
+var masterColorKeys = []string{
+	"accent1", "accent2", "accent3", "accent4", "accent5", "accent6",
+	"dk1", "dk2", "lt1", "lt2", "hlink", "folHlink",
+}
+
+func (v *pptDocument) openMaster() {
+	if len(v.p.Masters) == 0 {
+		return
+	}
+	m := v.p.Masters[0]
+	var page *pptx.Layout
+	if current := v.current(); current != nil && current.Layout != nil && current.Layout.Master != nil {
+		page = current.Layout
+		m = page.Master
+	}
+	v.edit = nil
+	v.master.selectPage(m, page)
+	v.viewMode = pptMasterMode
+}
+
+func (d *pptMasterEditor) selectPage(m *pptx.Master, l *pptx.Layout) {
+	*d = pptMasterEditor{master: m, page: l, color: masterColorKeys[0], phType: "body"}
+	d.load()
+}
+
+func (d *pptMasterEditor) content() (dml.Paint, []pptx.Shape) {
+	if d.page != nil {
+		return d.page.Background, d.page.Shapes
+	}
+	return d.master.Background, d.master.Shapes
+}
+
+func (d *pptMasterEditor) load() {
+	bg, _ := d.content()
+	d.bg = ""
+	if bg.Kind == "solidFill" && bg.Color.Kind == "srgbClr" {
+		d.bg = bg.Color.Value
+	}
+	if t := d.master.Theme; t != nil {
+		d.major, d.minor = t.MajorFont, t.MinorFont
+		d.rgb = masterRGB(t, d.color)
+	}
+}
+
+func masterRGB(t *dml.Theme, key string) string {
+	if t == nil {
+		return ""
+	}
+	c := t.Colors[key]
+	if c.Kind == "srgbClr" {
+		return c.Value
+	}
+	return c.Fallback
+}
+
+func (s *Shell) drawPPTMaster(c *ui.Context, tab *workspace.Doc, v *pptDocument) {
+	d := &v.master
+	p := s.palette()
+	ui.Row(c, func() {
+		ui.Scroll(c, func() {
+			for index, m := range v.p.Masters {
+				name := m.Name
+				if name == "" {
+					name = fmt.Sprintf(i18n.T("m6d.masterNumber"), index+1)
+				}
+				ui.Key(c, m, func() {
+					s.pptMasterRow(c, name, d.master == m && d.page == nil, 0, func() { d.selectPage(m, nil) })
+				})
+				for _, l := range m.Layouts {
+					ui.Key(c, l, func() {
+						s.pptMasterRow(c, pptLayoutName(l), d.page == l, 16, func() { d.selectPage(m, l) })
+					})
+				}
+			}
+		}, layout.W(218), layout.Shrink(0), layout.Pad(12), layout.Gap(5)).
+			Label(i18n.T("m6d.slideMaster")).Bg(p.Panel)
+		ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
+		ui.Column(c, func() {
+			ui.Row(c, func() {
+				s.pptMasterAction(c, d, "new", i18n.T("m6d.newLayout"), false)
+				s.pptMasterAction(c, d, "copy", i18n.T("ribbon.toolbar.copy"), d.page == nil)
+				s.pptMasterAction(c, d, "rename", i18n.T("m6d.renameLayout"), d.page == nil)
+				s.pptMasterAction(c, d, "delete", i18n.T("ribbon.toolbar.delete"), d.page == nil)
+				ui.Div(c, layout.Grow(1))
+				if ui.Button(c, i18n.T("m6d.closeMaster")).Clicked() {
+					v.viewMode = 0
+					c.Invalidate()
+				}
+			}, layout.Pad(12), layout.Gap(8), layout.Middle(), layout.Shrink(0)).Bg(p.Panel)
+			ui.Row(c, func() {
+				ui.Div(c, layout.Grow(1), layout.MinW(0)).Semantics(a11y.RoleImage, i18n.T("m6d.slideMaster")).
+					Paint(func(l *paint.List, r geom.Rect) { drawMasterStage(l, r, tab, v) })
+				ui.Scroll(c, func() { s.drawMasterProperties(c, tab, v) },
+					layout.W(264), layout.Shrink(0), layout.Pad(14), layout.Gap(10)).
+					Label(i18n.T("m6d.masterProperties")).Bg(p.Panel)
+			}, layout.Grow(1), layout.MinH(0)).Bg(p.Desk)
+		}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
+	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
+	if d.open {
+		s.drawMasterDialog(c, tab, v)
+	}
+}
+
+func (s *Shell) pptMasterRow(c *ui.Context, title string, selected bool, indent float32, change func()) {
+	p := s.palette()
+	bg := p.Panel
+	if selected {
+		bg = p.KindSoft(s.ws.Active().Kind)
+	}
+	row := ui.Row(c, func() {
+		label(c, title, 13, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+	}, layout.H(32), layout.Middle(), layout.PadVH(0, 10), layout.Margin(geom.Insets{Left: indent})).Radius(5).Bg(bg)
+	if selected {
+		row.A11yState(a11y.Selected)
+	}
+	hit := buttonHit(c, row, title, false, p.Hover)
+	if hit.Hovered {
+		widget.TipAt(c, row.Rect(), title, "", "")
+	}
+	if hit.Clicked {
+		change()
+		c.Invalidate()
+	}
+}
+
+func drawMasterStage(l *paint.List, r geom.Rect, tab *workspace.Doc, v *pptDocument) {
+	d := &v.master
+	bg, shapes := d.content()
+	template := &pptx.Layout{Master: d.master, SlideStyle: pptx.SlideStyle{ShowMasterShapes: d.page != nil && d.page.ShowMasterShapes}}
+	if d.page != nil {
+		template.ColorMap = d.page.ColorMap
+	}
+	page := &pptx.Slide{Layout: template, SlideStyle: pptx.SlideStyle{Background: bg, ShowMasterShapes: d.page != nil}, Shapes: shapes}
+	area, scale := pptStageRect(r, v, tab.Zoom)
+	slidepaint.Paint(l, page, v.p, scale, slidepaint.Opt{
+		Origin: geom.Pt(area.X, area.Y), PlaceholderHints: true, TemplatePart: d.part(), Assets: v.images,
+	})
+}
+
+func (d *pptMasterEditor) part() string {
+	if d.page != nil {
+		return d.page.PartName
+	}
+	return d.master.PartName
+}
+
+func (s *Shell) pptMasterAction(c *ui.Context, d *pptMasterEditor, action, title string, disabled bool) {
+	if ui.Button(c, title).Disabled(disabled).Clicked() {
+		d.action, d.open = action, true
+		d.name = ""
+		if d.page != nil && action == "rename" {
+			d.name = pptLayoutName(d.page)
+		}
+		c.Invalidate()
+	}
+}
+
+func (v *pptDocument) masterChanged(tab *workspace.Doc) {
+	tab.Dirty = true
+	clear(v.thumbs)
+	clear(v.images)
+	for _, slide := range v.p.Slides {
+		v.versions[slide]++
+	}
+}
+
+func (s *Shell) drawMasterDialog(c *ui.Context, tab *workspace.Doc, v *pptDocument) {
+	d := &v.master
+	title := map[string]string{"new": i18n.T("m6d.newLayout"), "copy": i18n.T("ribbon.toolbar.copy"),
+		"rename": i18n.T("m6d.renameLayout"), "delete": i18n.T("ribbon.toolbar.delete")}[d.action]
+	uiDialog := ui.Modal(c, &d.open, title).Centered().Width(420).OkText(i18n.T("sheet.advanced.ok")).
+		CancelText(i18n.T("pdf.print.cancel")).Body(func() {
+		if d.action == "delete" {
+			label(c, fmt.Sprintf(i18n.T("m6d.deleteLayoutPrompt"), pptLayoutName(d.page)), 13, s.palette().Ink)
+			return
+		}
+		name := i18n.T("m6d.layoutName")
+		label(c, name, 13, s.palette().Ink2)
+		ui.Input(c, &d.name).A11yLabel(name)
+	})
+	if !uiDialog.Ok() {
+		return
+	}
+	var err error
+	switch d.action {
+	case "new", "copy":
+		var source *pptx.Layout
+		if d.action == "copy" {
+			source = d.page
+		}
+		var l *pptx.Layout
+		l, err = v.p.CreateLayout(d.master, source, strings.TrimSpace(d.name))
+		if err == nil {
+			d.selectPage(d.master, l)
+		}
+	case "rename":
+		err = v.p.EditLayout(d.page, strings.TrimSpace(d.name), d.page.Background, d.page.Shapes)
+	case "delete":
+		err = v.p.DeleteLayout(d.page)
+		if err == nil {
+			d.selectPage(d.master, nil)
+		}
+	}
+	if s.reportMasterEdit(err) {
+		d.open = false
+		v.masterChanged(tab)
+	}
+	c.Invalidate()
+}
+
+func (s *Shell) reportMasterEdit(err error) bool {
+	switch {
+	case err == nil:
+		return true
+	case errors.Is(err, pptx.ErrLayoutInUse):
+		widget.Toast(i18n.T("m6d.layoutInUse"))
+	case errors.Is(err, pptx.ErrLastLayout):
+		widget.Toast(i18n.T("m6d.lastLayout"))
+	default:
+		widget.Toast(i18n.T("m6d.invalidMasterValue"))
+	}
+	return false
+}
+
+func (s *Shell) drawMasterProperties(c *ui.Context, tab *workspace.Doc, v *pptDocument) {
+	d := &v.master
+	p := s.palette()
+	bg, shapes := d.content()
+	save := func(background dml.Paint, next []pptx.Shape) {
+		var err error
+		if d.page != nil {
+			name := d.page.Name
+			if name == "" {
+				name = pptLayoutName(d.page)
+			}
+			err = v.p.EditLayout(d.page, name, background, next)
+		} else {
+			err = v.p.EditMaster(d.master, background, next)
+		}
+		if s.reportMasterEdit(err) {
+			v.masterChanged(tab)
+		}
+		c.Invalidate()
+	}
+
+	field := func(name string, value *string) {
+		label(c, name, 12, p.Ink2)
+		ui.Input(c, value).A11yLabel(name)
+	}
+	field(i18n.T("m6d.backgroundHex"), &d.bg)
+	ui.Row(c, func() {
+		if ui.Button(c, i18n.T("m6d.applyBackground")).Clicked() {
+			value := strings.TrimPrefix(strings.TrimSpace(d.bg), "#")
+			if len(value) == 6 && strings.Trim(value, "0123456789abcdefABCDEF") == "" {
+				save(dml.Paint{Kind: "solidFill", Color: dml.Color{Kind: "srgbClr", Value: value}}, shapes)
+			} else {
+				s.reportMasterEdit(errors.New("invalid background"))
+			}
+		}
+		if ui.Button(c, i18n.T("ribbon.toolbar.reset")).Clicked() {
+			d.bg = ""
+			save(dml.Paint{}, shapes)
+		}
+	}, layout.Gap(5))
+
+	var options []ui.Option
+	index := -1
+	for i, shape := range shapes {
+		if sp, ok := shape.(*pptx.SpShape); ok && sp.Placeholder != nil {
+			value := strconv.Itoa(i)
+			name := sp.Name
+			if name == "" || name == sp.Placeholder.Type {
+				name = fmt.Sprintf(i18n.T("m6d.placeholderNumber"), len(options)+1)
+			}
+			options = append(options, ui.Option{Value: value, Label: name})
+			if value == d.field {
+				index = i
+			}
+		}
+	}
+	if len(options) > 0 {
+		if index < 0 {
+			d.field = options[0].Value
+			index, _ = strconv.Atoi(d.field)
+			d.loadPosition(shapes[index].(*pptx.SpShape), v.p)
+		}
+		if ui.Select(c, &d.field, options).A11yLabel(i18n.T("m6d.placeholder")).Changed() {
+			index, _ = strconv.Atoi(d.field)
+			d.loadPosition(shapes[index].(*pptx.SpShape), v.p)
+		}
+		for i, name := range []string{i18n.T("m6d.positionX"), i18n.T("m6d.positionY"), i18n.T("m6d.positionWidth"), i18n.T("m6d.positionHeight")} {
+			field(name, &d.values[i])
+		}
+		if ui.Button(c, i18n.T("m6d.applyPosition")).Clicked() {
+			var numbers [4]float64
+			for i, value := range d.values {
+				f, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+				if err != nil || !(f >= 0 && f <= 100) || i >= 2 && f == 0 {
+					s.reportMasterEdit(errors.New("invalid position"))
+					return
+				}
+				numbers[i] = f / 100
+			}
+			next := slices.Clone(shapes)
+			sp := *next[index].(*pptx.SpShape)
+			sp.Xfrm.OffX, sp.Xfrm.OffY = int64(numbers[0]*float64(v.p.SlideWEMU)), int64(numbers[1]*float64(v.p.SlideHEMU))
+			sp.Xfrm.ExtCX, sp.Xfrm.ExtCY = int64(numbers[2]*float64(v.p.SlideWEMU)), int64(numbers[3]*float64(v.p.SlideHEMU))
+			next[index] = &sp
+			save(bg, next)
+		}
+	}
+	ui.Select(c, &d.phType, []ui.Option{
+		{Value: "body", Label: i18n.T("m6d.bodyPlaceholder")},
+		{Value: "title", Label: i18n.T("m6d.titlePlaceholder")},
+		{Value: "pic", Label: i18n.T("ribbon.toolbar.pictures")},
+	}).A11yLabel(i18n.T("m6d.placeholderType"))
+	if ui.Button(c, i18n.T("m6d.addPlaceholder")).Clicked() {
+		next := &pptx.Slide{Shapes: slices.Clone(shapes)}
+		num := 1
+		for _, shape := range shapes {
+			if sp, ok := shape.(*pptx.SpShape); ok && sp.Placeholder != nil {
+				num = max(num, sp.Placeholder.Index+1)
+			}
+		}
+		if d.phType == "title" {
+			num = 0
+		}
+		next.AddShape(&pptx.SpShape{Name: d.phType, Placeholder: &pptx.PH{Type: d.phType, Index: num},
+			Xfrm: dml.Xfrm{OffX: v.p.SlideWEMU / 10, OffY: v.p.SlideHEMU / 5,
+				ExtCX: v.p.SlideWEMU * 4 / 5, ExtCY: v.p.SlideHEMU / 6},
+			Text: &dml.TextBody{Paras: []dml.Para{{}}}})
+		save(bg, next.Shapes)
+	}
+	if d.page != nil {
+		return
+	}
+	field(i18n.T("m6d.majorFont"), &d.major)
+	field(i18n.T("m6d.minorFont"), &d.minor)
+	keys := []string{i18n.T("m6d.accent1"), i18n.T("m6d.accent2"), i18n.T("m6d.accent3"), i18n.T("m6d.accent4"),
+		i18n.T("m6d.accent5"), i18n.T("m6d.accent6"), i18n.T("m6d.dark1"), i18n.T("m6d.dark2"),
+		i18n.T("m6d.light1"), i18n.T("m6d.light2"), i18n.T("m6d.linkColor"), i18n.T("m6d.followedLinkColor")}
+	options = nil
+	for i, key := range masterColorKeys {
+		options = append(options, ui.Option{Value: key, Label: keys[i]})
+	}
+	if ui.Select(c, &d.color, options).A11yLabel(i18n.T("m6d.themeColor")).Changed() {
+		d.rgb = masterRGB(d.master.Theme, d.color)
+	}
+	field(i18n.T("m6d.themeColorHex"), &d.rgb)
+	if ui.Button(c, i18n.T("m6d.applyTheme")).Clicked() {
+		var changed map[string]string
+		if d.rgb != masterRGB(d.master.Theme, d.color) {
+			changed = map[string]string{d.color: strings.TrimPrefix(strings.TrimSpace(d.rgb), "#")}
+		}
+		if s.reportMasterEdit(v.p.SetMasterTheme(d.master, d.major, d.minor, changed)) {
+			v.masterChanged(tab)
+		}
+		c.Invalidate()
+	}
+}
+
+func (d *pptMasterEditor) loadPosition(s *pptx.SpShape, p *pptx.Presentation) {
+	frame := s.Xfrm
+	if d.page != nil {
+		frame = slidepaint.ShapeTransform(&pptx.Slide{Layout: d.page}, p, s)
+	}
+	ratios := []float64{
+		float64(frame.OffX) / float64(p.SlideWEMU), float64(frame.OffY) / float64(p.SlideHEMU),
+		float64(frame.ExtCX) / float64(p.SlideWEMU), float64(frame.ExtCY) / float64(p.SlideHEMU),
+	}
+	for i, value := range ratios {
+		d.values[i] = strconv.FormatFloat(value*100, 'f', 2, 64)
+	}
+}

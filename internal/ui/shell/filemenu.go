@@ -115,6 +115,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 	if v := s.activeDiagram(); v != nil {
 		s.diagramFileMenu(items, v)
 	}
+	items = s.appendMacroMenu(items)
 	return items
 }
 

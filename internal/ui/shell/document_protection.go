@@ -175,7 +175,7 @@ func (s *Shell) canProtectActive() bool {
 
 func supportsOfficePassword(path string) bool {
 	switch extension(path) {
-	case "", ".pdf", ".docx", ".pptx", ".xlsx", ".xlsm":
+	case "", ".pdf", ".docx", ".docm", ".pptx", ".xlsx", ".xlsm":
 		return true
 	}
 	return false
