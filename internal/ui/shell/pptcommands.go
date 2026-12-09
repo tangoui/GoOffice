@@ -40,6 +40,7 @@ var pptActions = i18n.ByLocale(func() map[string]string {
 })
 
 func (s *Shell) registerPPTCommands(add func(command.Command)) {
+	s.registerPPTScreenCapture(add)
 	add(command.Command{ID: "p:view:master", Label: i18n.T("m6d.slideMaster"),
 		Enabled: func() bool { v := s.activePPT(); return v != nil && len(v.p.Masters) > 0 },
 		Run:     func(string) { s.activePPT().openMaster() },
@@ -193,6 +194,10 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 	if v := s.activePPT(); v != nil {
 		tabs = slices.Clone(tabs)
 		for i := range tabs {
+			if tabs[i].Name == "ribbon.tab.insert" {
+				tabs[i].Items = append(slices.Clone(tabs[i].Items), ribbon.Sep(),
+					ribbon.B(i18n.T("m6d.screenRecord"), "video", "p:record:screen"))
+			}
 			if tabs[i].Name == "ribbon.tab.view" {
 				tabs[i].Items = slices.Clone(tabs[i].Items)
 				for j := range tabs[i].Items {

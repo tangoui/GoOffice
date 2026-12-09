@@ -214,6 +214,7 @@ func (p *Presentation) readSlide(ctx context.Context, root *xmlx.Node, name stri
 		Transition: p.readTransition(root.Child(p.p, "transition")), Timing: p.readTiming(root.Child(p.p, "timing"))}
 	s.nextShapeID = max(1, tree.Child(p.p, "nvGrpSpPr").Child(p.p, "cNvPr").Int("", "id"))
 	walkShapes(s.Shapes, func(shape Shape) { s.nextShapeID = max(s.nextShapeID, shapeID(shape)) })
+	s.readInk()
 	for _, n := range root.Children {
 		if n.Kind == xmlx.Element && !(n.Namespace() == p.p && (n.Name.Local == "cSld" || n.Name.Local == "transition" || n.Name.Local == "timing")) {
 			s.Raw = append(s.Raw, n)

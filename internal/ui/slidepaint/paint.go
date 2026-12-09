@@ -66,6 +66,7 @@ type Opt struct {
 	Object           func(id int) ObjectFrame
 	PlaceholderHints bool
 	TemplatePart     string
+	InkOverride      *[]pptx.InkStroke
 	SkipTextID       int
 }
 
@@ -133,6 +134,11 @@ func Paint(c PaintTarget, s *pptx.Slide, p *pptx.Presentation, scale float32, op
 	}
 	a.part = opt.TemplatePart
 	a.shapes(s.Shapes, false)
+	strokes := s.Ink()
+	if opt.InkOverride != nil {
+		strokes = *opt.InkOverride
+	}
+	paintInk(c, r, strokes)
 	c.Pop()
 	if opt.Origin != (geom.Point{}) {
 		c.Pop()

@@ -32,6 +32,8 @@ type pptDocument struct {
 	smartArt          pptSmartArtEditor
 	review            pptReviewState
 	master            pptMasterEditor
+	ink               pptInkReview
+	screenCapture     pptScreenCapture
 	chartEditID       int
 	flags             map[string]bool
 	p                 *pptx.Presentation
@@ -260,6 +262,8 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 		return
 	}
 	defer s.drawPPTPrint(c, v)
+	defer s.drawPPTInkReview(c, tab, v)
+	defer s.drawPPTScreenCapture(c, tab, v)
 	if v.viewMode == pptMasterMode {
 		s.drawPPTMaster(c, tab, v)
 		return
