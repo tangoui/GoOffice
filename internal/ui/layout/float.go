@@ -2,6 +2,7 @@ package layout
 
 import (
 	"gooffice/internal/core/ooxml/docx"
+	"math"
 )
 
 const emuPerPoint = 12700
@@ -42,12 +43,17 @@ func floatingArea(width float64, images []ImageBox) lineArea {
 				case "topBottom":
 					top = max(top, r.Y+r.H+gap)
 				case "square", "tight":
-					// Tight wrapping uses the rectangular outline for images
-					// without an explicit wrapping polygon.
-					if r.X-left >= right-r.X-r.W {
-						right = min(right, r.X-gap)
+					start, end := r.X, r.X+r.W
+					if image.Wrap == "tight" && len(image.Image.Contour) >= 3 {
+						start, end = contourSpan(image, y-gap, y+height+gap)
+						if start > end {
+							continue
+						}
+					}
+					if start-left >= right-end {
+						right = min(right, start-gap)
 					} else {
-						left = max(left, r.X+r.W+gap)
+						left = max(left, end+gap)
 					}
 					if right-left < 1 {
 						top = max(top, r.Y+r.H+gap)
@@ -60,4 +66,29 @@ func floatingArea(width float64, images []ImageBox) lineArea {
 			y = top
 		}
 	}
+}
+
+func contourSpan(image ImageBox, top, bottom float64) (left, right float64) {
+	left, right = math.Inf(1), math.Inf(-1)
+	points, r := image.Image.Contour, image.Frame
+	toPoint := func(p docx.ImagePoint) (x, y float64) {
+		return r.X + r.W*float64(p.X)/21600, r.Y + r.H*float64(p.Y)/21600
+	}
+	include := func(x float64) {
+		left, right = min(left, x), max(right, x)
+	}
+	ax, ay := toPoint(points[len(points)-1])
+	for _, p := range points {
+		bx, by := toPoint(p)
+		if by >= top && by <= bottom {
+			include(bx)
+		}
+		for _, y := range []float64{top, bottom} {
+			if y > min(ay, by) && y < max(ay, by) {
+				include(ax + (bx-ax)*(y-ay)/(by-ay))
+			}
+		}
+		ax, ay = bx, by
+	}
+	return left, right
 }

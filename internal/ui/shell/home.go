@@ -64,8 +64,8 @@ func (s *Shell) homeRail(c *ui.Context) {
 		newButton := ui.Row(c, func() { label(c, "＋ 新建", 14, p.OnAccent).Weight(text.Weight(600)) },
 			layout.H(38), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Bottom: 8})).Bg(p.Accent).Radius(8)
 		if buttonHit(c, newButton, "新建", false, p.AccentH).Clicked {
-			r := newButton.Rect()
-			widget.OpenMenu(c, "新建", s.newMenuItems(), geom.Pt(r.X, r.Y+r.H+4))
+			s.openTemplates()
+			c.Invalidate()
 		}
 		s.homeNav(c, "最近", "clock", !s.homeStars, "", fmt.Sprint(len(s.st.Recents(kind.Home))), func() { s.homeStars = false })
 		s.homeNav(c, "星标", "star", s.homeStars, "", "", func() { s.homeStars = true })
@@ -113,8 +113,10 @@ func (s *Shell) homeNew(c *ui.Context, width float32) {
 			label(c, "空白文档或从模板开始，模板都在本机", 12.2, p.Ink3)
 			ui.Div(c, layout.Grow(1))
 			more := ui.Row(c, func() { label(c, "更多模板 ›", 12.5, p.Accent) })
-			hit := buttonHit(c, more, "更多模板 ›", true, p.Hover)
-			s.controlTip(c, more, hit, "更多模板", "", "M5")
+			if buttonHit(c, more, "更多模板 ›", false, p.Hover).Clicked {
+				s.openTemplates()
+				c.Invalidate()
+			}
 		}, layout.Gap(8), layout.Middle())
 		cards := []struct {
 			k        kind.Kind
@@ -185,11 +187,11 @@ func (s *Shell) homeCard(c *ui.Context, k kind.Kind, title string, template bool
 			}
 		}, layout.H(20), layout.Gap(7), layout.Middle())
 	}, layout.W(width), layout.Pad(10), layout.Gap(8), layout.Shrink(0)).Bg(p.Panel).Border(1, p.Line).Radius(10)
-	hit := buttonHit(c, box, title, template, p.Panel)
-	if template {
-		s.controlTip(c, box, hit, title, "", "M5")
-	} else if hit.Clicked {
-		if k == kind.PDF {
+	hit := buttonHit(c, box, title, false, p.Panel)
+	if hit.Clicked {
+		if template {
+			s.createFromHomeTemplate(k, title)
+		} else if k == kind.PDF {
 			s.chooseFiles(k)
 		} else {
 			s.ws.New(k)

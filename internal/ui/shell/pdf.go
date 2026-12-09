@@ -104,6 +104,7 @@ type pdfDocument struct {
 	geometryCancel           context.CancelFunc
 	exportFormat             string
 	infoOpen                 bool
+	ownerPassword            string
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {

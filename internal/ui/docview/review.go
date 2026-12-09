@@ -254,3 +254,11 @@ func reverseMatches(matches []Selection) []Selection {
 	slices.Reverse(out)
 	return out
 }
+
+func (e *Editor) ReplyToComment(id int, text string) {
+	e.apply([]action{e.documentReview(func() { e.Document.ReplyToComment(id, "我", text) })}, e.Selection, timeZero)
+}
+
+func (e *Editor) ResolveComment(id int, resolved bool) {
+	e.apply([]action{e.documentReview(func() { e.Document.ResolveComment(id, resolved) })}, e.Selection, timeZero)
+}

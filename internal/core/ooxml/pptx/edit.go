@@ -183,17 +183,17 @@ func (p *Presentation) SetSlideOrder(order []*Slide) {
 	p.listDirty = true
 }
 
-func (p *Presentation) savePackage(ctx context.Context, path string) error {
+func (p *Presentation) packageForSave(ctx context.Context) (*opc.Package, error) {
 	if len(p.detached) == 0 {
-		return opc.SaveFileContext(ctx, path, p.pkg)
+		return p.pkg, nil
 	}
 	var encoded bytes.Buffer
 	if err := p.pkg.SaveContext(ctx, &encoded); err != nil {
-		return err
+		return nil, err
 	}
 	copy, err := opc.OpenContext(ctx, bytes.NewReader(encoded.Bytes()), int64(encoded.Len()))
 	if err != nil {
-		return err
+		return nil, err
 	}
 	for slide := range p.detached {
 		copy.RemovePart(slide.part)
@@ -201,7 +201,7 @@ func (p *Presentation) savePackage(ctx context.Context, path string) error {
 			copy.RemovePart(slide.notesPart)
 		}
 	}
-	return opc.SaveFileContext(ctx, path, copy)
+	return copy, nil
 }
 
 // ImportShapeLinks recreates picture and chart relationships on the target
