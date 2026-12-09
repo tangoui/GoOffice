@@ -1,14 +1,17 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -19,6 +22,7 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/text"
 	"github.com/tangoui/tango/uihost"
 
 	"gooffice/internal/core/i18n"
@@ -29,8 +33,14 @@ import (
 
 var suiteFixtures = flag.String("perf-startup-fixtures", "", "ordinary and stress documents for native launch")
 var suiteBaseline = flag.String("perf-startup-baseline", "", "baseline test executable for A/B measurements")
+var suiteCandidate = flag.String("perf-startup-candidate", "", "candidate executable built with the baseline Go toolchain")
 var suitePairs = flag.Int("perf-startup-pairs", 1, "number of alternating launch pairs")
 var suiteHomeOnly = flag.Bool("perf-startup-home-only", false, "measure only homepage and chrome")
+var suiteOrdinary = flag.Bool("perf-startup-ordinary", false, "measure homepage and ordinary Word/Excel")
+var suiteInit = flag.Bool("perf-startup-inittrace", false, "collect Go package initialization clocks")
+var suiteCopies = flag.Bool("perf-startup-copies", false, "compare new copy and repeated launch of identical executable")
+var suiteFontProbe = flag.Bool("perf-startup-font-probe", false, "diagnose system font lookup and initial shaping before first draw")
+var suiteLegacy = flag.String("perf-startup-legacy", "", "pre-batch-seven executable for the Windows review")
 
 const suiteMarker = "GOOFFICE_STARTUP_SAMPLE "
 
@@ -40,6 +50,38 @@ type launchResult struct {
 	Phases                    map[string]time.Duration
 	HeapBytes                 uint64
 	Process                   perfmeasure.Process
+}
+
+func TestPerfWindowsStartupReview(t *testing.T) {
+	if runtime.GOOS != "windows" || *suiteLegacy == "" || *suiteCandidate == "" || *suiteBaseline == "" {
+		t.Skip("requires three same-toolchain Windows executables")
+	}
+	out := *nativeOutput
+	if out == "" {
+		out = os.Getenv("XTEST_ARTIFACT_DIR")
+	}
+	if out == "" {
+		t.Fatal("set -perf-native-output or XTEST_ARTIFACT_DIR")
+	}
+	legacy, baseline, candidate := *suiteLegacy, *suiteBaseline, *suiteCandidate
+	for _, run := range []struct {
+		name, a, b                  string
+		rounds                      int
+		ordinary, initTrace, copies bool
+	}{
+		{"ordinary", legacy, baseline, *suitePairs, true, false, false},
+		{"startup", baseline, candidate, *suitePairs, false, false, false},
+		{"diagnostic", baseline, candidate, 1, false, true, false},
+		{"copies", "", candidate, *suitePairs, false, false, true},
+	} {
+		t.Run(run.name, func(t *testing.T) {
+			*nativeOutput = filepath.Join(out, run.name)
+			*suiteBaseline, *suiteCandidate, *suitePairs = run.a, run.b, run.rounds
+			*suiteOrdinary, *suiteHomeOnly = run.ordinary, !run.ordinary
+			*suiteInit, *suiteFontProbe, *suiteCopies = run.initTrace, run.initTrace, run.copies
+			TestPerfStartupSuite(t)
+		})
+	}
 }
 
 func TestPerfStartupSuite(t *testing.T) {
@@ -61,13 +103,27 @@ func TestPerfStartupSuite(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if *suiteCandidate != "" {
+		binary = *suiteCandidate
+	}
 	env := os.Environ()
+	if *suiteInit {
+		env = append(env, "GODEBUG=inittrace=1")
+	}
+	if *suiteFontProbe {
+		env = append(env, "GOOFFICE_STARTUP_FONT_PROBE=1")
+	}
 	if runtime.GOOS == "linux" && os.Getenv("GOOFFICE_PERF_PRIVATE_DISPLAY") != "1" {
 		env = append(env, "DISPLAY="+perfDisplay(t), "GDK_BACKEND=x11", "WAYLAND_DISPLAY=")
 	}
 	cases := []string{"", "ordinary.docx", "ordinary.xlsx", "ordinary.pptx", "ordinary.pdf",
 		"200-pages.docx", "100000-rows.xlsx", "100-slides.pptx", "500-pages.pdf"}
 	if *suiteHomeOnly {
+		cases = cases[:1]
+	} else if *suiteOrdinary {
+		cases = cases[:3]
+	}
+	if *suiteCopies {
 		cases = cases[:1]
 	}
 	var rows []perfmeasure.Row
@@ -78,7 +134,27 @@ func TestPerfStartupSuite(t *testing.T) {
 	})
 	for round := 1; round <= *suitePairs; round++ {
 		for _, name := range cases {
-			for _, version := range []struct{ label, path string }{{"A", *suiteBaseline}, {"B", binary}} {
+			versions := []struct{ label, path string }{{"A", *suiteBaseline}, {"B", binary}}
+			if *suiteCopies {
+				copied := filepath.Join(t.TempDir(), filepath.Base(binary))
+				src, err := os.Open(binary)
+				if err != nil {
+					t.Fatal(err)
+				}
+				dest, err := os.OpenFile(copied, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0755)
+				if err == nil {
+					_, err = io.Copy(dest, src)
+					if closeErr := dest.Close(); err == nil {
+						err = closeErr
+					}
+				}
+				_ = src.Close()
+				if err != nil {
+					t.Fatal(err)
+				}
+				versions = []struct{ label, path string }{{"copy", copied}, {"repeat", copied}}
+			}
+			for _, version := range versions {
 				if version.path == "" {
 					continue
 				}
@@ -119,16 +195,39 @@ func measureNativeLaunch(t *testing.T, binary, path string, env []string) (launc
 	cmd := exec.CommandContext(ctx, binary, args...)
 	cmd.Env = append(env, "GOOFFICE_STARTUP_SAMPLE=1", "GOOFFICE_STARTUP_PATH="+path,
 		"GOOFFICE_DATA_DIR="+t.TempDir(), "TANGO_LAUNCH_BACKGROUND=1", "GOOFFICE_PARITY_CAPTURE=0")
+	var output bytes.Buffer
+	cmd.Stdout, cmd.Stderr = &output, &output
 	start := time.Now()
-	data, err := cmd.CombinedOutput()
+	err := cmd.Start()
+	startWall := time.Since(start)
+	if err == nil {
+		err = cmd.Wait()
+	}
+	data := output.String()
 	if err != nil {
 		t.Fatalf("%s launch: %v (%v)\n%s", filepath.Base(path), err, ctx.Err(), data)
 	}
-	for _, line := range strings.Split(string(data), "\n") {
+	for _, line := range strings.Split(data, "\n") {
 		if value, ok := strings.CutPrefix(line, suiteMarker); ok {
 			var r launchResult
 			if err := json.Unmarshal([]byte(value), &r); err != nil {
 				t.Fatal(err)
+			}
+			r.Phases["process_start_call"] = startWall
+			for _, packageLine := range strings.Split(data, "\n") {
+				fields := strings.Fields(packageLine)
+				if len(fields) < 6 || fields[0] != "init" {
+					continue
+				}
+				begin, beginErr := strconv.ParseFloat(strings.TrimPrefix(fields[2], "@"), 64)
+				clock, clockErr := strconv.ParseFloat(fields[4], 64)
+				if beginErr == nil && clockErr == nil {
+					duration := time.Duration(clock * float64(time.Millisecond))
+					if duration >= 100*time.Microsecond {
+						r.Phases["init."+fields[1]] = duration
+					}
+					r.Phases["runtime_to_last_init"] = max(r.Phases["runtime_to_last_init"], time.Duration((begin+clock)*float64(time.Millisecond)))
+				}
 			}
 			return r, start
 		}
@@ -159,6 +258,14 @@ func runStartupSample() {
 	}
 	startupFirstPresent = func(p uihost.FirstPresent) { result.Presented = p.ReturnedAt }
 	startupReadyHook = func(app *tango.App, surface *tango.Surface, r *ui.Runner, s *shell.Shell, reg *command.Registry) {
+		if os.Getenv("GOOFFICE_STARTUP_FONT_PROBE") == "1" {
+			started := time.Now()
+			_ = text.Families()
+			startupObserve("diagnostic_font_families", time.Since(started))
+			started = time.Now()
+			text.Shape("GoOffice 文字", text.Style{Size: 13, FontFamily: shell.NewTangoTheme(false, nil).FontFamily}, text.Options{NoWrap: true})
+			startupObserve("diagnostic_first_shape", time.Since(started))
+		}
 		// A background window can be occluded. Drive its actual native runner
 		// when its platform display link does not request a frame.
 		go func() {

@@ -38,40 +38,51 @@ type drawable struct {
 
 var (
 	registered sync.Once
-	drawables  map[string][]drawable
+	drawables  sync.Map // icon name -> func() []drawable
 )
 
 func Register() {
 	registered.Do(func() {
-		drawables = make(map[string][]drawable, len(prototypeIcons))
-		for name, layers := range prototypeIcons {
-			ic := &icon.Icon{Name: name, Width: 1.3 * gridScale}
-			for _, l := range layers {
-				d := l.path
-				if l.text != "" {
-					d = glyphPath(l)
-				}
-				d = ScalePath(d, gridScale)
-				p := paint.MustSVGPath(d)
-				drawables[name] = append(drawables[name], drawable{layer: l, outline: p})
-				ic.Parts = append(ic.Parts, icon.Part{
-					D: d, Stroke: l.stroke != 0, Secondary: l.tint || l.color.A != 0,
-				})
-			}
-			icon.Register(ic)
+		for name := range prototypeIcons {
+			iconDrawables(name)
 		}
 	})
+}
+
+func iconDrawables(name string) []drawable {
+	if value, ok := drawables.Load(name); ok {
+		return value.(func() []drawable)()
+	}
+	layers := prototypeIcons[name]
+	load, _ := drawables.LoadOrStore(name, sync.OnceValue(func() []drawable {
+		ic := &icon.Icon{Name: name, Width: 1.3 * gridScale}
+		var result []drawable
+		for _, l := range layers {
+			d := l.path
+			if l.text != "" {
+				d = glyphPath(l)
+			}
+			d = ScalePath(d, gridScale)
+			p := paint.MustSVGPath(d)
+			result = append(result, drawable{layer: l, outline: p})
+			ic.Parts = append(ic.Parts, icon.Part{
+				D: d, Stroke: l.stroke != 0, Secondary: l.tint || l.color.A != 0,
+			})
+		}
+		icon.Register(ic)
+		return result
+	}))
+	return load.(func() []drawable)()
 }
 
 // Draw paints the registered prototype icon with its original per-layer
 // stroke width and colors. The tint and lastColor arguments supply the
 // prototype's kind accent and the most recently selected color.
 func Draw(list *paint.List, name string, bounds geom.Rect, ink, tint, lastColor color.NRGBA, big bool) {
-	Register()
-	layers, ok := drawables[name]
-	if !ok {
-		layers = drawables["dot"]
+	if !Has(name) {
+		name = "dot"
 	}
+	layers := iconDrawables(name)
 	size := min(bounds.W, bounds.H)
 	scale := size / 24
 	origin := geom.Pt(bounds.X+(bounds.W-size)/2, bounds.Y+(bounds.H-size)/2)
