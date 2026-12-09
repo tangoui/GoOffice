@@ -18,6 +18,7 @@ type xlsAdvanced struct {
 	names      xlsNameEditor
 	organize   xlsOrganize
 	whatIf     xlsWhatIf
+	external   xlsExternalData
 }
 
 func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
@@ -30,7 +31,10 @@ func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
 	if handled, err := x.runXLSOrganize(action); handled {
 		return true, err
 	}
-	return x.runXLSWhatIf(action)
+	if handled, err := x.runXLSWhatIf(action); handled {
+		return true, err
+	}
+	return x.runXLSExternalData(action)
 }
 
 func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
@@ -39,6 +43,7 @@ func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSAdvancedNames(c, x)
 	s.drawXLSOrganize(c, x)
 	s.drawXLSWhatIf(c, x)
+	s.drawXLSExternalData(c, x)
 }
 
 type xlsPivotDialog struct {

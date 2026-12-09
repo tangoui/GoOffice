@@ -85,6 +85,8 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
+	case i18n.T("ribbon.toolbar.importData"):
+		return s.xlsExternalMenu(x)
 	case i18n.T("sheet.m6.whatIf"):
 		return s.xlsWhatIfMenu(x)
 	case i18n.T("ribbon.toolbar.duplicates"):

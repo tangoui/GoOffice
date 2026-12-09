@@ -95,7 +95,8 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 		bindings = map[string]string{
 			"数据透视表": "x:pivot", "数据验证": "x:validation",
 			"表格": "x:table", "重复项": "x:duplicates",
-			"柱形图": "x:chart:column", "饼图": "x:chart:pie", "更多图表": "x:chart:more",
+			"导入数据": "x:text-import",
+			"柱形图":  "x:chart:column", "饼图": "x:chart:pie", "更多图表": "x:chart:more",
 		}
 	case kind.PPT:
 		bindings = map[string]string{

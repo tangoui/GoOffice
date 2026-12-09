@@ -37,3 +37,8 @@ golang.org/x/net/html,https://cs.opensource.google/go/x/net/+/v0.61.0:LICENSE,BS
 golang.org/x/sys,https://cs.opensource.google/go/x/sys/+/v0.49.0:LICENSE,BSD-3-Clause
 golang.org/x/text,https://cs.opensource.google/go/x/text/+/v0.44.0:LICENSE,BSD-3-Clause
 gonum.org/v1/gonum,https://github.com/gonum/gonum/blob/v0.17.0/LICENSE,BSD-3-Clause
+github.com/go-sql-driver/mysql,https://github.com/go-sql-driver/mysql/blob/v1.11.0/LICENSE,MPL-2.0
+github.com/lib/pq,https://github.com/lib/pq/blob/v1.12.3/LICENSE,MIT
+github.com/ncruces/go-sqlite3,https://github.com/ncruces/go-sqlite3/blob/v0.30.0/LICENSE,MIT
+github.com/ncruces/julianday,https://github.com/ncruces/julianday/blob/v1.0.0/LICENSE,MIT
+filippo.io/edwards25519,https://github.com/FiloSottile/edwards25519/blob/v1.2.0/LICENSE,BSD-3-Clause

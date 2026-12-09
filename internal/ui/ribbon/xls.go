@@ -134,7 +134,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.group"), "group", ""),
 			B(i18n.T("ribbon.toolbar.subtotal"), "sum", ""),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.importData"), "open", "", Item{Dropdown: true}),
+			B(i18n.T("ribbon.toolbar.importData"), "open", "x:text-import", Item{Dropdown: true}),
 			B(i18n.T("sheet.m6.whatIf"), "calc", "x:goal-seek", Item{Dropdown: true}),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
