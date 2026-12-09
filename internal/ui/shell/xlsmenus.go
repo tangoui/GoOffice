@@ -23,6 +23,8 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	}
 	switch it.Label {
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
+		i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
+		i18n.T("sheet.ribbon.printScale"), i18n.T("sheet.ribbon.cellStyles"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"),
 		i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("ribbon.toolbar.nameManager"), i18n.T("ribbon.toolbar.pictures"), i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.link"), i18n.T("ribbon.toolbar.textBox"), i18n.T("ribbon.toolbar.comment"), i18n.T("ribbon.toolbar.normal"), i18n.T("ribbon.toolbar.pageBreakPreview"), i18n.T("ribbon.toolbar.eyeComfortMode"), i18n.T("ribbon.toolbar.protectSheet"):
 		return true, checked, ""
 	}
@@ -84,9 +86,26 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 	if items := s.xlsObjectMenu(x, title); len(items) != 0 {
 		return items
 	}
+	if items := x.printLayoutMenu(title); len(items) != 0 {
+		return items
+	}
 	switch title {
 	case i18n.T("ribbon.toolbar.importData"):
 		return s.xlsExternalMenu(x)
+	case i18n.T("sheet.ribbon.clear"):
+		return []widget.MenuItem{
+			op(i18n.T("sheet.menus.clearContents"), "clear", x.deleteValues),
+			op(i18n.T("ribbon.toolbar.clearFormatting"), "brush", func() error { return x.runCommand("x:clear", "") }),
+		}
+	case i18n.T("sheet.ribbon.cellStyles"):
+		title := sheet.StylePatch{Bold: xlsPtr(true), FontSize: xlsPtr(16.0), FontColor: xlsPtr("1F4E78")}
+		positive := sheet.StylePatch{Fill: xlsPtr("E2F0D9"), FontColor: xlsPtr("375623")}
+		negative := sheet.StylePatch{Fill: xlsPtr("FCE8E6"), FontColor: xlsPtr("9C0006")}
+		return []widget.MenuItem{
+			op(i18n.T("shell.properties.title"), "text", func() error { return x.applyStyle(title) }),
+			op(i18n.T("sheet.ribbon.positiveStyle"), "check", func() error { return x.applyStyle(positive) }),
+			op(i18n.T("sheet.ribbon.negativeStyle"), "info", func() error { return x.applyStyle(negative) }),
+		}
 	case i18n.T("sheet.m6.whatIf"):
 		return s.xlsWhatIfMenu(x)
 	case i18n.T("ribbon.toolbar.duplicates"):
@@ -210,14 +229,14 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 			items = append(items, op(variant[0], "table", func() error { return x.tableStyle(variant[1], variant[2]) }))
 		}
 		return append(items, sep, op(i18n.T("sheet.menus.clearTableStyle"), "clear", func() error { return x.tableStyle("", "") }))
-	case i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"):
+	case i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"):
 		category := title
 		if category == i18n.T("ribbon.toolbar.commonFunctions") {
 			category = i18n.T("palette.common")
 		}
 		var items []widget.MenuItem
 		for _, fn := range xlsFunctionsList {
-			if fn.Category == category {
+			if i18n.T(fn.Category) == category {
 				items = append(items, m(fn.Name, "fx", func() { x.pendingFormula = "=" + fn.Name + "(" }))
 			}
 		}

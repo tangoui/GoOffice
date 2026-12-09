@@ -35,10 +35,11 @@ const (
 )
 
 type xlsPrintView struct {
-	open, busy, grid, headers                      bool
-	rangeMode, scaling, orientation, paper, copies string
-	colour                                         string
-	pages                                          []xlsPrintPage
+	open, busy, grid, headers                         bool
+	paperOverride, orientationOverride, scaleOverride bool
+	rangeMode, scaling, orientation, paper, copies    string
+	colour                                            string
+	pages                                             []xlsPrintPage
 }
 
 type xlsPrintTrack struct {
@@ -210,27 +211,42 @@ func xlsPaginateAxis(tracks []xlsPrintTrack, available float32, breaks []int) []
 }
 
 func (x *xlsDocument) openPrint() {
+	ws, _ := x.current()
+	settings := ws.PrintSettings()
 	x.printView = xlsPrintView{
-		open: true, grid: true, headers: true, rangeMode: xlsPrintSheet, scaling: xlsFitWidth,
+		open: true, grid: settings.Grid, headers: settings.Headings, rangeMode: xlsPrintSheet, scaling: xlsNoFit,
 		orientation: "word.view.portrait", paper: xlsA4, copies: "1", colour: "pdf.print.color",
+	}
+	v := &x.printView
+	if settings.Landscape {
+		v.orientation = "word.view.landscape"
+	}
+	switch settings.PaperSize {
+	case 1:
+		v.paper = "sheet.ribbon.letter"
+	case 8:
+		v.paper = "sheet.print.a329742Cm"
+	case 13:
+		v.paper = "sheet.print.b517625Cm"
+	}
+	if settings.Fit {
+		switch {
+		case settings.FitWidth == 1 && settings.FitHeight == 1:
+			v.scaling = xlsFitPage
+		case settings.FitWidth == 1 && settings.FitHeight == 0:
+			v.scaling = xlsFitWidth
+		case settings.FitWidth == 0 && settings.FitHeight == 1:
+			v.scaling = xlsFitHeight
+		}
+	}
+	if settings.BlackAndWhite {
+		v.colour = "pdf.print.blackAndWhite"
 	}
 	x.refreshPrint()
 }
 
 func (x *xlsDocument) refreshPrint() {
 	v := &x.printView
-	width, height := float32(794), float32(1123)
-	switch v.paper {
-	case "sheet.print.a329742Cm":
-		width, height = 1123, 1587
-	case "sheet.print.b517625Cm":
-		width, height = 665, 945
-	case "Letter":
-		width, height = 816, 1056
-	}
-	if v.orientation == "word.view.landscape" {
-		width, height = height, width
-	}
 	ws, view := x.current()
 	sheets := []*sheet.Sheet{ws}
 	if v.rangeMode == xlsPrintBook {
@@ -241,24 +257,47 @@ func (x *xlsDocument) refreshPrint() {
 		if !x.book.SheetVisible(worksheet.Name()) {
 			continue
 		}
-		var region sheet.Range
+		settings := worksheet.PrintSettings()
+		if v.paperOverride {
+			settings.PaperSize = map[string]int{
+				xlsA4: 9, "sheet.print.a329742Cm": 8, "sheet.print.b517625Cm": 13, "sheet.ribbon.letter": 1,
+			}[v.paper]
+		}
+		if v.orientationOverride {
+			settings.Landscape = v.orientation == "word.view.landscape"
+		}
+		if v.scaleOverride {
+			settings.Fit, settings.Scale = v.scaling != xlsNoFit, 100
+			settings.FitWidth, settings.FitHeight = 0, 0
+			if v.scaling == xlsFitWidth || v.scaling == xlsFitPage {
+				settings.FitWidth = 1
+			}
+			if v.scaling == xlsFitHeight || v.scaling == xlsFitPage {
+				settings.FitHeight = 1
+			}
+		}
+		settings.Headings = v.headers
+		regions := settings.Areas
 		if v.rangeMode == xlsPrintRange {
-			region = view.Primary()
+			region := view.Primary()
 			if region.End.Row == sheet.MaxRows-1 || region.End.Col == sheet.MaxCols-1 {
 				rows, cols := worksheet.Bounds()
 				region.End.Row = max(region.Start.Row, min(region.End.Row, rows-1))
 				region.End.Col = max(region.Start.Col, min(region.End.Col, cols-1))
 			}
-		} else {
+			regions = []sheet.Range{region}
+		} else if len(regions) == 0 {
 			rows, cols := worksheet.Bounds()
 			if rows == 0 || cols == 0 {
 				continue
 			}
-			region = xlsRange(0, 0, rows-1, cols-1)
+			regions = []sheet.Range{xlsRange(0, 0, rows-1, cols-1)}
 		}
-		for _, page := range paginateXLS(worksheet, region, width, height, v.scaling, v.headers) {
-			page.book = x.book
-			v.pages = append(v.pages, page)
+		for _, region := range regions {
+			for _, page := range paginateXLSRegion(worksheet, region, xlsFidelityPageSetup(settings)) {
+				page.book = x.book
+				v.pages = append(v.pages, page)
+			}
 		}
 	}
 }
@@ -290,9 +329,9 @@ func (s *Shell) drawXLSPrint(c *ui.Context, x *xlsDocument) {
 					x.refreshPrint()
 				}
 				pdfDeskTitle(c, i18n.T("word.view.paper"), p)
-				s.pdfPropertySelect(c, i18n.T("word.view.orientation"), &v.orientation, localizedChoices("word.view.portrait", "word.view.landscape"), x.refreshPrint)
-				s.pdfPropertySelect(c, i18n.T("word.view.paper"), &v.paper, append(localizedChoices(xlsA4, "sheet.print.a329742Cm", "sheet.print.b517625Cm"), ui.Option{Value: "Letter", Label: "Letter"}), x.refreshPrint)
-				s.pdfPropertySelect(c, i18n.T("ribbon.toolbar.zoom2"), &v.scaling, localizedChoices(xlsNoFit, xlsFitPage, xlsFitWidth, xlsFitHeight), x.refreshPrint)
+				s.pdfPropertySelect(c, i18n.T("word.view.orientation"), &v.orientation, localizedChoices("word.view.portrait", "word.view.landscape"), func() { v.orientationOverride = true; x.refreshPrint() })
+				s.pdfPropertySelect(c, i18n.T("word.view.paper"), &v.paper, localizedChoices(xlsA4, "sheet.print.a329742Cm", "sheet.print.b517625Cm", "sheet.ribbon.letter"), func() { v.paperOverride = true; x.refreshPrint() })
+				s.pdfPropertySelect(c, i18n.T("ribbon.toolbar.zoom2"), &v.scaling, localizedChoices(xlsNoFit, xlsFitPage, xlsFitWidth, xlsFitHeight), func() { v.scaleOverride = true; x.refreshPrint() })
 				s.pdfPropertySelect(c, i18n.T("word.appearance.color"), &v.colour, localizedChoices("pdf.print.color", "pdf.print.blackAndWhite"), func() { c.Invalidate() })
 				ui.Row(c, func() {
 					if s.xlsDialogButton(c, i18n.T("pdf.print.cancel"), false, false) {

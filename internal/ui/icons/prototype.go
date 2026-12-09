@@ -2,6 +2,33 @@
 package icons
 
 var prototypeIcons = map[string][]layer{
+	"xls-valign-top": {
+		{path: "M2 3h12M8 13V5m-3 3 3-3 3 3", stroke: 1.3},
+	},
+	"xls-valign-center": {
+		{path: "M2 8h12M8 2v4M6 4l2 2 2-2m0 8-2-2-2 2m2-2v4", stroke: 1.3},
+	},
+	"xls-valign-bottom": {
+		{path: "M2 13h12M8 3v8m-3-3 3 3 3-3", stroke: 1.3},
+	},
+	"xls-chart-line": {
+		{path: "M3 2v11h11M4.5 10l3-4 2.5 2 4-5", stroke: 1.3},
+	},
+	"xls-paper-scale": {
+		{path: "M2.5 2.5h11v11h-11zM5 11l6-6M8 5h3v3", stroke: 1.3},
+	},
+	"xls-headings": {
+		{path: "M2.5 3h11v10h-11zM6 3v10M2.5 6h11", stroke: 1.3},
+	},
+	"xls-precedents": {
+		{path: "M2 3h4v4H2zm8 6h4v4h-4zM10 11H5a1 1 0 0 1-1-1V8m-2 2 2-2 2 2", stroke: 1.3},
+	},
+	"xls-dependents": {
+		{path: "M2 3h4v4H2zm8 6h4v4h-4zM4 7v3a1 1 0 0 0 1 1h4m-2-2 2 2-2 2", stroke: 1.3},
+	},
+	"xls-filter-clear": {
+		{path: "M2 3h12l-4 5M2 3l4 5v5l2-1m2-2 4 4m0-4-4 4", stroke: 1.3},
+	},
 	"select": {
 		{path: "M3 2l9 5-4 1.2L6.5 13z", tint: true},
 		{path: "M3 2l9 5-4 1.2L6.5 13z", stroke: 1.3},

@@ -230,6 +230,22 @@ func (op SetFilter) Apply(w *Workbook) (Op, error) {
 		}
 		filter.allowed[op.Col] = allowed
 	}
+	return w.applyFilter(s, filter)
+}
+
+// ResetFilterCriteria shows every filtered row while keeping the filter range.
+type ResetFilterCriteria struct{ Sheet string }
+
+func (op ResetFilterCriteria) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil || s.filter == nil || len(s.filter.allowed) == 0 {
+		return nil, err
+	}
+	return w.applyFilter(s, sheetFilter{rng: s.filter.rng})
+}
+
+func (w *Workbook) applyFilter(s *Sheet, filter sheetFilter) (Op, error) {
+	rng := filter.rng
 	return w.reshape(Change{Sheet: s.name, Rng: rng, Structural: true}, [2]string{}, func() error {
 		start, end := rng.Start.Row+1, rng.End.Row
 		if s.filter != nil {

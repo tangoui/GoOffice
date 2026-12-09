@@ -70,6 +70,9 @@ func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item)
 				opts := []layout.Option{layout.H(72), layout.Shrink(0), layout.PadVH(1, 0), layout.Between(), layout.NoStretch()}
 				if len(item.Children) > 0 && item.Children[0].Kind == ribbon.Row {
 					opts = append(opts, layout.Center(), layout.Gap(9))
+					if k == kind.XLS && len(item.Children) == 3 {
+						opts = append(opts, layout.H(78), layout.Gap(2))
+					}
 				} else if len(item.Children) == 2 {
 					opts = append(opts, layout.JustifyContent(layout.JustifyStart), layout.Gap(2))
 				}

@@ -62,6 +62,18 @@ func (x *xlsDocument) commandChecked(action string) bool {
 		return rows != 0 || cols != 0
 	case "flag:xshowf", "x:showf":
 		return v.showFormulas
+	case "flag:xheadings":
+		return !v.HideHeaders
+	case "x:strike":
+		return x.activeStyle().Font.Strike
+	case "x:va:top", "x:va:center", "x:va:bottom":
+		return x.activeStyle().VAlign == strings.TrimPrefix(action, "x:va:")
+	case "x:lock-cell":
+		return x.activeStyle().Locked
+	case "x:print-grid":
+		return ws.PrintSettings().Grid
+	case "x:print-headings":
+		return ws.PrintSettings().Headings
 	case "flag:xcond":
 		return ws.HasConditions()
 	case "x:filter":
@@ -141,6 +153,12 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 			underline = "single"
 		}
 		patch.Underline = &underline
+	case "x:strike":
+		patch.Strike = xlsPtr(!st.Font.Strike)
+	case "x:va:top", "x:va:center", "x:va:bottom":
+		patch.VAlign = xlsPtr(option())
+	case "x:lock-cell":
+		patch.Locked = xlsPtr(!st.Locked)
 	case "x:fill":
 		patch.Fill = xlsPtr(x.colorFill)
 	case "x:color":
@@ -176,6 +194,36 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 	case "x:insfx":
 		x.openFunctions("")
 		return nil
+	case "x:define-name":
+		x.openXLSDefinedName()
+		return nil
+	case "x:trace:precedents", "x:trace:dependents":
+		return x.traceXLSReferences(action == "x:trace:precedents")
+	case "x:trace:clear":
+		v.trace = nil
+		return nil
+	case "x:split-text":
+		x.openTextColumns()
+		return nil
+	case "x:show-all":
+		return x.mutate(sheet.ResetFilterCriteria{Sheet: ws.Name()})
+	case "x:note:new":
+		x.openXLSObject(i18n.T("ribbon.toolbar.comment"))
+		return nil
+	case "x:note:delete":
+		if x.book.SheetNote(ws.Name(), v.Active()) == "" {
+			return nil
+		}
+		return x.mutate(sheet.SetSheetNote{Sheet: ws.Name(), At: v.Active()})
+	case "x:note:prev", "x:note:next":
+		return x.moveXLSNote(action == "x:note:next")
+	case "x:print-preview":
+		x.openPrint()
+		return nil
+	case "x:print-grid":
+		return x.mutate(sheet.SetPrintLayout{Sheet: ws.Name(), Grid: xlsPtr(!ws.PrintSettings().Grid)})
+	case "x:print-headings":
+		return x.mutate(sheet.SetPrintLayout{Sheet: ws.Name(), Headings: xlsPtr(!ws.PrintSettings().Headings)})
 	case "x:filter":
 		return x.toggleFilter()
 	case "x:sort":
@@ -192,6 +240,9 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 		return nil
 	case "flag:xfbar":
 		x.hideFormulaBar = !x.hideFormulaBar
+		return nil
+	case "flag:xheadings":
+		v.HideHeaders = !v.HideHeaders
 		return nil
 	case "flag:xfreeze":
 		freezeRows, freezeCols := ws.Freeze()

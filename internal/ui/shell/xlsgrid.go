@@ -491,6 +491,11 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 		xlsHLine(list, g.HeaderWidth, g.Viewport.W, g.FrozenY, p.Ink3)
 	}
 	paintXLSReferences(list, x, g, ws.Name())
+	for _, region := range v.trace {
+		if rect := g.RangeRect(region); !rect.Empty() {
+			list.Stroke(rect.Inset(geom.All(1)), geom.Rad(0), 2, p.Accent)
+		}
+	}
 	marquee, marqueeVisible := x.clip.marquee(ws.Name())
 	for _, rng := range v.Ranges() {
 		if marqueeVisible && marquee == rng {
