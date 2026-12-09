@@ -162,6 +162,7 @@ func (p *Presentation) readMaster(ctx context.Context, name string, masters map[
 	}
 	cs := root.Child(p.p, "cSld")
 	m := &Master{SlideStyle: p.slideStyle(root), Name: cs.Get("", "name"), PartName: name, Shapes: p.readShapes(cs.Child(p.p, "spTree"), name)}
+	m.textStyles = root.Child(p.p, "txStyles")
 	masters[name] = m
 	p.Masters = append(p.Masters, m)
 	if theme := p.related(name, "theme", ""); theme != "" {
