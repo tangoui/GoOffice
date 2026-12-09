@@ -66,7 +66,12 @@ func OpenWithPassword(ctx context.Context, filename, password string) (*Document
 	if err != nil {
 		return nil, err
 	}
+	return readDocumentPackage(ctx, p)
+}
+
+func readDocumentPackage(ctx context.Context, p *opc.Package) (*Document, error) {
 	d := emptyDocument(p)
+	var err error
 	for _, rel := range p.Rels("") {
 		if !rel.External && (rel.Type == transitional.rel+"/officeDocument" || rel.Type == strict.rel+"/officeDocument") {
 			d.main, err = d.readPart(ctx, opc.Resolve("", rel.Target))
@@ -285,6 +290,9 @@ func (d *Document) readInline(n *xmlx.Node, part *partState) Inline {
 	case n.Is(ns, "r"):
 		return d.readRun(n, part)
 	case n.Is(ns, "fldSimple"):
+		if enclosed := d.readEnclosed(n, part); enclosed != nil {
+			return enclosed
+		}
 		return &Field{Instruction: n.Get(ns, "instr"), Kind: "simple", Inlines: d.readInlines(n, part), state: state}
 	case n.Is(ns, "sdt"):
 		if content := n.Child(ns, "sdtContent"); content != nil {
@@ -322,6 +330,8 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 	}
 	if count == 1 {
 		switch {
+		case only.Is(ns, "ruby"):
+			return d.readRuby(n, only, part)
 		case only.Is(ns, "pict"), only.Is(ns, "drawing"):
 			if box := d.readTextBox(only, state); box != nil {
 				return box

@@ -35,6 +35,7 @@ type Settings struct {
 	HistoryLimitMB    int
 	DefaultSaveFormat string `json:",omitempty"`
 	Locale            string `json:",omitempty"` // An empty value follows the system language.
+	TranslationURL    string `json:",omitempty"`
 }
 
 type Store struct {

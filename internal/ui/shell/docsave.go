@@ -20,12 +20,14 @@ import (
 
 type wordSaveState struct {
 	pick                     func(name string) (string, error)
+	mergePick                func() (string, error)
 	conflict                 *workspace.Doc
 	conflictOpen, closeAfter bool
 	text                     wordTextSave
 }
 
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
+	s.bindWordMailMerge(app, surface)
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{

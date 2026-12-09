@@ -32,19 +32,21 @@ const (
 )
 
 type Run struct {
-	Text                        string
-	Font                        FontSpec
-	SizePt                      float64
-	LetterSpacing               float64
-	Vertical                    VerticalAlign
-	Color, Highlight, Underline string
-	Strike, SmallCaps, Hidden   bool
-	Emphasis                    string
-	RevisionAuthor              string
-	RevisionKind                string
-	CommentIDs                  []int
-	Object                      *InlineObject
-	Equation                    *MathBox
+	Ruby, Enclosure, CombineBrackets string
+	Combine                          bool
+	Text                             string
+	Font                             FontSpec
+	SizePt                           float64
+	LetterSpacing                    float64
+	Vertical                         VerticalAlign
+	Color, Highlight, Underline      string
+	Strike, SmallCaps, Hidden        bool
+	Emphasis                         string
+	RevisionAuthor                   string
+	RevisionKind                     string
+	CommentIDs                       []int
+	Object                           *InlineObject
+	Equation                         *MathBox
 }
 
 type InlineObject struct {
@@ -52,6 +54,7 @@ type InlineObject struct {
 }
 
 type ParaProps struct {
+	CharacterPitch                       float64
 	Align                                Align
 	LeftIndent, RightIndent, FirstIndent float64
 	SpaceBefore, SpaceAfter              float64
@@ -89,6 +92,7 @@ type Line struct {
 }
 
 type Span struct {
+	Typography             *Typography
 	X, Width, SizePt, Rise float64
 	Run                    int
 	Start, End             int // Logical rune offsets within the paragraph.
@@ -96,6 +100,7 @@ type Span struct {
 }
 
 type cluster struct {
+	typography      *Typography
 	start, end, run int
 	glyphs          []Glyph
 	width, used     float64
@@ -229,6 +234,9 @@ func measureRun(run Run, sh Shaper) runMetrics {
 	if run.Equation != nil {
 		m.ascent, m.descent = run.Equation.Ascent, run.Equation.Descent
 	}
+	if run.Ruby != "" {
+		m.ascent += size * .6
+	}
 	return m
 }
 
@@ -243,6 +251,11 @@ func (p *paragraphLayout) addRun(start, run int, sh Shaper) {
 			p.clusters = append(p.clusters, cluster{start: i, end: i + 1, run: run})
 			p.text[i] = '\u200b'
 		}
+		return
+	}
+	if start < len(p.text) && (style.Ruby != "" || style.Enclosure != "" || style.Combine) {
+		glyphs, width, typography := shapeTypography(p.text[start:], style, p.metrics[run].size, sh)
+		p.clusters = append(p.clusters, cluster{start: start, end: len(p.text), run: run, glyphs: glyphs, width: width, typography: typography})
 		return
 	}
 	for i := start; i < len(p.text); {
@@ -303,6 +316,9 @@ func (p *paragraphLayout) addClusters(glyphs []Glyph, start, end, run int) {
 				width += max(0, glyph.Advance)
 			}
 			spacing := p.runs[run].LetterSpacing
+			if pitch := p.props.CharacterPitch; pitch > 0 && width > 0 && !unicode.IsSpace(p.text[start+at]) {
+				spacing += max(0, pitch-width)
+			}
 			spacing = max(-width, spacing)
 			width += spacing
 			glyphs[i].Advance += spacing
@@ -421,7 +437,7 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 		if i == start || p.clusters[i-1].run != c.run {
 			m := p.metrics[c.run]
 			line.Spans = append(line.Spans, Span{
-				X: x, Run: c.run, Start: c.start, SizePt: m.size, Rise: m.rise,
+				X: x, Run: c.run, Start: c.start, SizePt: m.size, Rise: m.rise, Typography: c.typography,
 			})
 		}
 		width := c.used

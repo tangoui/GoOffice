@@ -42,6 +42,8 @@ type Slide struct {
 	Timing     *Timing
 	Hidden     bool
 	Raw        []xmlx.Node
+	ink        []InkStroke
+	inkRel     string
 
 	pres                                  *Presentation
 	root, listEntry, notesRoot            *xmlx.Node

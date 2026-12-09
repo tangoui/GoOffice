@@ -115,6 +115,7 @@ func (s *Shell) finishClose(d *workspace.Doc) {
 	s.ws.ForceClose(d.ID)
 	s.releasePDF(d)
 	s.releaseXLS(d)
+	releaseWriterResources(d)
 	releaseVersionPreview(d)
 	delete(s.officePasswords, d)
 }

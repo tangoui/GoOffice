@@ -29,6 +29,9 @@ func ThirdPartyLicenses() ([]ThirdPartyLicense, error) {
 	}
 	const source = "对应源码及构建脚本随同版本发布，文件名为 gooffice-media-source.tar.gz。"
 	return append([]ThirdPartyLicense{
+		{Component: "OpenCC dictionaries", Name: "Apache-2.0", URL: "https://github.com/BYVoid/OpenCC/blob/ver.1.1.9/LICENSE", Source: "1.1.9"},
+		{Component: "Phrase Pinyin Data", Name: "MIT", URL: "https://github.com/mozillazg/phrase-pinyin-data/blob/v0.20.1/LICENSE", Source: "0.20.1"},
+		{Component: "go-pinyin", Name: "MIT", URL: "https://github.com/mozillazg/go-pinyin/blob/v0.21.0/LICENSE", Source: "0.21.0"},
 		{Component: "FFmpeg", Name: "LGPL-2.1-or-later", URL: "https://ffmpeg.org/legal.html", Source: "6.1.7 · " + source},
 		{Component: "libmpv", Name: "LGPL-2.1-or-later", URL: "https://github.com/mpv-player/mpv/blob/v0.36.0/Copyright", Source: "0.36.0 · " + source},
 		{Component: "Tesseract OCR", Name: "Apache-2.0", URL: "https://github.com/tesseract-ocr/tesseract/blob/5.5.2/LICENSE", Source: "5.5.2 · 编译为 WebAssembly 内置"},

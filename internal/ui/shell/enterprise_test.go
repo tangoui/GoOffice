@@ -52,6 +52,25 @@ func TestPolicyLocksSettings(t *testing.T) {
 	}
 }
 
+func TestTranslationPolicyBlocksWordCommand(t *testing.T) {
+	st, warnings := store.OpenWithPolicy(t.TempDir(), policy.Rules{DisableTranslation: true})
+	if len(warnings) != 0 {
+		t.Fatal(warnings)
+	}
+	reg, ws := command.New(), workspace.New()
+	ws.New(kind.DOC)
+	s := New(reg, ws, st)
+	RegisterCommands(reg, s)
+	d := driverFor(s)
+	d.Settle()
+	if !s.wordReady() {
+		t.Fatal("expected editable Word document")
+	}
+	if err := reg.Run("d:translate"); err == nil {
+		t.Fatal("translation opened while disabled by policy")
+	}
+}
+
 type recordPluginRunner struct {
 	invocation plugin.Invocation
 	target     *workspace.Doc

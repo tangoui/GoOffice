@@ -1,0 +1,220 @@
+package shell
+
+import (
+	"context"
+	"crypto/sha256"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/clipboard"
+	"github.com/tangoui/tango/sys/securestore"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/translate"
+	"gooffice/internal/ui/command"
+	"gooffice/internal/ui/widget"
+)
+
+const translationSettingsTab = 6
+
+type wordTranslationSettings struct {
+	app      *tango.App
+	url, key string
+}
+
+func (s *Shell) bindWordTranslation(app *tango.App) {
+	s.translation.app = app
+}
+
+func (s *Shell) resetWordTranslationSettings() {
+	s.translation.url, s.translation.key = s.st.Settings().TranslationURL, ""
+}
+
+func (s *Shell) translationSecretName(endpoint string) string {
+	return fmt.Sprintf("translation-%x", sha256.Sum256([]byte(s.st.DataDir()+"\x00"+endpoint)))
+}
+
+func (s *Shell) drawWordTranslationSettings(c *ui.Context) {
+	if !s.TranslationAllowed() {
+		s.settingRow(c, i18n.T("policy.translation"), "", func() {
+			label(c, i18n.T("policy.disabled"), 13, s.palette().Ink2)
+			s.drawPolicyLock(c)
+		})
+		return
+	}
+	cfg := &s.translation
+	ui.Column(c, func() {
+		p := s.palette()
+		title := i18n.T("m6d.translationURL")
+		label(c, title, 13, p.Ink2)
+		ui.Input(c, &cfg.url).A11yLabel(title)
+		title = i18n.T("m6d.translationAPIKey")
+		label(c, title, 13, p.Ink2)
+		ui.Input(c, &cfg.key).Password().A11yLabel(title)
+		ui.Text(c, i18n.T("m6d.translationSettingsHint")).Size(12).Color(p.Ink3)
+		if ui.Button(c, i18n.T("shell.commands.save")).Clicked() {
+			s.saveWordTranslationSettings()
+			c.Invalidate()
+		}
+	}, layout.Gap(8))
+}
+
+func (s *Shell) saveWordTranslationSettings() {
+	if !s.TranslationAllowed() {
+		return
+	}
+	cfg := &s.translation
+	endpoint, err := translate.Endpoint(cfg.url)
+	if err != nil && !errors.Is(err, translate.ErrUnconfigured) {
+		widget.Toast(i18n.T("m6d.translationInvalidURL"))
+		return
+	}
+	if endpoint != "" && cfg.key != "" {
+		if cfg.app == nil || securestore.SetString(cfg.app, s.translationSecretName(endpoint), cfg.key) != nil {
+			widget.Toast(i18n.T("m6d.translationKeyFailed"))
+			return
+		}
+	}
+	settings := s.st.Settings()
+	settings.TranslationURL = endpoint
+	if err := s.st.SaveSettings(settings); err != nil {
+		widget.Toast(i18n.T("settings.couldnTSaveSettings") + err.Error())
+		return
+	}
+	cfg.url, cfg.key = endpoint, ""
+	widget.Toast(i18n.T("m6d.translationSaved"))
+}
+
+type translationResult struct {
+	text string
+	err  error
+}
+
+type wordTranslationState struct {
+	open          bool
+	hasSelection  bool
+	scope, target string
+	result        string
+	cancel        context.CancelFunc
+	done          <-chan translationResult
+}
+
+func (s *Shell) registerWordTranslation(add func(command.Command)) {
+	add(command.Command{ID: "d:translate", Label: i18n.T("m6d.translation"), Enabled: func() bool { return s.wordReady() && s.TranslationAllowed() },
+		Run: func(string) {
+			v := s.activeDocument()
+			v.translation.stop()
+			v.translation = wordTranslationState{open: true, hasSelection: !v.editor.Selection.Empty(), scope: "all", target: "en"}
+			if v.translation.hasSelection {
+				v.translation.scope = "selection"
+			}
+		}})
+}
+
+func (s *Shell) drawWordTranslation(c *ui.Context, v *wordDocument) {
+	d := &v.translation
+	if !d.open {
+		return
+	}
+	if d.done != nil {
+		select {
+		case result := <-d.done:
+			d.stop()
+			if result.err != nil {
+				widget.Toast(i18n.T("m6d.translationFailed"))
+			} else {
+				d.result = result.text
+			}
+		default:
+			c.WakeAt(c.Now().Add(75 * time.Millisecond))
+		}
+	}
+	address := s.st.Settings().TranslationURL
+	modal := ui.Modal(c, &d.open, i18n.T("m6d.translation")).Centered().Width(540).NoFooter().MaskClosable(false)
+	modal.Body(func() {
+		ui.Column(c, func() {
+			if address == "" {
+				ui.Text(c, i18n.T("m6d.translationUnconfigured")).Size(13).Color(s.palette().Ink2)
+				if ui.Button(c, i18n.T("m6d.openTranslationSettings")).Clicked() {
+					d.open = false
+					s.openSettings(translationSettingsTab)
+					c.Invalidate()
+				}
+				return
+			}
+			scope := []ui.Option{{Value: "all", Label: i18n.T("m6d.translateAll")}}
+			if d.hasSelection {
+				scope = append(scope, ui.Option{Value: "selection", Label: i18n.T("m6d.translateSelection")})
+			}
+			wordSelectField(c, i18n.T("m6d.translateScope"), &d.scope, scope)
+			wordSelectField(c, i18n.T("m6d.translateTo"), &d.target,
+				wordOptions([]string{"en", "zh", "ja", "ko", "de", "fr", "es"},
+					[]string{i18n.T("m6d.languageEnglish"), i18n.T("m6d.languageChinese"), i18n.T("m6d.languageJapanese"),
+						i18n.T("m6d.languageKorean"), i18n.T("m6d.languageGerman"), i18n.T("m6d.languageFrench"), i18n.T("m6d.languageSpanish")}))
+			if d.result != "" {
+				ui.Scroll(c, func() { ui.Text(c, d.result).Size(14) }, layout.H(170), layout.Pad(8)).
+					Label(i18n.T("m6d.translationResult")).Bg(s.palette().Panel2)
+			}
+			ui.Row(c, func() {
+				if d.done != nil {
+					ui.Text(c, i18n.T("m6d.translating")).Size(13)
+					if ui.Button(c, i18n.T("pdf.print.cancel")).Clicked() {
+						d.stop()
+					}
+					return
+				}
+				if ui.Button(c, i18n.T("m6d.translateAction")).Clicked() {
+					s.startWordTranslation(v, address)
+					c.Invalidate()
+				}
+				if d.result != "" && s.translation.app != nil && ui.Button(c, i18n.T("ribbon.toolbar.copy")).Clicked() {
+					if err := clipboard.WriteText(s.translation.app, d.result); err != nil {
+						widget.Toast(i18n.T("m6d.translationFailed"))
+					}
+				}
+			}, layout.Middle(), layout.Gap(8))
+		}, layout.Gap(11))
+	})
+	if !d.open {
+		d.stop()
+	}
+}
+
+func (s *Shell) startWordTranslation(v *wordDocument, endpoint string) {
+	if !s.TranslationAllowed() {
+		return
+	}
+	d := &v.translation
+	text := v.editor.DocumentText()
+	if d.scope == "selection" {
+		text = v.editor.SelectedText()
+	}
+	if strings.TrimSpace(text) == "" {
+		widget.Toast(i18n.T("m6d.noSpeechText"))
+		return
+	}
+	app, keyName, target := s.translation.app, s.translationSecretName(endpoint), d.target
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan translationResult, 1)
+	d.cancel, d.done, d.result = cancel, done, ""
+	go func() {
+		client := translate.Client{Endpoint: endpoint}
+		if app != nil {
+			client.APIKey, _ = securestore.GetString(app, keyName)
+		}
+		result, err := client.Translate(ctx, text, target)
+		done <- translationResult{text: result, err: err}
+	}()
+}
+
+func (d *wordTranslationState) stop() {
+	if d.cancel != nil {
+		d.cancel()
+	}
+	d.cancel, d.done = nil, nil
+}

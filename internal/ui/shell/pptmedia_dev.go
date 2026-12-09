@@ -4,9 +4,19 @@ package shell
 
 import (
 	"os"
+	"strconv"
+	"strings"
 
 	"gooffice/internal/core/pptmedia"
 )
+
+func pptBackgroundShow() (width, height int, background bool) {
+	background = os.Getenv("TANGO_LAUNCH_BACKGROUND") == "1"
+	w, h, _ := strings.Cut(os.Getenv("GOOFFICE_WINDOW_SIZE"), "x")
+	width, _ = strconv.Atoi(w)
+	height, _ = strconv.Atoi(h)
+	return
+}
 
 func pptMediaBundle() (pptmedia.Bundle, error) {
 	bundle, err := pptmedia.Installed()

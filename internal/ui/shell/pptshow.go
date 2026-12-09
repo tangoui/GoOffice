@@ -36,6 +36,7 @@ type pptShowState struct {
 	kiosk     time.Duration
 	close     func()
 	media     pptShowMedia
+	ink       pptShowInk
 }
 
 func (s *Shell) bindPPTShow(app *tango.App) {
@@ -54,6 +55,10 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 					break
 				}
 			}
+			width, height, background := pptBackgroundShow()
+			if background && width > 0 && height > 0 {
+				surfaceOpts.Width, surfaceOpts.Height = width, height
+			}
 			show.media.app = app
 			runner, surface, err := uihost.Open(app, uihost.Options{Surface: surfaceOpts, Flavor: NewTangoTheme}, func(c *ui.Context) { s.drawPPTShow(c, v, show) }, ui.RunnerOptions{})
 			if err != nil {
@@ -66,10 +71,14 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 			surface.OnClosed(func() {
 				s.finishPPTShowMedia(v, show)
 				if v.show == show {
+					s.reviewPPTInk(v, show)
 					v.goTo(show.state.Index, false)
 					v.show = nil
 				}
 			})
+			if background {
+				return
+			}
 			if err := surface.Fullscreen(); err != nil {
 				surface.Close()
 				widget.Toast(i18n.T("slides.show.couldnTEnterFullScreen") + err.Error())
@@ -138,7 +147,8 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 			show.media.pageRect = geom.R(r.X+(r.W-width)/2, r.Y, width, r.H)
 			paintShowFrame(l, v, state, show.media.pageRect)
 		})
-		if page.Interact(input.CursorPointer).Clicked {
+		s.handlePPTInk(c, v, show, page.Rect(), false)
+		if page.Interact(input.CursorPointer).Clicked && show.ink.tool == "" {
 			state.Next()
 			c.Invalidate()
 		}
@@ -159,6 +169,7 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 				}
 			}
 		}, layout.Abs(16, layout.Unset, layout.Unset, 14), layout.Gap(4))
+		ui.Row(c, func() { s.drawPPTInkTools(c, show) }, layout.Abs(layout.Unset, layout.Unset, 16, 14), layout.Gap(4))
 		s.drawPPTShowMedia(c, v, show)
 	}, layout.Fill()).Bg(showBlack).Semantics(a11y.RoleGroup, i18n.T("slides.show.slideShowWindow")).A11yKeyboard()
 	area.Focusable(input.CursorDefault)
@@ -226,6 +237,11 @@ func paintShowFrame(l *paint.List, v *pptDocument, state *slideview.Show, r geom
 	opt := slidepaint.Opt{Origin: geom.Pt(bounds.X, bounds.Y), Assets: v.images, Object: func(id int) slidepaint.ObjectFrame {
 		return visualAnimation(state.Object(id), objectBounds(slide.Shapes, id, scale, v.p, slide), bounds.H)
 	}}
+	if show := v.show; show != nil && show.state == state {
+		if strokes, edited := show.ink.pages[slide]; edited {
+			opt.InkOverride = &strokes
+		}
+	}
 	paintPPTTransition(l, v.p, slide, bounds, scale, opt, kind, phase)
 }
 
@@ -395,6 +411,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 			ui.Div(c, layout.Grow(1))
 			label(c, c.Now().Format("15:04"), 13, showWhite)
 			button(i18n.T("slides.show.endShow"), state.End)
+			s.drawPPTInkTools(c, show)
 		}, layout.H(46), layout.Gap(18), layout.PadVH(0, 18), layout.Middle())
 		width := c.Size().W
 		ui.Row(c, func() {
@@ -405,7 +422,8 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 				l.Shadows(bounds, geom.Rad(0), []paint.Shadow{{Y: 8, Blur: 30, Color: color.NRGBA{A: 128}}})
 				paintShowFrame(l, v, state, bounds)
 			})
-			if buttonHit(c, current, i18n.T("slides.show.nextPage"), false, showDark).Clicked {
+			s.handlePPTInk(c, v, show, current.Rect(), true)
+			if buttonHit(c, current, i18n.T("slides.show.nextPage"), false, showDark).Clicked && show.ink.tool == "" {
 				state.Next()
 				c.Invalidate()
 			}
