@@ -41,6 +41,7 @@ var pptActions = i18n.ByLocale(func() map[string]string {
 
 func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	s.registerPPTScreenCapture(add)
+	s.registerPPTRibbonCommands(add)
 	add(command.Command{ID: "p:view:master", Label: i18n.T("m6d.slideMaster"),
 		Enabled: func() bool { v := s.activePPT(); return v != nil && len(v.p.Masters) > 0 },
 		Run:     func(string) { s.activePPT().openMaster() },
@@ -81,6 +82,10 @@ func (s *Shell) pptChecked(action string) bool {
 		return v.viewMode == 0
 	case "view:sorter":
 		return v.viewMode == 1
+	case "view:read":
+		return v.viewMode == 2
+	case "view:notes":
+		return v.viewMode == 3
 	}
 	if len(v.view().Selected) == 0 {
 		return false
@@ -201,20 +206,6 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 			if v.poster && (tabs[i].Name == "ribbon.tab.home" || tabs[i].Name == "ribbon.tab.insert") {
 				tabs[i].Items = posterRibbonItems(tabs[i].Items, tabs[i].Name == "ribbon.tab.home")
 			}
-			if tabs[i].Name == "ribbon.tab.insert" {
-				tabs[i].Items = append(slices.Clone(tabs[i].Items), ribbon.Sep(),
-					ribbon.B(i18n.T("m6d.screenRecord"), "video", "p:record:screen"))
-			}
-			if tabs[i].Name == "ribbon.tab.view" {
-				tabs[i].Items = slices.Clone(tabs[i].Items)
-				for j := range tabs[i].Items {
-					if tabs[i].Items[j].Label == i18n.T("ribbon.toolbar.readingView") {
-						tabs[i].Items[j].Action = "p:view:read"
-					}
-				}
-				tabs[i].Items = append(tabs[i].Items, ribbon.B(i18n.T("slides.commands.notesPage"), "notes", "p:view:notes"))
-				tabs[i].Items = append(tabs[i].Items, ribbon.B(i18n.T("m6d.slideMaster"), "layout", "p:view:master", ribbon.Item{Pressed: "p:view:master"}))
-			}
 		}
 		for _, name := range v.contextTabs() {
 			items := ribbon.Contextual(kind.PPT, name)
@@ -296,6 +287,7 @@ func (s *Shell) drawPPTDialogs(c *ui.Context, v *pptDocument, tab *workspace.Doc
 	s.drawPPTChartEditor(c, v, tab)
 	s.drawPPTSmartArtEditor(c, v, tab)
 	s.drawPPTReview(c, v, tab)
+	s.drawPPTSearch(c, v)
 	if !v.dialog.open {
 		return
 	}

@@ -21,13 +21,13 @@ import (
 )
 
 type pptReviewState struct {
-	comments, compare, sections bool
-	commentText, sectionName    string
-	before                      *pptx.Presentation
-	changes                     []pptx.SlideChange
-	index                       int
-	selected                    int
-	beforeImage, afterImage     image.Image
+	comments, listComments, compare, sections bool
+	commentText, sectionName                  string
+	before                                    *pptx.Presentation
+	changes                                   []pptx.SlideChange
+	index                                     int
+	selected                                  int
+	beforeImage, afterImage                   image.Image
 }
 
 func (s *Shell) registerPPTReview(add func(command.Command)) {
@@ -42,7 +42,12 @@ func (s *Shell) registerPPTReview(add func(command.Command)) {
 		})
 	}
 	register("comment", i18n.T("ribbon.toolbar.newComment2"), func(v *pptDocument) {
-		v.review.comments, v.review.commentText = true, ""
+		v.viewMode = 0
+		v.review.comments, v.review.listComments, v.review.commentText = true, false, ""
+	})
+	register("comments", i18n.T("ribbon.toolbar.commentsList"), func(v *pptDocument) {
+		v.viewMode = 0
+		v.review.comments, v.review.listComments = true, true
 	})
 	register("section", i18n.T("ribbon.toolbar.section"), func(v *pptDocument) {
 		v.review.sections, v.review.sectionName, v.review.index = true, "", v.index
@@ -100,8 +105,22 @@ func (v *pptDocument) selectComparison(index int) {
 func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc) {
 	d, p := &v.review, s.palette()
 	if d.comments {
-		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.newComment2"), Width: 430, Body: func(c *ui.Context, _ int) {
+		title := i18n.T("ribbon.toolbar.newComment2")
+		if d.listComments {
+			title = i18n.T("ribbon.toolbar.commentsList")
+		}
+		widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 430, NoCancel: d.listComments, Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
+				if d.listComments {
+					ui.Row(c, func() {
+						if ui.Button(c, i18n.T("ribbon.toolbar.previous")).Small().Clicked() {
+							v.goToPPTComments(-1)
+						}
+						if ui.Button(c, i18n.T("ribbon.toolbar.next")).Small().Clicked() {
+							v.goToPPTComments(1)
+						}
+					}, layout.Gap(6))
+				}
 				comments, err := v.current().Comments()
 				if err == nil && len(comments) > 0 {
 					ui.Scroll(c, func() {
@@ -112,10 +131,21 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 							}, layout.Pad(6))
 						}
 					}, layout.H(float32(min(len(comments)*56, 160))))
+				} else if d.listComments {
+					key := "slides.ribbon.noComments"
+					if err != nil {
+						key = "slides.ribbon.commentReadError"
+					}
+					label(c, i18n.T(key), 13, p.Ink2)
 				}
-				ui.TextArea(c, &d.commentText).Placeholder(i18n.T("pdf.right.writeSomething")).A11yLabel(i18n.T("word.review.commentText")).Rows(3)
+				if !d.listComments {
+					ui.TextArea(c, &d.commentText).Placeholder(i18n.T("pdf.right.writeSomething")).A11yLabel(i18n.T("word.review.commentText")).Rows(3)
+				}
 			}, layout.Pad(16), layout.Gap(10))
 		}, OnOK: func() bool {
+			if d.listComments {
+				return true
+			}
 			if err := v.current().AddComment(i18n.T("slides.review.editor"), d.commentText, 300, 300, time.Now()); err != nil {
 				widget.Toast(err.Error())
 				return false
@@ -192,3 +222,14 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 }
 
 func (d pptReviewState) modal() bool { return d.comments || d.compare || d.sections }
+
+func (v *pptDocument) goToPPTComments(direction int) {
+	n := len(v.p.Slides)
+	for offset := 1; offset < n; offset++ {
+		index := (v.index + n + offset*direction) % n
+		if comments, err := v.p.Slides[index].Comments(); err == nil && len(comments) > 0 {
+			v.goTo(index, false)
+			return
+		}
+	}
+}

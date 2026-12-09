@@ -362,8 +362,10 @@ func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) b
 				}
 			}
 		}
-	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("ribbon.toolbar.duration07S"):
-		if v.current().Transition == nil {
+	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"):
+		transition := v.current().Transition
+		if transition == nil || transition.Kind == "" {
+			widget.Toast(i18n.T("slides.ribbon.selectTransition"))
 			return true
 		}
 		update := func(change func(*pptx.Transition)) func() {
@@ -378,11 +380,11 @@ func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) b
 		}
 		if title == i18n.T("ribbon.toolbar.effectOptions") {
 			for _, item := range []struct{ label, id string }{{i18n.T("slides.anim.fromRight"), "l"}, {i18n.T("slides.anim.fromLeft"), "r"}, {i18n.T("slides.anim.fromBottom"), "u"}, {i18n.T("slides.anim.fromTop"), "d"}} {
-				items = append(items, widget.MenuItem{Label: item.label, Run: update(func(t *pptx.Transition) { t.Direction = item.id })})
+				items = append(items, widget.MenuItem{Label: item.label, Checked: item.id == transition.Direction, Run: update(func(t *pptx.Transition) { t.Direction = item.id })})
 			}
 		} else {
 			for _, ms := range []int{300, 500, 700, 1200, 2000} {
-				items = append(items, widget.MenuItem{Label: fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000), Run: update(func(t *pptx.Transition) { t.DurMs = ms })})
+				items = append(items, widget.MenuItem{Label: fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000), Checked: ms == transition.DurMs, Run: update(func(t *pptx.Transition) { t.DurMs = ms })})
 			}
 		}
 	default:

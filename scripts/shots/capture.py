@@ -34,6 +34,15 @@ CASES = {
     "tooltip": ("pdf", None),
     "narrow": ("xls", "开始"),
 }
+PPT_RIBBON_CASES = {
+    "ppt-insert": ("ppt", "插入"),
+    "ppt-design": ("ppt", "设计"),
+    "ppt-transitions": ("ppt", "切换"),
+    "ppt-show": ("ppt", "放映"),
+    "ppt-review": ("ppt", "审阅"),
+    "ppt-view": ("ppt", "视图"),
+    "ppt-tools": ("ppt", "工具"),
+}
 FILES = [
     ("pdf", "财务", "2026 年度预算报告.pdf", int(2.4 * 1024**2), 0, (9, 42), True),
     ("xls", "销售", "四季度销售汇总.xlsx", 186 * 1024, 0, (9, 15), True),
@@ -148,7 +157,7 @@ def sample_files(work):
 
 
 def app_shot(mcp, data, recents, out, case, width, height):
-    page, tab = CASES[case]
+    page, tab = (CASES | PPT_RIBBON_CASES)[case]
     settings = {"Theme": "dark" if case == "home-dark" else "light", "Chrome": "win" if case == "home-win" else "mac"}
     for name, value in (("settings", settings), ("recent", recents)):
         (data / f"{name}.json").write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
@@ -178,15 +187,42 @@ def app_shot(mcp, data, recents, out, case, width, height):
             mcp.click(session, "button", "选择")
             time.sleep(.75)
             mcp.find(session, "tooltip", "选择")
-        shot = mcp.call("tango_ui_screenshot", session=session)["content"][0]
-        out.write_bytes(base64.b64decode(shot["data"]))
-        scale = verify_png(out, width, height, allow_retina=True)
-        if scale != 1:
-            with Image.open(out) as original:
-                scaled = original.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
-            scaled.save(out)
+        save_window(mcp, session, out, width, height)
     finally:
         mcp.call("tango_app_stop", session=session)
+
+
+def ppt_ribbon_shots(mcp, data, app, frames, ppt_file, before_tools):
+    (data / "settings.json").write_text(json.dumps({"Theme": "light", "Chrome": "mac", "Locale": "zh-CN"}), encoding="utf-8")
+    for width, height in dict.fromkeys((w, h) for _, w, h, _ in frames):
+        env = [f"GOOFFICE_DATA_DIR={data}", f"GOOFFICE_WINDOW_SIZE={width}x{height}", "GOOFFICE_PARITY_CAPTURE=1"]
+        session = mcp.call("tango_app_start", target=".", env=env, args=[str(ppt_file)])["structuredContent"]["session"]
+        try:
+            mcp.find(session, "tab", ppt_file.name)
+            mcp.find(session, "group", "幻灯片编辑区")
+            for case, w, h, name in frames:
+                if (w, h) != (width, height):
+                    continue
+                _, tab = (CASES | PPT_RIBBON_CASES)[case]
+                if case == "ppt-tools" and before_tools:
+                    tab = "开始"
+                mcp.click(session, "tab", tab)
+                if "selected" not in mcp.find(session, "tab", tab).get("states", ""):
+                    raise RuntimeError(f"ribbon tab {tab} was not selected")
+                save_window(mcp, session, app / name, width, height)
+                print(f"app {name}", flush=True)
+        finally:
+            mcp.call("tango_app_stop", session=session)
+
+
+def save_window(mcp, session, out, width, height):
+    shot = mcp.call("tango_ui_screenshot", session=session)["content"][0]
+    out.write_bytes(base64.b64decode(shot["data"]))
+    scale = verify_png(out, width, height, allow_retina=True)
+    if scale != 1:
+        with Image.open(out) as original:
+            scaled = original.convert("RGB").resize((width, height), Image.Resampling.LANCZOS)
+        scaled.save(out)
 
 
 def verify_png(path, width, height, allow_retina=False):
@@ -215,9 +251,23 @@ def main():
     cli.add_argument("--out", type=Path, default=ROOT / "build" / "parity")
     cli.add_argument("--report", type=Path, default=PRODUCT / "reports" / "m0")
     cli.add_argument("--prototype", type=Path, default=PRODUCT / "office-ui.html")
-    cli.add_argument("--case", action="append", choices=CASES)
+    cli.add_argument("--case", action="append", choices=CASES | PPT_RIBBON_CASES)
+    cli.add_argument("--before-ppt-tools", action="store_true",
+                     help="capture the Home ribbon as evidence of the missing Tools tab in the baseline")
+    cli.add_argument("--ppt-file", type=lambda value: Path(value).resolve(),
+                     help="open a real presentation for desktop PPT cases")
     args = cli.parse_args()
     chosen = args.case or list(CASES)
+    if args.ppt_file and not args.case:
+        chosen = [case for case in CASES | PPT_RIBBON_CASES if case.startswith("ppt-")]
+    if args.mode == "prototype" and any(case in PPT_RIBBON_CASES for case in chosen):
+        cli.error("the extended PPT ribbon cases are available for desktop app captures only")
+    if args.ppt_file is not None and not args.ppt_file.is_file():
+        cli.error(f"presentation not found: {args.ppt_file}")
+    if args.ppt_file is not None and any(not case.startswith("ppt-") for case in chosen):
+        cli.error("--ppt-file requires PPT cases")
+    if args.before_ppt_tools and not args.ppt_file:
+        cli.error("--before-ppt-tools requires --ppt-file")
     frames = [(case, w, h, f"{case}-{w}x{h}.png") for case in chosen for w, h in sizes(case)]
     out = args.out.resolve()
     ref, app = out / "prototype", out / "app"
@@ -240,9 +290,12 @@ def main():
             data = work / "data"
             data.mkdir()
             with TangoMCP() as mcp:
-                for case, w, h, name in frames:
-                    app_shot(mcp, data, recents, app / name, case, w, h)
-                    print(f"app {name}", flush=True)
+                if args.ppt_file:
+                    ppt_ribbon_shots(mcp, data, app, frames, args.ppt_file, args.before_ppt_tools)
+                else:
+                    for case, w, h, name in frames:
+                        app_shot(mcp, data, recents, app / name, case, w, h)
+                        print(f"app {name}", flush=True)
 
 
 if __name__ == "__main__":

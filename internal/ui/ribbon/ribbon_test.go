@@ -98,11 +98,6 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 			"导入数据": "x:text-import",
 			"柱形图":  "x:chart:column", "饼图": "x:chart:pie", "更多图表": "x:chart:more",
 		}
-	case kind.PPT:
-		bindings = map[string]string{
-			"节": "p:section", "音频": "p:ins:audio", "视频": "p:ins:video",
-			"声音": "p:transsound", "排练计时": "p:rehearse:start", "新建批注": "p:comment", "比较": "p:compare",
-		}
 	}
 	var bind func([]Item)
 	bind = func(items []Item) {
@@ -126,11 +121,6 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 					break
 				}
 			}
-		}
-		if k == kind.PPT && tabs[i].Name == "放映" {
-			items := tabs[i].Items
-			controls := &items[len(items)-1]
-			controls.Children = append(controls.Children, I("录制旁白", "speaker", "p:record"))
 		}
 	}
 }

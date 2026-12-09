@@ -30,7 +30,8 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 	case i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.layout"), i18n.T("ribbon.toolbar.arrange"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.colorScheme"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.slideSize"), i18n.T("ribbon.toolbar.align"), i18n.T("ribbon.toolbar.rotate"), i18n.T("ribbon.toolbar.shapeEffects"),
 		i18n.T("ribbon.toolbar.textAlignment"), i18n.T("ribbon.toolbar.textDirection"), i18n.T("ribbon.toolbar.wordartStyles"), i18n.T("ribbon.toolbar.table"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.headerFooter"):
 		return true, ""
-	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("ribbon.toolbar.duration07S"):
+	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.autoAdvance"),
+		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"):
 		return true, ""
 	case i18n.T("ribbon.toolbar.sound"):
 		return false, "M5"
@@ -63,8 +64,6 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 	}
 	if it.Action == "" {
 		switch it.Label {
-		case i18n.T("ribbon.toolbar.duration07S"):
-			return s.openPPTAnimationMenu(c, r, it.Label)
 		case i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"):
 			s.usePPTClipboard(c, v, it.Label)
 			return true
@@ -80,6 +79,9 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePPT()
 	if v == nil || v.current() == nil {
 		return false
+	}
+	if s.openPPTRibbonMenu(c, r, title) {
+		return true
 	}
 	tab := s.ws.Active()
 	view := v.view()
@@ -147,7 +149,7 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return true
 			}))
 		}
-	case i18n.T("ribbon.toolbar.effectOptions"):
+	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"):
 		return s.openPPTAnimationMenu(c, r, title)
 	case i18n.T("ribbon.toolbar.colorScheme"), i18n.T("word.commands.moreStyles"):
 		if title == i18n.T("word.commands.moreStyles") && tab.RibbonTab == "ribbon.tab.animations" {

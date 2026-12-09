@@ -2216,5 +2216,17 @@
   "macro.unavailable": "현재 문서에서 지금은 매크로를 실행할 수 없습니다.",
   "macro.vbaReadError": "VBA 소스 코드를 읽을 수 없습니다. {error}",
   "macro.vbaUnsupported": "이 VBA 모듈에는 지원되지 않는 문이 있습니다. 매크로가 실행되지 않았습니다.",
-  "macro.viewCode": "코드 보기"
+  "macro.viewCode": "코드 보기",
+  "ribbon.tab.tools": "도구",
+  "slides.ribbon.animationDelay": "지연",
+  "slides.ribbon.autoAdvance": "자동 전환",
+  "slides.ribbon.commentReadError": "슬라이드 댓글을 읽을 수 없습니다.",
+  "slides.ribbon.duration": "지속 시간",
+  "slides.ribbon.fitWindow": "창에 맞춤",
+  "slides.ribbon.manualAdvance": "자동 전환 안 함",
+  "slides.ribbon.noComments": "이 슬라이드에 댓글이 없습니다.",
+  "slides.ribbon.noTextMatch": "일치하는 슬라이드 텍스트가 없습니다.",
+  "slides.ribbon.selectAll": "모두 선택",
+  "slides.ribbon.selectAnimation": "먼저 애니메이션이 적용된 개체를 선택하세요.",
+  "slides.ribbon.selectTransition": "먼저 전환 효과를 선택하세요."
 }

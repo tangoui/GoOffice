@@ -2216,5 +2216,17 @@
   "macro.unavailable": "現在の文書ではマクロを実行できません。",
   "macro.vbaReadError": "VBA のソースコードを読み込めませんでした。{error}",
   "macro.vbaUnsupported": "この VBA モジュールには未対応のステートメントがあります。マクロは実行されませんでした。",
-  "macro.viewCode": "コードを表示"
+  "macro.viewCode": "コードを表示",
+  "ribbon.tab.tools": "ツール",
+  "slides.ribbon.animationDelay": "遅延",
+  "slides.ribbon.autoAdvance": "自動切り替え",
+  "slides.ribbon.commentReadError": "スライドのコメントを読み込めませんでした。",
+  "slides.ribbon.duration": "継続時間",
+  "slides.ribbon.fitWindow": "ウィンドウに合わせる",
+  "slides.ribbon.manualAdvance": "自動切り替えなし",
+  "slides.ribbon.noComments": "このスライドにはコメントがありません。",
+  "slides.ribbon.noTextMatch": "一致するスライドのテキストがありません。",
+  "slides.ribbon.selectAll": "すべて選択",
+  "slides.ribbon.selectAnimation": "先にアニメーションが設定されたオブジェクトを選択してください。",
+  "slides.ribbon.selectTransition": "先に画面切り替え効果を選択してください。"
 }
