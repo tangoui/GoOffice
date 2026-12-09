@@ -37,6 +37,7 @@ type Shell struct {
 	versions         *history.Store
 	history          historyDrawer
 	historyLimitText string
+	templates        templateLibrary
 
 	chrome      keys.Platform
 	themeName   string
@@ -193,6 +194,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawClose(c)
 	s.drawSettings(c)
 	s.drawHistory(c)
+	s.drawTemplates(c)
 	s.drawMissing(c)
 	s.drawPalette(c)
 	s.drawPDFPassword(c)

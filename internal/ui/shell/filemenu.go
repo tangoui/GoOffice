@@ -13,7 +13,7 @@ func (s *Shell) newMenuItems() []widget.MenuItem {
 		{Label: "表格", Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
 		{Label: "演示", Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
 		{Separator: true},
-		{Label: "从模板新建…", Icon: "box", Stage: "M5"},
+		{Label: "从模板新建…", Icon: "box", Run: s.openTemplates},
 	}
 }
 
