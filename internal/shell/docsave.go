@@ -29,11 +29,15 @@ func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 }
 
 func (s *Shell) canSaveDocument() bool {
-	return s.activePDF() != nil || s.wordReady() || s.xlsReady()
+	return s.activePDF() != nil || s.wordReady() || s.xlsReady() || s.activePPT() != nil
 }
 
 func (s *Shell) saveActiveDocument(saveAs bool) {
 	doc := s.ws.Active()
+	if v := s.activePPT(); v != nil {
+		s.savePPT(doc, v, saveAs, false, false)
+		return
+	}
 	if v := s.activeDocument(); v != nil && v.editor != nil {
 		s.saveWord(doc, v, saveAs, false, false)
 	} else if s.xlsReady() {

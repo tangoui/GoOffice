@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/go-text/typesetting/segmenter"
+	"github.com/tangoui/tango/sys/screen"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
@@ -25,9 +26,13 @@ import (
 )
 
 type Shell struct {
-	reg *command.Registry
-	ws  *workspace.Workspace
-	st  *store.Store
+	pptDisplays  func() []screen.Display
+	pptSave      pptSaveState
+	pptLaunch    func(*pptDocument, *pptShowState)
+	pptClipboard pptClipboardState
+	reg          *command.Registry
+	ws           *workspace.Workspace
+	st           *store.Store
 
 	chrome      keys.Platform
 	themeName   string
@@ -184,6 +189,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
 	s.drawXLSSave(c)
+	s.drawPPTSaveConflict(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -285,6 +291,9 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*pptDocument); ok {
+				return s.savePPT(s.closeDoc, v, false, false, true) || s.pptSave.open
+			}
 			if v, ok := s.closeDoc.Payload.(*wordDocument); ok {
 				if !s.saveWord(s.closeDoc, v, false, false, true) {
 					return s.docSave.conflictOpen

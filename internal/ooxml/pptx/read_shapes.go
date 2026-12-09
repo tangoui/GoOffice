@@ -31,7 +31,7 @@ func (p *Presentation) readShape(n *xmlx.Node) Shape {
 	xfrm := dml.ReadXfrm(props.Child(p.a, "xfrm"), p.a)
 	switch {
 	case n.Is(p.p, "sp"), n.Is(p.p, "cxnSp"):
-		return &SpShape{ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, Geom: props.Child(p.a, "prstGeom").Get("", "prst"),
+		return &SpShape{OuterShadow: props.Child(p.a, "effectLst").Child(p.a, "outerShdw") != nil, ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, Geom: props.Child(p.a, "prstGeom").Get("", "prst"),
 			Fill: dml.ReadPaint(props, p.a), Line: dml.ReadPaint(props.Child(p.a, "ln"), p.a),
 			Text: dml.ReadText(n.Child(p.p, "txBody"), p.a), source: n}
 	case n.Is(p.p, "pic"):
@@ -83,14 +83,15 @@ func (p *Presentation) readIdentity(n *xmlx.Node) (int, string, *PH) {
 }
 
 func (p *Presentation) readTable(n *xmlx.Node) *Table {
-	t := &Table{}
+	props := n.Child(p.a, "tblPr")
+	t := &Table{FirstRow: dml.Flag(props.Get("", "firstRow")), Banded: dml.Flag(props.Get("", "bandRow"))}
 	for _, col := range n.Child(p.a, "tblGrid").Elements(p.a, "gridCol") {
 		t.ColumnWidthsEMU = append(t.ColumnWidthsEMU, col.Int64("", "w"))
 	}
 	for _, tr := range n.Elements(p.a, "tr") {
 		row := TableRow{HeightEMU: tr.Int64("", "h"), source: tr}
 		for _, tc := range tr.Elements(p.a, "tc") {
-			row.Cells = append(row.Cells, TableCell{Text: dml.ReadText(tc.Child(p.a, "txBody"), p.a), source: tc,
+			row.Cells = append(row.Cells, TableCell{Fill: dml.ReadPaint(tc.Child(p.a, "tcPr"), p.a), Text: dml.ReadText(tc.Child(p.a, "txBody"), p.a), source: tc,
 				GridSpan: max(1, tc.Int("", "gridSpan")), RowSpan: max(1, tc.Int("", "rowSpan")),
 				HMerge: dml.Flag(tc.Get("", "hMerge")), VMerge: dml.Flag(tc.Get("", "vMerge"))})
 		}

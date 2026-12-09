@@ -438,12 +438,18 @@ func (s *Shell) canTravelDocument(redo bool) bool {
 		}
 		return x.book.CanUndo()
 	}
-	return s.activePDF() != nil || s.wordReady()
+	return s.activePDF() != nil || s.wordReady() || s.activePPT() != nil
 }
 
 func (s *Shell) travelDocument(redo bool) {
 	if s.xlsReady() {
 		s.activeXLS().travel(redo)
+		return
+	}
+	if p := s.activePPT(); p != nil {
+		if p.travel(redo) {
+			p.changed(s.ws.Active())
+		}
 		return
 	}
 	v := s.activeDocument()

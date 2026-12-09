@@ -24,11 +24,14 @@ type Presentation struct {
 	root                         *xmlx.Node
 	p, a, r                      string
 	listDirty                    bool
+	themeDirty                   bool
+	detached                     map[*Slide]bool
 	nextSlideID                  int
 	nextSlidePart, nextNotesPart int
 }
 
 type Slide struct {
+	SlideStyle
 	Layout     *Layout
 	Shapes     []Shape
 	Notes      string
@@ -46,12 +49,14 @@ type Slide struct {
 }
 
 type Layout struct {
+	SlideStyle
 	Name, Kind, PartName string
 	Shapes               []Shape
 	Master               *Master
 }
 
 type Master struct {
+	SlideStyle
 	Name, PartName string
 	Shapes         []Shape
 	Layouts        []*Layout
@@ -61,6 +66,7 @@ type Master struct {
 type Shape interface{ isShape() }
 
 type SpShape struct {
+	OuterShadow bool
 	ID          int
 	Name        string
 	Xfrm        dml.Xfrm
@@ -78,12 +84,13 @@ type PH struct {
 }
 
 type Pic struct {
-	ID          int
-	Name, RelID string
-	Linked      bool
-	Xfrm        dml.Xfrm
-	Placeholder *PH
-	source      *xmlx.Node
+	cropOverride *[4]int
+	ID           int
+	Name, RelID  string
+	Linked       bool
+	Xfrm         dml.Xfrm
+	Placeholder  *PH
+	source       *xmlx.Node
 }
 
 type GraphicFrame struct {
@@ -97,8 +104,9 @@ type GraphicFrame struct {
 }
 
 type Table struct {
-	ColumnWidthsEMU []int64
-	Rows            []TableRow
+	FirstRow, Banded bool
+	ColumnWidthsEMU  []int64
+	Rows             []TableRow
 }
 
 type TableRow struct {
@@ -108,6 +116,7 @@ type TableRow struct {
 }
 
 type TableCell struct {
+	Fill              dml.Paint
 	Text              *dml.TextBody
 	GridSpan, RowSpan int
 	HMerge, VMerge    bool
@@ -134,8 +143,9 @@ func (*Group) isShape()        {}
 func (*RawShape) isShape()     {}
 
 type Transition struct {
-	Kind  string
-	DurMs int
+	Direction string
+	Kind      string
+	DurMs     int
 }
 
 type Timing struct {

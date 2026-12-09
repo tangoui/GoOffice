@@ -22,12 +22,15 @@ type Xfrm struct {
 type Color struct {
 	Kind, Value string // srgbClr, schemeClr, sysClr, prstClr, etc.
 	Fallback    string // lastClr on a system color.
+	Transforms  string // Ordered DrawingML transforms, encoded as name=value pairs.
 }
 
 type Paint struct {
+	Tail     string
 	Kind     string // solidFill, noFill, gradFill, blipFill, pattFill or grpFill.
 	Color    Color
-	WidthEMU int64 // Line width, when used for a line.
+	WidthEMU int64      // Line width, when used for a line.
+	Source   *xmlx.Node // Source fill, retained for gradient stops.
 }
 
 type Theme struct {
@@ -75,7 +78,13 @@ func ReadColor(n *xmlx.Node, ns string) Color {
 	if n != nil {
 		for _, value := range n.Children {
 			if value.Kind == xmlx.Element && value.Namespace() == ns && slices.Contains(colorKinds, value.Name.Local) {
-				return Color{Kind: value.Name.Local, Value: value.Get("", "val"), Fallback: value.Get("", "lastClr")}
+				out := Color{Kind: value.Name.Local, Value: value.Get("", "val"), Fallback: value.Get("", "lastClr")}
+				for _, transform := range value.Children {
+					if transform.Kind == xmlx.Element && transform.Namespace() == ns {
+						out.Transforms += transform.Name.Local + "=" + transform.Get("", "val") + " "
+					}
+				}
+				return out
 			}
 		}
 	}
@@ -98,16 +107,33 @@ func FindFill(n *xmlx.Node, ns string) *xmlx.Node {
 }
 
 func ReadPaint(n *xmlx.Node, ns string) Paint {
-	out := Paint{WidthEMU: n.Int64("", "w")}
+	out := Paint{WidthEMU: n.Int64("", "w"), Tail: n.Child(ns, "tailEnd").Get("", "type")}
 	if fill := FindFill(n, ns); fill != nil {
 		out.Kind = fill.Name.Local
 		out.Color = ReadColor(fill, ns)
+		if out.Kind == "gradFill" {
+			out.Source = fill
+		}
 	}
 	return out
 }
 
 func WritePaint(n *xmlx.Node, ns string, paint Paint) {
 	before := ReadPaint(n, ns)
+	if before.Tail != paint.Tail {
+		old := n.Child(ns, "tailEnd")
+		if paint.Tail == "" {
+			RemoveChild(n, old)
+		} else {
+			node := Element(n, old, ns, "a", "tailEnd")
+			node.SetAttr("", "", "type", paint.Tail)
+			if old != nil {
+				ReplaceChild(n, old, node)
+			} else {
+				InsertBefore(n, node, func(v *xmlx.Node) bool { return v.Is(ns, "extLst") })
+			}
+		}
+	}
 	SetInt(n, "w", before.WidthEMU, paint.WidthEMU)
 	if before.Kind == paint.Kind && before.Color == paint.Color {
 		return

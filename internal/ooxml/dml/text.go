@@ -8,9 +8,13 @@ import (
 )
 
 type TextBody struct {
-	Paras  []Para
-	Raw    []xmlx.Node
-	source *xmlx.Node
+	Paras     []Para
+	Raw       []xmlx.Node
+	Fit       string // noAutofit, normAutofit or spAutoFit.
+	FontScale int    // Hundred-thousandths, used by normAutofit.
+	Vertical  string
+	Anchor    string // t, ctr or b.
+	source    *xmlx.Node
 }
 
 type Para struct {
@@ -28,6 +32,7 @@ type Run struct {
 	SizeHundredthPt int
 	Bold, Italic    bool
 	Underline       string
+	Strike          string
 	Color           Color
 	Kind            string // r, br or fld.
 	source          *xmlx.Node
@@ -38,6 +43,10 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 		return nil
 	}
 	out := &TextBody{source: n}
+	props := n.Child(ns, "bodyPr")
+	out.Anchor = props.Get("", "anchor")
+	out.Vertical = props.Get("", "vert")
+	out.Fit, out.FontScale = readTextFit(props, ns)
 	for i := range n.Children {
 		child := &n.Children[i]
 		if child.Is(ns, "p") {
@@ -47,6 +56,15 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 		}
 	}
 	return out
+}
+
+func readTextFit(props *xmlx.Node, ns string) (string, int) {
+	for _, mode := range []string{"noAutofit", "normAutofit", "spAutoFit"} {
+		if fit := props.Child(ns, mode); fit != nil {
+			return mode, fit.Int("", "fontScale")
+		}
+	}
+	return "", 0
 }
 
 func readPara(n *xmlx.Node, ns string) Para {
@@ -90,10 +108,30 @@ func readRun(n *xmlx.Node, ns string) Run {
 	if n == nil {
 		return Run{}
 	}
-	p := n.Child(ns, "rPr")
-	return Run{Kind: n.Name.Local, Text: n.Child(ns, "t").Content(), Font: p.Child(ns, "latin").Get("", "typeface"),
-		SizeHundredthPt: p.Int("", "sz"), Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"),
-		Color: ReadColor(p.Child(ns, "solidFill"), ns), source: n}
+	out := ReadRunProps(n.Child(ns, "rPr"), ns)
+	out.Kind, out.Text, out.source = n.Name.Local, n.Child(ns, "t").Content(), n
+	return out
+}
+
+func ReadRunProps(p *xmlx.Node, ns string) Run {
+	return Run{Font: p.Child(ns, "latin").Get("", "typeface"),
+		SizeHundredthPt: p.Int("", "sz"), Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"), Strike: p.Get("", "strike"),
+		Color: ReadColor(p.Child(ns, "solidFill"), ns)}
+}
+
+func (b *TextBody) Source() *xmlx.Node {
+	if b == nil {
+		return nil
+	}
+	return b.source
+}
+
+func (p Para) Source() *xmlx.Node { return p.source }
+func (r Run) Explicit(attr string) bool {
+	if r.source == nil {
+		return false
+	}
+	return r.source.Child(r.source.Namespace(), "rPr").Get("", attr) != ""
 }
 
 // PlainText joins paragraphs with line breaks and includes field results.
@@ -121,6 +159,24 @@ func WriteText(n *xmlx.Node, ns string, text *TextBody) xmlx.Node {
 	root := *n
 	if text.source == nil && root.Child(ns, "bodyPr") == nil {
 		root.Children = append(slices.Clone(root.Children), xmlx.NewElement(&root, ns, "a", "bodyPr"))
+	}
+	props := root.Child(ns, "bodyPr")
+	mode, scale := readTextFit(props, ns)
+	if text.Fit != mode || text.FontScale != scale || text.Anchor != props.Get("", "anchor") || text.Vertical != props.Get("", "vert") {
+		fresh := Element(&root, props, ns, "a", "bodyPr")
+		SetString(&fresh, "anchor", props.Get("", "anchor"), text.Anchor)
+		SetString(&fresh, "vert", props.Get("", "vert"), text.Vertical)
+		if mode != "" {
+			RemoveChild(&fresh, fresh.Child(ns, mode))
+		}
+		if slices.Contains([]string{"noAutofit", "normAutofit", "spAutoFit"}, text.Fit) {
+			fit := Element(&fresh, props.Child(ns, text.Fit), ns, "a", text.Fit)
+			SetInt(&fit, "fontScale", int64(fit.Int("", "fontScale")), int64(text.FontScale))
+			InsertBefore(&fresh, fit, func(n *xmlx.Node) bool {
+				return n.Is(ns, "scene3d") || n.Is(ns, "sp3d") || n.Is(ns, "flatTx") || n.Is(ns, "extLst")
+			})
+		}
+		ReplaceChild(&root, props, fresh)
 	}
 	items := make([]xmlx.Node, 0, max(1, len(text.Paras)))
 	for _, para := range text.Paras {
@@ -203,13 +259,14 @@ func writeRun(parent *xmlx.Node, ns string, run Run) xmlx.Node {
 	n.Name.Local = tag
 	before := readRun(run.source, ns)
 	if before.Font != run.Font || before.SizeHundredthPt != run.SizeHundredthPt || before.Bold != run.Bold ||
-		before.Italic != run.Italic || before.Underline != run.Underline || before.Color != run.Color {
+		before.Italic != run.Italic || before.Underline != run.Underline || before.Strike != run.Strike || before.Color != run.Color {
 		old := n.Child(ns, "rPr")
 		p := Element(&n, old, ns, "a", "rPr")
 		SetInt(&p, "sz", int64(before.SizeHundredthPt), int64(run.SizeHundredthPt))
 		SetBool(&p, "b", before.Bold, run.Bold)
 		SetBool(&p, "i", before.Italic, run.Italic)
 		SetString(&p, "u", before.Underline, run.Underline)
+		SetString(&p, "strike", before.Strike, run.Strike)
 		if before.Color != run.Color {
 			fill := n.Child(ns, "rPr").Child(ns, "solidFill")
 			WritePaint(&p, ns, Paint{Color: run.Color})
