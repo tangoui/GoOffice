@@ -40,6 +40,8 @@ type Shell struct {
 	closeDoc    *workspace.Doc
 	closeOpen   bool
 	pdf         pdfShell
+	xlsOutput   func(string) (string, error)
+	xlsSaveDoc  *xlsDocument
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
@@ -105,6 +107,10 @@ func (s *Shell) Draw(c *ui.Context) {
 				return
 			}
 			s.drawTabs(c)
+			if x := s.activeXLS(); x != nil && x.printView.open {
+				s.drawXLSPrint(c, x)
+				return
+			}
 			if view := s.activePDF(); view != nil && view.printView.open {
 				s.drawPDFPrint(c, view)
 				return
@@ -152,6 +158,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
+	s.drawXLSSave(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -225,10 +232,16 @@ func buttonHit(c *ui.Context, box *ui.Box, name string, disabled bool, bg color.
 func (s *Shell) close(id string) {
 	for _, d := range s.ws.Docs() {
 		if d.ID == id {
+			if x, ok := d.Payload.(*xlsDocument); ok && x.edit != nil {
+				if !x.commitBeforeSave() {
+					return
+				}
+			}
 			if s.ws.Close(id) {
 				s.closeDoc, s.closeOpen = d, true
 			} else {
 				s.releasePDF(d)
+				s.releaseXLS(d)
 			}
 			return
 		}
@@ -247,6 +260,13 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
+				if s.saveXLS(x, false, true) {
+					s.finishXLSClose(x)
+					return true
+				}
+				return s.xlsSaveDoc == x
+			}
 			if v, ok := s.closeDoc.Payload.(*pdfDocument); ok {
 				if !s.savePDF(s.closeDoc, v, false, true) {
 					return s.pdf.conflictOpen
@@ -255,7 +275,14 @@ func (s *Shell) drawClose(c *ui.Context) {
 			s.finishClose(s.closeDoc)
 			return true
 		},
-		OnAlternate: func() bool { s.finishClose(s.closeDoc); return true },
+		OnAlternate: func() bool {
+			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
+				s.finishXLSClose(x)
+			} else {
+				s.finishClose(s.closeDoc)
+			}
+			return true
+		},
 	}, &s.closeOpen)
 	if !s.closeOpen {
 		s.closeDoc = nil

@@ -23,7 +23,7 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	}
 	switch it.Label {
 	case "粘贴", "复制", "剪切", "表格样式", "插入", "删除", "格式", "填充",
-		"常用函数", "财务", "逻辑", "文本", "日期时间", "查找引用", "名称管理器", "普通", "护眼模式", "保护工作表":
+		"常用函数", "财务", "逻辑", "文本", "日期时间", "查找引用", "名称管理器", "普通", "分页预览", "护眼模式", "保护工作表":
 		return true, checked, ""
 	}
 	return false, checked, "M5"
@@ -56,6 +56,8 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 	switch label {
 	case "普通":
 		view.eye = false
+	case "分页预览":
+		x.openPrint()
 	case "护眼模式":
 		view.eye = !view.eye
 	case "保护工作表":

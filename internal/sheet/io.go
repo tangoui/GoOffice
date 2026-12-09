@@ -106,6 +106,15 @@ func Open(ctx context.Context, path string) (*Workbook, error) {
 // Save writes a file in the destination directory, then atomically replaces
 // the destination. A .csv destination exports the current worksheet's values.
 func (w *Workbook) Save(ctx context.Context, path string) error {
+	if err := w.WriteCopy(ctx, path); err != nil {
+		return err
+	}
+	w.history.saved = w.history.revision
+	return nil
+}
+
+// WriteCopy exports a workbook without advancing its saved revision.
+func (w *Workbook) WriteCopy(ctx context.Context, path string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -155,7 +164,6 @@ func (w *Workbook) Save(ctx context.Context, path string) error {
 	if err := os.Rename(f.Name(), path); err != nil {
 		return err
 	}
-	w.history.saved = w.history.revision
 	return nil
 }
 

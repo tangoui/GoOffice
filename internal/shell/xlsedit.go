@@ -174,6 +174,9 @@ func (x *xlsDocument) recalc(dirty []sheet.Ref) {
 		return "循环引用：" + sheet.FormatRef(first), err
 	}
 	finish := func(status string, err error) {
+		if x.book == nil {
+			return
+		}
 		x.calculating = false
 		x.calcStatus = status
 		x.updateSelection()
@@ -187,13 +190,21 @@ func (x *xlsDocument) recalc(dirty []sheet.Ref) {
 			x.calcAgain = false
 			x.recalc(nil)
 		}
+		if !x.calculating && len(x.pendingEdits) == 0 && x.afterCalc != nil {
+			finishSave := x.afterCalc
+			x.afterCalc = nil
+			finishSave()
+		}
 	}
 	if x.calcPost == nil {
 		finish(run())
 		return
 	}
+	wait := make(chan struct{})
+	x.calcWait = wait
 	go func() {
 		status, err := run()
+		close(wait)
 		x.calcPost(func() { finish(status, err) })
 	}()
 }

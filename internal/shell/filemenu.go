@@ -59,6 +59,12 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
 	}
+	if x := s.activeXLS(); x != nil && x.book != nil {
+		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
+			items[index].Stage = ""
+			items[index].Run = func() { _ = s.reg.Run(action) }
+		}
+	}
 	return items
 }
 

@@ -61,6 +61,11 @@ type xlsDocument struct {
 	namesOpen           bool
 	protection          xlsProtection
 	groupSheets         bool
+	source              xlsSource
+	save                xlsSaveState
+	printView           xlsPrintView
+	calcWait            chan struct{}
+	afterCalc           func()
 }
 
 type xlsSheetView struct {
@@ -259,6 +264,9 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 		}
 		x = newXLSDocument(d, book)
 		x.openError = err
+		if d.Path != "" && err == nil {
+			x.source, _ = readXLSSource(d.Path)
+		}
 		d.Payload = x
 	}
 	if x.openError != nil {
