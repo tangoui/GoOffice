@@ -115,6 +115,15 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			addText(strconv.Itoa(max(1, fields.page)), base)
 		case "NUMPAGES":
 			addText(strconv.Itoa(max(1, fields.pages)), base)
+		case "REF":
+			if len(parts) < 2 {
+				return false
+			}
+			if text := w.doc.ReferenceText(parts[1]); text != "" {
+				addText(text, base)
+			} else {
+				return false
+			}
 		case "TOC":
 			m.toc = true
 			word.Props.TabStops = []float64{max(20, width-20)}

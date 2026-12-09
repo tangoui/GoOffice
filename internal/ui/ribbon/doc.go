@@ -89,7 +89,7 @@ var doc = []Tab{
 		B("插入尾注", "foot", "d:en"),
 		Sep(),
 		B("题注", "text", "d:caption"),
-		B("交叉引用", "link", ""),
+		B("交叉引用", "link", "d:ref"),
 	}},
 	{Name: "审阅", Items: []Item{
 		B("字数统计", "count", "d:count"),

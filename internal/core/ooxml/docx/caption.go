@@ -59,3 +59,20 @@ func (d *Document) NewCaption(label, text string) []Inline {
 		&Run{Text: " " + text}, &RawInline{Node: end},
 	}
 }
+
+func (d *Document) ReferenceText(bookmark string) string {
+	for _, caption := range d.Captions() {
+		if caption.Bookmark == bookmark {
+			return caption.Text
+		}
+	}
+	return ""
+}
+
+func (d *Document) CrossReference(bookmark string) *Field {
+	text := d.ReferenceText(bookmark)
+	if text == "" {
+		return nil
+	}
+	return &Field{Kind: "simple", Instruction: "REF " + bookmark + " \\h", Inlines: []Inline{&Run{Text: text}}}
+}
