@@ -56,6 +56,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: i18n.T("shell.properties.documentProperties"), Icon: "info", Disabled: !s.canSaveDocument(), Run: s.openDocumentProperties},
 		{Separator: true},
 		{Label: i18n.T("shell.commands.settings"), Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
+		{Label: i18n.T("capture.title"), Icon: "crop", Disabled: s.capture.source == nil, Run: s.openCapture},
 		{Label: i18n.T("shell.commands.close"), Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {

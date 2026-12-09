@@ -30,6 +30,8 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindPPTShow(app)
 	s.bindPPTSave(app, surface)
 	s.bindXLSExternalData(app, surface)
+	s.bindPDFCertificatePicker(app, surface)
+	s.bindCapture(app)
 	surface.OnClosed(func() {
 		for path, task := range s.legacy.tasks {
 			task.cancel()

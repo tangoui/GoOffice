@@ -5,6 +5,7 @@
   "version": "0.0.1",
   "icon": "icon.png",
   "installer": {"windows": {"include": "scripts/release/media-installer.nsh"}},
+  "windows": {"publisher": "CN=GoOffice"},
   "linux": {"maintainer": "GoOffice <release@example.invalid>"},
   "fileAssociations": [
     {"ext": "pdf", "name": "PDF 文档", "role": "viewer", "mime": "application/pdf"},

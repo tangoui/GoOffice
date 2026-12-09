@@ -3,6 +3,7 @@ package shell
 import (
 	"image/color"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/tangoui/tango/ui"
@@ -26,6 +27,9 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 			items = tab.Items
 			break
 		}
+	}
+	if extra := s.pluginRibbonItems(d); len(extra) > 0 {
+		items = append(slices.Clone(items), extra...)
 	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Hair)

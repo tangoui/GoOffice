@@ -122,6 +122,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		if extension(path) == ".ods" {
 			defaultExt = ".ods"
 		}
+		defaultExt = s.managedSaveExtension(kind.XLS, defaultExt)
 		if macroExt != "" && checkMacroSave("workbook"+defaultExt, macroExt) != nil {
 			defaultExt = macroExt
 		}

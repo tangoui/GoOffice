@@ -495,6 +495,18 @@
           "l": "验证签名",
           "i": "check",
           "a": "pd:verify"
+        },
+        {
+          "k": "b",
+          "l": "证书签署",
+          "i": "sign",
+          "a": "pd:sign-cert"
+        },
+        {
+          "k": "b",
+          "l": "比较 PDF",
+          "i": "compare",
+          "a": "pd:compare"
         }
       ]
     },

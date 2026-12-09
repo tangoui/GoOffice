@@ -65,6 +65,8 @@ type Shell struct {
 	posterTemplatesOpen bool
 	closeOpen           bool
 	pdf                 pdfShell
+	capture             captureView
+	plugins             pluginState
 	docOpen             map[string]bool
 	docSave             wordSaveState
 	xlsOutput           func(string) (string, error)
@@ -97,6 +99,8 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		tabDragFrom: -1,
 	}
 	s.versions = history.New(st.DataDir())
+	s.SetMacrosDisabled(!s.MacrosAllowed())
+	s.BindPluginRunner(s)
 	s.officePasswords = make(map[*workspace.Doc]string)
 	settings := st.Settings()
 	s.SetTheme(settings.Theme)
@@ -252,6 +256,8 @@ func (s *Shell) draw(c *ui.Context) {
 	s.drawMissing(c)
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
+	s.drawBatch(c)
+	s.drawCapture(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
 	s.drawWordTextSave(c)

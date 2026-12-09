@@ -100,6 +100,7 @@ type pdfShell struct {
 	password                                     string
 	loads                                        sync.WaitGroup
 	sessions                                     sync.Map
+	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
@@ -108,6 +109,7 @@ type pdfShell struct {
 	conflictOpen, closeAfterSave                 bool
 	print                                        func([]byte, int) error
 	tools                                        pdfToolView
+	batch                                        batchView
 	ai                                           aiView
 	markdownOutput                               func(string) (string, error)
 	exportOutput                                 func(name, ext string) (string, error)

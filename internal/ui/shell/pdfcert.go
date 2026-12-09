@@ -1,0 +1,348 @@
+package shell
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/dialog"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+
+	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/pdf/engine"
+	"gooffice/internal/ui/command"
+	"gooffice/internal/ui/widget"
+)
+
+type pdfCertView struct {
+	open, visible  bool
+	path, password string
+	source, chosen string
+	identities     []engine.SigningIdentity
+	loading        bool
+	err            string
+}
+
+type pdfCompareView struct {
+	open, busy  bool
+	path        string
+	err         string
+	page, count int
+	result      engine.PDFPageComparison
+}
+
+func (s *Shell) bindPDFCertificatePicker(app *tango.App, surface *tango.Surface) {
+	s.pdf.pickCertificate = func() ([]string, error) {
+		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("pdf.m6.certificate"),
+			Filters: []dialog.FileFilter{{Name: "PKCS #12", Patterns: []string{"*.pfx", "*.p12"}}}})
+	}
+}
+
+func (s *Shell) registerPDFCertificateAndCompare(add func(command.Command)) {
+	add(command.Command{ID: "pd:sign-cert", Label: i18n.T("pdf.m6.sign"), Enabled: s.pdfEditable, Run: func(string) {
+		d := &s.activePDF().advanced.certificate
+		if !d.loading {
+			*d = pdfCertView{visible: true, source: "file"}
+		}
+		d.open = true
+	}})
+	add(command.Command{ID: "pd:compare", Label: i18n.T("pdf.m6.compare"), Enabled: s.pdfEditable, Run: func(string) {
+		d := &s.activePDF().advanced.compare
+		if !d.busy {
+			*d = pdfCompareView{open: true}
+		}
+	}})
+}
+
+func (s *Shell) drawPDFCertificate(c *ui.Context, v *pdfDocument) {
+	d := &v.advanced.certificate
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: i18n.T("pdf.m6.sign"), Width: 510, Centered: true, OK: i18n.T("pdf.m6.applySign"),
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+					s.m6PDFFormRow(c, i18n.T("pdf.m6.certificateSource"), func() {
+						if ui.Select(c, &d.source, []ui.Option{
+							{Value: "file", Label: i18n.T("pdf.m6.certificate")},
+							{Value: "store", Label: i18n.T("pdf.m6.systemStore")},
+						}).A11yLabel(i18n.T("pdf.m6.certificateSource")).Layout(layout.Grow(1)).Changed() && d.source == "store" {
+							s.loadPDFSigningIdentities(d)
+						}
+					})
+				}
+				if d.source == "store" {
+					s.drawSystemIdentities(c, d)
+				} else {
+					s.pdfPathRow(c, i18n.T("pdf.m6.certificate"), &d.path, s.pdf.pickCertificate)
+					s.m6PDFFormRow(c, i18n.T("pdf.m6.password"), func() {
+						ui.Input(c, &d.password).Password().A11yLabel(i18n.T("pdf.m6.password")).Layout(layout.Grow(1))
+					})
+				}
+				ui.Checkbox(c, i18n.T("pdf.m6.visibleStamp"), &d.visible)
+			}, layout.Pad(16), layout.Gap(10))
+		},
+		OnOK: func() bool {
+			identity, err := d.signingIdentity()
+			if err != nil {
+				widget.Toast(err.Error())
+				return false
+			}
+			d.password = ""
+			return s.runPDFRewrite(v, i18n.T("pdf.m6.signed"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				return engine.SignPDF(ctx, doc, identity, engine.SignatureOptions{Page: v.Current, Visible: d.visible})
+			})
+		},
+	}, &d.open)
+	if !d.open {
+		d.password = ""
+	}
+}
+
+func (d *pdfCertView) signingIdentity() (engine.SigningIdentity, error) {
+	if d.source == "store" {
+		index, err := strconv.Atoi(d.chosen)
+		if err != nil || index < 0 || index >= len(d.identities) {
+			return engine.SigningIdentity{}, i18n.Error("pdf.m6.chooseIdentity")
+		}
+		return d.identities[index], nil
+	}
+	info, err := os.Stat(d.path)
+	if err != nil || !info.Mode().IsRegular() || info.Size() > 16<<20 {
+		return engine.SigningIdentity{}, i18n.Error("pdf.m6.certificateError")
+	}
+	data, err := os.ReadFile(d.path)
+	if err != nil {
+		return engine.SigningIdentity{}, i18n.Error("pdf.m6.certificateError")
+	}
+	defer clear(data)
+	identity, err := engine.DecodeSigningIdentity(data, d.password)
+	if err != nil {
+		return engine.SigningIdentity{}, i18n.Error("pdf.m6.certificateError")
+	}
+	return identity, nil
+}
+
+func (s *Shell) loadPDFSigningIdentities(d *pdfCertView) {
+	if d.loading || len(d.identities) != 0 {
+		return
+	}
+	d.loading, d.err = true, ""
+	post := s.pdf.post
+	work := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+		defer cancel()
+		identities, err := engine.SystemSigningIdentities(ctx)
+		apply := func() {
+			d.loading, d.identities = false, identities
+			if err != nil {
+				d.err = fmt.Sprintf(i18n.T("pdf.m6.systemError"), err.Error())
+			} else if len(identities) != 0 {
+				d.chosen = "0"
+			}
+		}
+		if post == nil {
+			apply()
+		} else {
+			post(apply)
+		}
+	}
+	if post == nil {
+		work()
+	} else {
+		go work()
+	}
+}
+
+func (s *Shell) drawSystemIdentities(c *ui.Context, d *pdfCertView) {
+	switch {
+	case d.loading:
+		s.pdfDialogNote(c, i18n.T("pdf.m6.loadingIdentities"))
+	case d.err != "":
+		s.pdfDialogNote(c, d.err)
+	case len(d.identities) == 0:
+		s.pdfDialogNote(c, i18n.T("pdf.m6.noIdentities"))
+	default:
+		items := make([]ui.Option, 0, len(d.identities))
+		for i, identity := range d.identities {
+			cert := identity.Certificate
+			name := cert.Subject.CommonName
+			if name == "" {
+				name = cert.Subject.String()
+			}
+			items = append(items, ui.Option{
+				Value: strconv.Itoa(i), Label: fmt.Sprintf(i18n.T("pdf.m6.identityLabel"), name, cert.SerialNumber.Text(16)),
+			})
+		}
+		s.m6PDFFormRow(c, i18n.T("pdf.m6.systemIdentity"), func() {
+			ui.Select(c, &d.chosen, items).A11yLabel(i18n.T("pdf.m6.systemIdentity")).Layout(layout.Grow(1), layout.MinW(0))
+		})
+	}
+}
+
+func (s *Shell) m6PDFFormRow(c *ui.Context, title string, control func()) {
+	ui.Row(c, func() {
+		label(c, title, 13, s.palette().Ink2).Layout(layout.W(150))
+		control()
+	}, layout.Middle())
+}
+
+func (s *Shell) pdfPathRow(c *ui.Context, title string, path *string, choose func() ([]string, error)) {
+	s.m6PDFFormRow(c, title, func() {
+		ui.Input(c, path).A11yLabel(title).Layout(layout.Grow(1), layout.MinW(0))
+		if choose != nil && ui.Button(c, i18n.T("word.compare.browse")).Clicked() {
+			files, err := choose()
+			if err != nil {
+				s.pdfDialogError(err)
+			} else if len(files) > 0 {
+				*path = files[0]
+			}
+		}
+	})
+}
+
+func (s *Shell) drawPDFCompare(c *ui.Context, v *pdfDocument) {
+	d, p := &v.advanced.compare, s.palette()
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: i18n.T("pdf.m6.compare"), Width: 835, Centered: true, NoCancel: true, OK: i18n.T("shell.commands.close"),
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				var choose func() ([]string, error)
+				if s.opener != nil {
+					choose = func() ([]string, error) { return s.opener(kind.PDF) }
+				}
+				s.pdfPathRow(c, i18n.T("pdf.m6.otherPDF"), &d.path, choose)
+				ui.Row(c, func() {
+					if ui.Button(c, i18n.T("ribbon.toolbar.compare")).Disabled(d.busy || d.path == "").Clicked() {
+						s.loadPDFComparison(v, 0)
+					}
+					if d.count > 0 {
+						if ui.Button(c, i18n.T("pdf.m6.previous")).Disabled(d.busy || d.page == 0).Clicked() {
+							s.loadPDFComparison(v, d.page-1)
+						}
+						label(c, fmt.Sprintf(i18n.T("pdf.m6.page"), d.page+1, d.count), 13, p.Ink2)
+						if ui.Button(c, i18n.T("pdf.m6.next")).Disabled(d.busy || d.page+1 >= d.count).Clicked() {
+							s.loadPDFComparison(v, d.page+1)
+						}
+					}
+				}, layout.Gap(8), layout.Middle())
+				switch {
+				case d.busy:
+					s.pdfDialogNote(c, i18n.T("pdf.m6.comparing"))
+				case d.err != "":
+					s.pdfDialogNote(c, fmt.Sprintf(i18n.T("pdf.m6.compareError"), d.err))
+				case d.count > 0:
+					s.drawPDFComparisonResult(c, d.result)
+				}
+			}, layout.Pad(16), layout.Gap(10))
+		},
+	}, &d.open)
+}
+
+func (s *Shell) loadPDFComparison(v *pdfDocument, page int) {
+	d := &v.advanced.compare
+	d.busy, d.err = true, ""
+	path := filepath.Clean(d.path)
+	work := func() {
+		ctx := context.Background()
+		var result engine.PDFPageComparison
+		var count int
+		eng, err := sharedPDFEngine()
+		if err == nil {
+			var other engine.Doc
+			other, err = eng.Open(ctx, path, "")
+			if err == nil {
+				defer other.Close()
+				err = v.Session.WithDoc(func(doc engine.Doc) error {
+					count = max(doc.PageCount(), other.PageCount())
+					result, err = engine.ComparePDFPage(ctx, doc, other, page)
+					return err
+				})
+			}
+		}
+		apply := func() {
+			d.busy = false
+			if err != nil {
+				d.err = err.Error()
+				return
+			}
+			d.page, d.count, d.result = page, count, result
+		}
+		if s.pdf.post != nil {
+			s.pdf.post(apply)
+		} else {
+			apply()
+		}
+	}
+	if s.pdf.post != nil {
+		go work()
+	} else {
+		work()
+	}
+}
+
+func (s *Shell) drawPDFComparisonResult(c *ui.Context, result engine.PDFPageComparison) {
+	p := s.palette()
+	ui.Scroll(c, func() {
+		ui.Column(c, func() {
+			ui.Row(c, func() {
+				s.drawPDFComparisonSide(c, i18n.T("pdf.m6.currentPDF"), result.LeftImage, result.LeftText, result.RightText, false)
+				s.drawPDFComparisonSide(c, i18n.T("pdf.m6.otherPDF"), result.RightImage, result.RightText, result.LeftText, true)
+			}, layout.Gap(12))
+			if result.ChangedPixels > 0 {
+				label(c, fmt.Sprintf(i18n.T("pdf.m6.changedPixels"), result.ChangedPixels), 13, p.Ink2)
+				s.drawPDFComparisonImage(c, result.Difference, 200, i18n.T("pdf.m6.imageDiff"))
+			}
+			if result.LeftText == result.RightText {
+				label(c, i18n.T("pdf.m6.textMatches"), 13, p.Ink2)
+			}
+		}, layout.Gap(10))
+	}, layout.H(410))
+}
+
+func (s *Shell) drawPDFComparisonSide(c *ui.Context, name string, img *image.RGBA, text, other string, added bool) {
+	p := s.palette()
+	ui.Column(c, func() {
+		label(c, name, 13, p.Ink).Strong()
+		if img == nil {
+			s.pdfDialogNote(c, i18n.T("pdf.m6.missingPage"))
+			return
+		}
+		s.drawPDFComparisonImage(c, img, 280, name)
+		remaining := make(map[string]int)
+		for line := range strings.SplitSeq(other, "\n") {
+			remaining[line]++
+		}
+		for value := range strings.SplitSeq(text, "\n") {
+			line := ui.Paragraph(c, value).Size(12).Color(p.Ink2)
+			if remaining[value] > 0 {
+				remaining[value]--
+			} else if added {
+				line.Color(p.OK).Underline()
+			} else {
+				line.Color(p.Err).Delete()
+			}
+		}
+	}, layout.Grow(1), layout.MinW(0), layout.Gap(8))
+}
+
+func (s *Shell) drawPDFComparisonImage(c *ui.Context, img *image.RGBA, height float32, name string) {
+	ui.Div(c, layout.H(height)).Bg(s.palette().Desk).
+		Semantics(a11y.RoleImage, name).Paint(func(l *paint.List, r geom.Rect) {
+		b := img.Bounds()
+		scale := min(r.W/float32(b.Dx()), r.H/float32(b.Dy()))
+		w, h := float32(b.Dx())*scale, float32(b.Dy())*scale
+		l.DrawImage(img, geom.R(r.X+(r.W-w)/2, r.Y+(r.H-h)/2, w, h), geom.Rad(0))
+	})
+}
