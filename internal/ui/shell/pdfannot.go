@@ -166,7 +166,10 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 	default:
 		s.addPDFAnnot(v, item)
 	}
-	if g.tool != "pen" && !textMarkup(g.tool) {
+	if g.tool == "redact" {
+		widget.Toast("已标记密文区域。点“应用密文”后会永久删除下面的内容")
+	}
+	if g.tool != "pen" && g.tool != "redact" && !textMarkup(g.tool) {
 		v.Tool = "select"
 	}
 }

@@ -153,6 +153,8 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 		if dict["GoOfficeImage"] != nil {
 			kind = "image"
 		}
+	} else if subtype == "Redact" || subtype == "Square" && dict["GoOfficeRedaction"] == types.Boolean(true) {
+		kind = "redact"
 	} else {
 		for k, v := range annotSubtypes {
 			if types.Name(v) == subtype {
@@ -417,7 +419,7 @@ func (p *annotPage) addObject(obj types.Object) (*types.IndirectRef, error) {
 }
 
 func validateAnnot(a Annot) error {
-	if _, ok := annotSubtypes[a.Type]; !ok {
+	if _, ok := annotSubtypes[a.Type]; !ok && a.Type != "redact" {
 		return fmt.Errorf("pdf: unsupported annotation %q", a.Type)
 	}
 	finite := func(v float64) bool { return !math.IsNaN(v) && !math.IsInf(v, 0) }
@@ -485,6 +487,13 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 	}
 	r := normalizedRect(p.g.toPDF(a.Rect.Min), p.g.toPDF(a.Rect.Max))
 	dict["Type"], dict["Subtype"] = types.Name("Annot"), types.Name(annotSubtypes[a.Type])
+	if a.Type == "redact" {
+		if p.doc.XRefTable.Version() >= model.V17 {
+			dict["Subtype"] = types.Name("Redact")
+		} else {
+			dict["Subtype"], dict["GoOfficeRedaction"] = types.Name("Square"), types.Boolean(true)
+		}
+	}
 	dict["P"], dict["NM"], dict["T"], dict["Contents"] = p.ref, pdfString(a.ID), pdfString(a.Author), pdfString(a.Contents)
 	dict["M"] = types.StringLiteral(types.DateString(a.Modified.UTC()))
 	dict["Rect"] = pdfArray(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y)

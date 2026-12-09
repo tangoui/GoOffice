@@ -27,6 +27,7 @@ type pdfAnnotation struct {
 }
 
 var pdfAnnotLabels = map[string]string{
+	"redact":    "密文",
 	"highlight": "高亮", "underline": "下划线", "strike": "删除线", "note": "便签", "ink": "画笔", "rect": "矩形", "ellipse": "椭圆",
 	"line": "直线", "arrow": "箭头", "text": "文本框", "image": "图片", "stamp": "印章", "link": "链接",
 }

@@ -248,6 +248,9 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
 		return
 	}
+	if s.openPDFRedactionMenu(c, r, title) {
+		return
+	}
 	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {
 		widget.OpenMenu(c, title, s.pdfPageRibbonMenu(v, title), geom.Pt(r.X, r.Y+r.H+3))
 		return

@@ -104,6 +104,7 @@ type pdfDocument struct {
 	geometryCancel           context.CancelFunc
 	exportFormat             string
 	infoOpen                 bool
+	redact                   pdfRedactView
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -326,6 +327,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
 	s.drawPDFInfoDialog(c, view)
+	s.drawPDFRedactionDialogs(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
