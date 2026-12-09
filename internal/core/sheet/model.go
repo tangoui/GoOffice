@@ -58,7 +58,10 @@ type Sheet struct {
 }
 
 func newSheet(name string) *Sheet {
-	return &Sheet{guard: &sync.RWMutex{}, name: name, cells: make(map[int]map[int]Cell)}
+	return &Sheet{
+		guard: &sync.RWMutex{}, name: name, cells: make(map[int]map[int]Cell),
+		print: PrintSettings{Margins: PrintMargins{Left: .7, Right: .7, Top: .75, Bottom: .75}},
+	}
 }
 
 // Name returns the worksheet name.

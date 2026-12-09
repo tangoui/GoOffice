@@ -6,6 +6,7 @@ import datetime as dt
 import json
 import os
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import tempfile
@@ -43,6 +44,14 @@ FILES = [
     ("xls", "运营", "2026 年会员增长.csv", 52 * 1024, 5, (0, 0), False),
 ]
 KINDS = {"pdf": 1, "xls": 2, "doc": 3, "ppt": 4}
+XLS_RIBBON_CASES = {
+    "xls-insert": ("xls", "插入"),
+    "xls-page": ("xls", "页面"),
+    "xls-data": ("xls", "数据"),
+    "xls-review": ("xls", "审阅"),
+    "xls-view": ("xls", "视图"),
+    "xls-tools": ("xls", "工具"),
+}
 
 
 def sizes(case):
@@ -126,43 +135,57 @@ class TangoMCP:
             raise RuntimeError(result["content"][0]["text"])
         return result
 
-    def find(self, session, role, name):
-        result = self.call("tango_ui_find", session=session, query=dict(role=role, name=name), timeoutMs=3000)
+    def find(self, session, role, name, **query):
+        result = self.call("tango_ui_find", session=session, query=dict(role=role, name=name, **query), timeoutMs=3000)
         return result["structuredContent"]["node"]
 
     def click(self, session, role, name):
         r = self.find(session, role, name)["bounds"]
         self.call("tango_ui_click", session=session, x=r["x"] + r["w"]/2, y=r["y"] + r["h"]/2)
 
+    def select_tab(self, session, name):
+        for attempt in range(3):
+            self.click(session, "tab", name)
+            try:
+                self.find(session, "tab", name, states=["selected"])
+                return
+            except RuntimeError:
+                if attempt == 2:
+                    raise
 
-def sample_files(work):
+
+def sample_files(work, real_xls=False):
     outputs = []
     for k, directory, name, size, days, (hour, minute), star in FILES:
         path = work / "文稿" / directory / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("wb") as f:
-            f.truncate(size)
+        fixture = ROOT / "internal/core/sheet/testdata/m2" / name
+        if real_xls and k == "xls" and fixture.is_file():
+            shutil.copyfile(fixture, path)
+        else:
+            with path.open("wb") as f:
+                f.truncate(size)
         opened = (dt.datetime.now().astimezone() - dt.timedelta(days=days)).replace(hour=hour, minute=minute, second=0)
         outputs.append({"Path": str(path), "Kind": KINDS[k], "Opened": opened.isoformat(), "Starred": star})
     return outputs
 
 
-def app_shot(mcp, data, recents, out, case, width, height):
-    page, tab = CASES[case]
-    settings = {"Theme": "dark" if case == "home-dark" else "light", "Chrome": "win" if case == "home-win" else "mac"}
+def app_shot(mcp, data, recents, out, case, width, height, missing_xls_tools=False):
+    page, tab = (CASES | XLS_RIBBON_CASES)[case]
+    settings = {"Theme": "dark" if case == "home-dark" else "light", "Chrome": "win" if case == "home-win" else "mac", "Locale": "zh-CN"}
     for name, value in (("settings", settings), ("recent", recents)):
         (data / f"{name}.json").write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    env = [f"GOOFFICE_DATA_DIR={data}", f"GOOFFICE_WINDOW_SIZE={width}x{height}", "GOOFFICE_PARITY_FIXTURE=1"]
+    env = [f"GOOFFICE_DATA_DIR={data}", f"GOOFFICE_WINDOW_SIZE={width}x{height}", "GOOFFICE_PARITY_FIXTURE=1",
+           "GOOFFICE_PARITY_CAPTURE=1"]
     args = [doc["Path"] for doc in recents[:4]]
     session = mcp.call("tango_app_start", target=".", env=env, args=args)["structuredContent"]["session"]
     try:
         labels = dict(zip(("pdf", "xls", "doc", "ppt"), (Path(p).name for p in args)))
-        mcp.click(session, "tab", labels.get(page, "首页"))
-        if tab and tab != "开始":
-            mcp.click(session, "tab", tab)
-            node = mcp.find(session, "tab", tab)
-            if "selected" not in node.get("states", ""):
-                raise RuntimeError(f"ribbon tab {tab} was not selected")
+        mcp.select_tab(session, labels.get(page, "首页"))
+        if page == "xls":
+            mcp.find(session, "grid", "工作表网格")
+        if tab and tab != "开始" and not (case == "xls-tools" and missing_xls_tools):
+            mcp.select_tab(session, tab)
         if case == "file-menu":
             mcp.click(session, "button", "文件")
             mcp.click(session, "menuitem", "新建")
@@ -215,9 +238,12 @@ def main():
     cli.add_argument("--out", type=Path, default=ROOT / "build" / "parity")
     cli.add_argument("--report", type=Path, default=PRODUCT / "reports" / "m0")
     cli.add_argument("--prototype", type=Path, default=PRODUCT / "office-ui.html")
-    cli.add_argument("--case", action="append", choices=CASES)
+    cli.add_argument("--case", action="append", choices=CASES | XLS_RIBBON_CASES)
+    cli.add_argument("--missing-xls-tools", action="store_true", help="Capture the tab strip on versions that lack the XLS tools tab")
     args = cli.parse_args()
     chosen = args.case or list(CASES)
+    if args.mode != "app" and any(case in XLS_RIBBON_CASES for case in chosen):
+        cli.error("the extra XLS ribbon cases are available only in app mode")
     frames = [(case, w, h, f"{case}-{w}x{h}.png") for case in chosen for w, h in sizes(case)]
     out = args.out.resolve()
     ref, app = out / "prototype", out / "app"
@@ -236,12 +262,12 @@ def main():
                 prototype_shot(work, source, ref / name, case, w, h)
                 print(f"prototype {name}", flush=True)
         else:
-            recents = sample_files(work)
+            recents = sample_files(work, real_xls=any((CASES | XLS_RIBBON_CASES)[case][0] == "xls" for case in chosen))
             data = work / "data"
             data.mkdir()
             with TangoMCP() as mcp:
                 for case, w, h, name in frames:
-                    app_shot(mcp, data, recents, app / name, case, w, h)
+                    app_shot(mcp, data, recents, app / name, case, w, h, args.missing_xls_tools)
                     print(f"app {name}", flush=True)
 
 

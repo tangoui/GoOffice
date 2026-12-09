@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"reflect"
-	"slices"
 	"testing"
 
 	"gooffice/internal/core/i18n"
@@ -91,13 +90,6 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 	var bindings map[string]string
 	switch k {
-	case kind.XLS:
-		bindings = map[string]string{
-			"数据透视表": "x:pivot", "数据验证": "x:validation",
-			"表格": "x:table", "重复项": "x:duplicates",
-			"导入数据": "x:text-import",
-			"柱形图":  "x:chart:column", "饼图": "x:chart:pie", "更多图表": "x:chart:more",
-		}
 	case kind.PPT:
 		bindings = map[string]string{
 			"节": "p:section", "音频": "p:ins:audio", "视频": "p:ins:video",
@@ -115,18 +107,6 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 	}
 	for i := range tabs {
 		bind(tabs[i].Items)
-		if k == kind.XLS && tabs[i].Name == "数据" {
-			tabs[i].Items = append(tabs[i].Items, B("模拟分析", "fx", "x:goal-seek", Item{Dropdown: true}))
-		}
-		if k == kind.XLS && tabs[i].Name == "插入" {
-			items := tabs[i].Items
-			for j, item := range items {
-				if item.Action == "x:chart:more" {
-					tabs[i].Items = slices.Insert(items, j+1, B("迷你图", "chart", "x:sparkline"), B("切片器", "filter", "x:slicer"))
-					break
-				}
-			}
-		}
 		if k == kind.PPT && tabs[i].Name == "放映" {
 			items := tabs[i].Items
 			controls := &items[len(items)-1]
