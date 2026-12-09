@@ -3,6 +3,7 @@ package shell
 import (
 	"image/color"
 	"strings"
+	"sync"
 
 	"github.com/go-text/typesetting/segmenter"
 	"github.com/tangoui/tango/sys/screen"
@@ -16,6 +17,7 @@ import (
 	uitheme "github.com/tangoui/tango/ui/theme"
 
 	"gooffice/internal/core/history"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/workspace"
@@ -27,6 +29,7 @@ import (
 )
 
 type Shell struct {
+	commandLocale    string
 	ofdOutput        func(string) (string, error)
 	pptDisplays      func() []screen.Display
 	pptSave          pptSaveState
@@ -44,21 +47,24 @@ type Shell struct {
 	lockedOffice     lockedOffice
 	officePasswords  map[*workspace.Doc]string
 
-	chrome      keys.Platform
-	themeName   string
-	themeDark   bool
-	collapsed   bool
-	flags       map[string]bool
-	tabTitles   map[string]string
-	tabDragFrom int
-	lastWidth   float32
-	closeDoc    *workspace.Doc
-	closeOpen   bool
-	pdf         pdfShell
-	docOpen     map[string]bool
-	docSave     wordSaveState
-	xlsOutput   func(string) (string, error)
-	xlsSaveDoc  *xlsDocument
+	chrome          keys.Platform
+	themeName       string
+	themeDark       bool
+	themeContrast   bool
+	ribbonKeys      ribbonKeyState
+	keyboardPointer keyboardPointer
+	collapsed       bool
+	flags           map[string]bool
+	tabTitles       map[string]string
+	tabDragFrom     int
+	lastWidth       float32
+	closeDoc        *workspace.Doc
+	closeOpen       bool
+	pdf             pdfShell
+	docOpen         map[string]bool
+	docSave         wordSaveState
+	xlsOutput       func(string) (string, error)
+	xlsSaveDoc      *xlsDocument
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
@@ -101,6 +107,9 @@ func (s *Shell) SetChrome(p keys.Platform) { s.chrome = p }
 func (s *Shell) SetTheme(name string)      { s.themeName = name }
 
 func (s *Shell) palette() theme.Palette {
+	if s.themeName == "highContrast" || s.themeContrast {
+		return theme.HighContrast()
+	}
 	if s.themeName == "dark" || (s.themeName == "system" && s.themeDark) {
 		return theme.Dark()
 	}
@@ -112,7 +121,27 @@ func (s *Shell) accent() color.NRGBA {
 }
 
 func (s *Shell) Draw(c *ui.Context) {
-	s.themeDark = c.Theme.Dark
+	s.keyboardPointer.size = c.Size()
+	if !s.keyboardPointer.enabled {
+		s.keyboardPointer.start = geom.Pt(c.Size().W/2, c.Size().H/2)
+		if point, ok := c.Pointer(); ok {
+			s.keyboardPointer.start = point
+		}
+	}
+	s.themeDark, s.themeContrast = c.Theme.Dark, c.Theme.HighContrast
+	if s.themeName == "highContrast" {
+		ui.ConfigProvider(c).Theme(highContrastTangoTheme()).Body(func() { s.draw(c) })
+		return
+	}
+	s.draw(c)
+}
+
+func (s *Shell) draw(c *ui.Context) {
+	if s.commandLocale != "" && s.commandLocale != i18n.Locale() {
+		localized := command.New()
+		RegisterCommands(localized, s)
+		s.reg.RefreshLabels(localized)
+	}
 	s.lastWidth = c.Size().W
 	p := s.palette()
 	widget.Configure(c, p, s.accent(), s.chrome)
@@ -120,6 +149,8 @@ func (s *Shell) Draw(c *ui.Context) {
 		s.handleShortcut(c, key)
 	}
 	s.queuedKeys = s.queuedKeys[:0]
+	s.ribbonKeys.tabs = s.ribbonKeys.tabs[:0]
+	s.ribbonKeys.commands = s.ribbonKeys.commands[:0]
 	if view := s.activePDF(); view != nil && view.inlineText != nil {
 		if bounds, ok := c.RectOf(view.inlineText.field); ok && c.PointerDownOutside(bounds) {
 			s.finishPDFInlineText(view)
@@ -182,6 +213,7 @@ func (s *Shell) Draw(c *ui.Context) {
 			s.drawDocument(c, doc)
 			s.drawStatus(c, doc)
 		}, layout.Grow(1), layout.Stretch()).Bg(p.App)
+		root.PaintOver(s.keyboardPointer.paint)
 		root.Focusable(input.CursorDefault)
 		if c.Focused() == 0 {
 			c.SetFocus(root.ID())
@@ -216,8 +248,13 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawXLSSave(c)
 	s.drawPPTSaveConflict(c)
 	widget.DrawPopups(c)
+	s.ribbonKeys.execute = 0
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
+
+var highContrastTangoTheme = sync.OnceValue(func() *uitheme.Theme {
+	return uitheme.HighContrast(NewTangoTheme(true, nil))
+})
 
 func NewTangoTheme(dark bool, _ *uitheme.Color) *uitheme.Theme {
 	p := theme.Light()
@@ -282,7 +319,20 @@ func buttonHit(c *ui.Context, box *ui.Box, name string, disabled bool, bg color.
 	if hit.Hovered || hit.FocusVisible {
 		box.Bg(bg)
 	}
+	if hit.FocusVisible {
+		box.Border(2, popupFocusColor(c))
+	}
 	return hit
+}
+
+func popupFocusColor(c *ui.Context) color.NRGBA {
+	if c.Theme.HighContrast {
+		return theme.HighContrast().Accent
+	}
+	if c.Theme.Dark {
+		return theme.Dark().Accent
+	}
+	return theme.Light().AccentH
 }
 
 func (s *Shell) close(id string) {
@@ -311,10 +361,10 @@ func (s *Shell) drawClose(c *ui.Context) {
 		return
 	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "有未保存的修改", OK: "保存", Alternate: "不保存",
+		Title: i18n.T("pdf.unsavedChanges"), OK: i18n.T("shell.commands.save"), Alternate: i18n.T("shell.shell.donTSave"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				ui.Text(c, "“"+s.closeDoc.Title+"”有未保存的修改。").Color(s.palette().Ink)
+				ui.Text(c, i18n.T("tabs.unsavedDocument", "title", s.closeDoc.DisplayTitle())).Color(s.palette().Ink)
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
@@ -358,15 +408,15 @@ func (s *Shell) drawClose(c *ui.Context) {
 
 func (s *Shell) finderLabel() string {
 	if s.chrome == keys.Mac {
-		return "在访达中显示"
+		return i18n.T("shell.shell.showInFinder")
 	}
-	return "在资源管理器中显示"
+	return i18n.T("shell.shell.showInFileExplorer")
 }
 
 func (s *Shell) reveal(path string) {
 	if s.revealPath != nil {
 		if err := s.revealPath(path); err != nil {
-			widget.Toast("无法显示文件：" + err.Error())
+			widget.Toast(i18n.T("shell.shell.couldnTShowTheFile") + err.Error())
 		}
 	}
 }

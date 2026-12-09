@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -9,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 )
 
@@ -45,7 +45,7 @@ func (x *xlsDocument) openXLSPivot() error {
 	source := x.dataRegion()
 	d := xlsPivotDialog{
 		open: true, sourceSheet: ws.Name(), source: xlsAdvancedRange(source),
-		destination: "新工作表", target: "A1", summary: string(sheet.PivotSum),
+		destination: i18n.T("sheet.advanced.newWorksheet"), target: "A1", summary: string(sheet.PivotSum),
 	}
 	if headers, err := x.book.PivotHeaders(ws.Name(), source); err == nil {
 		d.row, d.value = headers[0], headers[len(headers)-1]
@@ -63,40 +63,40 @@ func (s *Shell) drawXLSPivot(c *ui.Context, x *xlsDocument) {
 	if !d.open {
 		return
 	}
-	xlsAdvancedModal(c, &d.open, "创建数据透视表", 510, func() {
+	xlsAdvancedModal(c, &d.open, i18n.T("sheet.advanced.createPivottable"), 510, func() {
 		ui.Column(c, func() {
-			s.xlsAdvancedField(c, "数据区域", &d.source, nil)
+			s.xlsAdvancedField(c, i18n.T("sheet.advanced.dataRange"), &d.source, nil)
 			region, err := sheet.ParseRange(d.source)
 			headers, headerErr := x.book.PivotHeaders(d.sourceSheet, region)
 			if err == nil && headerErr == nil {
 				if !slices.Contains(headers, d.value) {
 					d.value = headers[len(headers)-1]
 				}
-				optional := append([]ui.Option{{Label: "（无）"}}, ui.Opts(headers...)...)
-				s.xlsAdvancedField(c, "行", &d.row, optional)
-				s.xlsAdvancedField(c, "列", &d.column, optional)
-				s.xlsAdvancedField(c, "值", &d.value, ui.Opts(headers...))
-				s.xlsAdvancedField(c, "汇总方式", &d.summary, xlsOptions(
-					[]string{"求和", "计数", "平均值"},
+				optional := append([]ui.Option{{Label: i18n.T("sheet.advanced.none")}}, ui.Opts(headers...)...)
+				s.xlsAdvancedField(c, i18n.T("slides.menus.rows"), &d.row, optional)
+				s.xlsAdvancedField(c, i18n.T("slides.menus.columns"), &d.column, optional)
+				s.xlsAdvancedField(c, i18n.T("sheet.advanced.values"), &d.value, ui.Opts(headers...))
+				s.xlsAdvancedField(c, i18n.T("sheet.advanced.summarizeBy"), &d.summary, xlsOptions(
+					[]string{i18n.T("ribbon.toolbar.sum"), i18n.T("sheet.advanced.count"), i18n.T("sheet.advanced.average")},
 					[]string{string(sheet.PivotSum), string(sheet.PivotCount), string(sheet.PivotAverage)},
 				))
-				if s.xlsAdvancedField(c, "筛选", &d.filter, optional) {
+				if s.xlsAdvancedField(c, i18n.T("ribbon.toolbar.filter"), &d.filter, optional) {
 					d.choice = ""
 				}
 				if d.filter != "" {
 					choices := x.xlsPivotChoices(d.sourceSheet, region, headers, d.filter)
-					options := []ui.Option{{Label: "（全部）"}}
+					options := []ui.Option{{Label: i18n.T("sheet.advanced.all")}}
 					for i, choice := range choices {
 						options = append(options, ui.Option{Label: xlsPivotChoiceLabel(choice), Value: strconv.Itoa(i)})
 					}
-					s.xlsAdvancedField(c, "筛选项", &d.choice, options)
+					s.xlsAdvancedField(c, i18n.T("sheet.advanced.filterItems"), &d.choice, options)
 				}
 			} else {
-				label(c, "请输入包含有效表头的数据区域", 12, s.palette().Ink3)
+				label(c, i18n.T("sheet.advanced.enterADataRangeWithValidColumnHeaders"), 12, s.palette().Ink3)
 			}
-			s.xlsAdvancedField(c, "放置位置", &d.destination, ui.Opts("新工作表", "现有工作表"))
-			if d.destination == "现有工作表" {
-				s.xlsAdvancedField(c, "起始单元格", &d.target, nil)
+			s.xlsAdvancedField(c, i18n.T("sheet.advanced.placement"), &d.destination, ui.Opts(i18n.T("sheet.advanced.newWorksheet"), i18n.T("sheet.advanced.existingWorksheet")))
+			if d.destination == i18n.T("sheet.advanced.existingWorksheet") {
+				s.xlsAdvancedField(c, i18n.T("sheet.advanced.startingCell"), &d.target, nil)
 			}
 		}, layout.Pad(16), layout.Gap(8))
 	}, x.applyXLSPivot)
@@ -131,7 +131,7 @@ func (x *xlsDocument) xlsPivotChoices(name string, region sheet.Range, headers [
 func xlsPivotChoiceLabel(value sheet.Value) string {
 	switch value.Kind {
 	case sheet.Empty:
-		return "（空白）"
+		return i18n.T("sheet.advanced.blank")
 	default:
 		return xlsDisplay(value, "")
 	}
@@ -141,7 +141,7 @@ func (x *xlsDocument) applyXLSPivot() error {
 	d := &x.advanced.pivot
 	region, err := sheet.ParseRange(d.source)
 	if err != nil {
-		return fmt.Errorf("数据区域无效")
+		return i18n.Error("sheet.advanced.invalidDataRange")
 	}
 	headers, err := x.book.PivotHeaders(d.sourceSheet, region)
 	if err != nil {
@@ -155,28 +155,28 @@ func (x *xlsDocument) applyXLSPivot() error {
 		choices := x.xlsPivotChoices(d.sourceSheet, region, headers, d.filter)
 		i, err := strconv.Atoi(d.choice)
 		if err != nil || i < 0 || i >= len(choices) {
-			return fmt.Errorf("请选择有效的筛选项")
+			return i18n.Error("sheet.advanced.selectAValidFilterItem")
 		}
 		op.FilterValue = &choices[i]
 	}
 	var ops []sheet.Op
-	if d.destination == "新工作表" {
-		op.TargetSheet = "数据透视表"
+	if d.destination == i18n.T("sheet.advanced.newWorksheet") {
+		op.TargetSheet = i18n.T("ribbon.toolbar.pivottable")
 		for i := 2; x.book.Sheet(op.TargetSheet) != nil; i++ {
-			op.TargetSheet = "数据透视表 " + strconv.Itoa(i)
+			op.TargetSheet = i18n.T("sheet.advanced.pivottable") + strconv.Itoa(i)
 		}
 		ops = append(ops, sheet.AddSheet{Name: op.TargetSheet})
 	} else {
 		op.At, err = sheet.ParseRef(d.target)
 		if err != nil {
-			return fmt.Errorf("请输入有效的目标单元格")
+			return i18n.Error("sheet.advanced.enterAValidDestinationCell")
 		}
 		if op.At.Sheet != "" {
 			op.TargetSheet = op.At.Sheet
 		}
 	}
 	for i := 1; ; i++ {
-		op.Name = "数据透视表" + strconv.Itoa(i)
+		op.Name = i18n.T("ribbon.toolbar.pivottable") + strconv.Itoa(i)
 		if !x.book.HasPivotName(op.Name) {
 			break
 		}
@@ -195,7 +195,7 @@ func (x *xlsDocument) applyXLSPivot() error {
 // the dialog open while the popup handles the pointer press.
 func xlsAdvancedModal(c *ui.Context, open *bool, title string, width float32, body func(), apply func() error) {
 	modal := ui.Modal(c, open, title).Width(min(width, .92*c.Size().W)).Centered().
-		MaskClosable(false).OkText("确定").CancelText("取消").Body(body)
+		MaskClosable(false).OkText(i18n.T("sheet.advanced.ok")).CancelText(i18n.T("pdf.print.cancel")).Body(body)
 	if modal.Ok() {
 		err := apply()
 		xlsToast(err)

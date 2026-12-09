@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 )
 
@@ -62,6 +63,9 @@ func TestCtrlArrowJumps(t *testing.T) {
 }
 
 func TestAggStatus(t *testing.T) {
+	previous := i18n.Locale()
+	t.Cleanup(func() { i18n.SetLocale(previous) })
+	i18n.SetLocale("zh-CN")
 	book := testWorkbook(t)
 	applyLayoutOps(t, book, sheet.SetCells{Sheet: "Sheet1", At: sheet.Ref{}, Cells: [][]sheet.Cell{{
 		{Value: sheet.Value{Kind: sheet.Number, Num: 1500}},

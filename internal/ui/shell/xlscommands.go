@@ -5,6 +5,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/command"
@@ -35,7 +36,7 @@ func (s *Shell) registerXLSCommands(add func(command.Command)) {
 			continue
 		}
 		add(command.Command{
-			ID: action, Label: labels[action], Shortcut: prototypeTips[labels[action]][0],
+			ID: action, Label: labels[action], Shortcut: prototypeTips()[labels[action]][0],
 			Enabled: s.xlsReady, Checked: func() bool {
 				x := s.activeXLS()
 				return x != nil && x.book != nil && x.commandChecked(action)
@@ -168,7 +169,7 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 		x.openFormat(tab)
 		return nil
 	case "x:cond":
-		x.openCondition(sheet.CondGreater, "大于")
+		x.openCondition(sheet.CondGreater, i18n.T("sheet.advancedvalidation.greaterThan"))
 		return nil
 	case "x:sum":
 		return x.autoSum("SUM")
@@ -208,13 +209,13 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 		x.armPainter()
 		return nil
 	case "fr:find":
-		x.openFind("查找")
+		x.openFind(i18n.T("ribbon.toolbar.find"))
 		return nil
 	case "flag:xcond":
 		x.conditions.manager = true
 		return nil
 	default:
-		return fmt.Errorf("不支持的表格命令 %s", action)
+		return fmt.Errorf(i18n.T("sheet.commands.unsupportedSpreadsheetCommand"), action)
 	}
 	return x.applyStyle(patch)
 }
@@ -315,7 +316,7 @@ func (x *xlsDocument) autoSum(name string) error {
 		at = sheet.Ref{Row: rng.End.Row + 1, Col: rng.Start.Col}
 	}
 	if !at.Valid() {
-		return fmt.Errorf("结果超出了工作表范围")
+		return i18n.Error("sheet.commands.theResultIsOutsideTheWorksheetBounds")
 	}
 	return x.setCellInput(ws.Name(), at, "="+name+"("+sheet.FormatRef(rng.Start)+":"+sheet.FormatRef(rng.End)+")")
 }

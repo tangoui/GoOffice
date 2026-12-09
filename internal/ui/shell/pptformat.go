@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/ui/slidepaint"
@@ -43,7 +44,7 @@ func (v *pptDocument) insertShape(geometry string) bool {
 		}
 		fill = dml.Paint{Kind: "noFill"}
 	}
-	o.Add(&pptx.SpShape{Name: "形状", Geom: geometry, Xfrm: frame, Fill: fill, Line: line,
+	o.Add(&pptx.SpShape{Name: i18n.T("ribbon.toolbar.shapes"), Geom: geometry, Xfrm: frame, Fill: fill, Line: line,
 		Text: &dml.TextBody{Anchor: "ctr", Paras: []dml.Para{{Align: "ctr", Runs: []dml.Run{{Color: pptRGB("FFFFFF")}}}}}})
 	return true
 }
@@ -64,7 +65,7 @@ func (v *pptDocument) insertText(value string, art bool) bool {
 		para.Runs[0].Color = pptAccent()
 		f = v.fraction(.2, .4, .6, .16)
 	}
-	shape := &pptx.SpShape{Name: "文本框", Xfrm: f, Text: &dml.TextBody{Paras: []dml.Para{para}}}
+	shape := &pptx.SpShape{Name: i18n.T("ribbon.toolbar.textBox"), Xfrm: f, Text: &dml.TextBody{Paras: []dml.Para{para}}}
 	o.Add(shape)
 	v.startText(shape.ID, slideview.Point{}, false)
 	v.edit.checkpoint = true
@@ -85,14 +86,14 @@ func (v *pptDocument) insertTable(rows, cols int) bool {
 		for range cols {
 			run := dml.Run{SizeHundredthPt: 1440}
 			if y == 0 {
-				run.Text, run.Bold, run.Color = "标题", true, pptRGB("FFFFFF")
+				run.Text, run.Bold, run.Color = i18n.T("shell.properties.title"), true, pptRGB("FFFFFF")
 			}
 			row.Cells = append(row.Cells, pptx.TableCell{Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{run}}}}, GridSpan: 1, RowSpan: 1})
 		}
 		table.Rows = append(table.Rows, row)
 	}
 	v.view().Checkpoint()
-	v.view().Add(&pptx.GraphicFrame{Name: "表格", Xfrm: frame, Table: table, URI: dml.Namespace + "/table"})
+	v.view().Add(&pptx.GraphicFrame{Name: i18n.T("ribbon.toolbar.table"), Xfrm: frame, Table: table, URI: dml.Namespace + "/table"})
 	return true
 }
 
@@ -110,7 +111,7 @@ func (v *pptDocument) insertImage(data []byte) bool {
 	f.OffX = (v.p.SlideWEMU - f.ExtCX) / 2
 	f.OffY = (v.p.SlideHEMU - f.ExtCY) / 2
 	v.view().Checkpoint()
-	pic, err := v.current().AddPicture(data, "图片", f)
+	pic, err := v.current().AddPicture(data, i18n.T("ribbon.toolbar.pictures"), f)
 	if err != nil {
 		return false
 	}
@@ -274,15 +275,17 @@ func pptStyleRun(r *dml.Run, action, value string) {
 
 type pptThemeStyle struct{ accent, ink, back, cover, end string }
 
-var pptThemes = map[string]pptThemeStyle{
-	"品牌蓝": {"1E4FD8", "0F2A6B", "FFFFFF", "0F2A6B", "0F172A"},
-	"简白":  {"334155", "0F172A", "FFFFFF", "F8FAFC", "F8FAFC"},
-	"深夜":  {"60A5FA", "E2E8F0", "0F172A", "020617", "020617"},
-	"暖橙":  {"EA580C", "7C2D12", "FFFAF5", "7C2D12", "431407"},
-}
+var pptThemes = i18n.ByLocale(func() map[string]pptThemeStyle {
+	return map[string]pptThemeStyle{
+		i18n.T("ribbon.toolbar.brandBlue"):    {"1E4FD8", "0F2A6B", "FFFFFF", "0F2A6B", "0F172A"},
+		i18n.T("ribbon.toolbar.minimalWhite"): {"334155", "0F172A", "FFFFFF", "F8FAFC", "F8FAFC"},
+		i18n.T("ribbon.toolbar.midnight"):     {"60A5FA", "E2E8F0", "0F172A", "020617", "020617"},
+		i18n.T("ribbon.toolbar.warmOrange"):   {"EA580C", "7C2D12", "FFFAF5", "7C2D12", "431407"},
+	}
+})
 
 func (v *pptDocument) switchTheme(name string) bool {
-	style, ok := pptThemes[name]
+	style, ok := pptThemes()[name]
 	if !ok {
 		return false
 	}
@@ -370,19 +373,19 @@ func (v *pptDocument) contextTabs() []string {
 	for _, id := range o.Selected {
 		switch shaped := o.Shape(id).(type) {
 		case *pptx.Pic:
-			add("图片工具")
+			add("ribbon.tab.pictureTools")
 		case *pptx.SpShape, *pptx.Group:
-			add("绘图工具")
+			add("ribbon.tab.drawingTools")
 		case *pptx.GraphicFrame:
 			if shaped.Table != nil {
-				add("表格工具")
+				add("ribbon.tab.tableTools")
 			} else if v.chartFrame(id) != nil {
-				add("绘图工具")
+				add("ribbon.tab.drawingTools")
 			}
 		}
 	}
 	if v.edit != nil {
-		add("文本工具")
+		add("ribbon.tab.textTools")
 	}
 	return out
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/pdfview"
 	"gooffice/internal/ui/widget"
@@ -29,7 +30,7 @@ func (s *Shell) savePDF(d *workspace.Doc, v *pdfDocument, saveAs, closeAfter boo
 			return false
 		}
 		name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + ".pdf"
-		out, err := s.pdf.output("另存为", name, false)
+		out, err := s.pdf.output(i18n.T("word.save.saveAs"), name, false)
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
@@ -39,7 +40,7 @@ func (s *Shell) savePDF(d *workspace.Doc, v *pdfDocument, saveAs, closeAfter boo
 			path += ".pdf"
 		}
 		if opened := s.ws.FindPath(path); opened != nil && opened != d {
-			widget.Toast("该文件已在其他标签中打开")
+			widget.Toast(i18n.T("word.save.thisFileIsAlreadyOpenInAnotherTab"))
 			return false
 		}
 	}
@@ -55,7 +56,7 @@ func (s *Shell) savePDF(d *workspace.Doc, v *pdfDocument, saveAs, closeAfter boo
 		return false
 	}
 	if err != nil {
-		widget.Toast("保存失败：" + err.Error())
+		widget.Toast(i18n.T("word.save.couldnTSave") + err.Error())
 		return false
 	}
 	s.pdfSaved(d, v, path)
@@ -71,7 +72,7 @@ func (s *Shell) pdfSaved(d *workspace.Doc, v *pdfDocument, path string) {
 		v.bytes = info.Size()
 	}
 	s.addRecent(path)
-	widget.Toast("所有修改已保存")
+	widget.Toast(i18n.T("word.save.allChangesSaved"))
 	s.recordVersion(path)
 }
 
@@ -89,7 +90,7 @@ func (s *Shell) drawPDFSaveConflict(c *ui.Context) {
 			s.finishClose(d)
 		}
 	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "文件已被其他程序修改", Width: 420, Centered: true, OK: "另存为", Alternate: "覆盖",
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdfview.theFileWasModifiedByAnotherProgram"), Width: 420, Centered: true, OK: i18n.T("word.save.saveAs"), Alternate: i18n.T("word.save.overwrite"),
 		Body: func(c *ui.Context, _ int) { label(c, d.Title, 13, s.palette().Ink2).Layout(layout.Pad(16)) },
 		OnOK: func() bool {
 			if !s.savePDF(d, v, true, false) {
@@ -100,7 +101,7 @@ func (s *Shell) drawPDFSaveConflict(c *ui.Context) {
 		},
 		OnAlternate: func() bool {
 			if err := v.Session.SaveAs(context.Background(), d.Path); err != nil {
-				widget.Toast("保存失败：" + err.Error())
+				widget.Toast(i18n.T("word.save.couldnTSave") + err.Error())
 				return false
 			}
 			s.pdfSaved(d, v, d.Path)

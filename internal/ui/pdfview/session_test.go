@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 )
 
@@ -136,6 +137,9 @@ func checkPages(t *testing.T, doc engine.Doc, want []int, rotation int) {
 }
 
 func TestDeleteAllRefused(t *testing.T) {
+	previous := i18n.Locale()
+	t.Cleanup(func() { i18n.SetLocale(previous) })
+	i18n.SetLocale("zh-CN")
 	s, _ := openSession(t)
 	if err := s.DeletePages([]int{1, 2, 3}); err == nil || err.Error() != "不能删除全部页面" {
 		t.Fatalf("delete all = %v", err)

@@ -14,6 +14,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/fontfallback"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/layout"
@@ -37,49 +38,62 @@ var wordFonts = []struct{ label, east, latin string }{
 	{"等线", "DengXian", "Arial"}, {"Arial", "Arial", "Arial"}, {"Times New Roman", "Times New Roman", "Times New Roman"},
 }
 
-var wordSizes = []struct {
+var wordSizes = i18n.ByLocale(func() []struct {
 	name       string
 	halfPoints int
-}{
-	{"初号", 84}, {"小初", 72}, {"一号", 52}, {"小一", 48}, {"二号", 44}, {"小二", 36},
-	{"三号", 32}, {"小三", 30}, {"四号", 28}, {"小四", 24}, {"五号", 21}, {"小五", 18},
-}
+} {
+	return []struct {
+		name       string
+		halfPoints int
+	}{
+		{i18n.T("word.commands.42Pt"), 84}, {i18n.T("word.commands.36Pt"), 72}, {i18n.T("word.commands.26Pt"), 52}, {i18n.T("word.commands.24Pt"), 48}, {i18n.T("ribbon.toolbar.22Pt"), 44}, {i18n.T("word.commands.18Pt"), 36},
+		{i18n.T("ribbon.toolbar.16Pt"), 32}, {i18n.T("word.commands.15Pt"), 30}, {i18n.T("ribbon.toolbar.14Pt"), 28}, {i18n.T("ribbon.toolbar.12Pt"), 24}, {i18n.T("ribbon.toolbar.105Pt"), 21}, {i18n.T("ribbon.toolbar.9Pt"), 18},
+	}
+})
 
 var wordAlign = []string{"left", "center", "right", "both"}
-var wordAlignLabels = []string{"左对齐", "居中对齐", "右对齐", "两端对齐"}
+var wordAlignLabels = i18n.ByLocale(func() []string {
+	return []string{i18n.T("ribbon.toolbar.alignLeft"), i18n.T("word.commands.center"), i18n.T("ribbon.toolbar.alignRight"), i18n.T("ribbon.toolbar.justify")}
+})
 var wordUnderline = []string{"none", "single", "double", "thick", "dotted", "wave"}
-var wordUnderlineLabels = []string{"无", "单线", "双线", "粗线", "点线", "波浪线"}
+var wordUnderlineLabels = i18n.ByLocale(func() []string {
+	return []string{i18n.T("ribbon.toolbar.none"), i18n.T("word.appearance.singleLine"), i18n.T("word.appearance.doubleLine"), i18n.T("word.commands.thickLine"), i18n.T("word.commands.dottedLine"), i18n.T("word.commands.wavyLine")}
+})
 
-var wordStyleOptions = []struct{ label, value, id string }{
-	{"正文", "p", "Normal"}, {"标题 1", "h2", "Heading1"}, {"标题 2", "h3", "Heading2"},
-	{"标题 3", "h4", "Heading3"}, {"引用", "blockquote", "Quote"},
-}
+var wordStyleOptions = i18n.ByLocale(func() []struct{ label, value, id string } {
+	return []struct{ label, value, id string }{
+		{i18n.T("ribbon.toolbar.normal2"), "p", "Normal"}, {i18n.T("ribbon.toolbar.heading1"), "h2", "Heading1"}, {i18n.T("ribbon.toolbar.heading2"), "h3", "Heading2"},
+		{i18n.T("word.commands.heading3"), "h4", "Heading3"}, {i18n.T("ribbon.toolbar.quote"), "blockquote", "Quote"},
+	}
+})
 
-var wordFormatCommands = map[string]string{
-	"d:border":              "页面边框",
-	"exec:increaseFontSize": "增大字号", "exec:decreaseFontSize": "减小字号", "exec:removeFormat": "清除格式",
-	"exec:bold": "加粗", "exec:italic": "倾斜", "exec:underline": "下划线", "exec:strikeThrough": "删除线",
-	"exec:superscript": "上标", "exec:subscript": "下标", "exec:insertUnorderedList": "项目符号",
-	"exec:insertOrderedList": "编号", "exec:outdent": "减少缩进", "exec:indent": "增加缩进",
-	"exec:justifyLeft": "左对齐", "exec:justifyCenter": "居中", "exec:justifyRight": "右对齐", "exec:justifyFull": "两端对齐",
-	"d:font": "字体", "d:size": "字号", "d:fontdlg": "字体…", "d:para": "段落…",
-	"d:fcolor": "字体颜色", "d:hilite": "突出显示", "d:count": "字数统计", "brush": "格式刷",
-}
+var wordFormatCommands = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"d:border":              i18n.T("ribbon.toolbar.pageBorders"),
+		"exec:increaseFontSize": i18n.T("ribbon.toolbar.increaseFontSize"), "exec:decreaseFontSize": i18n.T("ribbon.toolbar.decreaseFontSize"), "exec:removeFormat": i18n.T("ribbon.toolbar.clearFormatting"),
+		"exec:bold": i18n.T("ribbon.toolbar.bold"), "exec:italic": i18n.T("ribbon.toolbar.italic"), "exec:underline": i18n.T("ribbon.toolbar.underline"), "exec:strikeThrough": i18n.T("ribbon.toolbar.strikethrough"),
+		"exec:superscript": i18n.T("ribbon.toolbar.superscript"), "exec:subscript": i18n.T("ribbon.toolbar.subscript"), "exec:insertUnorderedList": i18n.T("ribbon.toolbar.bullets"),
+		"exec:insertOrderedList": i18n.T("ribbon.toolbar.numbering"), "exec:outdent": i18n.T("ribbon.toolbar.decreaseIndent"), "exec:indent": i18n.T("ribbon.toolbar.increaseIndent"),
+		"exec:justifyLeft": i18n.T("ribbon.toolbar.alignLeft"), "exec:justifyCenter": i18n.T("ribbon.toolbar.center"), "exec:justifyRight": i18n.T("ribbon.toolbar.alignRight"), "exec:justifyFull": i18n.T("ribbon.toolbar.justify"),
+		"d:font": i18n.T("ribbon.toolbar.font"), "d:size": i18n.T("ribbon.toolbar.fontSize"), "d:fontdlg": i18n.T("ribbon.toolbar.font2"), "d:para": i18n.T("ribbon.toolbar.paragraph"),
+		"d:fcolor": i18n.T("ribbon.toolbar.fontColor"), "d:hilite": i18n.T("ribbon.toolbar.highlight"), "d:count": i18n.T("ribbon.toolbar.wordCount"), "brush": i18n.T("ribbon.toolbar.formatPainter"),
+	}
+})
 
 func (s *Shell) registerWordFormat(add func(command.Command)) {
-	keys := make([]string, 0, len(wordFormatCommands))
-	for key := range wordFormatCommands {
+	keys := make([]string, 0, len(wordFormatCommands()))
+	for key := range wordFormatCommands() {
 		keys = append(keys, key)
 	}
 	slices.Sort(keys)
 	for _, key := range keys {
 		add(command.Command{
-			ID: key, Label: wordFormatCommands[key], Enabled: s.wordReady,
+			ID: key, Label: wordFormatCommands()[key], Enabled: s.wordReady,
 			Checked: func() bool { return s.wordChecked(key) },
 			Run:     func(arg string) { s.wordFormatCommand(key, arg) },
 		})
 	}
-	for _, option := range wordStyleOptions {
+	for _, option := range wordStyleOptions() {
 		add(command.Command{
 			ID: "d:block:" + option.value, Label: option.label, Enabled: s.wordReady,
 			Run: func(string) { s.applyWordStyle(option.id) },
@@ -96,11 +110,11 @@ func (s *Shell) wordRibbonEnabled(it ribbon.Item) bool {
 	if !s.wordReady() {
 		return false
 	}
-	if _, ok := wordFormatCommands[it.Action]; ok {
+	if _, ok := wordFormatCommands()[it.Action]; ok {
 		return true
 	}
 	switch it.Label {
-	case "粘贴", "剪切", "复制", "选择", "文字工具", "排版":
+	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.select"), i18n.T("ribbon.toolbar.textTools"), i18n.T("ribbon.toolbar.pageFormatting"):
 		return true
 	}
 	return false
@@ -153,7 +167,7 @@ func wordJustify(action string) string {
 }
 
 func wordHalfPoints(value string) int {
-	for _, size := range wordSizes {
+	for _, size := range wordSizes() {
 		if size.name == value {
 			return size.halfPoints
 		}
@@ -164,9 +178,9 @@ func wordHalfPoints(value string) int {
 
 func wordSizeDisplay(half int) string {
 	if half <= 0 {
-		return "五号"
+		return i18n.T("ribbon.toolbar.105Pt")
 	}
-	for _, size := range wordSizes {
+	for _, size := range wordSizes() {
 		if size.halfPoints == half {
 			return size.name
 		}
@@ -195,7 +209,7 @@ func wordFontDisplay(font docx.RunProps) string {
 			return display
 		}
 	}
-	return name + "（已替换）"
+	return name + i18n.T("word.commands.replaced")
 }
 
 func (s *Shell) applyWordStyle(id string) {
@@ -328,22 +342,22 @@ func (s *Shell) handleWordButton(c *ui.Context, it ribbon.Item, hit ui.Interacti
 	}
 	e := v.editor
 	switch it.Label {
-	case "粘贴":
+	case i18n.T("ribbon.toolbar.paste"):
 		e.Paste(c.Window().ReadClipboard())
-	case "剪切", "复制":
+	case i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"):
 		if txt := e.SelectedText(); txt != "" {
 			c.Window().WriteClipboard(txt)
-			if it.Label == "剪切" {
+			if it.Label == i18n.T("ribbon.toolbar.cut") {
 				e.Delete(false)
 			}
 		}
-	case "选择":
+	case i18n.T("ribbon.toolbar.select"):
 		e.SelectAll()
-	case "文字工具":
+	case i18n.T("ribbon.toolbar.textTools"):
 		s.wordFormatCommand("d:fontdlg", "")
-	case "排版":
+	case i18n.T("ribbon.toolbar.pageFormatting"):
 		s.wordFormatCommand("d:para", "")
-	case "格式刷":
+	case i18n.T("ribbon.toolbar.formatPainter"):
 		e.StartPainter(hit.Clicks >= 2)
 	default:
 		s.run(c, it.Action)
@@ -366,31 +380,31 @@ func (s *Shell) openWordDropdown(c *ui.Context, r geom.Rect, title string) bool 
 		})
 	}
 	switch title {
-	case "字体":
+	case i18n.T("ribbon.toolbar.font"):
 		for _, font := range wordFonts {
 			add(font.label, "d:font", font.label)
 		}
-	case "字号":
-		for _, size := range wordSizes {
+	case i18n.T("ribbon.toolbar.fontSize"):
+		for _, size := range wordSizes() {
 			add(size.name+"　"+wordSizeDisplayNumber(size.halfPoints), "d:size", size.name)
 		}
-	case "更多样式":
-		for _, style := range wordStyleOptions {
+	case i18n.T("word.commands.moreStyles"):
+		for _, style := range wordStyleOptions() {
 			items = append(items, widget.MenuItem{Label: style.label, Run: func() { s.applyWordStyle(style.id); c.Invalidate() }})
 		}
-	case "下划线":
-		for i, label := range wordUnderlineLabels {
+	case i18n.T("ribbon.toolbar.underline"):
+		for i, label := range wordUnderlineLabels() {
 			add(label, "exec:underline", wordUnderline[i])
 		}
-	case "字体颜色", "突出显示":
+	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.highlight"):
 		key := "d:fcolor"
-		if title == "突出显示" {
+		if title == i18n.T("ribbon.toolbar.highlight") {
 			key = "d:hilite"
 		}
-		add("无颜色", key, "none")
+		add(i18n.T("word.commands.noColor"), key, "none")
 		for _, color := range []struct{ name, hex, highlight string }{
-			{"黑色", "000000", "black"}, {"红色", "ff0000", "red"}, {"黄色", "ffff00", "yellow"}, {"绿色", "00ff00", "green"},
-			{"青色", "00ffff", "cyan"}, {"蓝色", "0000ff", "blue"}, {"紫色", "ff00ff", "magenta"}, {"灰色", "c0c0c0", "lightGray"},
+			{i18n.T("word.commands.black"), "000000", "black"}, {i18n.T("word.commands.red"), "ff0000", "red"}, {i18n.T("word.commands.yellow"), "ffff00", "yellow"}, {i18n.T("ribbon.toolbar.green"), "00ff00", "green"},
+			{i18n.T("word.commands.cyan"), "00ffff", "cyan"}, {i18n.T("ribbon.toolbar.blue"), "0000ff", "blue"}, {i18n.T("word.commands.purple"), "ff00ff", "magenta"}, {i18n.T("word.commands.gray"), "c0c0c0", "lightGray"},
 		} {
 			value := color.hex
 			if key == "d:hilite" {
@@ -402,28 +416,28 @@ func (s *Shell) openWordDropdown(c *ui.Context, r geom.Rect, title string) bool 
 				c.Invalidate()
 			}})
 		}
-	case "项目符号", "编号":
+	case i18n.T("ribbon.toolbar.bullets"), i18n.T("ribbon.toolbar.numbering"):
 		var styles []struct{ label, format, pattern string }
-		if title == "项目符号" {
-			styles = []struct{ label, format, pattern string }{{"●　实心圆", "bullet", "•"}, {"○　空心圆", "bullet", "○"}, {"■　方块", "bullet", "▪"}}
+		if title == i18n.T("ribbon.toolbar.bullets") {
+			styles = []struct{ label, format, pattern string }{{i18n.T("word.commands.filledCircle"), "bullet", "•"}, {i18n.T("word.commands.hollowCircle"), "bullet", "○"}, {i18n.T("word.commands.square"), "bullet", "▪"}}
 		} else {
-			styles = []struct{ label, format, pattern string }{{"1. 2. 3.", "decimal", "%1."}, {"a) b) c)", "lowerLetter", "%1)"}, {"一、二、三、", "chineseCounting", "%1、"}, {"I. II. III.", "upperRoman", "%1."}}
+			styles = []struct{ label, format, pattern string }{{"1. 2. 3.", "decimal", "%1."}, {"a) b) c)", "lowerLetter", "%1)"}, {i18n.T("word.commands.message513"), "chineseCounting", "%1、"}, {"I. II. III.", "upperRoman", "%1."}}
 		}
 		for _, sty := range styles {
 			items = append(items, widget.MenuItem{Label: sty.label, Run: func() { e.SetList(sty.format, sty.pattern); s.wordChanged(v); c.Invalidate() }})
 		}
-		items = append(items, widget.MenuItem{Label: "无", Run: func() { e.SetList("", ""); s.wordChanged(v); c.Invalidate() }})
-	case "行距":
+		items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.none"), Run: func() { e.SetList("", ""); s.wordChanged(v); c.Invalidate() }})
+	case i18n.T("ribbon.toolbar.lineSpacing"):
 		for _, factor := range []float64{1, 1.15, 1.5, 2, 2.5, 3} {
-			items = append(items, widget.MenuItem{Label: fmt.Sprintf("%g 倍", factor), Run: func() {
+			items = append(items, widget.MenuItem{Label: fmt.Sprintf(i18n.T("word.commands.message514"), factor), Run: func() {
 				e.FormatParagraphs(func(p *docx.ParaProps) { p.LineRule = "auto"; p.Line = int(math.Round(factor * 240)) })
 				s.wordChanged(v)
 				c.Invalidate()
 			}})
 		}
-		add("段落选项…", "d:para", "")
-	case "粘贴":
-		for _, label := range []string{"粘贴", "只保留文本"} {
+		add(i18n.T("word.commands.paragraphOptions"), "d:para", "")
+	case i18n.T("ribbon.toolbar.paste"):
+		for _, label := range []string{i18n.T("ribbon.toolbar.paste"), i18n.T("word.commands.keepTextOnly")} {
 			items = append(items, widget.MenuItem{Label: label, Run: func() { e.Paste(c.Window().ReadClipboard()); s.wordChanged(v); c.Invalidate() }})
 		}
 	default:
@@ -439,15 +453,15 @@ func wordSizeDisplayNumber(half int) string {
 
 func fontShape(p docx.RunProps) string {
 	if p.Bold && p.Italic {
-		return "加粗 倾斜"
+		return i18n.T("word.commands.boldItalic")
 	}
 	if p.Bold {
-		return "加粗"
+		return i18n.T("ribbon.toolbar.bold")
 	}
 	if p.Italic {
-		return "倾斜"
+		return i18n.T("ribbon.toolbar.italic")
 	}
-	return "常规"
+	return i18n.T("ribbon.toolbar.general")
 }
 
 func wordOptions(values, labels []string) []ui.Option {
@@ -521,7 +535,7 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 	p := &v.format
 	e := v.editor
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "字体", Width: 520, Centered: true, Tabs: []string{"字体", "字符间距"},
+		Title: i18n.T("ribbon.toolbar.font"), Width: 520, Centered: true, Tabs: []string{i18n.T("ribbon.toolbar.font"), i18n.T("word.commands.characterSpacing")},
 		Body: func(c *ui.Context, tab int) {
 			ui.Column(c, func() {
 				if tab == 0 {
@@ -531,40 +545,40 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 						names = append(names, font.label)
 					}
 					ui.Row(c, func() {
-						wordSelectField(c, "中文字体", &p.font.FontEastAsia, wordOptions(east, names))
-						wordSelectField(c, "西文字体", &p.font.FontASCII, wordOptions([]string{"", "Arial", "Times New Roman", "Calibri"}, []string{"（使用中文字体）"}))
+						wordSelectField(c, i18n.T("word.commands.eastAsianFont"), &p.font.FontEastAsia, wordOptions(east, names))
+						wordSelectField(c, i18n.T("word.commands.latinFont"), &p.font.FontASCII, wordOptions([]string{"", "Arial", "Times New Roman", "Calibri"}, []string{i18n.T("word.commands.useEastAsianFont")}))
 					}, uilayout.Gap(12))
 					ui.Row(c, func() {
-						wordSelectField(c, "字形", &p.fontShape, wordOptions([]string{"常规", "倾斜", "加粗", "加粗 倾斜"}, nil))
-						wordTextField(c, "字号", &p.fontSize)
+						wordSelectField(c, i18n.T("word.commands.fontStyle"), &p.fontShape, wordOptions([]string{i18n.T("ribbon.toolbar.general"), i18n.T("ribbon.toolbar.italic"), i18n.T("ribbon.toolbar.bold"), i18n.T("word.commands.boldItalic")}, nil))
+						wordTextField(c, i18n.T("ribbon.toolbar.fontSize"), &p.fontSize)
 					}, uilayout.Gap(12))
 					ui.Row(c, func() {
-						wordTextField(c, "字体颜色", &p.font.Color)
-						wordSelectField(c, "下划线", &p.fontUnder, wordOptions(wordUnderline, wordUnderlineLabels))
+						wordTextField(c, i18n.T("ribbon.toolbar.fontColor"), &p.font.Color)
+						wordSelectField(c, i18n.T("ribbon.toolbar.underline"), &p.fontUnder, wordOptions(wordUnderline, wordUnderlineLabels()))
 					}, uilayout.Gap(12))
-					label(c, "效果", 12, s.palette().Ink2)
+					label(c, i18n.T("word.commands.effects"), 12, s.palette().Ink2)
 					ui.Row(c, func() {
-						ui.Checkbox(c, "删除线", &p.font.Strike)
-						ui.Checkbox(c, "小型大写字母", &p.font.SmallCaps)
-						wordSelectField(c, "位置", &p.font.VertAlign, wordOptions([]string{"baseline", "superscript", "subscript"}, []string{"标准", "上标", "下标"}))
+						ui.Checkbox(c, i18n.T("ribbon.toolbar.strikethrough"), &p.font.Strike)
+						ui.Checkbox(c, i18n.T("word.commands.smallCaps"), &p.font.SmallCaps)
+						wordSelectField(c, i18n.T("word.commands.position"), &p.font.VertAlign, wordOptions([]string{"baseline", "superscript", "subscript"}, []string{i18n.T("word.commands.normal"), i18n.T("ribbon.toolbar.superscript"), i18n.T("ribbon.toolbar.subscript")}))
 					}, uilayout.Gap(12))
 					ui.Row(c, func() {
 						emphasis := p.font.Emphasis != "" && p.font.Emphasis != "none"
-						if ui.Checkbox(c, "着重号", &emphasis).Changed() {
+						if ui.Checkbox(c, i18n.T("word.commands.emphasisMarks"), &emphasis).Changed() {
 							p.font.Emphasis = "none"
 							if emphasis {
 								p.font.Emphasis = "dot"
 							}
 						}
-						ui.Checkbox(c, "隐藏文字", &p.font.Hidden)
+						ui.Checkbox(c, i18n.T("word.commands.hidden"), &p.font.Hidden)
 					}, uilayout.Gap(12))
 				} else {
-					wordTextField(c, "间距（磅）", &p.fontSpacing)
+					wordTextField(c, i18n.T("word.commands.spacingPt"), &p.fontSpacing)
 				}
-				label(c, "预览", 12, s.palette().Ink2)
+				label(c, i18n.T("ribbon.toolbar.preview"), 12, s.palette().Ink2)
 				sample := e.SelectedText()
 				if sample == "" {
-					sample = "中文字体 AaBbCc"
+					sample = i18n.T("word.commands.aabbcc")
 				}
 				preview, _ := docTextStyle(docFontSpec(p.font), float64(max(14, wordHalfPoints(p.fontSize)))/2, fontfallback.Chinese)
 				ui.Row(c, func() {
@@ -575,7 +589,7 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 		},
 		OnOK: func() bool {
 			p.font.SizeHalfPt = max(2, wordHalfPoints(p.fontSize))
-			p.font.Bold, p.font.Italic = strings.Contains(p.fontShape, "加粗"), strings.Contains(p.fontShape, "倾斜")
+			p.font.Bold, p.font.Italic = strings.Contains(p.fontShape, i18n.T("ribbon.toolbar.bold")), strings.Contains(p.fontShape, i18n.T("ribbon.toolbar.italic"))
 			p.font.BoldOff, p.font.ItalicOff, p.font.StrikeOff = !p.font.Bold, !p.font.Italic, !p.font.Strike
 			p.font.Underline = p.fontUnder
 			p.font.SmallCapsOff, p.font.HiddenOff = !p.font.SmallCaps, !p.font.Hidden
@@ -586,35 +600,44 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 		},
 	}, &p.fontOpen)
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "段落", Width: 520, Centered: true, Tabs: []string{"缩进和间距", "换行和分页"},
+		Title: i18n.T("word.commands.paragraph"), Width: 520, Centered: true, Tabs: []string{i18n.T("word.commands.indentsAndSpacing"), i18n.T("word.commands.lineAndPageBreaks")},
 		Body: func(c *ui.Context, tab int) {
 			ui.Column(c, func() {
 				if tab == 0 {
-					label(c, "常规", 12, s.palette().Ink2)
+					label(c, i18n.T("ribbon.toolbar.general"), 12, s.palette().Ink2)
 					ui.Row(c, func() {
-						wordSelectField(c, "对齐方式", &p.align, wordOptions(wordAlign, wordAlignLabels))
-						wordSelectField(c, "大纲级别", &p.outline, wordOptions([]string{"9", "0", "1", "2"}, []string{"正文文本", "1 级", "2 级", "3 级"}))
+						wordSelectField(c, i18n.T("word.commands.alignment"), &p.align, wordOptions(wordAlign, wordAlignLabels()))
+						wordSelectField(c, i18n.T("word.commands.outlineLevel"), &p.outline, wordOptions([]string{"9", "0", "1", "2"}, []string{i18n.T("word.commands.bodyText"), i18n.T("word.commands.level1"), i18n.T("word.commands.level2"), i18n.T("word.commands.level3")}))
 					}, uilayout.Gap(12))
-					label(c, "缩进（磅）", 12, s.palette().Ink2)
-					ui.Row(c, func() { wordTextField(c, "文本之前", &p.left); wordTextField(c, "首行缩进", &p.first) }, uilayout.Gap(12))
-					ui.Row(c, func() { wordTextField(c, "文本之后", &p.right); wordTextField(c, "制表位", &p.tabs) }, uilayout.Gap(12))
-					label(c, "间距", 12, s.palette().Ink2)
+					label(c, i18n.T("word.commands.indentationPt"), 12, s.palette().Ink2)
 					ui.Row(c, func() {
-						wordTextField(c, "段前（磅）", &p.before)
-						wordSelectField(c, "行距", &p.rule, wordOptions([]string{"auto", "atLeast", "exact"}, []string{"多倍行距", "最小值", "固定值"}))
+						wordTextField(c, i18n.T("word.commands.beforeText"), &p.left)
+						wordTextField(c, i18n.T("word.commands.firstLineIndent"), &p.first)
 					}, uilayout.Gap(12))
-					ui.Row(c, func() { wordTextField(c, "段后（磅）", &p.after); wordTextField(c, "设置值", &p.line) }, uilayout.Gap(12))
-					label(c, "预览", 12, s.palette().Ink2)
+					ui.Row(c, func() {
+						wordTextField(c, i18n.T("word.commands.afterText"), &p.right)
+						wordTextField(c, i18n.T("word.commands.tabs"), &p.tabs)
+					}, uilayout.Gap(12))
+					label(c, i18n.T("word.commands.spacing"), 12, s.palette().Ink2)
+					ui.Row(c, func() {
+						wordTextField(c, i18n.T("word.commands.beforePt"), &p.before)
+						wordSelectField(c, i18n.T("ribbon.toolbar.lineSpacing"), &p.rule, wordOptions([]string{"auto", "atLeast", "exact"}, []string{i18n.T("word.commands.multiple"), i18n.T("word.commands.atLeast"), i18n.T("word.commands.exactly")}))
+					}, uilayout.Gap(12))
+					ui.Row(c, func() {
+						wordTextField(c, i18n.T("word.commands.afterPt"), &p.after)
+						wordTextField(c, i18n.T("word.commands.at"), &p.line)
+					}, uilayout.Gap(12))
+					label(c, i18n.T("ribbon.toolbar.preview"), 12, s.palette().Ink2)
 					ui.Column(c, func() {
 						for _, width := range []float32{246, 231, 246, 150} {
 							ui.Div(c, uilayout.Size(width, 3)).Bg(s.palette().Ink3)
 						}
 					}, uilayout.H(76), uilayout.Pad(10), uilayout.Gap(7)).Bg(s.palette().Panel2)
 				} else {
-					label(c, "分页", 12, s.palette().Ink2)
-					ui.Checkbox(c, "孤行控制", &p.widow)
-					ui.Checkbox(c, "与下段同页", &p.para.KeepNext)
-					ui.Checkbox(c, "段前分页", &p.para.PageBreakBefore)
+					label(c, i18n.T("ribbon.toolbar.pageBreak"), 12, s.palette().Ink2)
+					ui.Checkbox(c, i18n.T("word.commands.widowOrphanControl"), &p.widow)
+					ui.Checkbox(c, i18n.T("word.commands.keepWithNext"), &p.para.KeepNext)
+					ui.Checkbox(c, i18n.T("word.commands.pageBreakBefore"), &p.para.PageBreakBefore)
 				}
 			}, uilayout.Pad(16), uilayout.Gap(9))
 		},
@@ -646,16 +669,16 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 		},
 	}, &p.paraOpen)
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "字数统计", Width: 360, OK: "关闭", NoCancel: true,
+		Title: i18n.T("ribbon.toolbar.wordCount"), Width: 360, OK: i18n.T("shell.commands.close"), NoCancel: true,
 		Body: func(c *ui.Context, _ int) {
 			n := e.WordCount()
 			ui.Column(c, func() {
 				for _, item := range []struct {
 					name  string
 					value int
-				}{{"页数", len(e.Layout.Pages)}, {"字数", n.Words},
-					{"字符数（不计空格）", n.NonSpace}, {"字符数（计空格）", n.Characters}, {"段落数", n.Paragraphs},
-					{"中文字符", n.CJK}, {"西文单词", n.Western}} {
+				}{{i18n.T("word.commands.pages"), len(e.Layout.Pages)}, {i18n.T("word.commands.words"), n.Words},
+					{i18n.T("word.commands.charactersNoSpaces"), n.NonSpace}, {i18n.T("word.commands.charactersWithSpaces"), n.Characters}, {i18n.T("word.commands.paragraphs"), n.Paragraphs},
+					{i18n.T("word.commands.chineseCharacters"), n.CJK}, {i18n.T("word.commands.westernWords"), n.Western}} {
 					ui.Row(c, func() {
 						label(c, item.name, 13, s.palette().Ink2)
 						ui.Div(c, uilayout.Grow(1))

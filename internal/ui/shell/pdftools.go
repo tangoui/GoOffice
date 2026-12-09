@@ -5,6 +5,7 @@ import (
 	"math"
 	"slices"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/pdfview"
@@ -12,10 +13,12 @@ import (
 )
 
 var defaultPDFInk = color.NRGBA{R: 229, G: 72, B: 77, A: 255}
-var pdfTools = map[string]string{
-	"select": "选择", "hand": "抓手", "hl": "高亮", "ul": "下划线", "st": "删除线", "note": "便签", "pen": "画笔",
-	"rect": "矩形", "ellipse": "椭圆", "line": "直线", "arrow": "箭头", "text": "文本框", "img": "添加图片", "link": "添加链接", "redact": "密文",
-}
+var pdfTools = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"select": i18n.T("ribbon.toolbar.select"), "hand": i18n.T("ribbon.toolbar.handTool"), "hl": i18n.T("ribbon.toolbar.highlight2"), "ul": i18n.T("ribbon.toolbar.underline"), "st": i18n.T("ribbon.toolbar.strikethrough"), "note": i18n.T("ribbon.toolbar.stickyNote"), "pen": i18n.T("ribbon.toolbar.pen"),
+		"rect": i18n.T("ribbon.toolbar.rectangle"), "ellipse": i18n.T("ribbon.toolbar.oval"), "line": i18n.T("pdf.side.line"), "arrow": i18n.T("ribbon.toolbar.arrow"), "text": i18n.T("ribbon.toolbar.textBox"), "img": i18n.T("ribbon.toolbar.addPicture"), "link": i18n.T("ribbon.toolbar.addLink"), "redact": i18n.T("ribbon.toolbar.redact"),
+	}
+})
 
 func pdfTool(v *pdfDocument) string {
 	if v.Tool == "" {
@@ -26,28 +29,28 @@ func pdfTool(v *pdfDocument) string {
 
 func (s *Shell) registerPDFTools(add func(command.Command)) {
 	for _, tool := range []string{"select", "hand", "hl", "ul", "st", "note", "pen", "rect", "ellipse", "line", "arrow", "text", "img", "link", "redact"} {
-		add(command.Command{ID: "tool:" + tool, Label: pdfTools[tool], Enabled: func() bool { return s.pdfToolAllowed(tool) },
+		add(command.Command{ID: "tool:" + tool, Label: pdfTools()[tool], Enabled: func() bool { return s.pdfToolAllowed(tool) },
 			Run: func(string) { s.setPDFTool(s.activePDF(), tool) }, Checked: func() bool { return s.activePDF() != nil && pdfTool(s.activePDF()) == tool }})
 	}
 	s.registerPDFRedaction(add)
 	s.registerPDFAdvanced(add)
 	s.registerPDFAppearance(add)
 	s.registerPDFConversions(add)
-	add(command.Command{ID: "pd:showann", Label: "显示批注", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "pd:showann", Label: i18n.T("ribbon.toolbar.showComments"), Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		v := s.activePDF()
 		v.HideAnnots = !v.HideAnnots
 	}, Checked: func() bool { return s.activePDF() != nil && !s.activePDF().HideAnnots }})
-	add(command.Command{ID: "annlist", Label: "批注列表", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "annlist", Label: i18n.T("ribbon.toolbar.commentsList"), Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		v := s.activePDF()
 		s.flags["pdfSide"] = true
 		v.SideTab = 2
 		s.loadPDFAnnots(v)
 	}})
-	add(command.Command{ID: "pd:delall", Label: "全部删除", Enabled: s.pdfEditable, Run: func(string) {
+	add(command.Command{ID: "pd:delall", Label: i18n.T("ribbon.toolbar.deleteAll"), Enabled: s.pdfEditable, Run: func(string) {
 		v := s.activePDF()
 		s.loadPDFAnnots(v)
 		if len(v.annotations) == 0 {
-			widget.Toast("没有批注")
+			widget.Toast(i18n.T("pdf.tools.noComments"))
 		} else {
 			v.deleteAllAnnots = true
 		}
@@ -74,7 +77,7 @@ func (s *Shell) pdfShapeMenu() []widget.MenuItem {
 	items := make([]widget.MenuItem, 0, 4)
 	for i, tool := range []string{"rect", "ellipse", "line", "arrow"} {
 		icon := []string{"shape", "shape", "pen", "next"}[i]
-		items = append(items, widget.MenuItem{Label: pdfTools[tool], Icon: icon, Checked: pdfTool(s.activePDF()) == tool, Run: func() { s.setPDFTool(s.activePDF(), tool) }})
+		items = append(items, widget.MenuItem{Label: pdfTools()[tool], Icon: icon, Checked: pdfTool(s.activePDF()) == tool, Run: func() { s.setPDFTool(s.activePDF(), tool) }})
 	}
 	return items
 }
@@ -88,7 +91,7 @@ func buildPDFAnnot(tool string, start, end engine.Point, path []engine.Point, se
 	if width <= 0 {
 		width = 2
 	}
-	a := engine.Annot{Author: "我", Color: ink, Width: width, Opacity: 1}
+	a := engine.Annot{Author: i18n.T("docview.me"), Color: ink, Width: width, Opacity: 1}
 	switch tool {
 	case "hl", "ul", "st":
 		if len(selection.Rects) == 0 {

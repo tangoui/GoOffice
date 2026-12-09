@@ -282,7 +282,7 @@ func TestStampPlaced(t *testing.T) {
 	s.OpenPaths([]string{pdfFixture("simple")})
 	v := s.activePDF()
 	start := engine.Point{X: 190, Y: 280}
-	s.placePDFStamp(v, 0, start, pdfStamps[0])
+	s.placePDFStamp(v, 0, start, pdfStamps()[0])
 	path := filepath.Join(t.TempDir(), "stamp.pdf")
 	if err := v.Session.SaveAs(t.Context(), path); err != nil {
 		t.Fatal(err)

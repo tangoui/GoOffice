@@ -5,33 +5,36 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	wordlayout "gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
 )
 
-var wordEquations = []struct{ name, input string }{
-	{"二次方程求根公式", `x = \frac{-b ± \sqrt{b^2-4ac}}{2a}`},
-	{"勾股定理", "a^2 + b^2 = c^2"},
-	{"圆的面积", "S = πr^2"},
-	{"求和", `\sum{i=1}{n}{x_i}`},
-	{"分数", `\frac{a}{b}`},
-}
+var wordEquations = i18n.ByLocale(func() []struct{ name, input string } {
+	return []struct{ name, input string }{
+		{i18n.T("word.equation.quadraticFormula"), `x = \frac{-b ± \sqrt{b^2-4ac}}{2a}`},
+		{i18n.T("word.equation.pythagoreanTheorem"), "a^2 + b^2 = c^2"},
+		{i18n.T("word.equation.areaOfACircle"), "S = πr^2"},
+		{i18n.T("ribbon.toolbar.sum"), `\sum{i=1}{n}{x_i}`},
+		{i18n.T("word.equation.fraction"), `\frac{a}{b}`},
+	}
+})
 
 func (s *Shell) drawWordEquation(c *ui.Context, v *wordDocument) {
 	p := &v.insert
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "公式", Width: 520, Centered: true,
+		Title: i18n.T("ribbon.toolbar.equation"), Width: 520, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				wordTextField(c, "线性输入", &p.equationInput)
+				wordTextField(c, i18n.T("word.equation.linearInput"), &p.equationInput)
 				ui.Row(c, func() {
-					for _, option := range wordEquations[3:] {
+					for _, option := range wordEquations()[3:] {
 						if ui.Button(c, option.name).Clicked() {
 							p.equationInput += option.input
 						}
 					}
-					if ui.Button(c, "根式").Clicked() {
+					if ui.Button(c, i18n.T("word.equation.radical")).Clicked() {
 						p.equationInput += `\sqrt{x}`
 					}
 				}, layout.Gap(8))

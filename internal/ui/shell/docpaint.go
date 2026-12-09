@@ -22,6 +22,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/layout"
@@ -515,11 +516,11 @@ func wordColor(hex string, fallback color.NRGBA) color.NRGBA {
 
 func wordAuthorColor(author string) color.NRGBA {
 	switch author {
-	case "我", "GoOffice":
+	case i18n.T("docview.me"), "GoOffice":
 		return wordColor("5d87ff", color.NRGBA{})
-	case "王磊":
+	case i18n.T("word.paint.message15"):
 		return wordColor("2b6cf0", color.NRGBA{})
-	case "陈静":
+	case i18n.T("word.paint.message22"):
 		return wordColor("e8590c", color.NRGBA{})
 	default:
 		return wordColor("8b5cf6", color.NRGBA{})
@@ -613,7 +614,7 @@ func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float3
 				c.Invalidate()
 			}
 		}
-		for i, title := range []string{"左缩进", "首行缩进", "右缩进"} {
+		for i, title := range []string{i18n.T("word.paint.leftIndent"), i18n.T("word.commands.firstLineIndent"), i18n.T("word.paint.rightIndent")} {
 			markerY := float32(11)
 			if i == int(docview.FirstIndent) {
 				markerY = 0
@@ -641,7 +642,7 @@ func (s *Shell) drawWordRuler(c *ui.Context, v *wordDocument, width, zoom float3
 			}
 		}
 		if v.ruler.active || c.Now().Before(v.ruler.showUntil) {
-			text := fmt.Sprintf("%.1f 磅", wordIndentValue(v.ruler.handle, v.ruler.x, left, right, bodyLeft, zoom))
+			text := fmt.Sprintf(i18n.T("word.paint.pt"), wordIndentValue(v.ruler.handle, v.ruler.x, left, right, bodyLeft, zoom))
 			label(c, text, 11, p.Ink2).Layout(uilayout.Abs(max(0, (width-pw)/2+v.ruler.x-15), 8, uilayout.Unset, uilayout.Unset))
 			if !v.ruler.active {
 				c.WakeAt(v.ruler.showUntil)

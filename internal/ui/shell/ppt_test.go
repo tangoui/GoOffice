@@ -167,21 +167,21 @@ func TestThemeSwitchRepaints(t *testing.T) {
 func TestContextTabsSwitch(t *testing.T) {
 	v := testPresentation(t)
 	v.view().Selected = []int{2}
-	if !slices.Contains(v.contextTabs(), "绘图工具") {
+	if !slices.Contains(v.contextTabs(), "ribbon.tab.drawingTools") {
 		t.Fatal(v.contextTabs())
 	}
 	v.startText(2, slideview.Point{}, false)
-	if !slices.Contains(v.contextTabs(), "文本工具") {
+	if !slices.Contains(v.contextTabs(), "ribbon.tab.textTools") {
 		t.Fatal(v.contextTabs())
 	}
 	v.edit = nil
 	v.view().Selected = []int{3}
-	if !slices.Equal(v.contextTabs(), []string{"图片工具"}) {
+	if !slices.Equal(v.contextTabs(), []string{"ribbon.tab.pictureTools"}) {
 		t.Fatal(v.contextTabs())
 	}
 	v.goTo(2, false)
 	v.view().Selected = []int{2}
-	if !slices.Equal(v.contextTabs(), []string{"表格工具"}) {
+	if !slices.Equal(v.contextTabs(), []string{"ribbon.tab.tableTools"}) {
 		t.Fatal(v.contextTabs())
 	}
 }

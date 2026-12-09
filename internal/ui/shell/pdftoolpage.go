@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/pdf/ops"
@@ -65,12 +66,12 @@ type pdfToolView struct {
 
 func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 	if len(job.files) == 0 {
-		return pdfToolResult{}, errors.New("请选择 PDF 文件")
+		return pdfToolResult{}, errors.New(i18n.T("pdf.toolpage.selectAPdfFile"))
 	}
 	switch job.mode {
 	case "merge":
 		if len(job.files) < 2 {
-			return pdfToolResult{}, errors.New("请选择至少两个 PDF 文件")
+			return pdfToolResult{}, errors.New(i18n.T("pdf.toolpage.selectAtLeastTwoPdfFiles"))
 		}
 		dir, err := os.MkdirTemp("", "gooffice-merge-")
 		if err != nil {
@@ -87,10 +88,10 @@ func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 					return pdfToolResult{}, err
 				}
 			}
-			if f.selection != "" && f.selection != "全部" {
+			if f.selection != "" && f.selection != i18n.T("home.all") {
 				pages := parsePDFRange(f.selection, f.pages)
 				if len(pages) == 0 {
-					return pdfToolResult{}, errors.New("页面范围不对")
+					return pdfToolResult{}, errors.New(i18n.T("pdf.annot.invalidPageRange"))
 				}
 				selected := filepath.Join(dir, fmt.Sprintf("%d.pdf", i))
 				if err := ops.Extract(ctx, path, selected, pages); err != nil {
@@ -110,7 +111,7 @@ func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 	case "ocr":
 		return ocrPDFTool(ctx, job)
 	default:
-		return pdfToolResult{}, errors.New("未知的 PDF 工具")
+		return pdfToolResult{}, errors.New(i18n.T("pdf.toolpage.unknownPdfTool"))
 	}
 }
 
@@ -119,9 +120,9 @@ func (s *Shell) registerPDFToolPages(add func(command.Command)) {
 		id, title string
 		aliases   []string
 	}{
-		{"merge", "合并 PDF", []string{"tools:merge", "merge"}}, {"split", "拆分 PDF", []string{"tools:split", "split"}},
-		{"compress", "压缩 PDF", []string{"tools:compress", "zip"}},
-		{"ocr", "扫描件识别", []string{"tools:ocr", "ocr"}},
+		{"merge", i18n.T("home.mergePdf"), []string{"tools:merge", "merge"}}, {"split", i18n.T("home.splitPdf"), []string{"tools:split", "split"}},
+		{"compress", i18n.T("home.compressPdf"), []string{"tools:compress", "zip"}},
+		{"ocr", i18n.T("ribbon.toolbar.recognizeScans"), []string{"tools:ocr", "ocr"}},
 	} {
 		for _, id := range item.aliases {
 			add(command.Command{ID: id, Label: item.title, Run: func(string) { s.openPDFTools(item.id) }})
@@ -133,7 +134,7 @@ func (s *Shell) openPDFTools(mode string) {
 	t := &s.pdf.tools
 	if !t.initialized {
 		t.initialized, t.preserveBookmarks = true, true
-		t.splitMode = "每页一个文件"
+		t.splitMode = i18n.T("pdf.toolpage.oneFilePerPage")
 		t.compression = ops.Balanced
 		t.language = "chi_sim+eng"
 		t.countText = "1"
@@ -156,7 +157,7 @@ func (s *Shell) loadPDFToolFiles() {
 	for len(t.passwordPaths) != 0 {
 		path := t.passwordPaths[0]
 		if k, _ := kind.FromPath(path); k != kind.PDF {
-			widget.Toast("请选择 PDF 文件")
+			widget.Toast(i18n.T("pdf.toolpage.selectAPdfFile"))
 			t.passwordPaths = t.passwordPaths[1:]
 			continue
 		}
@@ -177,7 +178,7 @@ func (s *Shell) loadPDFToolFiles() {
 			widget.Toast(err.Error())
 			continue
 		}
-		f := pdfToolFile{path: path, pages: doc.PageCount(), selection: "全部", password: password}
+		f := pdfToolFile{path: path, pages: doc.PageCount(), selection: i18n.T("home.all"), password: password}
 		for _, entry := range doc.Outline() {
 			if entry.Page >= 0 {
 				f.bookmarks = append(f.bookmarks, entry.Page+1)
@@ -233,14 +234,14 @@ func (s *Shell) currentPDFToolFiles() []pdfToolFile {
 func pdfSplitRanges(file pdfToolFile, mode, rangeText, countText string) [][2]int {
 	var ranges [][2]int
 	switch mode {
-	case "按页码范围":
+	case i18n.T("pdf.toolpage.byPageRange"):
 		for _, part := range strings.FieldsFunc(rangeText, func(r rune) bool { return r == ',' || r == '，' }) {
 			p := parsePDFRange(strings.ReplaceAll(strings.TrimSpace(part), " ", ""), file.pages)
 			if len(p) > 0 {
 				ranges = append(ranges, [2]int{p[0], p[len(p)-1]})
 			}
 		}
-	case "按书签拆分":
+	case i18n.T("pdf.toolpage.byBookmark"):
 		starts := append([]int{1}, file.bookmarks...)
 		slices.Sort(starts)
 		starts = slices.Compact(starts)
@@ -279,12 +280,12 @@ func (s *Shell) drawPDFTools(c *ui.Context) {
 			ui.Row(c, func() {
 				s.drawBadge(c, kind.PDF, 38, 36, 13)
 				ui.Column(c, func() {
-					label(c, "PDF 工具", 19, p.Ink).Weight(text.Weight(700))
-					label(c, "全部在本机处理，文件不会上传到任何服务器", 13, p.Ink3)
+					label(c, i18n.T("home.pdfTools"), 19, p.Ink).Weight(text.Weight(700))
+					label(c, i18n.T("pdf.toolpage.allProcessingHappensOnThisDeviceFilesStay"), 13, p.Ink3)
 				}, layout.Gap(2))
 			}, layout.Gap(12), layout.Middle())
 			ui.Row(c, func() {
-				for _, entry := range [][2]string{{"merge", "合并"}, {"split", "拆分"}, {"compress", "压缩"}, {"ocr", "扫描件识别"}} {
+				for _, entry := range [][2]string{{"merge", i18n.T("ribbon.toolbar.merge")}, {"split", i18n.T("ribbon.toolbar.split")}, {"compress", i18n.T("ribbon.toolbar.compress")}, {"ocr", i18n.T("ribbon.toolbar.recognizeScans")}} {
 					box := ui.Row(c, func() { label(c, entry[1], 13, p.Ink2) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Radius(7)
 					if t.mode == entry[0] {
 						box.Bg(p.Panel).Border(1, p.Line).A11yState(a11y.Selected)
@@ -308,13 +309,15 @@ func (s *Shell) drawPDFToolPassword(c *ui.Context) {
 	if len(t.passwordPaths) == 0 || !t.passwordOpen {
 		return
 	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "输入密码", Width: 420, Centered: true, OK: "打开",
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.enterPassword"), Width: 420, Centered: true, OK: i18n.T("shell.protection.open"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				label(c, filepath.Base(t.passwordPaths[0]), 13, s.palette().Ink2)
-				s.pdfFormRow(c, "打开密码", func() { ui.Input(c, &t.password).Password().A11yLabel("打开密码").Layout(layout.Grow(1)) })
+				s.pdfFormRow(c, i18n.T("shell.protection.passwordToOpen"), func() {
+					ui.Input(c, &t.password).Password().A11yLabel(i18n.T("shell.protection.passwordToOpen")).Layout(layout.Grow(1))
+				})
 				if t.passwordRetry {
-					label(c, "密码不正确，请重试", 12, s.palette().Err)
+					label(c, i18n.T("shell.protection.incorrectPasswordTryAgain"), 12, s.palette().Err)
 				}
 			}, layout.Pad(16), layout.Gap(8))
 		}, OnOK: func() bool {
@@ -344,7 +347,7 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 		}
 		if t.mode == "merge" || len(files) == 0 {
 			ui.Row(c, func() {
-				if ui.Button(c, "＋ 添加文件").Disabled(t.busy).Clicked() {
+				if ui.Button(c, i18n.T("pdf.toolpage.addFiles")).Disabled(t.busy).Clicked() {
 					s.pickPDFToolFiles()
 					c.Invalidate()
 				}
@@ -352,25 +355,25 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 		}
 		if t.mode == "split" && len(files) > 0 {
 			ui.Column(c, func() {
-				ui.Select(c, &t.splitMode, ui.Opts("每页一个文件", "按页码范围", "按书签拆分")).A11yLabel("拆分方式").Disabled(t.busy)
-				if t.splitMode == "按页码范围" {
-					ui.Input(c, &t.rangeText).A11yLabel("页码范围").Placeholder("例如 1-3, 4-8, 9-12").Disabled(t.busy)
-				} else if t.splitMode != "按书签拆分" {
+				ui.Select(c, &t.splitMode, ui.Opts(i18n.T("pdf.toolpage.oneFilePerPage"), i18n.T("pdf.toolpage.byPageRange"), i18n.T("pdf.toolpage.byBookmark"))).A11yLabel(i18n.T("pdf.toolpage.splitMethod")).Disabled(t.busy)
+				if t.splitMode == i18n.T("pdf.toolpage.byPageRange") {
+					ui.Input(c, &t.rangeText).A11yLabel(i18n.T("pdf.toolpage.pageRanges")).Placeholder(i18n.T("pdf.toolpage.forExample1348912")).Disabled(t.busy)
+				} else if t.splitMode != i18n.T("pdf.toolpage.byBookmark") {
 					ui.Row(c, func() {
-						label(c, "每", 13, p.Ink2)
-						ui.Input(c, &t.countText).A11yLabel("每份页数").Width(64).Disabled(t.busy)
-						label(c, "页拆成一个文件", 13, p.Ink2)
+						label(c, i18n.T("pdf.toolpage.splitEvery"), 13, p.Ink2)
+						ui.Input(c, &t.countText).A11yLabel(i18n.T("pdf.toolpage.pagesPerFile")).Width(64).Disabled(t.busy)
+						label(c, i18n.T("pdf.toolpage.pagesIntoAFile"), 13, p.Ink2)
 					}, layout.Gap(6), layout.Middle())
 				}
 			}, layout.PadVH(6, 14), layout.Gap(8))
 		}
 		if t.mode == "compress" && len(files) > 0 {
 			s.drawPDFCompressionProfiles(c, t)
-			label(c, "文字和矢量图形不压缩，只降低图片分辨率", 13, p.Ink2).Layout(layout.PadVH(8, 14))
+			label(c, i18n.T("pdf.toolpage.compressionLowersImageResolutionAndPreservesTextAnd"), 13, p.Ink2).Layout(layout.PadVH(8, 14))
 		}
 		if t.mode == "ocr" && len(files) > 0 {
 			s.drawPDFOCRLanguages(c, t)
-			label(c, "识别后可以搜索、选中和复制文字。首次使用会下载语言包。", 13, p.Ink2).Layout(layout.PadVH(8, 14))
+			label(c, i18n.T("pdf.toolpage.ocrMakesTextSearchableSelectableAndCopyableThe"), 13, p.Ink2).Layout(layout.PadVH(8, 14))
 		}
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {
@@ -378,33 +381,33 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 			if t.mode == "merge" && status == "" {
 				count := 0
 				for _, f := range files {
-					if f.selection == "" || f.selection == "全部" {
+					if f.selection == "" || f.selection == i18n.T("home.all") {
 						count += f.pages
 					} else {
 						count += len(parsePDFRange(f.selection, f.pages))
 					}
 				}
-				status = fmt.Sprintf("共 %d 个文件 · 合并后 %d 页", len(files), count)
+				status = fmt.Sprintf(i18n.T("pdf.toolpage.filesTotalPagesAfterMerging"), len(files), count)
 			}
 			label(c, status, 13, p.Ink2).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 			if t.busy {
-				if ui.Button(c, "取消").Clicked() {
+				if ui.Button(c, i18n.T("pdf.print.cancel")).Clicked() {
 					t.cancel()
-					t.message = "正在取消…"
+					t.message = i18n.T("pdf.toolpage.canceling")
 					c.Invalidate()
 				}
 				return
 			}
 			if t.mode == "merge" {
-				ui.Checkbox(c, "保留书签", &t.preserveBookmarks)
+				ui.Checkbox(c, i18n.T("pdf.toolpage.keepBookmarks"), &t.preserveBookmarks)
 			}
-			title, required := "合并为一个 PDF", 2
+			title, required := i18n.T("pdf.toolpage.mergeIntoOnePdf"), 2
 			if t.mode == "split" {
-				title, required = "开始拆分", 1
+				title, required = i18n.T("pdf.toolpage.startSplitting"), 1
 			} else if t.mode == "compress" {
-				title, required = "压缩", 1
+				title, required = i18n.T("ribbon.toolbar.compress"), 1
 			} else if t.mode == "ocr" {
-				title, required = "开始识别", 1
+				title, required = i18n.T("pdf.toolpage.startRecognition"), 1
 			}
 			ui.ConfigProvider(c).PrimaryColor(p.PDF).Body(func() {
 				if ui.Button(c, title).Primary().Disabled(len(files) < required).Clicked() {
@@ -426,11 +429,11 @@ func (s *Shell) drawPDFToolFile(c *ui.Context, index int, f pdfToolFile) (action
 		s.drawBadge(c, kind.PDF, 26, 20, 9)
 		ui.Column(c, func() {
 			label(c, filepath.Base(f.path), 13, p.Ink).Ellipsis()
-			label(c, fmt.Sprintf("%d 页 · %s", f.pages, formatPDFBytes(f.size)), 11, p.Ink3)
+			label(c, fmt.Sprintf(i18n.T("pdf.toolpage.pages"), f.pages, formatPDFBytes(f.size)), 11, p.Ink3)
 		}, layout.Grow(1), layout.MinW(0), layout.Gap(3))
 		if t.mode == "merge" {
-			ui.Input(c, &t.merge[index].selection).A11yLabel("页码范围").Width(135).Disabled(t.busy)
-			for i, item := range [][2]string{{"上移", "up"}, {"下移", "down"}, {"移除", "x"}} {
+			ui.Input(c, &t.merge[index].selection).A11yLabel(i18n.T("pdf.toolpage.pageRanges")).Width(135).Disabled(t.busy)
+			for i, item := range [][2]string{{i18n.T("ribbon.toolbar.moveUp"), "up"}, {i18n.T("ribbon.toolbar.moveDown"), "down"}, {i18n.T("pdf.toolpage.remove"), "x"}} {
 				box := ui.Row(c, func() { s.symbol(c, item[1], 14, p.Ink2) }, layout.Size(24, 24), layout.Center(), layout.Middle()).Radius(5)
 				if buttonHit(c, box, item[0], t.busy || i == 0 && index == 0 || i == 1 && index == len(t.merge)-1, p.Hover).Clicked {
 					action = func() {
@@ -442,7 +445,7 @@ func (s *Shell) drawPDFToolFile(c *ui.Context, index int, f pdfToolFile) (action
 					}
 				}
 			}
-		} else if ui.Button(c, "换一个文件").Disabled(t.busy).Clicked() {
+		} else if ui.Button(c, i18n.T("pdf.toolpage.chooseAnotherFile")).Disabled(t.busy).Clicked() {
 			s.pickPDFToolFiles()
 			c.Invalidate()
 		}
@@ -485,20 +488,20 @@ func (s *Shell) startPDFTool() {
 	}
 	job := pdfToolJob{mode: t.mode, files: slices.Clone(files), stripBookmarks: !t.preserveBookmarks, compression: t.compression, language: t.language}
 	base := strings.TrimSuffix(filepath.Base(files[0].path), filepath.Ext(files[0].path))
-	name := base + "（合并）.pdf"
+	name := base + i18n.T("pdf.toolpage.mergedPdf")
 	if t.mode == "split" {
 		job.ranges = pdfSplitRanges(files[0], t.splitMode, t.rangeText, t.countText)
 		if len(job.ranges) == 0 {
-			widget.Toast("页面范围不对")
+			widget.Toast(i18n.T("pdf.annot.invalidPageRange"))
 			return
 		}
-		name = "拆分结果"
+		name = i18n.T("pdf.toolpage.splitFiles")
 	} else if t.mode == "compress" {
-		name = base + "（压缩）.pdf"
+		name = base + i18n.T("pdf.toolpage.compressedPdf")
 	} else if t.mode == "ocr" {
 		name = base + "（OCR）.pdf"
 	}
-	out, err := s.pdf.output("选择输出位置", name, t.mode == "split")
+	out, err := s.pdf.output(i18n.T("pdf.toolpage.chooseAnOutputLocation"), name, t.mode == "split")
 	if err != nil {
 		s.pdfDialogError(err)
 		return
@@ -509,7 +512,7 @@ func (s *Shell) startPDFTool() {
 		}
 		for _, f := range files {
 			if samePDFPath(f.path, out) {
-				widget.Toast("请选择其他保存位置")
+				widget.Toast(i18n.T("shell.ofd.chooseADifferentSaveLocation"))
 				return
 			}
 		}
@@ -518,7 +521,7 @@ func (s *Shell) startPDFTool() {
 	ctx, cancel := context.WithCancel(context.Background())
 	t.cancel = cancel
 	t.busy = true
-	t.message = "正在处理…"
+	t.message = i18n.T("pdf.toolpage.processing")
 	post := s.pdf.post
 	job.progress = func(message string) {
 		if post != nil {
@@ -534,17 +537,17 @@ func (s *Shell) startPDFTool() {
 			t.cancel = nil
 			switch {
 			case errors.Is(err, context.Canceled):
-				t.message = "已取消"
+				t.message = i18n.T("pdf.toolpage.canceled")
 			case err != nil:
 				t.message = err.Error()
 			case job.mode == "compress":
-				t.message = fmt.Sprintf("压缩完成 · %s → %s", formatPDFBytes(result.before), formatPDFBytes(result.after))
+				t.message = fmt.Sprintf(i18n.T("pdf.toolpage.compressionComplete"), formatPDFBytes(result.before), formatPDFBytes(result.after))
 			case job.mode == "ocr":
-				t.message = "识别完成，已保存为“" + filepath.Base(job.out) + "”"
+				t.message = i18n.T("pdf.toolpage.recognitionCompleteSavedAs") + filepath.Base(job.out) + "”"
 			case job.mode == "split":
-				t.message = fmt.Sprintf("已拆分为 %d 个文件", len(result.paths))
+				t.message = fmt.Sprintf(i18n.T("pdf.toolpage.splitIntoFiles"), len(result.paths))
 			default:
-				t.message = "已合并为“" + filepath.Base(job.out) + "”"
+				t.message = i18n.T("pdf.toolpage.mergedInto") + filepath.Base(job.out) + "”"
 			}
 		}
 		defer cancel()
@@ -571,9 +574,9 @@ func (s *Shell) drawPDFCompressionProfiles(c *ui.Context, t *pdfToolView) {
 	p := s.palette()
 	ui.Row(c, func() {
 		for i, profile := range [][2]string{
-			{"高画质", "适合打印，几乎看不出差别"},
-			{"均衡（推荐）", "屏幕阅读清晰，适合发邮件"},
-			{"最小体积", "文字仍清楚，图片会变模糊"},
+			{i18n.T("pdf.toolpage.highQuality"), i18n.T("pdf.toolpage.bestForPrintingWithAlmostNoVisibleDifference")},
+			{i18n.T("pdf.toolpage.balancedRecommended"), i18n.T("pdf.toolpage.clearOnScreenAndSuitableForEmail")},
+			{i18n.T("pdf.toolpage.smallestFile"), i18n.T("pdf.toolpage.textStaysSharpImagesMayLookBlurry")},
 		} {
 			selected := t.compression == ops.CompressionProfile(i)
 			card := ui.Column(c, func() {

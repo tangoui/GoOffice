@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"os"
 	"testing"
 	"time"
 
@@ -8,6 +9,8 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
+
+	"gooffice/internal/core/i18n"
 )
 
 func menuDriver(items []MenuItem) *ui.Driver {
@@ -106,4 +109,9 @@ func TestDialogEscCloses(t *testing.T) {
 	if open || called {
 		t.Errorf("Escape yielded open=%v and OnOK called=%v", open, called)
 	}
+}
+
+func TestMain(m *testing.M) {
+	i18n.SetLocale("zh-CN")
+	os.Exit(m.Run())
 }

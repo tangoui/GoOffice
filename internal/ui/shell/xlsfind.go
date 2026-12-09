@@ -1,13 +1,13 @@
 package shell
 
 import (
-	"fmt"
 	"strings"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 )
 
@@ -29,23 +29,23 @@ func (s *Shell) drawXLSFind(c *ui.Context, x *xlsDocument) {
 	}
 	p := s.palette()
 	ui.Row(c, func() {
-		ui.Select(c, &d.mode, ui.Opts("查找", "替换", "定位")).Layout(layout.W(85))
+		ui.Select(c, &d.mode, ui.Opts(i18n.T("ribbon.toolbar.find"), i18n.T("word.review.replace"), i18n.T("word.review.goTo"))).A11yLabel(i18n.T("ribbon.toolbar.findAndReplace")).Layout(layout.W(85))
 		field := ui.Input(c, &d.query).A11yLabel(d.mode).Placeholder(d.mode).Layout(layout.W(170))
 		if d.focus {
 			field.Focus().SelectAll()
 			d.focus = false
 		}
-		if d.mode == "替换" {
-			ui.Input(c, &d.replacement).A11yLabel("替换为").Placeholder("替换为").Layout(layout.W(150))
-			if s.xlsDialogButton(c, "替换", false, false) {
+		if d.mode == i18n.T("word.review.replace") {
+			ui.Input(c, &d.replacement).A11yLabel(i18n.T("word.spelling.replaceWith")).Placeholder(i18n.T("word.spelling.replaceWith")).Layout(layout.W(150))
+			if s.xlsDialogButton(c, i18n.T("word.review.replace"), false, false) {
 				xlsToast(x.replaceFound(false))
 			}
-			if s.xlsDialogButton(c, "全部替换", false, false) {
+			if s.xlsDialogButton(c, i18n.T("word.review.replaceAll"), false, false) {
 				xlsToast(x.replaceFound(true))
 			}
 		}
-		if d.mode == "定位" {
-			if s.xlsDialogButton(c, "前往", true, false) || field.Submitted() {
+		if d.mode == i18n.T("word.review.goTo") {
+			if s.xlsDialogButton(c, i18n.T("sheet.find.goTo"), true, false) || field.Submitted() {
 				ws, v := x.current()
 				if err := v.GoTo(ws, d.query); err != nil {
 					xlsToast(err)
@@ -55,14 +55,14 @@ func (s *Shell) drawXLSFind(c *ui.Context, x *xlsDocument) {
 				}
 			}
 		} else {
-			if s.xlsDialogButton(c, "上一个", false, false) {
+			if s.xlsDialogButton(c, i18n.T("pdf.find.previous"), false, false) {
 				xlsToast(x.findNext(true))
 			}
-			if s.xlsDialogButton(c, "下一个", false, false) || field.Submitted() {
+			if s.xlsDialogButton(c, i18n.T("pdf.find.next"), false, false) || field.Submitted() {
 				xlsToast(x.findNext(false))
 			}
 		}
-		if s.xlsDialogButton(c, "关闭", false, false) {
+		if s.xlsDialogButton(c, i18n.T("shell.commands.close"), false, false) {
 			d.open, d.matched = false, false
 			c.SetFocus(x.gridID)
 		}
@@ -101,7 +101,7 @@ func (x *xlsDocument) findNext(previous bool) error {
 	})
 	if !any {
 		d.matched = false
-		return fmt.Errorf("未找到匹配项")
+		return i18n.Error("sheet.find.noMatchesFound")
 	}
 	next := first
 	if previous {
@@ -149,7 +149,7 @@ func (x *xlsDocument) replaceFound(all bool) error {
 		apply(at.Row, at.Col, ws.Cell(at.Row, at.Col))
 	}
 	if len(ops) == 0 {
-		return fmt.Errorf("未找到匹配项")
+		return i18n.Error("sheet.find.noMatchesFound")
 	}
 	if err := x.mutate(ops...); err != nil {
 		return err

@@ -2,13 +2,13 @@ package shell
 
 import (
 	"context"
-	"errors"
-	"fmt"
+
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/legacydoc"
 	"gooffice/internal/core/odf"
 	"gooffice/internal/core/ooxml/docx"
@@ -17,7 +17,7 @@ import (
 	"gooffice/internal/core/textformat"
 )
 
-var openFormatPasswordError = errors.New("此格式无法保留打开密码，请选择 Office 文档格式")
+var openFormatPasswordError = i18n.Error("shell.openformat.thisFormatCanTRetainThePasswordTo")
 
 func loadWordFile(ctx context.Context, path string) (*docx.Document, textformat.Format, textformat.Encoding, error) {
 	file, err := os.Open(path)
@@ -40,7 +40,7 @@ func loadWordFile(ctx context.Context, path string) (*docx.Document, textformat.
 		doc, err := docx.Open(ctx, path)
 		return doc, textformat.Unknown, "", err
 	default:
-		return nil, textformat.Unknown, "", fmt.Errorf("暂不支持此文字格式")
+		return nil, textformat.Unknown, "", i18n.Error("shell.openformat.thisDocumentFormatIsnTSupportedYet")
 	}
 }
 

@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/widget"
@@ -67,19 +68,19 @@ func (s *Shell) registerPDFPages(add func(command.Command)) {
 		id, title string
 		run       func(*pdfDocument)
 	}{
-		{"blank", "插入空白页", s.insertPDFBlank}, {"del", "删除页面", s.confirmPDFDelete}, {"extract", "提取页面", s.openPDFExtract},
-		{"rotr", "向右旋转", func(v *pdfDocument) { s.rotatePDFPages(v, 90) }}, {"rotl", "向左旋转", func(v *pdfDocument) { s.rotatePDFPages(v, -90) }},
-		{"up", "上移", func(v *pdfDocument) { s.shiftPDFPages(v, -1) }}, {"down", "下移", func(v *pdfDocument) { s.shiftPDFPages(v, 1) }},
-		{"dup", "复制页面", s.duplicatePDFPages},
+		{"blank", i18n.T("pdf.pages.insertBlankPage"), s.insertPDFBlank}, {"del", i18n.T("ribbon.toolbar.deletePages"), s.confirmPDFDelete}, {"extract", i18n.T("ribbon.toolbar.extractPages"), s.openPDFExtract},
+		{"rotr", i18n.T("pdf.pages.rotateRight"), func(v *pdfDocument) { s.rotatePDFPages(v, 90) }}, {"rotl", i18n.T("pdf.pages.rotateLeft"), func(v *pdfDocument) { s.rotatePDFPages(v, -90) }},
+		{"up", i18n.T("ribbon.toolbar.moveUp"), func(v *pdfDocument) { s.shiftPDFPages(v, -1) }}, {"down", i18n.T("ribbon.toolbar.moveDown"), func(v *pdfDocument) { s.shiftPDFPages(v, 1) }},
+		{"dup", i18n.T("pdf.pages.duplicatePage"), s.duplicatePDFPages},
 	} {
 		add(command.Command{ID: "pd:pg:" + entry.id, Label: entry.title, Enabled: s.pdfEditable, Run: func(string) { entry.run(s.activePDF()) }})
 	}
 }
 
 func (s *Shell) travelPDF(v *pdfDocument, redo bool) {
-	work, message := v.Session.Undo, "没有可以撤销的操作"
+	work, message := v.Session.Undo, i18n.T("pdf.pages.nothingToUndo")
 	if redo {
-		work, message = v.Session.Redo, "没有可以恢复的操作"
+		work, message = v.Session.Redo, i18n.T("pdf.pages.nothingToRedo")
 	}
 	if !work() {
 		widget.Toast(message)
@@ -91,7 +92,7 @@ func (s *Shell) travelPDF(v *pdfDocument, redo bool) {
 func (s *Shell) confirmPDFDelete(v *pdfDocument) {
 	pages := v.SelectedPages()
 	if len(pages) >= len(v.Sizes) {
-		widget.Toast("不能删除全部页面")
+		widget.Toast(i18n.T("pdfview.youCanTDeleteAllPages"))
 		return
 	}
 	v.pagesDialog.pages, v.pagesDialog.deleteOpen = pages, true
@@ -109,49 +110,49 @@ func (s *Shell) openPDFExtract(v *pdfDocument) {
 func (s *Shell) drawPDFPageDialogs(c *ui.Context, v *pdfDocument) {
 	d := &v.pagesDialog
 	if d.deleteOpen {
-		what := fmt.Sprintf("%d 页", len(d.pages))
+		what := fmt.Sprintf(i18n.T("pdf.pages"), len(d.pages))
 		if len(d.pages) == 1 {
-			what = fmt.Sprintf("第 %d 页", d.pages[0])
+			what = fmt.Sprintf(i18n.T("pdf.pages.page"), d.pages[0])
 		}
-		widget.Dialog(c, &widget.DialogSpec{Title: "删除页面", Width: 420, Centered: true, OK: "删除",
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.deletePages"), Width: 420, Centered: true, OK: i18n.T("ribbon.toolbar.delete"),
 			Body: func(c *ui.Context, _ int) {
-				label(c, "删除 "+what+"？可以用撤销恢复。", 13, s.palette().Ink).Layout(layout.Pad(16))
+				label(c, i18n.T("pdf.pages.delete")+what+i18n.T("pdf.pages.youCanUndoThis"), 13, s.palette().Ink).Layout(layout.Pad(16))
 			},
 			OnOK: func() bool { s.applyPDFPageOp(v, v.Session.DeletePages(d.pages)); return true }}, &d.deleteOpen)
 	}
 	if d.extractOpen {
-		widget.Dialog(c, &widget.DialogSpec{Title: "提取页面", Width: 420, OK: "提取", Body: func(c *ui.Context, _ int) {
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.extractPages"), Width: 420, OK: i18n.T("pdf.pages.extract"), Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					label(c, "页面范围", 13, s.palette().Ink2).Layout(layout.W(75))
-					ui.Input(c, &d.rangeText).A11yLabel("页面范围").Layout(layout.Grow(1))
+					label(c, i18n.T("pdf.convert.pageRange"), 13, s.palette().Ink2).Layout(layout.W(75))
+					ui.Input(c, &d.rangeText).A11yLabel(i18n.T("pdf.convert.pageRange")).Layout(layout.Grow(1))
 				}, layout.Middle())
-				label(c, fmt.Sprintf("例如 1,3-5，共 %d 页", len(v.Sizes)), 12, s.palette().Ink3)
-				ui.Checkbox(c, "提取后从原文件删除这些页", &d.remove)
-				ui.Checkbox(c, "每页单独存成一个文件", &d.separate)
+				label(c, fmt.Sprintf(i18n.T("pdf.pages.forExample135PagesTotal"), len(v.Sizes)), 12, s.palette().Ink3)
+				ui.Checkbox(c, i18n.T("pdf.pages.deleteTheExtractedPagesFromTheOriginal"), &d.remove)
+				ui.Checkbox(c, i18n.T("pdf.pages.saveEachPageAsASeparateFile"), &d.separate)
 			}, layout.Pad(16), layout.Gap(8))
 		}, OnOK: func() bool {
 			pages := parsePDFRange(d.rangeText, len(v.Sizes))
 			if len(pages) == 0 {
-				widget.Toast("页面范围不对")
+				widget.Toast(i18n.T("pdf.annot.invalidPageRange"))
 				return false
 			}
 			if d.remove && len(pages) == len(v.Sizes) {
-				widget.Toast("不能删除全部页面")
+				widget.Toast(i18n.T("pdfview.youCanTDeleteAllPages"))
 				return false
 			}
 			if s.pdf.output == nil {
 				return false
 			}
 			path := s.ws.Active().Path
-			name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + "（提取）.pdf"
-			out, err := s.pdf.output("提取页面", name, d.separate)
+			name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)) + i18n.T("pdf.pages.extractedPdf")
+			out, err := s.pdf.output(i18n.T("ribbon.toolbar.extractPages"), name, d.separate)
 			if err != nil {
 				s.pdfDialogError(err)
 				return false
 			}
 			if samePDFPath(out, path) {
-				widget.Toast("请选择其他保存位置")
+				widget.Toast(i18n.T("shell.ofd.chooseADifferentSaveLocation"))
 				return false
 			}
 			if err := v.Session.Extract(pages, out, d.separate); err != nil {
@@ -161,7 +162,7 @@ func (s *Shell) drawPDFPageDialogs(c *ui.Context, v *pdfDocument) {
 			if d.remove {
 				s.applyPDFPageOp(v, v.Session.DeletePages(pages))
 			}
-			widget.Toast(fmt.Sprintf("已提取 %d 页", len(pages)))
+			widget.Toast(fmt.Sprintf(i18n.T("pdf.pages.extractedPages"), len(pages)))
 			return true
 		}}, &d.extractOpen)
 	}
@@ -188,10 +189,10 @@ func (s *Shell) duplicatePDFPages(v *pdfDocument) {
 }
 
 func (s *Shell) pdfPageRibbonMenu(v *pdfDocument, title string) []widget.MenuItem {
-	if title == "旋转" {
-		return []widget.MenuItem{{Label: "向右旋转 90°", Icon: "rotate", Run: func() { s.rotatePDFPages(v, 90) }},
-			{Label: "向左旋转 90°", Run: func() { s.rotatePDFPages(v, -90) }}, {Separator: true},
-			{Label: "旋转全部页面", Run: func() {
+	if title == i18n.T("ribbon.toolbar.rotate") {
+		return []widget.MenuItem{{Label: i18n.T("pdf.pages.rotateRight90"), Icon: "rotate", Run: func() { s.rotatePDFPages(v, 90) }},
+			{Label: i18n.T("pdf.pages.rotateLeft90"), Run: func() { s.rotatePDFPages(v, -90) }}, {Separator: true},
+			{Label: i18n.T("pdf.pages.rotateAllPages"), Run: func() {
 				pages := make([]int, len(v.Sizes))
 				for i := range pages {
 					pages[i] = i + 1
@@ -200,10 +201,10 @@ func (s *Shell) pdfPageRibbonMenu(v *pdfDocument, title string) []widget.MenuIte
 			}},
 		}
 	}
-	return []widget.MenuItem{{Label: "空白页", Icon: "inspage", Run: func() { s.insertPDFBlank(v) }},
-		{Label: "复制当前页", Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
-		{Label: "从文件插入…", Icon: "open", Run: func() { s.insertPDFFile(v) }},
-		{Label: "从扫描仪…", Stage: "M5"},
+	return []widget.MenuItem{{Label: i18n.T("pdf.pages.blankPage"), Icon: "inspage", Run: func() { s.insertPDFBlank(v) }},
+		{Label: i18n.T("pdf.pages.duplicateCurrentPage"), Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
+		{Label: i18n.T("pdf.pages.insertFromFile"), Icon: "open", Run: func() { s.insertPDFFile(v) }},
+		{Label: i18n.T("pdf.pages.fromScanner"), Stage: "M5"},
 	}
 }
 

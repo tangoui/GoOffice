@@ -7,11 +7,46 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/keys"
 	"gooffice/internal/ui/widget"
 )
 
-var settingSections = [][2]string{{"常规", "gear"}, {"外观", "moon"}, {"保存与备份", "save"}, {"编辑", "text"}, {"快捷键", "cmd"}, {"关于", "info"}}
+var settingSections = i18n.ByLocale(func() [][2]string {
+	return [][2]string{{i18n.T("ribbon.toolbar.general"), "gear"}, {i18n.T("settings.appearance"), "moon"}, {i18n.T("settings.saveBackup"), "save"}, {i18n.T("word.review.edit"), "text"}, {i18n.T("settings.keyboardShortcuts"), "cmd"}, {i18n.T("settings.about"), "info"}}
+})
+
+var languageOptions = []ui.Option{
+	{Value: "zh-CN", Label: "简体中文"},
+	{Value: "zh-TW", Label: "繁體中文"},
+	{Value: "en", Label: "English"},
+	{Value: "ja", Label: "日本語"},
+	{Value: "ko", Label: "한국어"},
+}
+
+func (s *Shell) drawLanguageSetting(c *ui.Context) {
+	name := i18n.T("settings.language.label")
+	s.settingRow(c, name, "", func() {
+		settings := s.st.Settings()
+		options := append([]ui.Option{{Value: "system", Label: i18n.T("settings.language.system")}}, languageOptions...)
+		value := settings.Locale
+		if value == "" {
+			value = "system"
+		}
+		if !ui.Select(c, &value, options).Width(180).A11yLabel(name).Changed() {
+			return
+		}
+		if value == "system" {
+			value = ""
+		}
+		i18n.SetLocale(value)
+		settings.Locale = value
+		if err := s.st.SaveSettings(settings); err != nil {
+			widget.Toast(i18n.T("settings.saveError", "error", err))
+		}
+		c.Invalidate()
+	})
+}
 
 func (s *Shell) openSettings(tab int) {
 	s.settingsOpen, s.settingsTab = true, tab
@@ -31,7 +66,7 @@ func (s *Shell) changeTheme(name string) {
 	v := s.st.Settings()
 	v.Theme = name
 	if err := s.st.SaveSettings(v); err != nil {
-		widget.Toast("无法保存设置：" + err.Error())
+		widget.Toast(i18n.T("settings.couldnTSaveSettings") + err.Error())
 	}
 }
 
@@ -47,20 +82,20 @@ func (s *Shell) changeChrome(name string) {
 	v := s.st.Settings()
 	v.Chrome = name
 	if err := s.st.SaveSettings(v); err != nil {
-		widget.Toast("无法保存设置：" + err.Error())
+		widget.Toast(i18n.T("settings.couldnTSaveSettings") + err.Error())
 	}
 }
 
 func (s *Shell) drawSettings(c *ui.Context) {
 	p := s.palette()
-	widget.Dialog(c, &widget.DialogSpec{Title: "设置", Width: 680, OK: "完成", NoCancel: true, Centered: true, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("settings.title"), Width: 680, OK: i18n.T("settings.done"), NoCancel: true, Centered: true, Body: func(c *ui.Context, _ int) {
 		ui.Row(c, func() {
 			ui.Column(c, func() {
-				for i, section := range settingSections {
+				for i, section := range settingSections() {
 					active := i == s.settingsTab
 					box := ui.Row(c, func() {
 						s.symbol(c, section[1], 15, p.Ink2)
-						t := label(c, section[0], 13, p.Ink2)
+						t := label(c, section[0], 13, p.Ink2).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 						if active {
 							t.Color(p.Ink).Weight(text.Weight(600))
 						}
@@ -68,7 +103,11 @@ func (s *Shell) drawSettings(c *ui.Context) {
 					if active {
 						box.Bg(p.Panel).A11yState(a11y.Selected)
 					}
-					if buttonHit(c, box, section[0], false, p.Hover).Clicked {
+					hit := buttonHit(c, box, section[0], false, p.Hover)
+					if hit.Hovered {
+						widget.TipAt(c, box.Rect(), section[0], "", "")
+					}
+					if hit.Clicked {
 						s.settingsTab = i
 						c.Invalidate()
 					}
@@ -76,7 +115,7 @@ func (s *Shell) drawSettings(c *ui.Context) {
 			}, layout.W(149), layout.Shrink(0), layout.PadVH(10, 8)).Bg(p.Panel2)
 			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 			ui.Scroll(c, func() {
-				label(c, settingSections[s.settingsTab][0], 15, p.Ink).Weight(text.Weight(700)).
+				label(c, settingSections()[s.settingsTab][0], 15, p.Ink).Weight(text.Weight(700)).
 					Layout(layout.Margin(geom.Insets{Bottom: 6}))
 				s.drawSettingsSection(c)
 			}, layout.H(400), layout.Grow(1), layout.MinW(0), layout.PadVH(16, 20))
@@ -89,39 +128,42 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 	v := s.st.Settings()
 	switch s.settingsTab {
 	case 0:
-		s.stagedSetting(c, "启动时打开", "", "首页", "M5")
-		s.stagedSetting(c, "默认保存格式", "选 Office 格式，别人用 Word、Excel 都能打开", "Office 格式（.docx / .xlsx / .pptx）", "M5")
-		s.stagedSetting(c, "语言", "", "简体中文", "M5")
-		s.stagedSetting(c, "默认打开 PDF", "把本应用设为 PDF 的默认打开方式", "设为默认", "M5")
+		s.stagedSetting(c, i18n.T("settings.openOnStartup"), "", i18n.T("settings.home"), "M5")
+		s.stagedSetting(c, i18n.T("settings.defaultFileFormat"), i18n.T("settings.chooseAnOfficeFormatToShareFilesWith"), i18n.T("settings.officeFormatsDocxXlsxPptx"), "M5")
+		s.drawLanguageSetting(c)
+		s.stagedSetting(c, i18n.T("settings.defaultPdfApp"), i18n.T("settings.makeGoofficeYourDefaultAppForOpeningPdfs"), i18n.T("settings.setAsDefault"), "M5")
 	case 1:
-		s.settingRow(c, "主题", "", func() {
-			s.segment(c, v.Theme, [][2]string{{"system", "跟随系统"}, {"light", "浅色"}, {"dark", "深色"}}, s.changeTheme)
+		s.settingRow(c, i18n.T("pdf.right.theme"), "", func() {
+			s.segment(c, v.Theme, [][2]string{{"system", i18n.T("settings.useSystemSetting")}, {"light", i18n.T("ribbon.toolbar.light")}, {"dark", i18n.T("settings.dark")}, {"highContrast", i18n.T("settings.highContrast")}}, s.changeTheme)
 		})
-		s.settingRow(c, "界面风格", "", func() {
-			s.segment(c, v.Chrome, [][2]string{{"auto", "自动"}, {"mac", "Mac"}, {"win", "Windows"}}, s.changeChrome)
+		s.settingRow(c, i18n.T("settings.interfaceStyle"), "", func() {
+			s.segment(c, v.Chrome, [][2]string{{"auto", i18n.T("settings.automatic")}, {"mac", "Mac"}, {"win", "Windows"}}, s.changeChrome)
 		})
-		s.stagedSetting(c, "界面字号", "", "标准", "M5")
-		s.stagedSetting(c, "功能区按钮", "", "图标和文字", "M5")
-		s.settingRow(c, "功能区", "双击选项卡也可以收起", func() {
-			title := "收起功能区"
+		s.stagedSetting(c, i18n.T("settings.interfaceFontSize"), "", i18n.T("word.commands.normal"), "M5")
+		s.stagedSetting(c, i18n.T("settings.ribbonButtons"), "", i18n.T("settings.iconsAndText"), "M5")
+		s.settingRow(c, i18n.T("ribbonview.ribbon"), i18n.T("settings.doubleClickATabToCollapseTheRibbon"), func() {
+			title := i18n.T("settings.collapseTheRibbon")
 			if s.collapsed {
-				title = "展开功能区"
+				title = i18n.T("settings.expandTheRibbon")
 			}
 			if ui.Button(c, title).AutoInsertSpace(false).Clicked() {
 				s.collapsed = !s.collapsed
 			}
 		})
 	case 2:
-		s.stagedSetting(c, "自动备份", "编辑时定时备份到本机，不会覆盖原文件", "已开启", "M5")
-		s.stagedSetting(c, "备份间隔", "", "1 分钟", "M5")
-		s.settingRow(c, "历史版本保留", "24 小时内全部，30 天内每日一份，更早每周一份", func() {})
+		s.stagedSetting(c, i18n.T("menubar.autoBackup"), i18n.T("settings.backUpYourWorkOnThisDeviceWhile"), i18n.T("settings.on"), "M5")
+		s.stagedSetting(c, i18n.T("settings.backupInterval"), "", i18n.T("settings.1Minute"), "M5")
+		s.settingRow(c, i18n.T("settings.keepVersionHistory"), i18n.T("settings.keepAllVersionsFor24HoursOnePer"), func() {})
 		s.drawHistoryLimit(c)
-		s.stagedSetting(c, "备份位置", "~/资料库/GoOffice/备份", "打开文件夹", "M5")
+		s.stagedSetting(c, i18n.T("settings.backupLocation"), i18n.T("settings.gooffice"), i18n.T("settings.openFolder"), "M5")
 	case 3:
-		s.stagedSetting(c, "输入时检查拼写", "", "已开启", "M3")
-		s.stagedSetting(c, "自动替换为中文引号", "", "已开启", "M3")
-		s.stagedSetting(c, "输入时自动编号", "输入“1.”加空格后自动开始编号", "已开启", "M3")
+		s.stagedSetting(c, i18n.T("settings.checkSpellingAsYouType"), "", i18n.T("settings.on"), "M3")
+		s.stagedSetting(c, i18n.T("settings.automaticallyUseChineseQuotationMarks"), "", i18n.T("settings.on"), "M3")
+		s.stagedSetting(c, i18n.T("settings.automaticNumberedLists"), i18n.T("settings.type1AndASpaceToStartA"), i18n.T("settings.on"), "M3")
 	case 4:
+		s.settingRow(c, i18n.T("accessibility.keyboardPointer"), "", func() {
+			label(c, "Ctrl+Shift+F8", 12, p.Ink3).Code()
+		})
 		seen := map[string]bool{}
 		for _, command := range s.reg.Search("") {
 			if command.Shortcut == "" || command.Label == "" || seen[command.Label] {

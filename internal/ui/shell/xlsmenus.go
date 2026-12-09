@@ -7,6 +7,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/ribbon"
 	"gooffice/internal/ui/widget"
@@ -21,8 +22,8 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
-	case "粘贴", "复制", "剪切", "表格样式", "插入", "删除", "格式", "填充",
-		"常用函数", "财务", "逻辑", "文本", "日期时间", "查找引用", "名称管理器", "图片", "形状", "符号", "超链接", "文本框", "批注", "普通", "分页预览", "护眼模式", "保护工作表":
+	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
+		i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("ribbon.toolbar.nameManager"), i18n.T("ribbon.toolbar.pictures"), i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.link"), i18n.T("ribbon.toolbar.textBox"), i18n.T("ribbon.toolbar.comment"), i18n.T("ribbon.toolbar.normal"), i18n.T("ribbon.toolbar.pageBreakPreview"), i18n.T("ribbon.toolbar.eyeComfortMode"), i18n.T("ribbon.toolbar.protectSheet"):
 		return true, checked, ""
 	}
 	return false, checked, "M5"
@@ -42,7 +43,7 @@ func (x *xlsDocument) ribbonValue(it ribbon.Item, fallback string) string {
 	case "x:fmt":
 		for i, code := range xlsFormatCodes {
 			if st.NumFmt == code {
-				return xlsFormatNames[i]
+				return xlsFormatNames()[i]
 			}
 		}
 	}
@@ -53,20 +54,20 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 	x := s.activeXLS()
 	ws, view := x.current()
 	switch label {
-	case "普通":
+	case i18n.T("ribbon.toolbar.normal"):
 		view.eye = false
-	case "分页预览":
+	case i18n.T("ribbon.toolbar.pageBreakPreview"):
 		x.openPrint()
-	case "护眼模式":
+	case i18n.T("ribbon.toolbar.eyeComfortMode"):
 		view.eye = !view.eye
-	case "保护工作表":
+	case i18n.T("ribbon.toolbar.protectSheet"):
 		x.openProtection(ws.Name())
-	case "名称管理器":
+	case i18n.T("ribbon.toolbar.nameManager"):
 		x.namesOpen = true
-	case "超链接", "文本框", "批注":
+	case i18n.T("ribbon.toolbar.link"), i18n.T("ribbon.toolbar.textBox"), i18n.T("ribbon.toolbar.comment"):
 		x.openXLSObject(label)
-	case "剪切", "复制":
-		s.copyXLS(c, x, label == "剪切")
+	case i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"):
+		s.copyXLS(c, x, label == i18n.T("ribbon.toolbar.cut"))
 	}
 	c.Invalidate()
 }
@@ -84,28 +85,28 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
-	case "更多图表":
-		items := make([]widget.MenuItem, 0, len(xlsChartNames))
-		for _, choice := range xlsChartNames {
+	case i18n.T("ribbon.toolbar.moreCharts"):
+		items := make([]widget.MenuItem, 0, len(xlsChartNames()))
+		for _, choice := range xlsChartNames() {
 			items = append(items, op(choice.label, "chart", func() error { return x.insertChart(choice.kind) }))
 		}
 		return items
-	case "剪切", "复制":
-		return []widget.MenuItem{m(title, map[string]string{"剪切": "cut", "复制": "copy"}[title], func() { s.copyXLS(c, x, title == "剪切") })}
-	case "粘贴":
+	case i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"):
+		return []widget.MenuItem{m(title, map[string]string{i18n.T("ribbon.toolbar.cut"): "cut", i18n.T("ribbon.toolbar.copy"): "copy"}[title], func() { s.copyXLS(c, x, title == i18n.T("ribbon.toolbar.cut")) })}
+	case i18n.T("ribbon.toolbar.paste"):
 		return []widget.MenuItem{
-			m("粘贴", "paste", func() { s.pasteXLS(c, x, false) }),
-			m("选择性粘贴…", "", func() { s.pasteXLS(c, x, true) }),
+			m(i18n.T("ribbon.toolbar.paste"), "paste", func() { s.pasteXLS(c, x, false) }),
+			m(i18n.T("sheet.menus.pasteSpecial"), "", func() { s.pasteXLS(c, x, true) }),
 		}
-	case "字体", "字号", "数字格式":
+	case i18n.T("ribbon.toolbar.font"), i18n.T("ribbon.toolbar.fontSize"), i18n.T("ribbon.toolbar.numberFormat"):
 		options := xlsFontNames
 		action := "x:font"
-		if title == "字号" {
+		if title == i18n.T("ribbon.toolbar.fontSize") {
 			options = []string{"8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36"}
 			action = "x:size"
 		}
-		if title == "数字格式" {
-			options = xlsFormatNames
+		if title == i18n.T("ribbon.toolbar.numberFormat") {
+			options = xlsFormatNames()
 			action = "x:fmt"
 		}
 		items := make([]widget.MenuItem, 0, len(options))
@@ -114,97 +115,97 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 			items = append(items, entry)
 		}
 		return items
-	case "边框":
-		pairs := [][2]string{{"下框线", "b"}, {"上框线", "t"}, {"左框线", "l"}, {"右框线", "r"}, {"无框线", "none"}, {"所有框线", "all"}, {"外侧框线", "outer"}, {"粗外侧框线", "thick"}, {"粗下框线", "bb"}, {"内部框线", "inner"}}
+	case i18n.T("ribbon.toolbar.border"):
+		pairs := [][2]string{{i18n.T("sheet.format.bottomBorder"), "b"}, {i18n.T("sheet.format.topBorder"), "t"}, {i18n.T("sheet.format.leftBorder"), "l"}, {i18n.T("sheet.format.rightBorder"), "r"}, {i18n.T("sheet.menus.noBorder"), "none"}, {i18n.T("sheet.menus.allBorders"), "all"}, {i18n.T("sheet.menus.outsideBorders"), "outer"}, {i18n.T("sheet.menus.thickOutsideBorders"), "thick"}, {i18n.T("sheet.menus.thickBottomBorder"), "bb"}, {i18n.T("sheet.menus.insideBorders"), "inner"}}
 		items := make([]widget.MenuItem, 0, len(pairs)+2)
 		for _, p := range pairs {
 			items = append(items, op(p[0], "border", func() error { return x.applyBorder(p[1]) }))
 		}
-		return append(items, sep, m("其他边框…", "border", func() { x.openFormat(3) }))
-	case "字体颜色", "填充颜色":
-		return s.xlsColorMenu(x, title == "填充颜色")
-	case "合并居中":
+		return append(items, sep, m(i18n.T("sheet.menus.moreBorders"), "border", func() { x.openFormat(3) }))
+	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.fillColor"):
+		return s.xlsColorMenu(x, title == i18n.T("ribbon.toolbar.fillColor"))
+	case i18n.T("ribbon.toolbar.mergeCenter"):
 		var items []widget.MenuItem
-		for _, p := range [][2]string{{"合并居中", "center"}, {"合并单元格", "same"}, {"合并内容", "content"}, {"按行合并", "rows"}, {"取消合并单元格", "un"}} {
+		for _, p := range [][2]string{{i18n.T("ribbon.toolbar.mergeCenter"), "center"}, {i18n.T("ribbon.toolbar.mergeCells"), "same"}, {i18n.T("sheet.menus.mergeCells"), "content"}, {i18n.T("sheet.menus.mergeAcross"), "rows"}, {i18n.T("sheet.menus.unmergeCells"), "un"}} {
 			items = append(items, op(p[0], "merge", func() error { return x.mergeSelection(p[1]) }))
 		}
 		return items
-	case "排序":
+	case i18n.T("ribbon.toolbar.sort"):
 		return []widget.MenuItem{
-			op("升序", "up", func() error { return x.sortRegion(x.dataRegion(), true, []sheet.SortKey{{Col: v.Active().Col}}) }),
-			op("降序", "down", func() error {
+			op(i18n.T("sheet.data.ascending"), "up", func() error { return x.sortRegion(x.dataRegion(), true, []sheet.SortKey{{Col: v.Active().Col}}) }),
+			op(i18n.T("sheet.data.descending"), "down", func() error {
 				return x.sortRegion(x.dataRegion(), true, []sheet.SortKey{{Col: v.Active().Col, Desc: true}})
 			}),
-			sep, m("自定义排序…", "sort", x.openSort),
+			sep, m(i18n.T("sheet.menus.customSort"), "sort", x.openSort),
 		}
-	case "冻结窗格":
+	case i18n.T("ribbon.toolbar.freezePanes"):
 		at := v.Active()
 		return []widget.MenuItem{
-			op("冻结窗格", "freeze", func() error { return x.setFreeze(at.Row, at.Col) }),
-			op("冻结首行", "", func() error { return x.setFreeze(1, 0) }),
-			op("冻结首列", "", func() error { return x.setFreeze(0, 1) }),
-			sep, op("取消冻结窗格", "", func() error { return x.setFreeze(0, 0) }),
+			op(i18n.T("ribbon.toolbar.freezePanes"), "freeze", func() error { return x.setFreeze(at.Row, at.Col) }),
+			op(i18n.T("sheet.menus.freezeTopRow"), "", func() error { return x.setFreeze(1, 0) }),
+			op(i18n.T("sheet.menus.freezeFirstColumn"), "", func() error { return x.setFreeze(0, 1) }),
+			sep, op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) }),
 		}
-	case "填充":
+	case i18n.T("ribbon.toolbar.fill"):
 		return []widget.MenuItem{
-			op("向下填充", "filld", func() error { return x.fillSelected(true) }),
-			op("向右填充", "", func() error { return x.fillSelected(false) }), sep,
-			m("序列…", "", x.openSeries),
+			op(i18n.T("sheet.menus.fillDown"), "filld", func() error { return x.fillSelected(true) }),
+			op(i18n.T("sheet.menus.fillRight"), "", func() error { return x.fillSelected(false) }), sep,
+			m(i18n.T("sheet.menus.series"), "", x.openSeries),
 		}
-	case "求和", "自动求和":
+	case i18n.T("ribbon.toolbar.sum"), i18n.T("ribbon.toolbar.autosum"):
 		var items []widget.MenuItem
-		for _, pair := range [][2]string{{"SUM", "求和"}, {"AVERAGE", "平均值"}, {"COUNT", "计数"}, {"MAX", "最大值"}, {"MIN", "最小值"}} {
+		for _, pair := range [][2]string{{"SUM", i18n.T("ribbon.toolbar.sum")}, {"AVERAGE", i18n.T("sheet.advanced.average")}, {"COUNT", i18n.T("sheet.advanced.count")}, {"MAX", i18n.T("sheet.advancedvalidation.maximum")}, {"MIN", i18n.T("word.commands.atLeast")}} {
 			items = append(items, op(pair[1], "sum", func() error { return x.autoSum(pair[0]) }))
 		}
-		return append(items, sep, m("其他函数…", "fx", func() { x.openFunctions("") }))
-	case "查找":
+		return append(items, sep, m(i18n.T("sheet.menus.moreFunctions"), "fx", func() { x.openFunctions("") }))
+	case i18n.T("ribbon.toolbar.find"):
 		return []widget.MenuItem{
-			m("查找", "find", func() { x.openFind("查找") }), m("替换", "conv", func() { x.openFind("替换") }), m("定位", "next", func() { x.openFind("定位") }),
+			m(i18n.T("ribbon.toolbar.find"), "find", func() { x.openFind(i18n.T("ribbon.toolbar.find")) }), m(i18n.T("word.review.replace"), "conv", func() { x.openFind(i18n.T("word.review.replace")) }), m(i18n.T("word.review.goTo"), "next", func() { x.openFind(i18n.T("word.review.goTo")) }),
 		}
-	case "插入":
+	case i18n.T("ribbon.toolbar.insert"):
 		return []widget.MenuItem{
-			op("在上方插入行", "insrow", func() error { return x.changeAxis(true, true, false) }),
-			op("在下方插入行", "", func() error { return x.changeAxis(true, true, true) }),
-			op("在左侧插入列", "", func() error { return x.changeAxis(false, true, false) }),
-			op("在右侧插入列", "", func() error { return x.changeAxis(false, true, true) }), sep,
-			m("插入单元格…", "", func() { x.openStructure(true) }),
-			op("插入工作表", "inspage", func() error { return x.addSheet(len(x.sheetNames())) }),
+			op(i18n.T("ribbon.toolbar.insertAbove"), "insrow", func() error { return x.changeAxis(true, true, false) }),
+			op(i18n.T("ribbon.toolbar.insertBelow"), "", func() error { return x.changeAxis(true, true, true) }),
+			op(i18n.T("ribbon.toolbar.insertLeft"), "", func() error { return x.changeAxis(false, true, false) }),
+			op(i18n.T("ribbon.toolbar.insertRight"), "", func() error { return x.changeAxis(false, true, true) }), sep,
+			m(i18n.T("sheet.menus.insertCells"), "", func() { x.openStructure(true) }),
+			op(i18n.T("sheet.insertWorksheet"), "inspage", func() error { return x.addSheet(len(x.sheetNames())) }),
 		}
-	case "删除":
+	case i18n.T("ribbon.toolbar.delete"):
 		return []widget.MenuItem{
-			op("删除行", "delrow", func() error { return x.changeAxis(true, false, false) }),
-			op("删除列", "", func() error { return x.changeAxis(false, false, false) }), sep,
-			m("删除单元格…", "", func() { x.openStructure(false) }),
-			m("删除工作表", "delpage", func() { x.deleteTab, x.deleteOpen = ws.Name(), true }),
+			op(i18n.T("word.insert.deleteRows"), "delrow", func() error { return x.changeAxis(true, false, false) }),
+			op(i18n.T("word.insert.deleteColumns"), "", func() error { return x.changeAxis(false, false, false) }), sep,
+			m(i18n.T("sheet.menus.deleteCells"), "", func() { x.openStructure(false) }),
+			m(i18n.T("sheet.deleteWorksheet"), "delpage", func() { x.deleteTab, x.deleteOpen = ws.Name(), true }),
 		}
-	case "格式":
+	case i18n.T("ribbon.toolbar.format"):
 		return []widget.MenuItem{
-			{Label: "单元格大小", Header: true},
-			m("行高…", "", func() { x.openSize(true) }),
-			m("最适合的行高", "", func() { a, _, b, _ := v.Primary().Limits(); s.xlsAutoFit(c, x, true, a, b) }),
-			m("列宽…", "", func() { x.openSize(false) }),
-			m("最适合的列宽", "", func() { _, a, _, b := v.Primary().Limits(); s.xlsAutoFit(c, x, false, a, b) }), sep,
-			{Label: "隐藏与取消隐藏", Sub: func() []widget.MenuItem {
+			{Label: i18n.T("sheet.menus.cellSize"), Header: true},
+			m(i18n.T("sheet.menus.rowHeight"), "", func() { x.openSize(true) }),
+			m(i18n.T("sheet.menus.autofitRowHeight"), "", func() { a, _, b, _ := v.Primary().Limits(); s.xlsAutoFit(c, x, true, a, b) }),
+			m(i18n.T("sheet.menus.columnWidth"), "", func() { x.openSize(false) }),
+			m(i18n.T("sheet.menus.autofitColumnWidth"), "", func() { _, a, _, b := v.Primary().Limits(); s.xlsAutoFit(c, x, false, a, b) }), sep,
+			{Label: i18n.T("sheet.menus.hideUnhide"), Sub: func() []widget.MenuItem {
 				return []widget.MenuItem{
-					op("隐藏行", "", func() error { return x.hideAxis(true, true) }),
-					op("隐藏列", "", func() error { return x.hideAxis(false, true) }),
-					op("取消隐藏行", "", func() error { return x.hideAxis(true, false) }),
-					op("取消隐藏列", "", func() error { return x.hideAxis(false, false) }),
+					op(i18n.T("sheet.menus.hideRows"), "", func() error { return x.hideAxis(true, true) }),
+					op(i18n.T("sheet.menus.hideColumns"), "", func() error { return x.hideAxis(false, true) }),
+					op(i18n.T("sheet.menus.unhideRows"), "", func() error { return x.hideAxis(true, false) }),
+					op(i18n.T("sheet.menus.unhideColumns"), "", func() error { return x.hideAxis(false, false) }),
 				}
-			}}, sep, m("设置单元格格式…", "grid", func() { x.openFormat(0) }),
+			}}, sep, m(i18n.T("sheet.menus.formatCells"), "grid", func() { x.openFormat(0) }),
 		}
-	case "条件格式":
+	case i18n.T("ribbon.toolbar.conditionalFormatting"):
 		return s.xlsConditionMenu(x)
-	case "表格样式":
+	case i18n.T("ribbon.toolbar.tableStyles"):
 		var items []widget.MenuItem
-		for _, variant := range [][3]string{{"蓝色表格", "4472C4", "DDEBF7"}, {"绿色表格", "70AD47", "E2EFDA"}, {"橙色表格", "ED7D31", "FCE4D6"}, {"灰色表格", "7F7F7F", "EDEDED"}} {
+		for _, variant := range [][3]string{{i18n.T("sheet.menus.blueTable"), "4472C4", "DDEBF7"}, {i18n.T("sheet.menus.greenTable"), "70AD47", "E2EFDA"}, {i18n.T("sheet.menus.orangeTable"), "ED7D31", "FCE4D6"}, {i18n.T("sheet.menus.grayTable"), "7F7F7F", "EDEDED"}} {
 			items = append(items, op(variant[0], "table", func() error { return x.tableStyle(variant[1], variant[2]) }))
 		}
-		return append(items, sep, op("清除表格样式", "clear", func() error { return x.tableStyle("", "") }))
-	case "常用函数", "财务", "逻辑", "文本", "日期时间", "查找引用":
+		return append(items, sep, op(i18n.T("sheet.menus.clearTableStyle"), "clear", func() error { return x.tableStyle("", "") }))
+	case i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"):
 		category := title
-		if category == "常用函数" {
-			category = "常用"
+		if category == i18n.T("ribbon.toolbar.commonFunctions") {
+			category = i18n.T("palette.common")
 		}
 		var items []widget.MenuItem
 		for _, fn := range xlsFunctionsList {
@@ -212,10 +213,10 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 				items = append(items, m(fn.Name, "fx", func() { x.pendingFormula = "=" + fn.Name + "(" }))
 			}
 		}
-		return append(items, sep, m("插入函数…", "fx", func() { x.openFunctions("") }))
-	case "名称管理器":
-		return s.xlsAdvancedNameMenu(x, []widget.MenuItem{m("名称管理器…", "toc", func() { x.namesOpen = true })})
-	case "显示比例":
+		return append(items, sep, m(i18n.T("sheet.menus.insertFunction"), "fx", func() { x.openFunctions("") }))
+	case i18n.T("ribbon.toolbar.nameManager"):
+		return s.xlsAdvancedNameMenu(x, []widget.MenuItem{m(i18n.T("sheet.menus.nameManager"), "toc", func() { x.namesOpen = true })})
+	case i18n.T("ribbon.toolbar.zoom"):
 		var items []widget.MenuItem
 		for _, pct := range []int{50, 75, 100, 125, 150, 200} {
 			items = append(items, m(fmt.Sprintf("%d%%", pct), "", func() { s.ws.SetZoom(x.doc.ID, pct) }))
@@ -227,10 +228,10 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 
 func (s *Shell) xlsColorMenu(x *xlsDocument, fill bool) []widget.MenuItem {
 	var items []widget.MenuItem
-	for _, v := range [][2]string{{"自动", ""}, {"黑色", "1F2328"}, {"白色", "FFFFFF"}, {"绿色", "1F9D55"}, {"蓝色", "2B6CF0"}, {"红色", "E5484D"}, {"黄色", "FFC800"}, {"橙色", "E8590C"}, {"紫色", "7C5CFF"}, {"浅绿色", "E9F5EE"}} {
+	for _, v := range [][2]string{{i18n.T("settings.automatic"), ""}, {i18n.T("word.commands.black"), "1F2328"}, {i18n.T("word.appearance.white"), "FFFFFF"}, {i18n.T("ribbon.toolbar.green"), "1F9D55"}, {i18n.T("ribbon.toolbar.blue"), "2B6CF0"}, {i18n.T("word.commands.red"), "E5484D"}, {i18n.T("word.commands.yellow"), "FFC800"}, {i18n.T("slides.menus.orange"), "E8590C"}, {i18n.T("word.commands.purple"), "7C5CFF"}, {i18n.T("sheet.menus.lightGreen"), "E9F5EE"}} {
 		name, hex := v[0], v[1]
 		if fill && hex == "" {
-			name = "无填充颜色"
+			name = i18n.T("sheet.menus.noFill")
 		}
 		swatch := xlsColor(hex, s.palette().Panel)
 		items = append(items, widget.MenuItem{Label: name, Swatch: &swatch, Run: func() {
@@ -252,40 +253,42 @@ func (s *Shell) xlsConditionMenu(x *xlsDocument) []widget.MenuItem {
 		return widget.MenuItem{Label: label, Run: func() { x.openCondition(k, label) }}
 	}
 	var bars []widget.MenuItem
-	for _, item := range [][2]string{{"蓝色", "5B9BD5"}, {"绿色", "63BE7B"}, {"红色", "F8696B"}, {"橙色", "FFB628"}} {
+	for _, item := range [][2]string{{i18n.T("ribbon.toolbar.blue"), "5B9BD5"}, {i18n.T("ribbon.toolbar.green"), "63BE7B"}, {i18n.T("word.commands.red"), "F8696B"}, {i18n.T("slides.menus.orange"), "FFB628"}} {
 		swatch := xlsColor(item[1], s.palette().XLS)
 		bars = append(bars, widget.MenuItem{Label: item[0], Swatch: &swatch, Run: func() {
 			xlsToast(x.addCondition(x.conditionRegion(), sheet.CondRule{Kind: sheet.CondDataBar, MaxColor: item[1]}))
 		}})
 	}
 	clears := []widget.MenuItem{
-		{Label: "清除所选单元格的规则", Run: func() {
+		{Label: i18n.T("sheet.menus.clearRulesFromSelectedCells"), Run: func() {
 			rng := x.conditionRegion()
 			xlsToast(x.mutate(sheet.ClearCondFmt{Sheet: ws.Name(), Rng: &rng}))
 		}},
-		{Label: "清除整个工作表的规则", Run: func() { xlsToast(x.mutate(sheet.ClearCondFmt{Sheet: ws.Name()})) }},
+		{Label: i18n.T("sheet.menus.clearRulesFromEntireSheet"), Run: func() { xlsToast(x.mutate(sheet.ClearCondFmt{Sheet: ws.Name()})) }},
 	}
 	return s.xlsAdvancedConditionMenu(x, []widget.MenuItem{
-		{Label: "突出显示单元格规则", Icon: "cond", Sub: func() []widget.MenuItem {
+		{Label: i18n.T("sheet.menus.highlightCellsRules"), Icon: "cond", Sub: func() []widget.MenuItem {
 			return []widget.MenuItem{
-				dialog(sheet.CondGreater, "大于…"), dialog(sheet.CondLess, "小于…"), dialog(sheet.CondBetween, "介于…"), dialog(sheet.CondEqual, "等于…"), dialog(sheet.CondTextContains, "文本包含…"), dialog(sheet.CondDuplicate, "重复值"),
+				dialog(sheet.CondGreater, i18n.T("sheet.menus.greaterThan")), dialog(sheet.CondLess, i18n.T("sheet.menus.lessThan")), dialog(sheet.CondBetween, i18n.T("sheet.menus.between")), dialog(sheet.CondEqual, i18n.T("sheet.menus.equalTo")), dialog(sheet.CondTextContains, i18n.T("sheet.menus.textThatContains")), dialog(sheet.CondDuplicate, i18n.T("sheet.menus.duplicateValues")),
 			}
 		}},
-		{Label: "项目选取规则", Icon: "sort", Sub: func() []widget.MenuItem { return []widget.MenuItem{dialog(sheet.CondTop, "前 10 项…")} }},
-		{Label: "数据条", Icon: "chart", Sub: func() []widget.MenuItem { return bars }},
-		{Label: "色阶", Icon: "fill", Sub: func() []widget.MenuItem {
+		{Label: i18n.T("sheet.advancedcondition.topBottomRules"), Icon: "sort", Sub: func() []widget.MenuItem {
+			return []widget.MenuItem{dialog(sheet.CondTop, i18n.T("sheet.menus.top10Items"))}
+		}},
+		{Label: i18n.T("sheet.advancedcondition.dataBars"), Icon: "chart", Sub: func() []widget.MenuItem { return bars }},
+		{Label: i18n.T("sheet.advancedcondition.colorScales"), Icon: "fill", Sub: func() []widget.MenuItem {
 			return []widget.MenuItem{
-				{Label: "绿-黄-红", Run: func() {
+				{Label: i18n.T("sheet.menus.greenYellowRed"), Run: func() {
 					xlsToast(x.addCondition(x.conditionRegion(), sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "F8696B", MidColor: "FFEB84", MaxColor: "63BE7B"}))
 				}},
-				{Label: "红-黄-绿", Run: func() {
+				{Label: i18n.T("sheet.menus.redYellowGreen"), Run: func() {
 					xlsToast(x.addCondition(x.conditionRegion(), sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "63BE7B", MidColor: "FFEB84", MaxColor: "F8696B"}))
 				}},
 			}
 		}},
-		{Separator: true}, dialog(sheet.CondGreater, "新建规则…"),
-		{Label: "清除规则", Icon: "clear", Sub: func() []widget.MenuItem { return clears }},
-		{Label: "管理规则…", Run: func() { x.conditions.manager = true }},
+		{Separator: true}, dialog(sheet.CondGreater, i18n.T("sheet.menus.newRule")),
+		{Label: i18n.T("sheet.menus.clearRules"), Icon: "clear", Sub: func() []widget.MenuItem { return clears }},
+		{Label: i18n.T("sheet.menus.manageRules"), Run: func() { x.conditions.manager = true }},
 	})
 }
 
@@ -331,19 +334,19 @@ func (x *xlsDocument) fillSelected(down bool) error {
 			return x.applyFill(src, sheet.Right, n)
 		}
 	}
-	return fmt.Errorf("请选择填充区域")
+	return i18n.Error("sheet.menus.selectARangeToFill")
 }
 
 func (s *Shell) xlsGridMenu(c *ui.Context, x *xlsDocument, at geom.Point) {
 	items := []widget.MenuItem{
-		{Label: "剪切", Icon: "cut", Shortcut: "⌘X", Run: func() { s.copyXLS(c, x, true) }},
-		{Label: "复制", Icon: "copy", Shortcut: "⌘C", Run: func() { s.copyXLS(c, x, false) }},
-		{Label: "粘贴", Icon: "paste", Shortcut: "⌘V", Run: func() { s.pasteXLS(c, x, false) }},
-		{Label: "选择性粘贴…", Run: func() { s.pasteXLS(c, x, true) }}, {Separator: true},
-		{Label: "插入", Icon: "insrow", Sub: func() []widget.MenuItem { return s.xlsMenu(c, x, "插入") }},
-		{Label: "删除", Icon: "delrow", Sub: func() []widget.MenuItem { return s.xlsMenu(c, x, "删除") }},
-		{Label: "清除内容", Run: func() { xlsToast(x.deleteValues()) }},
-		{Label: "设置单元格格式…", Icon: "grid", Run: func() { x.openFormat(0) }},
+		{Label: i18n.T("ribbon.toolbar.cut"), Icon: "cut", Shortcut: "⌘X", Run: func() { s.copyXLS(c, x, true) }},
+		{Label: i18n.T("ribbon.toolbar.copy"), Icon: "copy", Shortcut: "⌘C", Run: func() { s.copyXLS(c, x, false) }},
+		{Label: i18n.T("ribbon.toolbar.paste"), Icon: "paste", Shortcut: "⌘V", Run: func() { s.pasteXLS(c, x, false) }},
+		{Label: i18n.T("sheet.menus.pasteSpecial"), Run: func() { s.pasteXLS(c, x, true) }}, {Separator: true},
+		{Label: i18n.T("ribbon.toolbar.insert"), Icon: "insrow", Sub: func() []widget.MenuItem { return s.xlsMenu(c, x, i18n.T("ribbon.toolbar.insert")) }},
+		{Label: i18n.T("ribbon.toolbar.delete"), Icon: "delrow", Sub: func() []widget.MenuItem { return s.xlsMenu(c, x, i18n.T("ribbon.toolbar.delete")) }},
+		{Label: i18n.T("sheet.menus.clearContents"), Run: func() { xlsToast(x.deleteValues()) }},
+		{Label: i18n.T("sheet.menus.formatCells"), Icon: "grid", Run: func() { x.openFormat(0) }},
 	}
 	widget.OpenMenu(c, "xls-grid-menu", s.xlsObjectCellMenu(x, x.xlsValidationChoicesMenu(items)), at)
 }

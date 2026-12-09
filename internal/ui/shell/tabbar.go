@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/keys"
@@ -55,9 +56,9 @@ func (s *Shell) drawTabs(c *ui.Context) {
 					previousEmphasized = emphasized
 				}
 			}, layout.H(theme.TabBarHeight-1), layout.W(width), layout.AlignItems(layout.AlignEnd)).
-				Semantics(a11y.RoleTabList, "文档标签")
+				Semantics(a11y.RoleTabList, i18n.T("tabbar.documentTabs"))
 			add := ui.Row(c, func() { label(c, "＋", 16.8, p.Ink3) }, layout.Size(28, 28), layout.Center(), layout.Middle()).Radius(6)
-			if buttonHit(c, add, "新建标签", false, p.Hover).Clicked {
+			if buttonHit(c, add, i18n.T("tabbar.newTab"), false, p.Hover).Clicked {
 				s.ws.Activate("home")
 				c.Invalidate()
 			}
@@ -78,13 +79,14 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 	}
 	var x *ui.Box
 	home := doc.Kind == kind.Home
+	fullTitle := doc.DisplayTitle()
 	if home {
 		width = 77
 	}
 	tab := ui.Row(c, func() {
 		if home {
 			s.symbol(c, "home", 14, ink)
-			label(c, doc.Title, 12.8, ink).Weight(text.Weight(600))
+			label(c, fullTitle, 12.8, ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0)).Weight(text.Weight(600))
 			return
 		}
 		s.drawDocumentBadge(c, doc.Kind, doc.Path, 21, 18, 8.96)
@@ -92,7 +94,7 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 		if doc.Dirty {
 			titleWidth -= 13
 		}
-		title := fitLabel(c, doc.Title, titleWidth, 12.8)
+		title := fitLabel(c, fullTitle, titleWidth, 12.8)
 		s.tabTitles[doc.ID] = title
 		label(c, title, 12.8, ink).Ellipsis().Layout(layout.W(max(1, titleWidth)), layout.Shrink(0))
 		if doc.Dirty {
@@ -101,7 +103,7 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 		x = ui.Row(c, func() { label(c, "✕", 10.9, p.Ink3) }, layout.Size(18, 18), layout.Center(), layout.Middle()).Radius(4)
 	}, layout.Size(width, theme.TabHeight), layout.PadSE(0, 12, 6), layout.Shrink(0), layout.Middle(), layout.Gap(7)).
 		Radii(geom.Radii{TL: theme.TabCorner, TR: theme.TabCorner}).
-		Semantics(a11y.RoleTab, doc.Title)
+		Semantics(a11y.RoleTab, fullTitle)
 	hit := tab.Focusable(input.CursorPointer)
 	if active {
 		tab.Bg(p.Panel).A11yState(a11y.Selected)
@@ -111,7 +113,7 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 	if !home {
 		if x != nil {
 			if active || hit.Hovered {
-				if buttonHit(c, x, "关闭 "+doc.Title, false, p.Line).Clicked {
+				if buttonHit(c, x, i18n.T("tabs.closeDocument", "title", fullTitle), false, p.Line).Clicked {
 					s.close(doc.ID)
 					c.Invalidate()
 				}
@@ -133,10 +135,10 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 			}
 		}
 		if pos, ok := c.ContextMenuFor(tab.ID()); ok {
-			widget.OpenMenu(c, "标签", s.tabMenu(c, i, doc), pos)
+			widget.OpenMenu(c, i18n.T("word.caption.label"), s.tabMenu(c, i, doc), pos)
 		}
-		if hit.Hovered && doc.Path != "" && !widget.MenuOpen(c) {
-			widget.TipAt(c, tab.Rect(), doc.Title, "", doc.Path)
+		if hit.Hovered && !widget.MenuOpen(c) {
+			widget.TipAt(c, tab.Rect(), fullTitle, "", doc.Path)
 		}
 	}
 	if hit.Clicked {
@@ -172,15 +174,15 @@ func (s *Shell) tabMenu(c *ui.Context, i int, d *workspace.Doc) []widget.MenuIte
 	n := len(s.ws.Docs())
 	k := stageForKind(d.Kind)
 	return []widget.MenuItem{
-		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(d.ID) }},
-		{Label: "关闭其他标签", Disabled: n <= 2, Run: func() { s.closePDFTabGroup(d.ID, false) }},
-		{Label: "关闭右侧标签", Disabled: i >= n-1, Run: func() { s.closePDFTabGroup(d.ID, true) }},
+		{Label: i18n.T("shell.commands.close"), Icon: "close", Shortcut: "⌘W", Run: func() { s.close(d.ID) }},
+		{Label: i18n.T("tabbar.closeOtherTabs"), Disabled: n <= 2, Run: func() { s.closePDFTabGroup(d.ID, false) }},
+		{Label: i18n.T("tabbar.closeTabsToTheRight"), Disabled: i >= n-1, Run: func() { s.closePDFTabGroup(d.ID, true) }},
 		{Separator: true},
-		{Label: "复制文件路径", Icon: "copy", Disabled: d.Path == "", Run: func() { c.Window().WriteClipboard(d.Path) }},
+		{Label: i18n.T("home.copyFilePath"), Icon: "copy", Disabled: d.Path == "", Run: func() { c.Window().WriteClipboard(d.Path) }},
 		{Label: s.finderLabel(), Icon: "folder", Disabled: d.Path == "" || s.revealPath == nil, Run: func() { s.reveal(d.Path) }},
 		{Separator: true},
-		{Label: "在新窗口中打开", Stage: k},
-		{Label: "固定标签", Icon: "star", Stage: "M5"},
+		{Label: i18n.T("home.openInNewWindow"), Stage: k},
+		{Label: i18n.T("tabbar.pinTab"), Icon: "star", Stage: "M5"},
 	}
 }
 
@@ -213,9 +215,9 @@ func (s *Shell) windowControls(c *ui.Context, frame ui.WindowFrame) {
 				fill color.NRGBA
 				run  func()
 			}{
-				{"关闭窗口", color.NRGBA{R: 0xff, G: 0x5f, B: 0x57, A: 255}, closeWindow},
-				{"最小化", color.NRGBA{R: 0xfe, G: 0xbc, B: 0x2e, A: 255}, minimize},
-				{"最大化", color.NRGBA{R: 0x28, G: 0xc8, B: 0x40, A: 255}, toggle},
+				{i18n.T("tabbar.closeWindow"), color.NRGBA{R: 0xff, G: 0x5f, B: 0x57, A: 255}, closeWindow},
+				{i18n.T("tabbar.minimize"), color.NRGBA{R: 0xfe, G: 0xbc, B: 0x2e, A: 255}, minimize},
+				{i18n.T("tabbar.maximize"), color.NRGBA{R: 0x28, G: 0xc8, B: 0x40, A: 255}, toggle},
 			} {
 				box := ui.Div(c, layout.Size(12, 12)).Bg(b.fill).Radius(6).Semantics(a11y.RoleButton, b.name)
 				if box.Focusable(input.CursorPointer).Clicked {
@@ -229,7 +231,7 @@ func (s *Shell) windowControls(c *ui.Context, frame ui.WindowFrame) {
 		for _, b := range []struct {
 			name, text string
 			run        func()
-		}{{"最小化", "−", minimize}, {"最大化", "□", toggle}, {"关闭窗口", "×", closeWindow}} {
+		}{{i18n.T("tabbar.minimize"), "−", minimize}, {i18n.T("tabbar.maximize"), "□", toggle}, {i18n.T("tabbar.closeWindow"), "×", closeWindow}} {
 			box := ui.Row(c, func() { label(c, b.text, 13, p.Ink3) }, layout.Size(44, 39), layout.Center(), layout.Middle())
 			if buttonHit(c, box, b.name, false, p.Hover).Clicked {
 				b.run()

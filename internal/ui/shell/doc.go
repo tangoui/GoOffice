@@ -17,6 +17,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	uilayout "github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
@@ -73,7 +74,7 @@ func (s *Shell) activeDocument() *wordDocument {
 func (s *Shell) openDocument(name string) {
 	path, err := filepath.Abs(name)
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
 	if tab := s.ws.FindPath(path); tab != nil && tab.Payload != nil {
@@ -92,12 +93,12 @@ func (s *Shell) openDocument(name string) {
 	complete := func(view *wordDocument, err error) {
 		delete(s.docOpen, path)
 		if err != nil {
-			widget.Toast("打开失败：" + err.Error())
+			widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 			return
 		}
 		tab, err := s.ws.Open(path)
 		if err != nil {
-			widget.Toast("打开失败：" + err.Error())
+			widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 			return
 		}
 		tab.Payload = view
@@ -244,7 +245,18 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 				for i := max(0, lo-1); i < min(len(pages), hi+1); i++ {
 					ui.Key(c, i, func() {
 						g := positions[i]
-						box := ui.Div(c, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).Bg(p.Paper)
+						page := pages[i]
+						box := ui.StackBox(c, func() {
+							if c.A11yEnabled() {
+								drawAccessibleWordBoxes(c, page.Header, g.scale)
+								drawAccessibleWordBoxes(c, page.Body, g.scale)
+								drawAccessibleWordBoxes(c, page.Footnotes, g.scale)
+								drawAccessibleWordBoxes(c, page.Footer, g.scale)
+							}
+						}, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).Bg(p.Paper)
+						if c.A11yEnabled() {
+							box.Semantics(a11y.RoleGroup, "")
+						}
 						if v.mode != wordWeb {
 							box.Shadow(paperShadow())
 						}
@@ -254,8 +266,10 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 					})
 				}
 			}, uilayout.Size(w, h), uilayout.Shrink(0))
-			stack.Semantics(a11y.RoleTextbox, "文字编辑区")
-			stack.Focusable(input.CursorText)
+			stack.Semantics(a11y.RoleTextbox, i18n.T("word.documentEditingArea")).A11yState(a11y.Multiline)
+			if stack.Focusable(input.CursorText).FocusVisible {
+				stack.Border(2, popupFocusColor(c))
+			}
 			v.focus = stack.ID()
 		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Both()
 		if v.editor != nil && c.Focused() == v.focus && !v.smartArt.editor.open {
@@ -399,7 +413,7 @@ func (s *Shell) documentKey(c *ui.Context, v *wordDocument, key input.KeyEvent) 
 func (s *Shell) drawWordOutline(c *ui.Context, v *wordDocument, width float32) {
 	p := s.palette()
 	ui.Column(c, func() {
-		ui.Row(c, func() { label(c, "导航", 11.5, p.Ink3) }, uilayout.H(40), uilayout.Middle(), uilayout.Pad(12))
+		ui.Row(c, func() { label(c, i18n.T("word.navigation"), 11.5, p.Ink3) }, uilayout.H(40), uilayout.Middle(), uilayout.Pad(12))
 		if v.editor == nil {
 			return
 		}
@@ -430,12 +444,12 @@ func (s *Shell) drawWordComments(c *ui.Context, v *wordDocument, width float32) 
 			count = len(v.editor.Document.Comments)
 		}
 		ui.Row(c, func() {
-			label(c, "批注", 11.5, p.Ink3)
+			label(c, i18n.T("ribbon.toolbar.comment"), 11.5, p.Ink3)
 			ui.Div(c, uilayout.Grow(1))
 			summary := fmt.Sprint(count)
 			if v.editor != nil {
 				if n := len(v.editor.Document.Revisions()); n > 0 {
-					summary += fmt.Sprintf(" · 修订 %d", n)
+					summary += fmt.Sprintf(i18n.T("word.revisions"), n)
 				}
 			}
 			label(c, summary, 11.5, p.Ink3)
@@ -485,13 +499,13 @@ func (s *Shell) travelDocument(redo bool) {
 }
 
 func wordStatus(tab *workspace.Doc, v *wordDocument) (left, right []string) {
-	pages := "计算中"
+	pages := i18n.T("word.calculating")
 	if v.editor != nil {
 		pages = fmt.Sprint(len(v.editor.Layout.Pages))
 	}
-	saved := "已保存"
+	saved := i18n.T("word.saved")
 	if tab.Dirty {
-		saved = "未保存"
+		saved = i18n.T("word.unsaved")
 	}
-	return []string{fmt.Sprintf("页码 %d / %s", v.page+1, pages)}, []string{saved}
+	return []string{fmt.Sprintf(i18n.T("word.page"), v.page+1, pages)}, []string{saved}
 }

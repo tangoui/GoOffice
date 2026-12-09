@@ -4,38 +4,40 @@ import (
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/ribbon"
 )
 
 func RegisterCommands(reg *command.Registry, s *Shell) {
+	s.commandLocale = i18n.Locale()
 	add := func(c command.Command) {
 		if _, exists := reg.Lookup(c.ID); !exists {
 			reg.Register(c)
 		}
 	}
-	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: s.canSaveDocument, Run: func(string) { s.saveActiveDocument(false) }})
-	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: s.canSaveAsDocument, Run: func(string) { s.saveActiveDocument(true) }})
-	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: s.canSaveAsDocument, Run: func(string) { s.printActiveDocument() }})
-	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: func() bool { return s.canTravelDocument(false) }, Run: func(string) { s.travelDocument(false) }})
-	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: func() bool { return s.canTravelDocument(true) }, Run: func(string) { s.travelDocument(true) }})
-	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Run: func(string) { s.openAI() }})
-	add(command.Command{ID: "share", Label: "分享", Stage: "M5"})
-	add(command.Command{ID: "open", Label: "打开…", Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
-	add(command.Command{ID: "settings", Label: "设置", Shortcut: "⌘,", Keywords: "偏好 外观", Run: func(string) { s.openSettings(0) }})
-	add(command.Command{ID: "close", Label: "关闭", Shortcut: "⌘W", Run: func(string) { s.close(s.ws.Active().ID) }})
-	add(command.Command{ID: "new", Label: "文字文档", Shortcut: "⌘N", Keywords: "新建", Run: func(string) { s.ws.New(kind.DOC) }})
-	add(command.Command{ID: "palette", Label: "查找命令", Shortcut: "⌘K", Run: func(string) { s.openPalette() }})
-	add(command.Command{ID: "theme", Label: "切换深色模式", Keywords: "dark 深色 主题", Run: func(string) { s.toggleTheme() }})
-	add(command.Command{ID: "pd:dual", Label: "双页", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "save", Label: i18n.T("shell.commands.save"), Shortcut: "⌘S", Enabled: s.canSaveDocument, Run: func(string) { s.saveActiveDocument(false) }})
+	add(command.Command{ID: "saveas", Label: i18n.T("shell.commands.saveAs"), Shortcut: "⌘⇧S", Enabled: s.canSaveAsDocument, Run: func(string) { s.saveActiveDocument(true) }})
+	add(command.Command{ID: "print", Label: i18n.T("shell.commands.print"), Shortcut: "⌘P", Enabled: s.canSaveAsDocument, Run: func(string) { s.printActiveDocument() }})
+	add(command.Command{ID: "undo", Label: i18n.T("shell.commands.undo"), Shortcut: "⌘Z", Enabled: func() bool { return s.canTravelDocument(false) }, Run: func(string) { s.travelDocument(false) }})
+	add(command.Command{ID: "redo", Label: i18n.T("shell.commands.redo"), Shortcut: "⌘⇧Z", Enabled: func() bool { return s.canTravelDocument(true) }, Run: func(string) { s.travelDocument(true) }})
+	add(command.Command{ID: "ai", Label: i18n.T("ribbon.toolbar.markdownForAi"), Keywords: "Markdown", Run: func(string) { s.openAI() }})
+	add(command.Command{ID: "share", Label: i18n.T("shell.commands.share"), Stage: "M5"})
+	add(command.Command{ID: "open", Label: i18n.T("shell.commands.open"), Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
+	add(command.Command{ID: "settings", Label: i18n.T("shell.commands.settings"), Shortcut: "⌘,", Keywords: i18n.T("shell.commands.preferencesAppearance"), Run: func(string) { s.openSettings(0) }})
+	add(command.Command{ID: "close", Label: i18n.T("shell.commands.close"), Shortcut: "⌘W", Run: func(string) { s.close(s.ws.Active().ID) }})
+	add(command.Command{ID: "new", Label: i18n.T("shell.commands.wordDocument"), Shortcut: "⌘N", Keywords: i18n.T("shell.commands.new"), Run: func(string) { s.ws.New(kind.DOC) }})
+	add(command.Command{ID: "palette", Label: i18n.T("shell.commands.findACommand"), Shortcut: "⌘K", Run: func(string) { s.openPalette() }})
+	add(command.Command{ID: "theme", Label: i18n.T("shell.commands.toggleDarkMode"), Keywords: i18n.T("shell.commands.darkThemeAppearance"), Run: func(string) { s.toggleTheme() }})
+	add(command.Command{ID: "pd:dual", Label: i18n.T("ribbon.toolbar.twoPages"), Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		view := s.activePDF()
 		view.Dual = !view.Dual
 	}, Checked: func() bool { return s.activePDF() != nil && s.activePDF().Dual }})
-	add(command.Command{ID: "pd:read", Label: "阅读模式", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "pd:read", Label: i18n.T("ribbon.toolbar.readMode"), Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		s.activePDF().Reading = true
 	}})
-	add(command.Command{ID: "find", Label: "查找", Shortcut: "⌘F", Enabled: func() bool { return s.activePDF() != nil || s.wordReady() }, Run: func(string) {
+	add(command.Command{ID: "find", Label: i18n.T("ribbon.toolbar.find"), Shortcut: "⌘F", Enabled: func() bool { return s.activePDF() != nil || s.wordReady() }, Run: func(string) {
 		if s.wordReady() {
 			s.wordReviewCommand("fr:find")
 			return
@@ -43,12 +45,12 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 		view := s.activePDF()
 		view.FindOpen, view.findFocus = true, true
 	}})
-	add(command.Command{ID: "pd:export", Label: "导出批注", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "pd:export", Label: i18n.T("ribbon.toolbar.exportComments"), Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		view := s.activePDF()
 		s.loadPDFAnnots(view)
 		view.exportOpen = true
 	}})
-	add(command.Command{ID: "zoomto", Label: "显示比例", Run: func(arg string) {
+	add(command.Command{ID: "zoomto", Label: i18n.T("ribbon.toolbar.zoom"), Run: func(arg string) {
 		d := s.ws.Active()
 		v, err := strconv.Atoi(arg)
 		if arg == "fitw" {
@@ -58,14 +60,14 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 			s.ws.SetZoom(d.ID, v)
 		}
 	}})
-	add(command.Command{ID: "sign", Label: "签名", Enabled: func() bool { return s.activePDF() == nil || s.pdfEditable() }, Run: func(string) { s.openPDFSignature() }})
-	add(command.Command{ID: "stamp", Label: "盖章", Enabled: s.pdfEditable, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps[0]) }})
+	add(command.Command{ID: "sign", Label: i18n.T("ribbon.toolbar.signature"), Enabled: func() bool { return s.activePDF() == nil || s.pdfEditable() }, Run: func(string) { s.openPDFSignature() }})
+	add(command.Command{ID: "stamp", Label: i18n.T("ribbon.toolbar.stamp"), Enabled: s.pdfEditable, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps()[0]) }})
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
 	s.registerPDFToolPages(add)
 	canEditOffice := func() bool { return s.wordReady() || s.xlsReady() }
 	add(command.Command{
-		ID: "brush", Label: "格式刷", Enabled: canEditOffice,
+		ID: "brush", Label: i18n.T("ribbon.toolbar.formatPainter"), Enabled: canEditOffice,
 		Checked: func() bool {
 			if s.xlsReady() {
 				return s.activeXLS().commandChecked("brush")
@@ -81,10 +83,10 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 		},
 	})
 	add(command.Command{
-		ID: "fr:find", Label: "查找替换", Enabled: canEditOffice,
+		ID: "fr:find", Label: i18n.T("ribbon.toolbar.findAndReplace"), Enabled: canEditOffice,
 		Run: func(string) {
 			if s.xlsReady() {
-				s.activeXLS().openFind("查找")
+				s.activeXLS().openFind(i18n.T("ribbon.toolbar.find"))
 			} else {
 				s.wordReviewCommand("fr:find")
 			}
@@ -97,7 +99,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerXLSCommands(add)
 	s.registerPPTCommands(add)
 	for _, flag := range []struct{ id, label string }{
-		{"pdfSide", "侧边栏"}, {"pdfRight", "属性栏"}, {"docSide", "导航窗格"}, {"docCmt", "批注"}, {"ruler", "标尺"},
+		{"pdfSide", i18n.T("ribbon.toolbar.sidebar")}, {"pdfRight", i18n.T("ribbon.toolbar.propertiesBar")}, {"docSide", i18n.T("ribbon.toolbar.navigationPane")}, {"docCmt", i18n.T("ribbon.toolbar.comment")}, {"ruler", i18n.T("ribbon.toolbar.ruler")},
 	} {
 		add(command.Command{
 			ID: "flag:" + flag.id, Label: flag.label,
@@ -110,7 +112,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 		visit = func(items []ribbon.Item) {
 			for _, it := range items {
 				if it.Action != "" {
-					add(command.Command{ID: it.Action, Label: it.Label, Stage: actionStage(k, it.Action), Shortcut: prototypeTips[it.Label][0]})
+					add(command.Command{ID: it.Action, Label: it.Label, Stage: actionStage(k, it.Action), Shortcut: prototypeTips()[it.Label][0]})
 				}
 				for _, gallery := range it.Gallery {
 					add(command.Command{ID: it.Action + ":" + gallery.Value, Label: gallery.Label, Stage: stageForKind(k)})
@@ -121,7 +123,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 		for _, tab := range ribbon.For(k) {
 			visit(tab.Items)
 		}
-		for _, name := range []string{"绘图工具", "文本工具", "图片工具", "表格工具"} {
+		for _, name := range []string{"ribbon.tab.drawingTools", "ribbon.tab.textTools", "ribbon.tab.pictureTools", "ribbon.tab.tableTools"} {
 			visit(ribbon.Contextual(k, name))
 		}
 		for _, action := range ribbon.Actions(k) {

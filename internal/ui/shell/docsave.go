@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
@@ -25,14 +26,14 @@ type wordSaveState struct {
 
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.docSave.pick = func(name string) (string, error) {
-		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
-				{Name: "Word 文档", Patterns: []string{"*.docx"}},
-				{Name: "Word 97–2003 文档", Patterns: []string{"*.doc"}},
-				{Name: "OpenDocument 文字", Patterns: []string{"*.odt"}},
-				{Name: "RTF 文档", Patterns: []string{"*.rtf"}},
-				{Name: "纯文本", Patterns: []string{"*.txt"}},
-				{Name: "HTML 网页", Patterns: []string{"*.html", "*.htm"}},
+				{Name: i18n.T("word.save.wordDocument"), Patterns: []string{"*.docx"}},
+				{Name: i18n.T("legacy.filter.word"), Patterns: []string{"*.doc"}},
+				{Name: i18n.T("word.save.opendocumentText"), Patterns: []string{"*.odt"}},
+				{Name: i18n.T("word.save.rtfDocument"), Patterns: []string{"*.rtf"}},
+				{Name: i18n.T("word.save.plainText"), Patterns: []string{"*.txt"}},
+				{Name: i18n.T("word.save.htmlWebPage"), Patterns: []string{"*.html", "*.htm"}},
 				{Name: "PDF", Patterns: []string{"*.pdf"}},
 			}})
 	}
@@ -100,11 +101,11 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 		}
 		path, err = filepath.Abs(path)
 		if err != nil {
-			widget.Toast("保存失败：" + err.Error())
+			widget.Toast(i18n.T("word.save.couldnTSave") + err.Error())
 			return false
 		}
 		if other := s.ws.FindPath(path); other != nil && other != doc {
-			widget.Toast("该文件已在其他标签中打开")
+			widget.Toast(i18n.T("word.save.thisFileIsAlreadyOpenInAnotherTab"))
 			return false
 		}
 	}
@@ -129,11 +130,11 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 
 func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string, encoding textformat.Encoding, closeAfter bool) bool {
 	if extension(path) == ".doc" && path == doc.Path && doc.PartialContent {
-		widget.Toast("此文档有部分内容未能导入，请改用新文件名")
+		widget.Toast(i18n.T("legacy.document.saveCopy"))
 		return false
 	}
 	if err := writeWordFile(context.Background(), path, v.editor.Document, encoding, s.officePasswords[doc]); err != nil {
-		widget.Toast("保存失败：" + err.Error())
+		widget.Toast(i18n.T("word.save.couldnTSave") + err.Error())
 		return false
 	}
 	v.origin, _ = os.Stat(path)
@@ -142,7 +143,7 @@ func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string,
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
 	doc.ConvertOnSave = false
 	s.addRecent(path)
-	widget.Toast("所有修改已保存")
+	widget.Toast(i18n.T("word.save.allChangesSaved"))
 	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(doc)
@@ -161,7 +162,7 @@ func (s *Shell) drawWordSaveConflict(c *ui.Context) {
 		return
 	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "文件已被其他程序修改", Width: 420, Centered: true, OK: "另存为", Alternate: "覆盖",
+		Title: i18n.T("pdfview.theFileWasModifiedByAnotherProgram"), Width: 420, Centered: true, OK: i18n.T("word.save.saveAs"), Alternate: i18n.T("word.save.overwrite"),
 		Body:        func(c *ui.Context, _ int) { label(c, doc.Title, 13, s.palette().Ink2).Layout(layout.Pad(16)) },
 		OnOK:        func() bool { return s.saveWord(doc, v, true, true, state.closeAfter) || state.text.open },
 		OnAlternate: func() bool { return s.saveWord(doc, v, false, true, state.closeAfter) },

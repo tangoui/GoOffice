@@ -8,6 +8,7 @@ import (
 	"reflect"
 	"testing"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 )
 
@@ -55,8 +56,8 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 				t.Fatalf("tab count = %d, want %d", len(got), len(want))
 			}
 			for i, tab := range want {
-				if got[i].Name != tab.Name {
-					t.Errorf("tab %d = %q, want %q", i+1, got[i].Name, tab.Name)
+				if i18n.T(got[i].Name) != tab.Name {
+					t.Errorf("tab %d = %q, want %q", i+1, i18n.T(got[i].Name), tab.Name)
 				}
 				compareItems(t, tab.Name, got[i].Items, tab.Items)
 			}
@@ -71,7 +72,14 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			for _, tab := range readGoldenTabs(t, tt.data) {
-				compareItems(t, tab.Name, Contextual(tt.k, tab.Name), tab.Items)
+				var items []Item
+				for _, candidate := range contextual()[tt.k] {
+					if i18n.T(candidate.Name) == tab.Name {
+						items = candidate.Items
+						break
+					}
+				}
+				compareItems(t, tab.Name, items, tab.Items)
 			}
 		})
 	}
@@ -174,4 +182,9 @@ func compareItems(t *testing.T, where string, got, want []Item) {
 		}
 		compareItems(t, at, got[i].Children, want[i].Children)
 	}
+}
+
+func TestMain(m *testing.M) {
+	i18n.SetLocale("zh-CN")
+	os.Exit(m.Run())
 }

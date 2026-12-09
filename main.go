@@ -9,6 +9,7 @@ import (
 	"github.com/tangoui/tango/uihost"
 
 	"gooffice/internal/core/appinfo"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/update"
 	"gooffice/internal/core/workspace"
@@ -20,6 +21,7 @@ import (
 
 func main() {
 	st, warnings := store.Open("")
+	i18n.SetLocale(st.Settings().Locale)
 	for _, warning := range warnings {
 		log.Print(warning)
 		widget.Toast(warning.Error())

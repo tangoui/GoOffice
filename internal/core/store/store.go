@@ -32,6 +32,7 @@ type Settings struct {
 	Theme          string
 	Chrome         string
 	HistoryLimitMB int
+	Locale         string `json:",omitempty"` // An empty value follows the system language.
 }
 
 type Store struct {
@@ -111,7 +112,7 @@ func (s *Store) Settings() Settings {
 
 func (v Settings) valid() bool {
 	return v.HistoryLimitMB >= 0 && v.HistoryLimitMB <= 100000 &&
-		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark") &&
+		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark" || v.Theme == "highContrast") &&
 		(v.Chrome == "auto" || v.Chrome == "mac" || v.Chrome == "win")
 }
 

@@ -8,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	wordlayout "gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
@@ -21,8 +22,8 @@ type wordBorderDialog struct {
 func (s *Shell) wordBackgroundMenu(c *ui.Context, v *wordDocument, bounds geom.Rect) {
 	var items []widget.MenuItem
 	for _, option := range []struct{ name, color string }{
-		{"无背景颜色", ""}, {"白色", "FFFFFF"}, {"浅灰", "F2F3F5"}, {"浅蓝", "DBEAFE"},
-		{"浅绿", "DCFCE7"}, {"浅黄", "FEF3C7"}, {"浅粉", "FCE7F3"},
+		{i18n.T("word.appearance.noBackgroundColor"), ""}, {i18n.T("word.appearance.white"), "FFFFFF"}, {i18n.T("word.appearance.lightGray"), "F2F3F5"}, {i18n.T("word.appearance.lightBlue"), "DBEAFE"},
+		{i18n.T("word.appearance.lightGreen"), "DCFCE7"}, {i18n.T("word.appearance.lightYellow"), "FEF3C7"}, {i18n.T("word.appearance.lightPink"), "FCE7F3"},
 	} {
 		items = append(items, widget.MenuItem{Label: option.name,
 			Checked: option.color == v.editor.Document.PageBackground,
@@ -32,7 +33,7 @@ func (s *Shell) wordBackgroundMenu(c *ui.Context, v *wordDocument, bounds geom.R
 				c.Invalidate()
 			}})
 	}
-	widget.OpenMenu(c, "背景", items, geom.Pt(bounds.X, bounds.Bottom()+3))
+	widget.OpenMenu(c, i18n.T("ribbon.toolbar.background"), items, geom.Pt(bounds.X, bounds.Bottom()+3))
 }
 
 func (s *Shell) openWordBorder(v *wordDocument) {
@@ -53,12 +54,12 @@ func (s *Shell) openWordBorder(v *wordDocument) {
 func (s *Shell) drawWordBorder(c *ui.Context, v *wordDocument) {
 	state := &v.border
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "页面边框", Width: 420, Centered: true,
+		Title: i18n.T("ribbon.toolbar.pageBorders"), Width: 420, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				wordSelectField(c, "样式", &state.style, wordOptions([]string{"none", "single", "double", "dashed"}, []string{"无", "单线", "双线", "虚线"}))
-				wordTextField(c, "颜色", &state.color)
-				wordTextField(c, "宽度（磅）", &state.width)
+				wordSelectField(c, i18n.T("word.appearance.style"), &state.style, wordOptions([]string{"none", "single", "double", "dashed"}, []string{i18n.T("ribbon.toolbar.none"), i18n.T("word.appearance.singleLine"), i18n.T("word.appearance.doubleLine"), i18n.T("word.appearance.dashedLine")}))
+				wordTextField(c, i18n.T("word.appearance.color"), &state.color)
+				wordTextField(c, i18n.T("word.appearance.widthPt"), &state.width)
 			}, layout.Pad(16), layout.Gap(8))
 		},
 		OnOK: func() bool {
@@ -66,7 +67,7 @@ func (s *Shell) drawWordBorder(c *ui.Context, v *wordDocument) {
 			value := strings.TrimPrefix(state.color, "#")
 			_, colorErr := strconv.ParseUint(value, 16, 24)
 			if state.style != "none" && (err != nil || !(width >= .25 && width <= 12) || len(value) != 6 || colorErr != nil) {
-				widget.Toast("请输入有效的颜色和线宽")
+				widget.Toast(i18n.T("word.appearance.enterAValidColorAndLineWidth"))
 				return false
 			}
 			s.changeWordPage(v, func(section *docx.Section) {

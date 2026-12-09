@@ -8,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/widget"
@@ -22,7 +23,7 @@ type pdfAppearance struct {
 }
 
 func (s *Shell) registerPDFAppearance(add func(command.Command)) {
-	add(command.Command{ID: "pd:crop", Label: "裁剪", Enabled: s.pdfEditable, Run: func(string) {
+	add(command.Command{ID: "pd:crop", Label: i18n.T("ribbon.toolbar.crop"), Enabled: s.pdfEditable, Run: func(string) {
 		s.setPDFTool(s.activePDF(), "crop")
 	}})
 }
@@ -34,32 +35,32 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 	}
 	var items []widget.MenuItem
 	switch title {
-	case "水印":
-		for _, item := range [][2]string{{"内部资料", "内部资料 请勿外传"}, {"机密", "机密"}, {"草稿", "草稿"}} {
+	case i18n.T("ribbon.toolbar.watermark"):
+		for _, item := range [][2]string{{i18n.T("word.watermark.internalUseOnly"), i18n.T("word.watermark.internalUseOnlyDoNotDistribute")}, {i18n.T("word.watermark.confidential"), i18n.T("word.watermark.confidential")}, {i18n.T("word.watermark.draft"), i18n.T("word.watermark.draft")}} {
 			items = append(items, widget.MenuItem{Label: item[0], Run: func() {
 				s.setPDFWatermark(v, engine.Watermark{Text: item[1], Color: [3]uint8{229, 72, 77}, Diagonal: true})
 			}})
 		}
-		items = append(items, widget.MenuItem{Separator: true}, widget.MenuItem{Label: "自定义水印…", Icon: "water", Run: func() {
+		items = append(items, widget.MenuItem{Separator: true}, widget.MenuItem{Label: i18n.T("word.watermark.customWatermark"), Icon: "water", Run: func() {
 			d := &v.appearance
 			if d.watermark == "" {
-				d.watermark, d.watermarkColor, d.watermarkRange, d.watermarkLayout = "内部资料 请勿外传", "浅红", "整篇文档", "倾斜"
+				d.watermark, d.watermarkColor, d.watermarkRange, d.watermarkLayout = i18n.T("word.watermark.internalUseOnlyDoNotDistribute"), i18n.T("word.watermark.lightRed"), i18n.T("word.watermark.entireDocument"), i18n.T("ribbon.toolbar.italic")
 			}
 			d.watermarkOpen = true
-		}}, widget.MenuItem{Label: "删除水印", Icon: "trash", Run: func() {
+		}}, widget.MenuItem{Label: i18n.T("word.watermark.removeWatermark"), Icon: "trash", Run: func() {
 			s.setPDFWatermark(v, engine.Watermark{})
 		}})
-	case "背景":
+	case i18n.T("ribbon.toolbar.background"):
 		for _, entry := range []struct {
 			label string
 			rgb   [3]uint8
 		}{
-			{"无背景", [3]uint8{255, 255, 255}}, {"浅红", [3]uint8{255, 239, 240}},
-			{"浅黄", [3]uint8{255, 247, 224}}, {"浅蓝", [3]uint8{234, 245, 252}},
+			{i18n.T("pdf.appearance.noBackground"), [3]uint8{255, 255, 255}}, {i18n.T("word.watermark.lightRed"), [3]uint8{255, 239, 240}},
+			{i18n.T("word.appearance.lightYellow"), [3]uint8{255, 247, 224}}, {i18n.T("word.appearance.lightBlue"), [3]uint8{234, 245, 252}},
 		} {
 			col := color.NRGBA{R: entry.rgb[0], G: entry.rgb[1], B: entry.rgb[2], A: 255}
 			items = append(items, widget.MenuItem{Label: entry.label, Swatch: &col, Run: func() {
-				s.runPDFRewrite(v, "背景已更新", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				s.runPDFRewrite(v, i18n.T("pdf.appearance.backgroundUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 					return engine.SetPDFBackground(ctx, doc, entry.rgb)
 				})
 			}})
@@ -72,7 +73,7 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 }
 
 func (s *Shell) setPDFWatermark(v *pdfDocument, options engine.Watermark) bool {
-	return s.runPDFRewrite(v, "水印已更新", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+	return s.runPDFRewrite(v, i18n.T("pdf.appearance.watermarkUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 		return engine.SetPDFWatermark(ctx, doc, options)
 	})
 }
@@ -80,9 +81,9 @@ func (s *Shell) setPDFWatermark(v *pdfDocument, options engine.Watermark) bool {
 func (s *Shell) drawPDFAppearanceDialogs(c *ui.Context, v *pdfDocument) {
 	d := &v.appearance
 	ui.ConfigProvider(c).PrimaryColor(s.palette().PDF).Body(func() {
-		widget.Dialog(c, &widget.DialogSpec{Title: "裁剪页面", Width: 400, Centered: true, OK: "裁剪",
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.appearance.cropPages"), Width: 400, Centered: true, OK: i18n.T("ribbon.toolbar.crop"),
 			Body: func(c *ui.Context, _ int) {
-				ui.Column(c, func() { ui.Checkbox(c, "应用到全部页面", &d.cropAll) }, layout.Pad(16))
+				ui.Column(c, func() { ui.Checkbox(c, i18n.T("pdf.appearance.applyToAllPages"), &d.cropAll) }, layout.Pad(16))
 			},
 			OnOK: func() bool {
 				pages := []int{d.cropPage}
@@ -93,7 +94,7 @@ func (s *Shell) drawPDFAppearanceDialogs(c *ui.Context, v *pdfDocument) {
 						}
 					}
 				}
-				if !s.runPDFRewrite(v, "页面已裁剪", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				if !s.runPDFRewrite(v, i18n.T("pdf.appearance.pagesCropped"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 					return engine.CropPDFPages(ctx, doc, pages, d.crop)
 				}) {
 					return false
@@ -101,18 +102,24 @@ func (s *Shell) drawPDFAppearanceDialogs(c *ui.Context, v *pdfDocument) {
 				s.setPDFTool(v, "select")
 				return true
 			}}, &d.cropOpen)
-		widget.Dialog(c, &widget.DialogSpec{Title: "自定义水印", Width: 420, Centered: true,
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.watermark.customWatermark2"), Width: 420, Centered: true,
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					s.pdfFormRow(c, "文字", func() { ui.Input(c, &d.watermark).A11yLabel("文字").Layout(layout.Grow(1)) })
-					s.pdfFormRow(c, "颜色", func() { ui.Select(c, &d.watermarkColor, ui.Opts("浅红", "浅灰", "浅蓝")).Layout(layout.Grow(1)) })
-					s.pdfFormRow(c, "版式", func() { ui.RadioGroup(c, &d.watermarkLayout, ui.Opts("倾斜", "水平")) })
-					s.pdfFormRow(c, "应用于", func() { ui.Select(c, &d.watermarkRange, ui.Opts("整篇文档", "当前页")).Layout(layout.Grow(1)) })
+					s.pdfFormRow(c, i18n.T("word.watermark.text"), func() { ui.Input(c, &d.watermark).A11yLabel(i18n.T("word.watermark.text")).Layout(layout.Grow(1)) })
+					s.pdfFormRow(c, i18n.T("word.appearance.color"), func() {
+						ui.Select(c, &d.watermarkColor, ui.Opts(i18n.T("word.watermark.lightRed"), i18n.T("word.appearance.lightGray"), i18n.T("word.appearance.lightBlue"))).A11yLabel(i18n.T("word.appearance.color")).Layout(layout.Grow(1))
+					})
+					s.pdfFormRow(c, i18n.T("ribbon.toolbar.layout"), func() {
+						ui.RadioGroup(c, &d.watermarkLayout, ui.Opts(i18n.T("ribbon.toolbar.italic"), i18n.T("word.watermark.horizontal")))
+					})
+					s.pdfFormRow(c, i18n.T("word.watermark.applyTo"), func() {
+						ui.Select(c, &d.watermarkRange, ui.Opts(i18n.T("word.watermark.entireDocument"), i18n.T("word.watermark.currentPage"))).A11yLabel(i18n.T("word.watermark.applyTo")).Layout(layout.Grow(1))
+					})
 				}, layout.Pad(16), layout.Gap(10))
 			}, OnOK: func() bool {
-				opt := engine.Watermark{Text: d.watermark, Diagonal: d.watermarkLayout == "倾斜"}
-				opt.Color = map[string][3]uint8{"浅红": {229, 72, 77}, "浅灰": {31, 35, 40}, "浅蓝": {43, 108, 240}}[d.watermarkColor]
-				if d.watermarkRange == "当前页" {
+				opt := engine.Watermark{Text: d.watermark, Diagonal: d.watermarkLayout == i18n.T("ribbon.toolbar.italic")}
+				opt.Color = map[string][3]uint8{i18n.T("word.watermark.lightRed"): {229, 72, 77}, i18n.T("word.appearance.lightGray"): {31, 35, 40}, i18n.T("word.appearance.lightBlue"): {43, 108, 240}}[d.watermarkColor]
+				if d.watermarkRange == i18n.T("word.watermark.currentPage") {
 					opt.Pages = []int{v.Current}
 				}
 				return s.setPDFWatermark(v, opt)

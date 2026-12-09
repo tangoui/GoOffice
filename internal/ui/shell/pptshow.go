@@ -17,6 +17,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/uihost"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/ui/slidepaint"
@@ -42,7 +43,7 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 	s.pptLaunch = func(v *pptDocument, show *pptShowState) {
 		app.Post(func() {
 			surfaceOpts := tango.SurfaceOptions{
-				Title: "GoOffice 放映", Width: 1400, Height: 900, Centered: true, Resizable: true, Auxiliary: true,
+				Title: i18n.T("slides.show.goofficeSlideShow"), Width: 1400, Height: 900, Centered: true, Resizable: true, Auxiliary: true,
 				Appearance: tango.Appearance{TitleBar: tango.TitleBarNone},
 			}
 			for _, display := range s.pptDisplays() {
@@ -57,7 +58,7 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 			runner, surface, err := uihost.Open(app, uihost.Options{Surface: surfaceOpts, Flavor: NewTangoTheme}, func(c *ui.Context) { s.drawPPTShow(c, v, show) }, ui.RunnerOptions{})
 			if err != nil {
 				v.show = nil
-				widget.Toast("无法启动放映：" + err.Error())
+				widget.Toast(i18n.T("slides.show.couldnTStartTheSlideShow") + err.Error())
 				return
 			}
 			show.media.post = runner.Post
@@ -71,7 +72,7 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 			})
 			if err := surface.Fullscreen(); err != nil {
 				surface.Close()
-				widget.Toast("无法进入全屏：" + err.Error())
+				widget.Toast(i18n.T("slides.show.couldnTEnterFullScreen") + err.Error())
 				return
 			}
 			surface.Focus()
@@ -90,7 +91,7 @@ func (s *Shell) startPPTShowMode(v *pptDocument, index int, presenter bool, mode
 	v.edit = nil
 	state := slideview.NewShow(slices.Clone(v.p.Slides), index, time.Now)
 	if state.Ended {
-		widget.Toast("没有可以放映的幻灯片")
+		widget.Toast(i18n.T("slides.show.thereAreNoSlidesToShow"))
 		return
 	}
 	state.Loop = mode == pptShowStandard && (v.flags["ploop"] || v.anim.showMode == "kiosk")
@@ -127,7 +128,11 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 			s.drawPPTShowMedia(c, v, show)
 			return
 		}
-		page := ui.Div(c, layout.Fill()).Semantics(a11y.RoleGroup, "幻灯片放映")
+		page := ui.StackBox(c, func() {
+			if c.A11yEnabled() && !state.Ended && state.Index < len(state.Slides) && state.Blank == "" {
+				drawAccessibleSlideText(c, state.Slides[state.Index].Shapes)
+			}
+		}, layout.Fill()).Semantics(a11y.RoleGroup, i18n.T("slides.show.slideShow"))
 		page.Paint(func(l *paint.List, r geom.Rect) {
 			width := min(r.W*.96, 1100)
 			show.media.pageRect = geom.R(r.X+(r.W-width)/2, r.Y, width, r.H)
@@ -138,14 +143,14 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 			c.Invalidate()
 		}
 		ui.Row(c, func() {
-			label(c, "← → 翻页 · 点击下一步 · Esc 退出放映", 12, color.NRGBA{R: 255, G: 255, B: 255, A: 145})
+			label(c, i18n.T("slides.show.toNavigateClickToAdvanceEscToExit"), 12, color.NRGBA{R: 255, G: 255, B: 255, A: 145})
 		}, layout.Abs(0, layout.Unset, 0, 14), layout.Center()).A11yHidden()
 		ui.Row(c, func() {
 			for _, control := range []struct {
 				icon, title string
 				run         func()
 			}{
-				{"prev", "上一页", state.Prev}, {"next", "下一页", state.Next}, {"speaker", "演讲者视图", func() { show.presenter = true }}, {"x", "结束放映", state.End},
+				{"prev", i18n.T("slides.show.previousPage"), state.Prev}, {"next", i18n.T("slides.show.nextPage"), state.Next}, {"speaker", i18n.T("ribbon.toolbar.presenterView"), func() { show.presenter = true }}, {"x", i18n.T("slides.show.endShow"), state.End},
 			} {
 				box := ui.Row(c, func() { s.symbol(c, control.icon, 16, showWhite) }, layout.Size(30, 30), layout.Center(), layout.Middle()).Radius(15).Bg(showButton)
 				if buttonHit(c, box, control.title, false, showDark).Clicked {
@@ -155,7 +160,7 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 			}
 		}, layout.Abs(16, layout.Unset, layout.Unset, 14), layout.Gap(4))
 		s.drawPPTShowMedia(c, v, show)
-	}, layout.Fill()).Bg(showBlack).Semantics(a11y.RoleGroup, "放映窗口").A11yKeyboard()
+	}, layout.Fill()).Bg(showBlack).Semantics(a11y.RoleGroup, i18n.T("slides.show.slideShowWindow")).A11yKeyboard()
 	area.Focusable(input.CursorDefault)
 	if c.Focused() == 0 {
 		c.SetFocus(area.ID())
@@ -349,7 +354,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 	c.WakeAt(c.Now().Add(500 * time.Millisecond))
 	button := func(title string, run func()) {
 		buttonColor := showButton
-		if title == "结束放映" {
+		if title == i18n.T("slides.show.endShow") {
 			buttonColor = color.NRGBA{R: 229, G: 72, B: 77, A: 255}
 		}
 		box := ui.Row(c, func() { label(c, title, 13, showWhite) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(buttonColor).Radius(6)
@@ -363,25 +368,25 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 			s.symbol(c, "timer", 16, showWhite)
 			n := int(p.Elapsed.Seconds())
 			label(c, fmt.Sprintf("%02d:%02d:%02d", n/3600, n/60%60, n%60), 22, showWhite)
-			pause := "暂停"
+			pause := i18n.T("slides.media_show.pause")
 			if p.Paused {
-				pause = "继续"
+				pause = i18n.T("slides.show.resume")
 			}
 			button(pause, state.ToggleTimer)
-			button("重新计时", state.ResetTimer)
+			button(i18n.T("slides.show.restartTimer"), state.ResetTimer)
 			if show.media.mode == pptShowRehearsal {
-				label(c, "排练计时", 14, showWhite)
+				label(c, i18n.T("ribbon.toolbar.rehearseTimings"), 14, showWhite)
 			}
 			if show.media.mode == pptShowNarration {
 				m := &show.media
 				switch {
 				case m.recordingBusy:
-					label(c, "正在处理旁白…", 14, showWhite)
+					label(c, i18n.T("slides.show.processingNarration"), 14, showWhite)
 				case m.record != nil:
-					label(c, fmt.Sprintf("录制中 %02d:%02d", int(time.Since(m.recordAt).Minutes()), int(time.Since(m.recordAt).Seconds())%60), 14, showWhite)
-					button("停止录制", func() { s.finishPPTNarration(v, m) })
+					label(c, fmt.Sprintf(i18n.T("slides.show.recording"), int(time.Since(m.recordAt).Minutes()), int(time.Since(m.recordAt).Seconds())%60), 14, showWhite)
+					button(i18n.T("slides.show.stopRecording"), func() { s.finishPPTNarration(v, m) })
 				default:
-					button("开始录制", func() { s.togglePPTNarration(v, m, state.Slides[state.Index]) })
+					button(i18n.T("slides.show.startRecording"), func() { s.togglePPTNarration(v, m, state.Slides[state.Index]) })
 				}
 				if m.clipError != "" {
 					label(c, m.clipError, 13, showWhite)
@@ -389,7 +394,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 			}
 			ui.Div(c, layout.Grow(1))
 			label(c, c.Now().Format("15:04"), 13, showWhite)
-			button("结束放映", state.End)
+			button(i18n.T("slides.show.endShow"), state.End)
 		}, layout.H(46), layout.Gap(18), layout.PadVH(0, 18), layout.Middle())
 		width := c.Size().W
 		ui.Row(c, func() {
@@ -400,45 +405,45 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 				l.Shadows(bounds, geom.Rad(0), []paint.Shadow{{Y: 8, Blur: 30, Color: color.NRGBA{A: 128}}})
 				paintShowFrame(l, v, state, bounds)
 			})
-			if current.Interact(input.CursorPointer).Clicked {
+			if buttonHit(c, current, i18n.T("slides.show.nextPage"), false, showDark).Clicked {
 				state.Next()
 				c.Invalidate()
 			}
 			ui.Column(c, func() {
-				label(c, "下一张", 12, showWhite)
+				label(c, i18n.T("slides.show.nextSlide"), 12, showWhite)
 				next := ui.Div(c, layout.H((width-54)*.37*.5625)).Bg(showBlack)
 				next.Paint(func(l *paint.List, r geom.Rect) {
 					if p.Next >= 0 {
 						bounds, scale := fitShow(r, v.p)
 						slidepaint.Paint(l, state.Slides[p.Next], v.p, scale, slidepaint.Opt{Origin: geom.Pt(bounds.X, bounds.Y), Assets: v.images})
 					} else {
-						slidepaint.DrawText(l, slidepaint.TextSpan{Text: "放映结束", Origin: geom.Pt(r.X+r.W/2-26, r.Y+r.H/2), Size: 13, Color: showWhite})
+						slidepaint.DrawText(l, slidepaint.TextSpan{Text: i18n.T("slides.show.endOfSlideShow"), Origin: geom.Pt(r.X+r.W/2-26, r.Y+r.H/2), Size: 13, Color: showWhite})
 					}
 				})
-				label(c, "备注", 12, showWhite)
+				label(c, i18n.T("slides.notes"), 12, showWhite)
 				ui.Scroll(c, func() {
 					value := p.Notes
 					if value == "" {
-						value = "（这一页没有备注）"
+						value = i18n.T("slides.show.noNotesOnThisSlide")
 					}
 					label(c, value, 15, showWhite)
-				}, layout.Grow(1), layout.Pad(14)).Label("放映备注")
+				}, layout.Grow(1), layout.Pad(14)).Label(i18n.T("slides.show.slideShowNotes"))
 			}, layout.Grow(1), layout.MinW(0), layout.Gap(10))
 		}, layout.Grow(1), layout.MinH(0), layout.Gap(18), layout.Pad(18))
 		ui.Row(c, func() {
-			button("上一张", state.Prev)
-			label(c, fmt.Sprintf("第 %d / %d 张", p.Page, p.Total), 13, showWhite)
-			button("下一张", state.Next)
-			box := ui.Row(c, func() { label(c, "全部幻灯片", 13, showWhite) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(showButton).Radius(6)
-			if buttonHit(c, box, "全部幻灯片", false, showDark).Clicked {
+			button(i18n.T("slides.show.previousSlide"), state.Prev)
+			label(c, fmt.Sprintf(i18n.T("slides.show.slide"), p.Page, p.Total), 13, showWhite)
+			button(i18n.T("slides.show.nextSlide"), state.Next)
+			box := ui.Row(c, func() { label(c, i18n.T("slides.show.allSlides"), 13, showWhite) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(showButton).Radius(6)
+			if buttonHit(c, box, i18n.T("slides.show.allSlides"), false, showDark).Clicked {
 				var items []widget.MenuItem
 				for i, slide := range state.Slides {
 					if !slide.Hidden {
-						items = append(items, widget.MenuItem{Label: fmt.Sprintf("第 %d 张", i+1), Run: func() { state.Jump(i); c.Invalidate() }})
+						items = append(items, widget.MenuItem{Label: fmt.Sprintf(i18n.T("slides.show.slide2"), i+1), Run: func() { state.Jump(i); c.Invalidate() }})
 					}
 				}
 				r := box.Rect()
-				widget.OpenMenu(c, "全部幻灯片", items, geom.Pt(r.X, r.Y))
+				widget.OpenMenu(c, i18n.T("slides.show.allSlides"), items, geom.Pt(r.X, r.Y))
 			}
 		}, layout.H(52), layout.Center(), layout.Middle(), layout.Gap(10))
 	}, layout.Fill()).Bg(showDark)

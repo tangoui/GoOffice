@@ -12,13 +12,16 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
 
 func xlsPtr[T any](value T) *T { return &value }
 
-var xlsFormatNames = []string{"常规", "数值", "货币", "会计专用", "百分比", "科学记数", "日期", "文本"}
+var xlsFormatNames = i18n.ByLocale(func() []string {
+	return []string{i18n.T("ribbon.toolbar.general"), i18n.T("ribbon.toolbar.number"), i18n.T("ribbon.toolbar.currency"), i18n.T("ribbon.toolbar.accounting"), i18n.T("ribbon.toolbar.percentage"), i18n.T("ribbon.toolbar.scientific"), i18n.T("ribbon.toolbar.date"), i18n.T("ribbon.toolbar.text")}
+})
 var xlsFormatCodes = []string{"General", "#,##0.00", "¥#,##0.00", "¥ #,##0.00", "0.0%", "0.00E+00", "yyyy/m/d", "@"}
 var xlsFontNames = []string{"微软雅黑", "宋体", "等线", "黑体", "楷体", "Arial", "Times New Roman"}
 
@@ -51,7 +54,7 @@ func (x *xlsDocument) applyStyle(patch sheet.StylePatch) error {
 		}
 		for _, name := range names {
 			if x.book.Sheet(name).Protected() {
-				return fmt.Errorf("工作表“%s”已保护，无法设置单元格格式", name)
+				return fmt.Errorf(i18n.T("sheet.format.worksheetIsProtectedCellsCanTBeFormatted"), name)
 			}
 			ops = append(ops, sheet.SetStyle{Sheet: name, Rng: region, Patch: patch})
 		}
@@ -106,7 +109,7 @@ func sheetCellPreview(ws *sheet.Sheet, at sheet.Ref, format string) string {
 func (x *xlsDocument) applyCellFormat() error {
 	value, err := strconv.ParseFloat(x.format.size, 64)
 	if err != nil || value < 1 || value > 409 {
-		return fmt.Errorf("请输入有效字号")
+		return i18n.Error("sheet.format.enterAValidFontSize")
 	}
 	x.format.style.Font.Size = value
 	return x.applyStyle(xlsFullStyle(x.format.style))
@@ -120,10 +123,10 @@ func (s *Shell) drawXLSFormat(c *ui.Context, x *xlsDocument) {
 	st := &d.style
 	p := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "单元格格式", Width: 560, Centered: true,
+		Title: i18n.T("sheet.format.formatCells"), Width: 560, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Row(c, func() {
-				for i, name := range []string{"数字", "对齐", "字体", "边框", "图案", "保护"} {
+				for i, name := range []string{i18n.T("sheet.format.number"), i18n.T("ribbon.toolbar.align"), i18n.T("ribbon.toolbar.font"), i18n.T("ribbon.toolbar.border"), i18n.T("sheet.format.pattern"), i18n.T("sheet.format.protect")} {
 					color := p.Ink2
 					if i == d.tab {
 						color = p.XLS
@@ -143,21 +146,21 @@ func (s *Shell) drawXLSFormat(c *ui.Context, x *xlsDocument) {
 				case 0:
 					s.drawXLSNumbers(c, x)
 				case 1:
-					s.xlsField(c, "水平对齐", &st.HAlign, xlsOptions([]string{"常规", "左对齐", "居中", "右对齐"}, []string{"general", "left", "center", "right"}))
-					s.xlsField(c, "垂直对齐", &st.VAlign, xlsOptions([]string{"靠上", "居中", "靠下"}, []string{"top", "center", "bottom"}))
-					ui.Checkbox(c, "自动换行", &st.Wrap)
+					s.xlsField(c, i18n.T("sheet.format.horizontalAlignment"), &st.HAlign, xlsOptions([]string{i18n.T("ribbon.toolbar.general"), i18n.T("ribbon.toolbar.alignLeft"), i18n.T("ribbon.toolbar.center"), i18n.T("ribbon.toolbar.alignRight")}, []string{"general", "left", "center", "right"}))
+					s.xlsField(c, i18n.T("sheet.format.verticalAlignment"), &st.VAlign, xlsOptions([]string{i18n.T("sheet.format.top"), i18n.T("ribbon.toolbar.center"), i18n.T("sheet.format.bottom")}, []string{"top", "center", "bottom"}))
+					ui.Checkbox(c, i18n.T("ribbon.toolbar.wrapText"), &st.Wrap)
 				case 2:
-					s.xlsField(c, "字体", &st.Font.Name, ui.Opts(xlsFontNames...))
-					s.xlsField(c, "字号", &d.size, ui.Opts("8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36"))
+					s.xlsField(c, i18n.T("ribbon.toolbar.font"), &st.Font.Name, ui.Opts(xlsFontNames...))
+					s.xlsField(c, i18n.T("ribbon.toolbar.fontSize"), &d.size, ui.Opts("8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36"))
 					ui.Row(c, func() {
-						ui.Checkbox(c, "加粗", &st.Font.Bold)
-						ui.Checkbox(c, "倾斜", &st.Font.Italic)
-						ui.Checkbox(c, "删除线", &st.Font.Strike)
+						ui.Checkbox(c, i18n.T("ribbon.toolbar.bold"), &st.Font.Bold)
+						ui.Checkbox(c, i18n.T("ribbon.toolbar.italic"), &st.Font.Italic)
+						ui.Checkbox(c, i18n.T("ribbon.toolbar.strikethrough"), &st.Font.Strike)
 					}, layout.Gap(14))
-					s.xlsField(c, "下划线", &st.Font.Underline, xlsOptions([]string{"无", "单下划线", "双下划线"}, []string{"", "single", "double"}))
-					s.xlsField(c, "颜色", &st.Font.Color, nil)
+					s.xlsField(c, i18n.T("ribbon.toolbar.underline"), &st.Font.Underline, xlsOptions([]string{i18n.T("ribbon.toolbar.none"), i18n.T("sheet.format.singleUnderline"), i18n.T("sheet.format.doubleUnderline")}, []string{"", "single", "double"}))
+					s.xlsField(c, i18n.T("word.appearance.color"), &st.Font.Color, nil)
 				case 3:
-					for i, field := range []string{"左框线", "右框线", "上框线", "下框线"} {
+					for i, field := range []string{i18n.T("sheet.format.leftBorder"), i18n.T("sheet.format.rightBorder"), i18n.T("sheet.format.topBorder"), i18n.T("sheet.format.bottomBorder")} {
 						checked := st.Border[i].Style > 0
 						if ui.Checkbox(c, field, &checked).Changed() {
 							st.Border[i] = sheet.BorderSide{}
@@ -167,11 +170,11 @@ func (s *Shell) drawXLSFormat(c *ui.Context, x *xlsDocument) {
 						}
 					}
 				case 4:
-					s.xlsField(c, "填充颜色", &st.Fill, nil)
+					s.xlsField(c, i18n.T("ribbon.toolbar.fillColor"), &st.Fill, nil)
 					ui.Div(c, layout.H(53)).Bg(xlsColor(st.Fill, p.Panel2)).Border(1, p.Line).Radius(5)
 				case 5:
-					ui.Checkbox(c, "锁定", &st.Locked)
-					ui.Checkbox(c, "隐藏公式", &st.FormulaHidden)
+					ui.Checkbox(c, i18n.T("sheet.format.locked"), &st.Locked)
+					ui.Checkbox(c, i18n.T("sheet.format.hideFormulas"), &st.FormulaHidden)
 				}
 			}, layout.Pad(16), layout.MinH(210), layout.Gap(9))
 		},
@@ -208,29 +211,29 @@ func (s *Shell) drawXLSNumbers(c *ui.Context, x *xlsDocument) {
 		}
 	}
 	desc := []string{
-		"常规单元格格式不包含任何特定的数字格式。",
-		"数值格式用于一般数字的表示。",
-		"货币格式用于表示一般货币数值。",
-		"会计格式可对一列数值进行货币符号和小数点对齐。",
-		"把单元格中数值乘以 100，并以百分数形式显示。",
-		"以科学记数法显示数字。",
-		"日期格式把日期序列数显示为日期。",
-		"文本格式中，数字作为文本处理，显示的内容与输入的完全一致。",
+		i18n.T("sheet.format.generalCellsHaveNoSpecificNumberFormat"),
+		i18n.T("sheet.format.numberIsUsedForGeneralDisplayOfNumbers"),
+		i18n.T("sheet.format.currencyIsUsedForGeneralMonetaryValues"),
+		i18n.T("sheet.format.accountingAlignsCurrencySymbolsAndDecimalPointsIn"),
+		i18n.T("sheet.format.multipliesTheCellValueBy100AndDisplays"),
+		i18n.T("sheet.format.displaysNumbersInScientificNotation"),
+		i18n.T("sheet.format.displaysDateSerialNumbersAsDates"),
+		i18n.T("sheet.format.textTreatsNumbersAsTextAndDisplaysThem"),
 	}
 	ui.Row(c, func() {
 		ui.Column(c, func() {
-			s.xlsDialogSection(c, "分类")
+			s.xlsDialogSection(c, i18n.T("sheet.format.category"))
 			ui.Column(c, func() {
 				for _, i := range names {
 					ink := p.Ink
 					if i == cat {
 						ink = p.XLS
 					}
-					box := ui.Row(c, func() { label(c, xlsFormatNames[i], 12.8, ink) }, layout.H(28), layout.PadVH(0, 8), layout.Middle()).Radius(4)
+					box := ui.Row(c, func() { label(c, xlsFormatNames()[i], 12.8, ink) }, layout.H(28), layout.PadVH(0, 8), layout.Middle()).Radius(4)
 					if i == cat {
 						box.Bg(p.KindSoft(x.doc.Kind)).A11yState(a11y.Selected)
 					}
-					if buttonHit(c, box, xlsFormatNames[i], false, p.Hover).Clicked {
+					if buttonHit(c, box, xlsFormatNames()[i], false, p.Hover).Clicked {
 						st.NumFmt = xlsFormatCodes[i]
 						c.Invalidate()
 					}
@@ -240,11 +243,11 @@ func (s *Shell) drawXLSNumbers(c *ui.Context, x *xlsDocument) {
 		ui.Column(c, func() {
 			ws, v := x.current()
 			d.preview = sheetCellPreview(ws, v.Active(), st.NumFmt)
-			s.xlsDialogSection(c, "示例")
+			s.xlsDialogSection(c, i18n.T("sheet.format.sample"))
 			ui.Row(c, func() { label(c, d.preview, 13, p.Ink).FontFamily("monospace") }, layout.H(36), layout.PadVH(0, 10), layout.Middle()).Bg(p.Panel2).Border(1, p.Line).Radius(6)
 			if cat >= 1 && cat <= 5 {
 				ui.Row(c, func() {
-					label(c, "小数位数", 12.8, p.Ink2).Layout(layout.Grow(1))
+					label(c, i18n.T("sheet.format.decimalPlaces"), 12.8, p.Ink2).Layout(layout.Grow(1))
 					if s.xlsDialogButton(c, "−", false, false) {
 						st.NumFmt = xlsChangeDecimals(st.NumFmt, -1)
 					}
@@ -261,7 +264,7 @@ func (s *Shell) xlsField(c *ui.Context, title string, value *string, choices []u
 	ui.Row(c, func() {
 		label(c, title, 12.8, s.palette().Ink2).Layout(layout.W(85), layout.Shrink(0))
 		if len(choices) > 0 {
-			ui.Select(c, value, choices).Layout(layout.Grow(1), layout.MinW(0))
+			ui.Select(c, value, choices).A11yLabel(title).Layout(layout.Grow(1), layout.MinW(0))
 		} else {
 			ui.Input(c, value).A11yLabel(title).Layout(layout.Grow(1), layout.MinW(0))
 		}
@@ -277,7 +280,7 @@ func xlsOptions(labels, values []string) []ui.Option {
 }
 
 func xlsNumFormat(label string) string {
-	for i, name := range xlsFormatNames {
+	for i, name := range xlsFormatNames() {
 		if label == name {
 			return xlsFormatCodes[i]
 		}

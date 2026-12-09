@@ -8,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/theme"
@@ -44,18 +45,18 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 				label(c, title, 11.8, p.Ink3)
 			}
 			if d.PartialContent {
-				label(c, "部分内容无法显示", 11.8, p.Warn)
+				label(c, i18n.T("legacy.document.partialDisplay"), 11.8, p.Warn)
 			}
 			if wordReady {
-				words := fmt.Sprintf("字数 %d", word.editor.WordCount().Words)
+				words := fmt.Sprintf(i18n.T("statusbar.words"), word.editor.WordCount().Words)
 				box := ui.Row(c, func() { label(c, words, 11.8, p.Ink3) }, layout.H(24), layout.Middle())
 				if buttonHit(c, box, words, false, p.Hover).Clicked {
 					s.wordFormatCommand("d:count", "")
 					c.Invalidate()
 				}
-				check := ui.Row(c, func() { label(c, "拼写检查", 11.8, p.Ink3) }, layout.H(24), layout.Middle())
-				hit := buttonHit(c, check, "拼写检查", true, p.Hover)
-				s.controlTip(c, check, hit, "拼写检查", "", "M5")
+				check := ui.Row(c, func() { label(c, i18n.T("ribbon.toolbar.spelling"), 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				hit := buttonHit(c, check, i18n.T("ribbon.toolbar.spelling"), true, p.Hover)
+				s.controlTip(c, check, hit, i18n.T("ribbon.toolbar.spelling"), "", "M5")
 			}
 			ui.Div(c, layout.Grow(1))
 			if ppt != nil {
@@ -123,7 +124,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 				}
 			}, layout.Gap(1))
 			ui.Row(c, func() {
-				s.zoomButton(c, d, "缩小", "minus2", -workspace.ZoomStep)
+				s.zoomButton(c, d, i18n.T("statusbar.zoomOut"), "minus2", -workspace.ZoomStep)
 				ui.ConfigProvider(c).Components(uitheme.Components{Slider: uitheme.SliderToken{
 					RailSize: 3, RailBg: p.Line2, RailHoverBg: p.Line2, TrackBg: accent, TrackHoverBg: accent,
 					HandleSize: 12, HandleSizeHover: 12, HandleLineWidth: 1.5, HandleLineWidthHover: 1.5,
@@ -131,11 +132,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 				}}).Body(func() {
 					zoom := float64(d.Zoom)
 					if ui.Slider(c, &zoom, workspace.MinZoom, workspace.MaxZoom).Step(workspace.ZoomStep).
-						A11yLabel("缩放").Layout(layout.Size(100, 20), layout.Margin(geom.VH(0, 4))).Changed() {
+						A11yLabel(i18n.T("ribbon.toolbar.zoom2")).Layout(layout.Size(100, 20), layout.Margin(geom.VH(0, 4))).Changed() {
 						s.ws.SetZoom(d.ID, int(zoom))
 					}
 				})
-				s.zoomButton(c, d, "放大", "plus2", workspace.ZoomStep)
+				s.zoomButton(c, d, i18n.T("statusbar.zoomIn"), "plus2", workspace.ZoomStep)
 				percent := fmt.Sprintf("%d%%", d.Zoom)
 				box := ui.Row(c, func() { label(c, percent, 11.8, p.Ink2) },
 					layout.H(20), layout.MinW(38), layout.End(), layout.Middle()).Radius(4)
@@ -163,16 +164,16 @@ type statusControl struct{ label, icon string }
 func statusItems(k kind.Kind) (left, indicators []string, controls []statusControl) {
 	switch k {
 	case kind.PDF:
-		return []string{"页面 1 / 1", "未选中"}, nil,
-			[]statusControl{{"单页连续", "page1"}, {"双页", "cols"}, {"阅读模式", "read"}}
+		return []string{i18n.T("statusbar.page11"), i18n.T("pdf.nothingSelected")}, nil,
+			[]statusControl{{i18n.T("statusbar.singlePageContinuous"), "page1"}, {i18n.T("ribbon.toolbar.twoPages"), "cols"}, {i18n.T("ribbon.toolbar.readMode"), "read"}}
 	case kind.XLS:
-		return []string{"就绪"}, nil, []statusControl{{"普通", "grid"}, {"分页预览", "page1"}, {"护眼模式", "eye"}}
+		return []string{i18n.T("statusbar.ready")}, nil, []statusControl{{i18n.T("ribbon.toolbar.normal"), "grid"}, {i18n.T("ribbon.toolbar.pageBreakPreview"), "page1"}, {i18n.T("ribbon.toolbar.eyeComfortMode"), "eye"}}
 	case kind.DOC:
-		return []string{"页码 1 / 1"}, nil,
-			[]statusControl{{"页面视图", "page1"}, {"大纲", "olist"}, {"阅读模式", "read"}, {"Web 版式", "layout"}}
+		return []string{i18n.T("statusbar.page112")}, nil,
+			[]statusControl{{i18n.T("ribbon.toolbar.printLayout"), "page1"}, {i18n.T("ribbon.toolbar.outline"), "olist"}, {i18n.T("ribbon.toolbar.readMode"), "read"}, {i18n.T("ribbon.toolbar.webLayout"), "layout"}}
 	case kind.PPT:
-		return []string{"幻灯片 1 / 1"}, []string{"备注"},
-			[]statusControl{{"普通视图", "layout"}, {"幻灯片浏览", "grid"}, {"阅读视图", "read"}, {"从当前页放映", "play"}}
+		return []string{i18n.T("statusbar.slide11")}, []string{i18n.T("slides.notes")},
+			[]statusControl{{i18n.T("statusbar.normalView"), "layout"}, {i18n.T("ribbon.toolbar.slideSorter"), "grid"}, {i18n.T("ribbon.toolbar.readingView"), "read"}, {i18n.T("statusbar.fromCurrentSlide"), "play"}}
 	}
 	return nil, nil, nil
 }

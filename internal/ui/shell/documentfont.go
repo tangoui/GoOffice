@@ -3,6 +3,7 @@ package shell
 import (
 	"github.com/tangoui/tango/ui/text"
 	"gooffice/internal/core/fontfallback"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/workspace"
@@ -23,7 +24,7 @@ func documentFontStatus(doc *workspace.Doc) string {
 		replaced = view != nil && view.fontsReplaced
 	}
 	if replaced {
-		return "已替换缺失字体"
+		return i18n.T("word.font.missingFontsReplaced")
 	}
 	return ""
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	"github.com/xuri/excelize/v2"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/sheetview"
 	"gooffice/internal/ui/theme"
@@ -22,14 +23,14 @@ import (
 )
 
 const (
-	xlsPrintSheet = "打印活动工作表"
-	xlsPrintBook  = "打印整个工作簿"
-	xlsPrintRange = "打印选定区域"
-	xlsFitWidth   = "将所有列调整为一页"
-	xlsFitHeight  = "将所有行调整为一页"
-	xlsFitPage    = "将工作表调整为一页"
-	xlsNoFit      = "无缩放"
-	xlsA4         = "A4（21 × 29.7 厘米）"
+	xlsPrintSheet = "sheet.print.printSheet"
+	xlsPrintBook  = "sheet.print.printBook"
+	xlsPrintRange = "sheet.print.printRange"
+	xlsFitWidth   = "sheet.print.fitWidth"
+	xlsFitHeight  = "sheet.print.fitHeight"
+	xlsFitPage    = "sheet.print.fitPage"
+	xlsNoFit      = "sheet.print.noFit"
+	xlsA4         = "sheet.print.a4"
 )
 
 type xlsPrintView struct {
@@ -114,7 +115,7 @@ func xlsPaginateAxis(tracks []xlsPrintTrack, available float32) [][]xlsPrintTrac
 func (x *xlsDocument) openPrint() {
 	x.printView = xlsPrintView{
 		open: true, grid: true, headers: true, rangeMode: xlsPrintSheet, scaling: xlsFitWidth,
-		orientation: "纵向", paper: xlsA4, copies: "1", colour: "彩色",
+		orientation: "word.view.portrait", paper: xlsA4, copies: "1", colour: "pdf.print.color",
 	}
 	x.refreshPrint()
 }
@@ -123,14 +124,14 @@ func (x *xlsDocument) refreshPrint() {
 	v := &x.printView
 	width, height := float32(794), float32(1123)
 	switch v.paper {
-	case "A3（29.7 × 42 厘米）":
+	case "sheet.print.a329742Cm":
 		width, height = 1123, 1587
-	case "B5（17.6 × 25 厘米）":
+	case "sheet.print.b517625Cm":
 		width, height = 665, 945
 	case "Letter":
 		width, height = 816, 1056
 	}
-	if v.orientation == "横向" {
+	if v.orientation == "word.view.landscape" {
 		width, height = height, width
 	}
 	ws, view := x.current()
@@ -165,35 +166,43 @@ func (x *xlsDocument) refreshPrint() {
 	}
 }
 
+func localizedChoices(keys ...string) []ui.Option {
+	options := make([]ui.Option, len(keys))
+	for i, key := range keys {
+		options[i] = ui.Option{Label: i18n.T(key), Value: key}
+	}
+	return options
+}
+
 func (s *Shell) drawXLSPrint(c *ui.Context, x *xlsDocument) {
 	p := s.palette()
 	v := &x.printView
 	ui.StackBox(c, func() {
 		ui.Row(c, func() {
 			ui.Scroll(c, func() {
-				ui.Row(c, func() { s.symbol(c, "print", 18, p.Ink); label(c, "打印", 16, p.Ink).Strong() }, layout.Gap(8), layout.Middle())
-				label(c, "打印机", 12, p.Ink3)
-				label(c, "在系统打印窗口选择", 13, p.Ink)
-				s.xlsField(c, "份数", &v.copies, nil)
-				pdfDeskTitle(c, "页面", p)
-				s.pdfPropertySelect(c, "范围", &v.rangeMode, ui.Opts(xlsPrintSheet, xlsPrintBook, xlsPrintRange), x.refreshPrint)
-				if ui.Checkbox(c, "网格线", &v.grid).Changed() {
+				ui.Row(c, func() { s.symbol(c, "print", 18, p.Ink); label(c, i18n.T("shell.commands.print"), 16, p.Ink).Strong() }, layout.Gap(8), layout.Middle())
+				label(c, i18n.T("pdf.print.printer"), 12, p.Ink3)
+				label(c, i18n.T("pdf.print.selectInTheSystemPrintDialog"), 13, p.Ink)
+				s.xlsField(c, i18n.T("pdf.print.copies"), &v.copies, nil)
+				pdfDeskTitle(c, i18n.T("pdf.print.layout"), p)
+				s.pdfPropertySelect(c, i18n.T("pdf.print.range"), &v.rangeMode, localizedChoices(xlsPrintSheet, xlsPrintBook, xlsPrintRange), x.refreshPrint)
+				if ui.Checkbox(c, i18n.T("ribbon.toolbar.gridlines"), &v.grid).Changed() {
 					c.Invalidate()
 				}
-				if ui.Checkbox(c, "标题", &v.headers).Changed() {
+				if ui.Checkbox(c, i18n.T("shell.properties.title"), &v.headers).Changed() {
 					x.refreshPrint()
 				}
-				pdfDeskTitle(c, "纸张", p)
-				s.pdfPropertySelect(c, "方向", &v.orientation, ui.Opts("纵向", "横向"), x.refreshPrint)
-				s.pdfPropertySelect(c, "纸张", &v.paper, ui.Opts(xlsA4, "A3（29.7 × 42 厘米）", "B5（17.6 × 25 厘米）", "Letter"), x.refreshPrint)
-				s.pdfPropertySelect(c, "缩放", &v.scaling, ui.Opts(xlsNoFit, xlsFitPage, xlsFitWidth, xlsFitHeight), x.refreshPrint)
-				s.pdfPropertySelect(c, "颜色", &v.colour, ui.Opts("彩色", "黑白"), func() { c.Invalidate() })
+				pdfDeskTitle(c, i18n.T("word.view.paper"), p)
+				s.pdfPropertySelect(c, i18n.T("word.view.orientation"), &v.orientation, localizedChoices("word.view.portrait", "word.view.landscape"), x.refreshPrint)
+				s.pdfPropertySelect(c, i18n.T("word.view.paper"), &v.paper, append(localizedChoices(xlsA4, "sheet.print.a329742Cm", "sheet.print.b517625Cm"), ui.Option{Value: "Letter", Label: "Letter"}), x.refreshPrint)
+				s.pdfPropertySelect(c, i18n.T("ribbon.toolbar.zoom2"), &v.scaling, localizedChoices(xlsNoFit, xlsFitPage, xlsFitWidth, xlsFitHeight), x.refreshPrint)
+				s.pdfPropertySelect(c, i18n.T("word.appearance.color"), &v.colour, localizedChoices("pdf.print.color", "pdf.print.blackAndWhite"), func() { c.Invalidate() })
 				ui.Row(c, func() {
-					if s.xlsDialogButton(c, "取消", false, false) {
+					if s.xlsDialogButton(c, i18n.T("pdf.print.cancel"), false, false) {
 						v.open = false
 						c.Invalidate()
 					}
-					if s.xlsDialogButton(c, "打印", true, v.busy || len(v.pages) == 0 || x.calculating) {
+					if s.xlsDialogButton(c, i18n.T("shell.commands.print"), true, v.busy || len(v.pages) == 0 || x.calculating) {
 						s.dispatchXLSPrint(x)
 						c.Invalidate()
 					}
@@ -203,7 +212,7 @@ func (s *Shell) drawXLSPrint(c *ui.Context, x *xlsDocument) {
 			ui.Scroll(c, func() {
 				for i, page := range v.pages {
 					if i == 5 {
-						label(c, fmt.Sprintf("其余 %d 页将一并打印", len(v.pages)-i), 13, p.Ink3)
+						label(c, fmt.Sprintf(i18n.T("pdf.print.theOtherPagesWillAlsoBePrinted"), len(v.pages)-i), 13, p.Ink3)
 						break
 					}
 					maxW := float32(420)
@@ -213,16 +222,18 @@ func (s *Shell) drawXLSPrint(c *ui.Context, x *xlsDocument) {
 					ui.Key(c, i, func() {
 						ui.Div(c, layout.Size(maxW, maxW*page.height/page.width), layout.Shrink(0)).
 							Bg(p.Paper).Shadow(paperShadow()).Paint(func(l *paint.List, r geom.Rect) {
-							paintXLSPrintPage(c, l, r, page, v.grid, v.headers, v.colour == "黑白")
+							paintXLSPrintPage(c, l, r, page, v.grid, v.headers, v.colour == "pdf.print.blackAndWhite")
 						})
 					})
 				}
 				if len(v.pages) == 0 {
-					label(c, "没有要打印的页面", 13, p.Ink3)
+					label(c, i18n.T("word.print.thereAreNoPagesToPrint"), 13, p.Ink3)
 				}
 			}, layout.Grow(1), layout.MinW(0), layout.Pad(26), layout.Gap(18), layout.AlignItems(layout.AlignCenter)).Bg(p.Desk)
 		}, layout.Fill(), layout.Stretch())
-		ui.Row(c, func() { label(c, fmt.Sprintf("共 %d 页 · %s", len(v.pages), v.colour), 12, p.Ink2) },
+		ui.Row(c, func() {
+			label(c, fmt.Sprintf(i18n.T("sheet.print.pagesTotal"), len(v.pages), i18n.T(v.colour)), 12, p.Ink2)
+		},
 			layout.Abs(layout.Unset, layout.Unset, 16, 12), layout.PadVH(4, 8)).Bg(p.Panel).Radius(8)
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.App)
 }
@@ -326,7 +337,7 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 
 func makeXLSPrintPDF(pages []xlsPrintPage, grid, headers, gray bool) ([]byte, error) {
 	if len(pages) == 0 {
-		return nil, errors.New("没有要打印的页面")
+		return nil, errors.New(i18n.T("word.print.thereAreNoPagesToPrint"))
 	}
 	renders := make([]image.Image, 0, len(pages))
 	for _, page := range pages {
@@ -344,15 +355,15 @@ func (s *Shell) dispatchXLSPrint(x *xlsDocument) {
 	v := &x.printView
 	copies, err := strconv.Atoi(v.copies)
 	if err != nil || copies < 1 || copies > 999 {
-		widget.Toast("请输入 1 到 999 份")
+		widget.Toast(i18n.T("word.print.enterAValueFrom1To999Copies"))
 		return
 	}
 	if s.pdf.print == nil {
-		widget.Toast("当前系统暂不支持打印")
+		widget.Toast(i18n.T("pdf.print.printingIsnTSupportedOnThisSystemYet"))
 		return
 	}
 	v.busy = true
-	data, err := makeXLSPrintPDF(v.pages, v.grid, v.headers, v.colour == "黑白")
+	data, err := makeXLSPrintPDF(v.pages, v.grid, v.headers, v.colour == "pdf.print.blackAndWhite")
 	if err == nil {
 		err = s.pdf.print(data, copies)
 	}

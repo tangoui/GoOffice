@@ -3,6 +3,8 @@ package kind
 import (
 	"path/filepath"
 	"strings"
+
+	"gooffice/internal/core/i18n"
 )
 
 type Kind uint8
@@ -50,6 +52,27 @@ func (k Kind) Label() string {
 		return "PDF 工具"
 	}
 	return ""
+}
+
+func (k Kind) DisplayLabel() string {
+	switch k {
+	case Home:
+		return i18n.T("workspace.kind.home")
+	case PDF:
+		return "PDF"
+	case XLS:
+		return i18n.T("workspace.kind.sheet")
+	case DOC:
+		return i18n.T("workspace.kind.word")
+	case PPT:
+		return i18n.T("workspace.kind.slides")
+	case AI:
+		return i18n.T("workspace.kind.ai")
+	case Tools:
+		return i18n.T("workspace.kind.pdfTools")
+	default:
+		return ""
+	}
 }
 
 func (k Kind) Badge() string {

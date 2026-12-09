@@ -1,6 +1,9 @@
 package ribbon
 
-import "gooffice/internal/core/kind"
+import (
+	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/kind"
+)
 
 type ItemKind uint8
 
@@ -39,19 +42,19 @@ type Tab struct {
 func For(k kind.Kind) []Tab {
 	switch k {
 	case kind.PDF:
-		return pdf
+		return pdf()
 	case kind.XLS:
-		return xls
+		return xls()
 	case kind.DOC:
-		return doc
+		return doc()
 	case kind.PPT:
-		return ppt
+		return ppt()
 	}
 	return nil
 }
 
 func Contextual(k kind.Kind, name string) []Item {
-	for _, tab := range contextual[k] {
+	for _, tab := range contextual()[k] {
 		if tab.Name == name {
 			return tab.Items
 		}
@@ -79,7 +82,7 @@ func Actions(k kind.Kind) []string {
 			walk(item.Children)
 		}
 	}
-	for _, tabs := range [][]Tab{For(k), contextual[k]} {
+	for _, tabs := range [][]Tab{For(k), contextual()[k]} {
 		for _, tab := range tabs {
 			walk(tab.Items)
 		}
@@ -134,7 +137,7 @@ func Sep() Item {
 
 func clip(items ...Item) []Item {
 	return append([]Item{
-		B("粘贴", "paste", "", Item{Dropdown: true}),
-		S(I("剪切", "cut", ""), I("复制", "copy", ""), I("格式刷", "brush", "brush", Item{Pressed: "brush"})),
+		B(i18n.T("ribbon.toolbar.paste"), "paste", "", Item{Dropdown: true}),
+		S(I(i18n.T("ribbon.toolbar.cut"), "cut", ""), I(i18n.T("ribbon.toolbar.copy"), "copy", ""), I(i18n.T("ribbon.toolbar.formatPainter"), "brush", "brush", Item{Pressed: "brush"})),
 	}, items...)
 }

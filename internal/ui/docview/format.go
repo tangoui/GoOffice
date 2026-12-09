@@ -7,6 +7,7 @@ import (
 	"strings"
 	"unicode"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/layout"
 )
@@ -268,7 +269,7 @@ func (e *Editor) SetPageBackground(color string) {
 
 func (e *Editor) SetWatermark(block int, value docx.Watermark) error {
 	if e.Document.Settings.ReadOnly {
-		return fmt.Errorf("文档已限制编辑")
+		return i18n.Error("docview.editingIsRestrictedInThisDocument")
 	}
 	if err := e.Document.SetWatermark(block, value); err != nil {
 		return err

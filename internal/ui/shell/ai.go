@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/convert/markdown"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/pdf/atomicfile"
 	"gooffice/internal/core/pdf/engine"
@@ -67,7 +68,7 @@ func (s *Shell) convertAI(path string) {
 		a.cancel()
 	}
 	if _, ok := kind.FromPath(path); !ok {
-		widget.Toast("暂不支持此格式")
+		widget.Toast(i18n.T("shell.ai.thisFormatIsnTSupportedYet"))
 		return
 	}
 	word := a.word
@@ -198,7 +199,7 @@ func (s *Shell) saveAI() {
 		widget.Toast(err.Error())
 		return
 	}
-	widget.Toast("已保存为 " + filepath.Base(path))
+	widget.Toast(i18n.T("shell.ai.savedAs") + filepath.Base(path))
 }
 
 func (s *Shell) drawAI(c *ui.Context) {
@@ -207,7 +208,7 @@ func (s *Shell) drawAI(c *ui.Context) {
 	ui.Column(c, func() {
 		ui.Row(c, func() {
 			ui.Row(c, func() { label(c, "MD", 9, white) }, layout.Size(26, 18), layout.Center(), layout.Middle()).Bg(p.Kind(kind.AI)).Radius(4)
-			label(c, "转成 AI 能读的 Markdown", 13.5, p.Ink).Weight(text.Weight(600))
+			label(c, i18n.T("shell.ai.convertToAiReadableMarkdown"), 13.5, p.Ink).Weight(text.Weight(600))
 			options := []ui.Option{}
 			seen := make(map[string]bool)
 			if a.path != "" {
@@ -222,20 +223,20 @@ func (s *Shell) drawAI(c *ui.Context) {
 			}
 			if len(options) > 0 {
 				path := a.path
-				if ui.Select(c, &path, options).A11yLabel("来源文件").Placeholder("来源文件").Width(230).Changed() {
+				if ui.Select(c, &path, options).A11yLabel(i18n.T("shell.ai.sourceFile")).Placeholder(i18n.T("shell.ai.sourceFile")).Width(230).Changed() {
 					s.convertAI(path)
 				}
 			}
-			if ui.Button(c, "选择文件").Clicked() {
+			if ui.Button(c, i18n.T("shell.ai.chooseFile")).Clicked() {
 				s.pickAIFile()
 			}
 			ui.Div(c, layout.Grow(1))
-			if ui.Button(c, "另存为 .md").Disabled(a.output == "" || a.pending).Clicked() {
+			if ui.Button(c, i18n.T("shell.ai.saveAsMd")).Disabled(a.output == "" || a.pending).Clicked() {
 				s.saveAI()
 			}
-			if ui.Button(c, "复制全部").Primary().Disabled(a.output == "" || a.pending).Clicked() {
+			if ui.Button(c, i18n.T("shell.ai.copyAll")).Primary().Disabled(a.output == "" || a.pending).Clicked() {
 				c.Window().WriteClipboard(a.output)
-				widget.Toast("已复制，可以直接粘贴给 AI")
+				widget.Toast(i18n.T("shell.ai.copiedReadyToPasteIntoAnAiTool"))
 			}
 		}, layout.H(41), layout.Middle(), layout.Gap(8), layout.PadVH(0, 12)).Bg(p.Panel)
 		ui.Div(c, layout.H(1)).Bg(p.Line)
@@ -249,17 +250,17 @@ func (s *Shell) drawAI(c *ui.Context) {
 				} else if a.path != "" {
 					label(c, filepath.Base(a.path), 14, p.Ink).Layout(layout.Pad(14))
 				} else {
-					label(c, "把文件拖到这里打开", 13, p.Ink3).Layout(layout.Pad(14))
+					label(c, i18n.T("shell.ai.dropAFileHereToOpenIt"), 13, p.Ink3).Layout(layout.Pad(14))
 				}
 			}, layout.Grow(1), layout.MinW(0), layout.MinH(0), layout.Pad(20), layout.AlignItems(layout.AlignCenter)).Bg(p.Desk)
 			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 			ui.Column(c, func() {
 				ui.Row(c, func() {
 					table, images := !a.options.PlainTables, !a.options.OmitImages
-					changed := ui.Checkbox(c, "表格保留为表格", &table).Changed()
-					changed = ui.Checkbox(c, "图表写成文字", &images).Changed() || changed
-					changed = ui.Checkbox(c, "附带批注", &a.options.IncludeAnnots).Changed() || changed
-					changed = ui.Checkbox(c, "标注页码", &a.options.PageMarkers).Changed() || changed
+					changed := ui.Checkbox(c, i18n.T("shell.ai.keepTablesAsTables"), &table).Changed()
+					changed = ui.Checkbox(c, i18n.T("shell.ai.convertChartsToText"), &images).Changed() || changed
+					changed = ui.Checkbox(c, i18n.T("shell.ai.includeComments"), &a.options.IncludeAnnots).Changed() || changed
+					changed = ui.Checkbox(c, i18n.T("shell.ai.includePageNumbers"), &a.options.PageMarkers).Changed() || changed
 					if changed {
 						a.options.PlainTables, a.options.OmitImages = !table, !images
 						if a.path != "" {
@@ -270,7 +271,7 @@ func (s *Shell) drawAI(c *ui.Context) {
 				ui.Div(c, layout.H(1)).Bg(p.Line)
 				preview := a.output
 				if a.pending {
-					preview = "正在转换…"
+					preview = i18n.T("shell.ai.converting")
 				} else if a.failure != "" {
 					preview = a.failure
 				}
@@ -279,9 +280,9 @@ func (s *Shell) drawAI(c *ui.Context) {
 				}, layout.Grow(1), layout.MinH(0), layout.PadVH(16, 18))
 				ui.Div(c, layout.H(1)).Bg(p.Line)
 				ui.Row(c, func() {
-					label(c, fmt.Sprintf("%d 字符", utf8.RuneCountInString(a.output)), 12, p.Ink3)
+					label(c, fmt.Sprintf(i18n.T("shell.ai.characters"), utf8.RuneCountInString(a.output)), 12, p.Ink3)
 					ui.Div(c, layout.Grow(1))
-					label(c, "在本机转换，不调用在线服务", 12, p.Ink3)
+					label(c, i18n.T("shell.ai.convertsOnThisDeviceWithoutUsingOnlineServices"), 12, p.Ink3)
 				}, layout.PadVH(10, 14), layout.Middle())
 			}, layout.Grow(1), layout.MinW(0), layout.MinH(0), layout.Stretch()).Bg(p.Panel)
 		}, layout.Grow(1), layout.MinH(0), layout.Stretch())

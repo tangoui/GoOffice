@@ -1,11 +1,10 @@
 package shell
 
 import (
-	"fmt"
-
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
@@ -16,9 +15,9 @@ type xlsStructureDialog struct {
 }
 
 func (x *xlsDocument) openStructure(insert bool) {
-	mode := "下方单元格上移"
+	mode := i18n.T("sheet.structure.shiftCellsUp")
 	if insert {
-		mode = "活动单元格下移"
+		mode = i18n.T("sheet.structure.shiftCellsDown")
 	}
 	x.structure = xlsStructureDialog{open: true, insert: insert, mode: mode}
 }
@@ -28,20 +27,22 @@ func (s *Shell) drawXLSStructure(c *ui.Context, x *xlsDocument) {
 	if !d.open {
 		return
 	}
-	title, horizontal, vertical := "删除", "右侧单元格左移", "下方单元格上移"
+	title, horizontal, vertical := i18n.T("ribbon.toolbar.delete"), i18n.T("sheet.structure.shiftCellsLeft"), i18n.T("sheet.structure.shiftCellsUp")
 	if d.insert {
-		title, horizontal, vertical = "插入", "活动单元格右移", "活动单元格下移"
+		title, horizontal, vertical = i18n.T("ribbon.toolbar.insert"), i18n.T("sheet.structure.shiftCellsRight"), i18n.T("sheet.structure.shiftCellsDown")
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 340, Centered: true,
 		Body: func(c *ui.Context, _ int) {
-			ui.Column(c, func() { ui.RadioGroup(c, &d.mode, ui.Opts(horizontal, vertical, "整行", "整列")).Vertical() }, layout.Pad(16))
+			ui.Column(c, func() {
+				ui.RadioGroup(c, &d.mode, ui.Opts(horizontal, vertical, i18n.T("sheet.structure.entireRow"), i18n.T("sheet.structure.entireColumn"))).Vertical()
+			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
 			var err error
 			switch d.mode {
-			case "整行":
+			case i18n.T("sheet.structure.entireRow"):
 				err = x.changeAxis(true, d.insert, false)
-			case "整列":
+			case i18n.T("sheet.structure.entireColumn"):
 				err = x.changeAxis(false, d.insert, false)
 			default:
 				ws, v := x.current()
@@ -67,7 +68,7 @@ func (x *xlsDocument) changeAxis(row, insert, after bool) error {
 		at += n
 	}
 	if at >= limit || n >= limit {
-		return fmt.Errorf("操作超出了工作表范围")
+		return i18n.Error("sheet.structure.theOperationExceedsTheWorksheetBounds")
 	}
 	var op sheet.Op
 	switch {

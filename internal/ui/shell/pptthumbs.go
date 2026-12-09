@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/slidepaint"
@@ -44,7 +45,7 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 				if selected {
 					ink = p.PPT
 				}
-				name := fmt.Sprintf("幻灯片 %d", i+1)
+				name := fmt.Sprintf(i18n.T("slides.thumbs.slide"), i+1)
 				row := ui.Row(c, func() {
 					ui.Column(c, func() {
 						label(c, fmt.Sprint(i+1), 11.5, ink)
@@ -68,7 +69,10 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 					}
 				}, layout.Gap(6), layout.H(thumbH), layout.Shrink(0)).
 					Semantics(a11y.RoleButton, name)
-				row.Interact(input.CursorPointer)
+				hit := row.Focusable(input.CursorPointer)
+				if hit.FocusVisible {
+					row.Border(2, popupFocusColor(c))
+				}
 				if selected {
 					row.A11yState(a11y.Selected)
 				}
@@ -82,9 +86,11 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 					})
 				}
 				rects = append(rects, row.Rect())
-				if row.Clicked() && !v.thumbDrag.active {
+				if hit.Clicked && !v.thumbDrag.active {
 					v.goTo(i, false)
-					c.SetFocus(v.thumbFocus)
+					if !hit.FocusVisible {
+						c.SetFocus(v.thumbFocus)
+					}
 					c.Invalidate()
 				}
 			})
@@ -184,21 +190,21 @@ func (s *Shell) pptThumbMenu(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 			}
 		}}
 	}
-	hide := "隐藏幻灯片"
+	hide := i18n.T("ribbon.toolbar.hideSlide")
 	if v.current().Hidden {
-		hide = "取消隐藏幻灯片"
+		hide = i18n.T("slides.thumbs.unhideSlide")
 	}
 	items := []widget.MenuItem{
-		item("新建幻灯片", "newslide", func() bool { return v.addSlide(nil) }),
-		item("复制幻灯片", "dup", v.duplicateSlide),
-		item("删除幻灯片", "trash", v.removeSlides),
+		item(i18n.T("ribbon.toolbar.newSlide"), "newslide", func() bool { return v.addSlide(nil) }),
+		item(i18n.T("slides.thumbs.duplicateSlide"), "dup", v.duplicateSlide),
+		item(i18n.T("slides.thumbs.deleteSlide"), "trash", v.removeSlides),
 		item(hide, "eye", func() bool { slide := v.current(); slide.Hidden = !slide.Hidden; slide.Touch(); return true }),
 	}
 	var layouts []widget.MenuItem
 	for _, l := range v.p.Layouts {
 		layouts = append(layouts, item(l.Name, "layout", func() bool { v.current().Layout = l; v.current().Touch(); return true }))
 	}
-	items = append(items, widget.MenuItem{Label: "版式", Icon: "layout", Sub: func() []widget.MenuItem { return layouts }})
+	items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.layout"), Icon: "layout", Sub: func() []widget.MenuItem { return layouts }})
 	widget.OpenMenu(c, "ppt-thumbnails", items, geom.Pt(anchor.X, anchor.Y))
 }
 

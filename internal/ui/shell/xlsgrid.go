@@ -17,6 +17,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/sheetview"
 	"gooffice/internal/ui/theme"
@@ -38,10 +39,32 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		p.Panel = xlsTint(p.Panel, p.XLS, .10)
 	}
 	zoom := x.doc.Zoom
-	box := ui.Div(c, layout.Fill()).Bg(p.Panel).Clip()
-	box.Semantics(a11y.RoleGrid, "工作表网格").A11y(func(node *a11y.Node) {
+	var activeCell ui.ID
+	box := ui.StackBox(c, func() {
+		if !c.A11yEnabled() {
+			return
+		}
+		active := view.Active()
+		cell := ws.Cell(active.Row, active.Col)
+		style, _ := x.styleAt(ws, active.Row, active.Col, cell)
+		value := xlsDisplay(cell.Value, style.NumFmt)
+		if view.showFormulas && cell.Formula != "" {
+			value = "=" + cell.Formula
+		}
+		r := view.grid.RectOf(active.Row, active.Col)
+		node := ui.Div(c, layout.Abs(r.X, r.Y, layout.Unset, layout.Unset), layout.Size(max(1, r.W), max(1, r.H))).
+			Semantics(a11y.RoleCell, i18n.T("sheet.a11y.activeCell", "address", sheet.FormatRef(active))).
+			A11yState(a11y.Selected).
+			A11y(func(node *a11y.Node) {
+				node.RowIndex, node.ColIndex = active.Row+1, active.Col+1
+				node.Value = value
+			})
+		activeCell = node.ID()
+	}, layout.Fill()).Bg(p.Panel).Clip()
+	box.Semantics(a11y.RoleGrid, i18n.T("sheet.grid.worksheetGrid")).A11y(func(node *a11y.Node) {
 		node.Value = view.Address()
 		node.RowCount, node.ColCount = sheet.MaxRows, sheet.MaxCols
+		node.ActiveDescendant = a11y.NodeID(activeCell)
 	})
 	x.gridID = box.ID()
 	cursor := input.CursorDefault
@@ -58,7 +81,9 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 			cursor = input.CursorCopy
 		}
 	}
-	box.Focusable(cursor)
+	if box.Focusable(cursor).FocusVisible {
+		box.Border(2, popupFocusColor(c))
+	}
 	c.CaptureTab(box.ID())
 	if dx, dy, ok := c.WheelFor(box.ID()); ok && !widget.MenuOpen(c) {
 		if c.PointerMods().Has(input.ModShift) && dx == 0 {
@@ -343,7 +368,7 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 			return
 		case input.KeyF, input.KeyH, input.KeyG:
 			if mod {
-				x.openFind(map[input.Key]string{input.KeyF: "查找", input.KeyH: "替换", input.KeyG: "定位"}[key.Key])
+				x.openFind(map[input.Key]string{input.KeyF: i18n.T("ribbon.toolbar.find"), input.KeyH: i18n.T("word.review.replace"), input.KeyG: i18n.T("word.review.goTo")}[key.Key])
 				c.Invalidate()
 			}
 			continue

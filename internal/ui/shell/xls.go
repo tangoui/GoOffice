@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/sheetview"
@@ -124,7 +125,7 @@ func (x *xlsDocument) updateSelection() {
 
 func (x *xlsDocument) mutate(ops ...sheet.Op) error {
 	if x.calculating {
-		return fmt.Errorf("正在重新计算，请稍后重试")
+		return i18n.Error("sheet.recalculatingTryAgainInAMoment")
 	}
 	if err := x.book.Do(ops...); err != nil {
 		return err
@@ -161,7 +162,7 @@ func (x *xlsDocument) tabPosition(at int) int {
 
 func (x *xlsDocument) switchSheet(name string) error {
 	if x.calculating {
-		return fmt.Errorf("正在重新计算，请稍后重试")
+		return i18n.Error("sheet.recalculatingTryAgainInAMoment")
 	}
 	if err := x.book.SetActiveSheet(name); err != nil {
 		return err
@@ -215,7 +216,7 @@ func (x *xlsDocument) moveSheet(name string, to int) error {
 
 func (x *xlsDocument) deleteSheet(name string) error {
 	if len(x.sheetNames()) < 2 {
-		return fmt.Errorf("必须保留至少一个可见的工作表")
+		return i18n.Error("sheet.atLeastOneWorksheetMustRemainVisible")
 	}
 	if err := x.mutate(sheet.DeleteSheet{Name: name}); err != nil {
 		return err
@@ -247,7 +248,7 @@ func (x *xlsDocument) duplicateSheet(from string, at int) error {
 func (x *xlsDocument) hideSheet(name string) error {
 	names := x.sheetNames()
 	if len(names) < 2 {
-		return fmt.Errorf("必须保留至少一个可见的工作表")
+		return i18n.Error("sheet.atLeastOneWorksheetMustRemainVisible")
 	}
 	if x.book.ActiveSheet().Name() == name {
 		next := names[0]
@@ -290,7 +291,7 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 	}
 	if x.openError != nil {
 		ui.Row(c, func() {
-			label(c, "打开失败："+x.openError.Error(), 13, s.palette().Err)
+			label(c, i18n.T("word.couldnTOpenTheFile")+x.openError.Error(), 13, s.palette().Err)
 		}, layout.Grow(1), layout.Center(), layout.Middle()).Bg(s.palette().Panel)
 		return
 	}
@@ -336,7 +337,7 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 	}
 	ui.Row(c, func() {
 		ui.StackBox(c, func() {
-			address := ui.Input(c, &x.address).Width(96).Size(ui.Small).Bg(p.Panel).A11yLabel("名称框").
+			address := ui.Input(c, &x.address).Width(96).Size(ui.Small).Bg(p.Panel).A11yLabel(i18n.T("sheet.nameBox")).
 				Layout(layout.H(24), layout.Shrink(0))
 			x.addressFocus = address.Focused()
 			if address.Submitted() {
@@ -351,9 +352,9 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 			}
 			names := ui.Row(c, func() { chevron(c, p.Ink4) }, layout.Abs(layout.Unset, 1, 1, 1),
 				layout.W(17), layout.Center(), layout.Middle())
-			if buttonHit(c, names, "名称", false, p.Hover).Clicked {
+			if buttonHit(c, names, i18n.T("shell.properties.name"), false, p.Hover).Clicked {
 				r := names.Rect()
-				widget.OpenMenu(c, "xls-names", s.xlsMenu(c, x, "名称管理器"), geom.Pt(r.X, r.Bottom()+3))
+				widget.OpenMenu(c, "xls-names", s.xlsMenu(c, x, i18n.T("ribbon.toolbar.nameManager")), geom.Pt(r.X, r.Bottom()+3))
 			}
 		}, layout.W(96), layout.H(24), layout.Shrink(0))
 		ui.Row(c, func() {
@@ -370,9 +371,9 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 						s.symbol(c, icon, 14, ink)
 					}
 				}, layout.Size(22, 22), layout.Center(), layout.Middle())
-				hit := xlsRibbonHit(c, button, []string{"取消", "输入", "fx"}[i], disabled, p.Hover, true)
+				hit := xlsRibbonHit(c, button, []string{i18n.T("pdf.print.cancel"), i18n.T("pdf.sign.type"), "fx"}[i], disabled, p.Hover, true)
 				if i == 2 {
-					s.controlTip(c, button, hit, "插入函数", "⇧F3", "")
+					s.controlTip(c, button, hit, i18n.T("ribbon.toolbar.insertFunction"), "⇧F3", "")
 				}
 				if hit.Clicked {
 					switch i {
@@ -404,8 +405,8 @@ func (s *Shell) drawXLSTabs(c *ui.Context, x *xlsDocument) {
 			for i, nav := range []struct {
 				icon, label string
 				index       int
-			}{{"first", "第一个工作表", 0}, {"prev", "上一个工作表", max(0, index-1)},
-				{"next", "下一个工作表", min(len(names)-1, index+1)}, {"last", "最后一个工作表", len(names) - 1}} {
+			}{{"first", i18n.T("sheet.firstWorksheet"), 0}, {"prev", i18n.T("sheet.previousWorksheet"), max(0, index-1)},
+				{"next", i18n.T("sheet.nextWorksheet"), min(len(names)-1, index+1)}, {"last", i18n.T("sheet.lastWorksheet"), len(names) - 1}} {
 				ui.Key(c, i, func() {
 					box := ui.Row(c, func() { s.symbol(c, nav.icon, 13, p.Ink3) },
 						layout.Size(20, 20), layout.Center(), layout.Middle()).Radius(4)
@@ -423,7 +424,7 @@ func (s *Shell) drawXLSTabs(c *ui.Context, x *xlsDocument) {
 			}, layout.Gap(1), layout.H(29))
 		}, layout.H(29), layout.MinW(0))
 		add := ui.Row(c, func() { label(c, "＋", 14, p.Ink3) }, layout.H(28), layout.PadVH(0, 10), layout.Middle())
-		if buttonHit(c, add, "新建工作表", false, p.Hover).Clicked {
+		if buttonHit(c, add, i18n.T("sheet.newWorksheet"), false, p.Hover).Clicked {
 			xlsToast(x.addSheet(len(names)))
 			c.Invalidate()
 		}
@@ -433,9 +434,9 @@ func (s *Shell) drawXLSTabs(c *ui.Context, x *xlsDocument) {
 	})
 	if x.deleteOpen {
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "删除工作表", OK: "删除",
+			Title: i18n.T("sheet.deleteWorksheet"), OK: i18n.T("ribbon.toolbar.delete"),
 			Body: func(c *ui.Context, _ int) {
-				ui.Text(c, fmt.Sprintf("永久删除工作表“%s”？引用它的公式会显示 #REF!。", x.deleteTab))
+				ui.Text(c, fmt.Sprintf(i18n.T("sheet.permanentlyDeleteWorksheetFormulasThatReferToIt"), x.deleteTab))
 			},
 			OnOK: func() bool {
 				err := x.deleteSheet(x.deleteTab)
@@ -454,7 +455,7 @@ func (s *Shell) drawXLSTab(c *ui.Context, x *xlsDocument, name string, active bo
 	}
 	box := ui.Row(c, func() {
 		if x.renameTab == name {
-			in := ui.Input(c, &x.renameValue).Width(90).Size(ui.Small).A11yLabel("重命名工作表")
+			in := ui.Input(c, &x.renameValue).Width(90).Size(ui.Small).A11yLabel(i18n.T("sheet.renameWorksheet"))
 			if x.renameFocus {
 				in.Focus().SelectAll()
 				x.renameFocus = false
@@ -541,30 +542,30 @@ func (x *xlsDocument) startRename(name string) {
 func xlsTabMenu(x *xlsDocument, name string, index, count int) []widget.MenuItem {
 	colors := make([]widget.MenuItem, 0, 7)
 	for _, v := range []struct{ label, hex string }{
-		{"绿色", "1F9D55"}, {"蓝色", "2B6CF0"}, {"红色", "E5484D"},
-		{"橙色", "E8590C"}, {"黄色", "F5C46B"}, {"紫色", "7C5CFF"},
+		{i18n.T("ribbon.toolbar.green"), "1F9D55"}, {i18n.T("ribbon.toolbar.blue"), "2B6CF0"}, {i18n.T("word.commands.red"), "E5484D"},
+		{i18n.T("slides.menus.orange"), "E8590C"}, {i18n.T("word.commands.yellow"), "F5C46B"}, {i18n.T("word.commands.purple"), "7C5CFF"},
 	} {
 		swatch := xlsColor(v.hex, color.NRGBA{})
 		colors = append(colors, widget.MenuItem{Label: v.label, Swatch: &swatch, Run: func() { xlsToast(x.colorSheet(name, v.hex)) }})
 	}
-	colors = append(colors, widget.MenuItem{Label: "无颜色", Run: func() { xlsToast(x.colorSheet(name, "")) }})
-	protection := "保护工作表…"
+	colors = append(colors, widget.MenuItem{Label: i18n.T("word.commands.noColor"), Run: func() { xlsToast(x.colorSheet(name, "")) }})
+	protection := i18n.T("sheet.protectSheet")
 	if ws := x.book.Sheet(name); ws != nil && ws.Protected() {
-		protection = "撤销工作表保护…"
+		protection = i18n.T("sheet.unprotectSheet")
 	}
-	group := "选定全部工作表"
+	group := i18n.T("sheet.selectAllSheets")
 	if x.groupSheets {
-		group = "取消工作表组合"
+		group = i18n.T("sheet.ungroupSheets")
 	}
 	return []widget.MenuItem{
-		{Label: "插入工作表", Icon: "inspage", Run: func() { xlsToast(x.addSheet(index + 1)) }},
-		{Label: "删除工作表", Icon: "delpage", Disabled: count < 2, Run: func() { x.deleteTab, x.deleteOpen = name, true }},
-		{Label: "重命名", Icon: "text", Run: func() { x.startRename(name) }},
-		{Label: "创建副本", Icon: "dup", Run: func() { xlsToast(x.duplicateSheet(name, index+1)) }},
+		{Label: i18n.T("sheet.insertWorksheet"), Icon: "inspage", Run: func() { xlsToast(x.addSheet(index + 1)) }},
+		{Label: i18n.T("sheet.deleteWorksheet"), Icon: "delpage", Disabled: count < 2, Run: func() { x.deleteTab, x.deleteOpen = name, true }},
+		{Label: i18n.T("sheet.rename"), Icon: "text", Run: func() { x.startRename(name) }},
+		{Label: i18n.T("sheet.createACopy"), Icon: "dup", Run: func() { xlsToast(x.duplicateSheet(name, index+1)) }},
 		{Separator: true},
-		{Label: "工作表标签颜色", Icon: "fill", Sub: func() []widget.MenuItem { return colors }},
-		{Label: "隐藏工作表", Icon: "eye", Disabled: count < 2, Run: func() { xlsToast(x.hideSheet(name)) }},
-		{Label: "取消隐藏…", Disabled: count == len(x.book.Sheets()), Run: func() { xlsToast(x.revealSheets()) }},
+		{Label: i18n.T("sheet.tabColor"), Icon: "fill", Sub: func() []widget.MenuItem { return colors }},
+		{Label: i18n.T("sheet.hideSheet"), Icon: "eye", Disabled: count < 2, Run: func() { xlsToast(x.hideSheet(name)) }},
+		{Label: i18n.T("sheet.unhide"), Disabled: count == len(x.book.Sheets()), Run: func() { xlsToast(x.revealSheets()) }},
 		{Separator: true},
 		{Label: protection, Icon: "lock", Run: func() { x.openProtection(name) }},
 		{Label: group, Disabled: count < 2, Run: func() { x.groupSheets = !x.groupSheets }},

@@ -6,6 +6,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/widget"
 )
 
@@ -17,16 +18,16 @@ type wordCaption struct {
 func (s *Shell) drawWordCaption(c *ui.Context, v *wordDocument) {
 	state := &v.insert.caption
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "题注", Width: 420, Centered: true,
+		Title: i18n.T("ribbon.toolbar.caption"), Width: 420, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				wordSelectField(c, "标签", &state.label, wordOptions([]string{"图", "表", "公式"}, nil))
-				wordTextField(c, "题注", &state.text)
+				wordSelectField(c, i18n.T("word.caption.label"), &state.label, wordOptions([]string{i18n.T("word.caption.figure"), i18n.T("word.caption.table"), i18n.T("ribbon.toolbar.equation")}, nil))
+				wordTextField(c, i18n.T("ribbon.toolbar.caption"), &state.text)
 			}, layout.Pad(16), layout.Gap(8))
 		},
 		OnOK: func() bool {
 			if strings.TrimSpace(state.text) == "" {
-				widget.Toast("请输入题注")
+				widget.Toast(i18n.T("word.caption.enterACaption"))
 				return false
 			}
 			v.editor.InsertCaption(state.label, state.text)
@@ -39,7 +40,7 @@ func (s *Shell) drawWordCaption(c *ui.Context, v *wordDocument) {
 func (s *Shell) drawWordReference(c *ui.Context, v *wordDocument) {
 	state := &v.insert.reference
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "交叉引用", Width: 440, Centered: true,
+		Title: i18n.T("ribbon.toolbar.crossReference"), Width: 440, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			titles, ids := []string{}, []string{}
 			for _, caption := range v.editor.Document.Captions() {
@@ -47,9 +48,9 @@ func (s *Shell) drawWordReference(c *ui.Context, v *wordDocument) {
 			}
 			ui.Column(c, func() {
 				if len(ids) == 0 {
-					ui.Text(c, "请先插入题注")
+					ui.Text(c, i18n.T("word.caption.insertACaptionFirst"))
 				} else {
-					wordSelectField(c, "引用题注", &state.text, wordOptions(ids, titles))
+					wordSelectField(c, i18n.T("word.caption.referenceCaption"), &state.text, wordOptions(ids, titles))
 				}
 			}, layout.Pad(16))
 		},

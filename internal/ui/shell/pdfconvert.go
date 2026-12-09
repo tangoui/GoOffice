@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	convert "gooffice/internal/core/convert/pdf"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/widget"
@@ -28,14 +29,16 @@ type pdfConvertView struct {
 	cancel                              context.CancelFunc
 }
 
-var pdfConversionFormats = map[convert.Format][2]string{
-	convert.Word: {"Word", "docx"}, convert.Excel: {"Excel", "xlsx"},
-	convert.PowerPoint: {"PPT", "pptx"}, convert.Images: {"图片", "png"}, convert.Text: {"纯文本", "txt"},
-}
+var pdfConversionFormats = i18n.ByLocale(func() map[convert.Format][2]string {
+	return map[convert.Format][2]string{
+		convert.Word: {"Word", "docx"}, convert.Excel: {"Excel", "xlsx"},
+		convert.PowerPoint: {"PPT", "pptx"}, convert.Images: {i18n.T("ribbon.toolbar.pictures"), "png"}, convert.Text: {i18n.T("word.save.plainText"), "txt"},
+	}
+})
 
 func (s *Shell) registerPDFConversions(add func(command.Command)) {
-	for kind, title := range pdfConversionFormats {
-		add(command.Command{ID: "pd:conv:" + string(kind), Label: "PDF 转 " + title[0],
+	for kind, title := range pdfConversionFormats() {
+		add(command.Command{ID: "pd:conv:" + string(kind), Label: i18n.T("pdf.convert.pdfTo") + title[0],
 			Enabled: s.pdfEditable, Run: func(string) {
 				s.openPDFConversion(s.activePDF(), kind, false)
 			}})
@@ -43,20 +46,20 @@ func (s *Shell) registerPDFConversions(add func(command.Command)) {
 }
 
 func (s *Shell) openPDFConversion(v *pdfDocument, format convert.Format, long bool) {
-	info := pdfConversionFormats[format]
+	info := pdfConversionFormats()[format]
 	doc := s.ws.Active()
 	name := strings.TrimSuffix(doc.Title, filepath.Ext(doc.Title)) + "." + info[1]
 	if v.conversion.busy {
 		return
 	}
-	v.conversion = pdfConvertView{open: true, format: format, title: "PDF 转 " + info[0],
-		rangeMode: "全部页面", imageFormat: "PNG", dpi: "150", longImage: long, recognize: true,
+	v.conversion = pdfConvertView{open: true, format: format, title: i18n.T("pdf.convert.pdfTo") + info[0],
+		rangeMode: i18n.T("word.print.allPages"), imageFormat: "PNG", dpi: "150", longImage: long, recognize: true,
 		destination: filepath.Join(filepath.Dir(doc.Path), name)}
 	switch format {
 	case convert.Word:
-		v.conversion.mode = "保留版式（适合打印）"
+		v.conversion.mode = i18n.T("pdf.convert.preserveLayoutBestForPrinting")
 	case convert.Excel:
-		v.conversion.mode = "只转换表格"
+		v.conversion.mode = i18n.T("pdf.convert.convertTablesOnly")
 	}
 }
 
@@ -67,15 +70,15 @@ func (s *Shell) openPDFConversionMenu(c *ui.Context, r geom.Rect, title string) 
 	}
 	var items []widget.MenuItem
 	switch title {
-	case "转图片":
+	case i18n.T("ribbon.toolbar.toImages"):
 		items = []widget.MenuItem{
-			{Label: "每页一张图片", Icon: "image", Run: func() { s.openPDFConversion(v, convert.Images, false) }},
-			{Label: "长图（所有页拼接）", Run: func() { s.openPDFConversion(v, convert.Images, true) }},
+			{Label: i18n.T("pdf.convert.oneImagePerPage"), Icon: "image", Run: func() { s.openPDFConversion(v, convert.Images, false) }},
+			{Label: i18n.T("pdf.convert.singleImageAllPagesStitchedTogether"), Run: func() { s.openPDFConversion(v, convert.Images, true) }},
 		}
-	case "更多转换":
+	case i18n.T("ribbon.toolbar.moreConversions"):
 		items = []widget.MenuItem{
-			{Label: "转纯文本", Run: func() { s.openPDFConversion(v, convert.Text, false) }},
-			{Label: "转 Markdown（给 AI）", Icon: "ai", Run: s.openAI},
+			{Label: i18n.T("pdf.convert.toPlainText"), Run: func() { s.openPDFConversion(v, convert.Text, false) }},
+			{Label: i18n.T("pdf.convert.toMarkdownForAi"), Icon: "ai", Run: s.openAI},
 		}
 	default:
 		return false
@@ -90,45 +93,47 @@ func (s *Shell) drawPDFConversion(c *ui.Context, v *pdfDocument) {
 		return
 	}
 	ui.ConfigProvider(c).PrimaryColor(s.palette().PDF).Body(func() {
-		widget.Dialog(c, &widget.DialogSpec{Title: d.title, Width: 460, Centered: true, OK: "开始转换",
+		widget.Dialog(c, &widget.DialogSpec{Title: d.title, Width: 460, Centered: true, OK: i18n.T("pdf.convert.startConversion"),
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
 					if d.busy {
 						s.pdfDialogNote(c, d.progress)
-						if ui.Button(c, "取消转换").Clicked() {
+						if ui.Button(c, i18n.T("pdf.convert.cancelConversion")).Clicked() {
 							d.cancel()
 						}
 						return
 					}
-					s.pdfFormRow(c, "页面范围", func() {
-						ui.Select(c, &d.rangeMode, ui.Opts("全部页面", "当前页", "自定义")).Layout(layout.Grow(1))
+					s.pdfFormRow(c, i18n.T("pdf.convert.pageRange"), func() {
+						ui.Select(c, &d.rangeMode, ui.Opts(i18n.T("word.print.allPages"), i18n.T("word.watermark.currentPage"), i18n.T("word.print.custom"))).A11yLabel(i18n.T("pdf.convert.pageRange")).Layout(layout.Grow(1))
 					})
-					if d.rangeMode == "自定义" {
+					if d.rangeMode == i18n.T("word.print.custom") {
 						s.pdfFormRow(c, "", func() {
-							ui.Input(c, &d.pageRange).A11yLabel("自定义页面范围").Placeholder("例如 1-2").Layout(layout.Grow(1))
+							ui.Input(c, &d.pageRange).A11yLabel(i18n.T("pdf.convert.customPageRange")).Placeholder(i18n.T("pdf.convert.forExample12")).Layout(layout.Grow(1))
 						})
 					}
 					switch d.format {
 					case convert.Word:
-						s.pdfFormRow(c, "转换方式", func() {
-							ui.Select(c, &d.mode, ui.Opts("保留版式（适合打印）", "流式文本（方便继续编辑）")).Layout(layout.Grow(1))
+						s.pdfFormRow(c, i18n.T("pdf.convert.conversionMode"), func() {
+							ui.Select(c, &d.mode, ui.Opts(i18n.T("pdf.convert.preserveLayoutBestForPrinting"), i18n.T("pdf.convert.flowingTextEasierToEdit"))).A11yLabel(i18n.T("pdf.convert.conversionMode")).Layout(layout.Grow(1))
 						})
 					case convert.Excel:
-						s.pdfFormRow(c, "表格识别", func() {
-							ui.Select(c, &d.mode, ui.Opts("只转换表格", "整页内容，每页一个工作表")).Layout(layout.Grow(1))
+						s.pdfFormRow(c, i18n.T("pdf.convert.detectTables"), func() {
+							ui.Select(c, &d.mode, ui.Opts(i18n.T("pdf.convert.convertTablesOnly"), i18n.T("pdf.convert.fullPageOneWorksheetPerPage"))).A11yLabel(i18n.T("pdf.convert.detectTables")).Layout(layout.Grow(1))
 						})
 					case convert.PowerPoint:
-						ui.Checkbox(c, "叠加可编辑文字", &d.overlay)
+						ui.Checkbox(c, i18n.T("pdf.convert.overlayEditableText"), &d.overlay)
 					case convert.Images:
-						s.pdfFormRow(c, "格式", func() { ui.Select(c, &d.imageFormat, ui.Opts("PNG", "JPG", "TIFF")).Layout(layout.Grow(1)) })
-						s.pdfFormRow(c, "清晰度", func() {
-							ui.Select(c, &d.dpi, []ui.Option{{Label: "标准（150 dpi）", Value: "150"}, {Label: "高清（300 dpi）", Value: "300"}, {Label: "超清（600 dpi）", Value: "600"}}).Layout(layout.Grow(1))
+						s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() {
+							ui.Select(c, &d.imageFormat, ui.Opts("PNG", "JPG", "TIFF")).A11yLabel(i18n.T("ribbon.toolbar.format")).Layout(layout.Grow(1))
+						})
+						s.pdfFormRow(c, i18n.T("pdf.convert.resolution"), func() {
+							ui.Select(c, &d.dpi, []ui.Option{{Label: i18n.T("pdf.convert.standard150Dpi"), Value: "150"}, {Label: i18n.T("pdf.convert.high300Dpi"), Value: "300"}, {Label: i18n.T("pdf.convert.veryHigh600Dpi"), Value: "600"}}).A11yLabel(i18n.T("pdf.convert.resolution")).Layout(layout.Grow(1))
 						})
 					}
-					ui.Checkbox(c, "扫描页自动识别文字（OCR）", &d.recognize)
-					s.pdfFormRow(c, "保存到", func() {
-						ui.Input(c, &d.destination).A11yLabel("保存到").Layout(layout.Grow(1))
-						if s.pdf.output != nil && ui.Button(c, "浏览…").Clicked() {
+					ui.Checkbox(c, i18n.T("pdf.convert.automaticallyRecognizeTextInScannedPagesOcr"), &d.recognize)
+					s.pdfFormRow(c, i18n.T("pdf.convert.saveTo"), func() {
+						ui.Input(c, &d.destination).A11yLabel(i18n.T("pdf.convert.saveTo")).Layout(layout.Grow(1))
+						if s.pdf.output != nil && ui.Button(c, i18n.T("word.compare.browse")).Clicked() {
 							path, err := s.pdf.output(d.title, filepath.Base(d.destination), false)
 							if err == nil && path != "" {
 								d.destination = path
@@ -142,10 +147,10 @@ func (s *Shell) drawPDFConversion(c *ui.Context, v *pdfDocument) {
 				}
 				return false
 			}}, &d.open)
-		widget.Dialog(c, &widget.DialogSpec{Title: "转换完成", Width: 400, Centered: true, OK: "打开",
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.convert.conversionComplete"), Width: 400, Centered: true, OK: i18n.T("shell.protection.open"),
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					s.pdfDialogNote(c, fmt.Sprintf("“%s”已保存。现在打开吗？", filepath.Base(d.output)))
+					s.pdfDialogNote(c, fmt.Sprintf(i18n.T("pdf.convert.wasSavedOpenItNow"), filepath.Base(d.output)))
 				}, layout.Pad(16))
 			},
 			OnOK: func() bool { s.OpenPaths([]string{d.output}); return true }}, &d.finished)
@@ -156,24 +161,24 @@ func (s *Shell) startPDFConversion(v *pdfDocument) {
 	d := &v.conversion
 	var pages []int
 	switch d.rangeMode {
-	case "当前页":
+	case i18n.T("word.watermark.currentPage"):
 		pages = []int{v.Current}
-	case "自定义":
+	case i18n.T("word.print.custom"):
 		for _, page := range parsePDFRange(d.pageRange, len(v.Sizes)) {
 			pages = append(pages, page-1)
 		}
 		if len(pages) == 0 {
-			widget.Toast("页面范围不对")
+			widget.Toast(i18n.T("pdf.annot.invalidPageRange"))
 			return
 		}
 	}
 	path := strings.TrimSpace(d.destination)
 	if path == "" {
-		widget.Toast("请选择保存位置")
+		widget.Toast(i18n.T("pdf.convert.chooseASaveLocation"))
 		return
 	}
 	format := strings.ToLower(d.imageFormat)
-	ext := pdfConversionFormats[d.format][1]
+	ext := pdfConversionFormats()[d.format][1]
 	if d.format == convert.Images {
 		ext = format
 	}
@@ -181,20 +186,20 @@ func (s *Shell) startPDFConversion(v *pdfDocument) {
 		path = strings.TrimSuffix(path, filepath.Ext(path)) + "." + ext
 	}
 	if samePDFPath(path, s.ws.Active().Path) || s.ws.FindPath(path) != nil {
-		widget.Toast("请选择其他保存位置")
+		widget.Toast(i18n.T("shell.ofd.chooseADifferentSaveLocation"))
 		return
 	}
 	dpi, _ := strconv.Atoi(d.dpi)
 	opt := convert.Options{Kind: d.format, Pages: pages, DPI: dpi, ImageFormat: format,
-		Flowing: d.mode == "流式文本（方便继续编辑）", WholePage: d.mode == "整页内容，每页一个工作表", Overlay: d.overlay, LongImage: d.longImage}
+		Flowing: d.mode == i18n.T("pdf.convert.flowingTextEasierToEdit"), WholePage: d.mode == i18n.T("pdf.convert.fullPageOneWorksheetPerPage"), Overlay: d.overlay, LongImage: d.longImage}
 	ctx, cancel := context.WithCancel(context.Background())
-	d.cancel, d.busy, d.progress = cancel, true, "正在转换…"
+	d.cancel, d.busy, d.progress = cancel, true, i18n.T("shell.ai.converting")
 	post := s.pdf.post
 	if post == nil {
 		post = func(f func()) { f() }
 	}
 	update := func(message string) { post(func() { d.progress = message }) }
-	opt.Progress = func(i, total int) { update(fmt.Sprintf("正在转换第 %d / %d 页…", i, total)) }
+	opt.Progress = func(i, total int) { update(fmt.Sprintf(i18n.T("pdf.convert.convertingPage"), i, total)) }
 	recognize := d.recognize
 	var source engine.Doc
 	if err := v.Session.WithDoc(func(doc engine.Doc) error {
@@ -239,7 +244,7 @@ func (s *Shell) startPDFConversion(v *pdfDocument) {
 			if len(files) > 0 && (opt.Kind == convert.Word || opt.Kind == convert.Excel || opt.Kind == convert.PowerPoint) {
 				d.output, d.finished = files[0], true
 			}
-			widget.Toast("转换完成")
+			widget.Toast(i18n.T("pdf.convert.conversionComplete"))
 		})
 	}
 	if s.pdf.post == nil {

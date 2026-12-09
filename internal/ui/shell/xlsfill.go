@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"math"
 	"strconv"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
@@ -89,12 +89,12 @@ func (x *xlsDocument) applyFill(src sheet.Range, dir sheet.Dir, n int) error {
 	top, left, bottom, right := group.Limits()
 	if top < 0 || left < 0 || bottom >= sheet.MaxRows || right >= sheet.MaxCols ||
 		int64(bottom-top+1)*int64(right-left+1) > 2_000_000 {
-		return fmt.Errorf("填充范围过大")
+		return i18n.Error("sheet.fill.theFillRangeIsTooLarge")
 	}
 	for _, m := range ws.Merges() {
 		mt, ml, mb, mr := m.Limits()
 		if mt <= bottom && mb >= top && ml <= right && mr >= left {
-			return fmt.Errorf("此操作要求合并单元格大小相同")
+			return i18n.Error("sheet.data.thisOperationRequiresMergedCellsOfTheSame")
 		}
 	}
 	filled := x.book.FillSeries(xlsMatrix(ws, src), dir, n)
@@ -114,11 +114,11 @@ type xlsSeriesDialog struct {
 func (x *xlsDocument) openSeries() {
 	_, view := x.current()
 	top, left, bottom, right := view.Primary().Limits()
-	dir := "列"
+	dir := i18n.T("slides.menus.columns")
 	if right-left > bottom-top {
-		dir = "行"
+		dir = i18n.T("slides.menus.rows")
 	}
-	x.series = xlsSeriesDialog{open: true, direction: dir, mode: "等差序列", step: "1"}
+	x.series = xlsSeriesDialog{open: true, direction: dir, mode: i18n.T("sheet.fill.linear"), step: "1"}
 }
 
 func (s *Shell) drawXLSSeries(c *ui.Context, x *xlsDocument) {
@@ -128,23 +128,23 @@ func (s *Shell) drawXLSSeries(c *ui.Context, x *xlsDocument) {
 	}
 	p := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "序列", Width: 400, Centered: true,
+		Title: i18n.T("sheet.advancedvalidation.list"), Width: 400, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
 					ui.Column(c, func() {
-						label(c, "序列产生在", 12.5, p.Ink2)
-						ui.RadioGroup(c, &d.direction, ui.Opts("行", "列"))
+						label(c, i18n.T("sheet.fill.seriesIn"), 12.5, p.Ink2)
+						ui.RadioGroup(c, &d.direction, ui.Opts(i18n.T("slides.menus.rows"), i18n.T("slides.menus.columns")))
 					}, layout.Grow(1))
 					ui.Column(c, func() {
-						label(c, "类型", 12.5, p.Ink2)
-						ui.RadioGroup(c, &d.mode, ui.Opts("等差序列", "等比序列"))
+						label(c, i18n.T("pdf.export.type"), 12.5, p.Ink2)
+						ui.RadioGroup(c, &d.mode, ui.Opts(i18n.T("sheet.fill.linear"), i18n.T("sheet.fill.growth")))
 					}, layout.Grow(1))
 				}, layout.Gap(12))
 				for _, field := range []struct {
 					label string
 					value *string
-				}{{"步长值", &d.step}, {"终止值", &d.end}} {
+				}{{i18n.T("sheet.fill.stepValue"), &d.step}, {i18n.T("sheet.fill.stopValue"), &d.end}} {
 					ui.Row(c, func() {
 						label(c, field.label, 12.5, p.Ink2).Layout(layout.W(65))
 						ui.Input(c, field.value).A11yLabel(field.label).Layout(layout.Grow(1))
@@ -164,20 +164,20 @@ func (x *xlsDocument) runSeries() error {
 	d := x.series
 	step, err := strconv.ParseFloat(strings.TrimSpace(d.step), 64)
 	if err != nil || math.IsNaN(step) || math.IsInf(step, 0) {
-		return fmt.Errorf("请输入有效的步长值")
+		return i18n.Error("sheet.fill.enterAValidStepValue")
 	}
 	end, bounded := 0.0, strings.TrimSpace(d.end) != ""
 	if bounded {
 		end, err = strconv.ParseFloat(strings.TrimSpace(d.end), 64)
 		if err != nil || math.IsNaN(end) || math.IsInf(end, 0) {
-			return fmt.Errorf("请输入有效的终止值")
+			return i18n.Error("sheet.fill.enterAValidStopValue")
 		}
 	}
 	ws, view := x.current()
 	start := view.Primary().Start
 	n := view.Primary().End.Row - start.Row + 1
 	limit := sheet.MaxRows - start.Row
-	horizontal := d.direction == "行"
+	horizontal := d.direction == i18n.T("slides.menus.rows")
 	if horizontal {
 		n, limit = view.Primary().End.Col-start.Col+1, sheet.MaxCols-start.Col
 	}
@@ -189,7 +189,7 @@ func (x *xlsDocument) runSeries() error {
 		v = cell.Value.Num
 	}
 	next := func(v float64) float64 { return v + step }
-	if d.mode == "等比序列" {
+	if d.mode == i18n.T("sheet.fill.growth") {
 		next = func(v float64) float64 { return v * step }
 	}
 	ascending := next(v) >= v

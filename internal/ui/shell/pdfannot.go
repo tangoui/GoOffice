@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/keys"
 	"gooffice/internal/ui/pdfview"
@@ -131,9 +132,9 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 		s.loadPDFAnnots(v)
 		if a := s.pdfAnnotAt(v, pb, r, pos); a != nil && !v.HideAnnots {
 			v.SelectedAnnot = a.ID
-			widget.OpenMenu(c, "批注", s.pdfAnnotMenu(v, *a), pos)
+			widget.OpenMenu(c, i18n.T("ribbon.toolbar.comment"), s.pdfAnnotMenu(v, *a), pos)
 		} else {
-			widget.OpenMenu(c, "PDF 页面", s.pdfPageMenu(c, v, pb.Index), pos)
+			widget.OpenMenu(c, i18n.T("pdf.annot.pdfPage"), s.pdfPageMenu(c, v, pb.Index), pos)
 		}
 	}
 }
@@ -182,7 +183,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		s.addPDFAnnot(v, item)
 	}
 	if g.tool == "redact" {
-		widget.Toast("已标记密文区域。点“应用密文”后会永久删除下面的内容")
+		widget.Toast(i18n.T("pdf.annot.areaMarkedForRedactionSelectApplyRedactionsTo"))
 	}
 	if g.tool != "pen" && g.tool != "redact" && !textMarkup(g.tool) {
 		v.Tool = "select"
@@ -310,7 +311,7 @@ func (s *Shell) deletePDFAnnot(v *pdfDocument, id string) {
 		}
 		v.SelectedAnnot = ""
 		s.refreshPDFAnnots(v)
-		widget.Toast("已删除批注，" + keys.Label("⌘Z", s.chrome) + " 可以撤销")
+		widget.Toast(i18n.T("pdf.annot.commentDeletedPress") + keys.Label("⌘Z", s.chrome) + i18n.T("pdf.annot.toUndo"))
 		return
 	}
 }
@@ -357,7 +358,7 @@ func (s *Shell) drawPDFInlineText(c *ui.Context, v *pdfDocument) {
 	page := v.Layout.Pages[edit.annotation.page]
 	rect := page.DisplayRect(geom.R(page.X, page.Y, page.W, page.H), edit.annotation.Rect)
 	ui.Key(c, "pdf-inline-text", func() {
-		field := ui.TextArea(c, &edit.value).A11yLabel("编辑文本框批注").Rows(1).
+		field := ui.TextArea(c, &edit.value).A11yLabel(i18n.T("pdf.annot.editTextBoxComment")).Rows(1).
 			Layout(layout.Abs(rect.X, rect.Y, layout.Unset, layout.Unset), layout.Size(max(50, rect.W), max(28, rect.H)))
 		edit.field = field.ID()
 		if edit.focus {
@@ -389,9 +390,9 @@ func (s *Shell) finishPDFInlineText(v *pdfDocument) {
 
 func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 	if v.deleteAllAnnots {
-		widget.Dialog(c, &widget.DialogSpec{Title: "删除全部批注", OK: "删除", Width: 400, Centered: true,
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.review.deleteAllComments"), OK: i18n.T("ribbon.toolbar.delete"), Width: 400, Centered: true,
 			Body: func(c *ui.Context, _ int) {
-				label(c, fmt.Sprintf("删除全部 %d 条批注？", len(v.annotations)), 13, s.palette().Ink).Layout(layout.Pad(16))
+				label(c, fmt.Sprintf(i18n.T("pdf.annot.deleteAllComments"), len(v.annotations)), 13, s.palette().Ink).Layout(layout.Pad(16))
 			},
 			OnOK: func() bool {
 				for _, a := range v.annotations {
@@ -408,10 +409,10 @@ func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 	if !v.annotOpen || v.annotDraft == nil {
 		return
 	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "添加链接", Width: 420, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.addLink"), Width: 420, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
-			ui.Select(c, &v.annotLinkType, []ui.Option{{Label: "网页地址", Value: "url"}, {Label: "本文件的页面", Value: "page"}}).A11yLabel("链接到")
-			ui.Input(c, &v.annotEditor).A11yLabel("地址").Placeholder("地址")
+			ui.Select(c, &v.annotLinkType, []ui.Option{{Label: i18n.T("pdf.annot.webAddress"), Value: "url"}, {Label: i18n.T("pdf.annot.pageInThisFile"), Value: "page"}}).A11yLabel(i18n.T("pdf.annot.linkTo"))
+			ui.Input(c, &v.annotEditor).A11yLabel(i18n.T("word.insert.address")).Placeholder(i18n.T("word.insert.address"))
 		}, layout.Pad(16), layout.Gap(8))
 	}, OnOK: func() bool {
 		a := *v.annotDraft
@@ -420,14 +421,14 @@ func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 		if v.annotLinkType == "page" {
 			page, err := strconv.Atoi(value)
 			if err != nil || page < 1 || page > len(v.Sizes) {
-				widget.Toast("页面范围不对")
+				widget.Toast(i18n.T("pdf.annot.invalidPageRange"))
 				return false
 			}
 			a.Destination = page
 		} else {
 			u, err := url.Parse(value)
 			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-				widget.Toast("请输入有效的网页地址")
+				widget.Toast(i18n.T("pdf.annot.enterAValidWebAddress"))
 				return false
 			}
 			a.URI = value
@@ -444,19 +445,19 @@ func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 func (s *Shell) pdfAnnotMenu(v *pdfDocument, a pdfAnnotation) []widget.MenuItem {
 	var items []widget.MenuItem
 	if a.Type == "text" {
-		items = append(items, widget.MenuItem{Label: "编辑文字", Icon: "text", Run: func() { s.editPDFAnnot(v, a, "text") }})
+		items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.editText"), Icon: "text", Run: func() { s.editPDFAnnot(v, a, "text") }})
 	}
 	if a.Type == "link" {
-		items = append(items, widget.MenuItem{Label: "修改链接…", Icon: "link", Run: func() { s.editPDFAnnot(v, a, "link") }}, widget.MenuItem{Label: "打开链接", Icon: "open", Run: func() { s.openPDFLink(v, a) }})
+		items = append(items, widget.MenuItem{Label: i18n.T("pdf.annot.editLink"), Icon: "link", Run: func() { s.editPDFAnnot(v, a, "link") }}, widget.MenuItem{Label: i18n.T("pdf.annot.openLink"), Icon: "open", Run: func() { s.openPDFLink(v, a) }})
 	}
 	return append(items,
-		widget.MenuItem{Label: "复制", Icon: "copy", Run: func() {
+		widget.MenuItem{Label: i18n.T("ribbon.toolbar.copy"), Icon: "copy", Run: func() {
 			a.ID = ""
 			a.Annot = transformPDFAnnot(a.Annot, engine.Point{X: 12, Y: 12}, false)
 			s.addPDFAnnot(v, a)
 		}},
-		widget.MenuItem{Label: "标为完成", Icon: "check", Stage: "M5"}, widget.MenuItem{Separator: true},
-		widget.MenuItem{Label: "删除", Icon: "trash", Shortcut: "⌫", Run: func() { s.deletePDFAnnot(v, a.ID) }},
+		widget.MenuItem{Label: i18n.T("pdf.annot.markAsDone"), Icon: "check", Stage: "M5"}, widget.MenuItem{Separator: true},
+		widget.MenuItem{Label: i18n.T("ribbon.toolbar.delete"), Icon: "trash", Shortcut: "⌫", Run: func() { s.deletePDFAnnot(v, a.ID) }},
 	)
 }
 
@@ -475,39 +476,39 @@ func (s *Shell) openPDFLink(v *pdfDocument, a pdfAnnotation) {
 func (s *Shell) pdfPageMenu(c *ui.Context, v *pdfDocument, page int) []widget.MenuItem {
 	if v.fixed != nil {
 		return []widget.MenuItem{
-			{Label: "复制文字", Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
-			{Label: "打印…", Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
-			{Label: "文档属性", Icon: "info", Run: func() { v.infoOpen = true }},
+			{Label: i18n.T("pdf.annot.copyText"), Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
+			{Label: i18n.T("shell.filemenu.print"), Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
+			{Label: i18n.T("shell.properties.documentProperties"), Icon: "info", Run: func() { v.infoOpen = true }},
 		}
 	}
 	return []widget.MenuItem{
-		{Label: "复制文字", Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
-		{Label: "高亮所选文字", Icon: "hl", Disabled: v.Selection.Text == "", Run: func() {
+		{Label: i18n.T("pdf.annot.copyText"), Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
+		{Label: i18n.T("pdf.annot.highlightSelectedText"), Icon: "hl", Disabled: v.Selection.Text == "", Run: func() {
 			if a, ok := buildPDFAnnot("hl", engine.Point{}, engine.Point{}, nil, v.Selection, v.toolInk, v.toolWidth); ok {
 				s.addPDFAnnot(v, pdfAnnotation{v.Selection.Page, a})
 			}
 		}},
 		{Separator: true},
-		{Label: "选择工具", Icon: "select", Checked: pdfTool(v) == "select", Run: func() { s.setPDFTool(v, "select") }},
-		{Label: "抓手工具", Icon: "hand", Checked: pdfTool(v) == "hand", Run: func() { s.setPDFTool(v, "hand") }},
-		{Label: "添加便签", Icon: "note", Run: func() { s.setPDFTool(v, "note") }},
-		{Label: "添加文本框", Icon: "textbox", Run: func() { s.setPDFTool(v, "text") }},
+		{Label: i18n.T("pdf.annot.selectTool"), Icon: "select", Checked: pdfTool(v) == "select", Run: func() { s.setPDFTool(v, "select") }},
+		{Label: i18n.T("pdf.annot.handTool"), Icon: "hand", Checked: pdfTool(v) == "hand", Run: func() { s.setPDFTool(v, "hand") }},
+		{Label: i18n.T("pdf.annot.addStickyNote"), Icon: "note", Run: func() { s.setPDFTool(v, "note") }},
+		{Label: i18n.T("pdf.annot.addTextBox"), Icon: "textbox", Run: func() { s.setPDFTool(v, "text") }},
 		{Separator: true},
-		{Label: fmt.Sprintf("旋转第 %d 页", page+1), Icon: "rotate", Sub: func() []widget.MenuItem {
+		{Label: fmt.Sprintf(i18n.T("pdf.annot.rotatePage"), page+1), Icon: "rotate", Sub: func() []widget.MenuItem {
 			return []widget.MenuItem{
-				{Label: "顺时针 90°", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, 90)) }},
-				{Label: "逆时针 90°", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, -90)) }},
+				{Label: i18n.T("pdf.annot.90Clockwise"), Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, 90)) }},
+				{Label: i18n.T("pdf.annot.90Counterclockwise"), Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, -90)) }},
 			}
 		}},
-		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.applyPDFPageOp(v, v.Session.InsertBlank(page+1)) }},
-		{Label: fmt.Sprintf("提取第 %d 页…", page+1), Icon: "extract", Run: func() {
+		{Label: i18n.T("pdf.annot.insertBlankPageAfter"), Icon: "inspage", Run: func() { s.applyPDFPageOp(v, v.Session.InsertBlank(page+1)) }},
+		{Label: fmt.Sprintf(i18n.T("pdf.annot.extractPage"), page+1), Icon: "extract", Run: func() {
 			v.pagesDialog = pdfPagesDialog{extractOpen: true, rangeText: strconv.Itoa(page + 1)}
 		}},
-		{Label: fmt.Sprintf("删除第 %d 页", page+1), Icon: "delpage", Disabled: len(v.Sizes) <= 1, Run: func() {
+		{Label: fmt.Sprintf(i18n.T("pdf.annot.deletePage"), page+1), Icon: "delpage", Disabled: len(v.Sizes) <= 1, Run: func() {
 			v.pagesDialog = pdfPagesDialog{deleteOpen: true, pages: []int{page + 1}}
 		}},
 		{Separator: true},
-		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
-		{Label: "文档属性", Icon: "info", Run: s.openDocumentProperties},
+		{Label: i18n.T("shell.filemenu.print"), Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
+		{Label: i18n.T("shell.properties.documentProperties"), Icon: "info", Run: s.openDocumentProperties},
 	}
 }

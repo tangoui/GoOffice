@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
@@ -35,7 +36,7 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 				for index := start; index < min(start+cols, len(v.p.Slides)); index++ {
 					slide := v.p.Slides[index]
 					ui.Key(c, slide, func() {
-						name := fmt.Sprintf("第 %d 张", index+1)
+						name := fmt.Sprintf(i18n.T("slides.show.slide2"), index+1)
 						box := ui.Column(c, func() {
 							img := ui.Div(c, layout.Size(cell, cell*ht/wh)).Bg(p.Paper).Radius(3).Shadow(paperShadow())
 							img.Paint(func(l *paint.List, r geom.Rect) {
@@ -52,7 +53,14 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 							})
 							label(c, fmt.Sprint(index+1), 12, p.Ink3)
 						}, layout.W(cell), layout.Gap(6), layout.Shrink(0)).Semantics(a11y.RoleButton, name)
-						box.Interact(input.CursorPointer)
+						hit := box.Focusable(input.CursorPointer)
+						if hit.FocusVisible {
+							box.Border(2, popupFocusColor(c))
+						}
+						if hit.Clicked && !v.thumbDrag.active {
+							v.goTo(index, false)
+							c.Invalidate()
+						}
 						rects = append(rects, box.Rect())
 						if v.thumbDrag.moving && v.thumbDrag.boundary == index {
 							box.PaintOver(func(l *paint.List, r geom.Rect) { l.Fill(geom.R(r.X-8, r.Y, 3, r.H-20), geom.Rad(1), p.PPT) })
@@ -61,7 +69,7 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 				}
 			}, layout.Gap(18), layout.Shrink(0))
 		}
-	}, layout.Grow(1), layout.Pad(24), layout.Gap(22)).Label("幻灯片浏览")
+	}, layout.Grow(1), layout.Pad(24), layout.Gap(22)).Label(i18n.T("ribbon.toolbar.slideSorter"))
 	v.thumbFocus = list.ID()
 	for _, event := range c.PointerEvents() {
 		at := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(event.Pos) })
@@ -147,7 +155,7 @@ func (s *Shell) drawPPTReading(c *ui.Context, v *pptDocument) {
 				name string
 				run  func()
 			}{
-				{"退出", func() { v.viewMode = 0 }}, {"上一张", func() { v.goTo(v.index-1, false) }}, {"下一张", func() { v.goTo(v.index+1, false) }},
+				{i18n.T("slides.anim.exit"), func() { v.viewMode = 0 }}, {i18n.T("slides.show.previousSlide"), func() { v.goTo(v.index-1, false) }}, {i18n.T("slides.show.nextSlide"), func() { v.goTo(v.index+1, false) }},
 			} {
 				box := ui.Row(c, func() { label(c, item.name, 13, p.Ink) }, layout.H(28), layout.Middle(), layout.PadVH(0, 12)).Radius(6)
 				if buttonHit(c, box, item.name, false, p.Hover).Clicked {
@@ -216,9 +224,9 @@ func pptHandouts(v *pptDocument, n int, notes bool) []wordPrintFrame {
 
 func (s *Shell) drawPPTPrint(c *ui.Context, v *pptDocument) {
 	state := &v.print
-	widget.Dialog(c, &widget.DialogSpec{Title: "打印", OK: "打印", Width: 440, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("shell.commands.print"), OK: i18n.T("shell.commands.print"), Width: 440, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
-		label(c, "讲义每页幻灯片数", 13, p.Ink)
+		label(c, i18n.T("slides.views.slidesPerHandoutPage"), 13, p.Ink)
 		ui.Row(c, func() {
 			for _, n := range []int{1, 2, 3, 6} {
 				value := fmt.Sprint(n)
@@ -232,7 +240,7 @@ func (s *Shell) drawPPTPrint(c *ui.Context, v *pptDocument) {
 				}
 			}
 		}, layout.Gap(8))
-		ui.Checkbox(c, "备注页", &state.notes)
+		ui.Checkbox(c, i18n.T("slides.commands.notesPage"), &state.notes)
 	}, OnOK: func() bool {
 		if s.pdf.print == nil {
 			return false

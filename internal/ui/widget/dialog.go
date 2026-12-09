@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/icons"
 )
 
@@ -71,11 +72,15 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 		panel = ui.Column(c, func() {
 			ui.Row(c, func() {
 				ui.Text(c, spec.Title).Size(15.2).Weight(text.Weight(700)).Color(p.Ink).Layout(layout.Grow(1))
-				x := ui.Div(c, layout.Size(26, 26)).Radius(5).Semantics(a11y.RoleButton, "关闭")
+				x := ui.Div(c, layout.Size(26, 26)).Radius(5).Semantics(a11y.RoleButton, i18n.T("shell.commands.close"))
 				x.Paint(func(list *paint.List, r geom.Rect) {
 					icons.Draw(list, "x", geom.R(r.X+5, r.Y+5, 16, 16), p.Ink2, pop.accent, color.NRGBA{}, false)
 				})
-				if hit := x.Focusable(input.CursorPointer); hit.Clicked {
+				hit := x.Focusable(input.CursorPointer)
+				if hit.FocusVisible {
+					x.Border(2, p.AccentH)
+				}
+				if hit.Clicked {
 					closeDialog()
 				} else if hit.Hovered {
 					x.Bg(p.Hover)
@@ -91,7 +96,11 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 						if i == state.tab {
 							button.Bg(p.AccentSoft).A11yState(a11y.Selected)
 						}
-						if button.Focusable(input.CursorPointer).Clicked {
+						hit := button.Focusable(input.CursorPointer)
+						if hit.FocusVisible {
+							button.Border(2, p.AccentH)
+						}
+						if hit.Clicked {
 							state.tab = i
 							c.Invalidate()
 						}
@@ -106,10 +115,10 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 				ui.Row(c, func() {
 					cancel, ok := spec.Cancel, spec.OK
 					if cancel == "" {
-						cancel = "取消"
+						cancel = i18n.T("pdf.print.cancel")
 					}
 					if ok == "" {
-						ok = "确定"
+						ok = i18n.T("sheet.advanced.ok")
 					}
 					if !spec.NoCancel && ui.Button(c, cancel).Clicked() {
 						closeDialog()
@@ -128,7 +137,9 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 			Bg(p.Panel).Radius(12).Border(1, p.Line).Clip().
 			Shadow([]paint.Shadow{{Y: 24, Blur: 60, Spread: -20, Color: color.NRGBA{A: 115}}}).
 			Semantics(a11y.RoleDialog, spec.Title)
-		panel.Focusable(input.CursorDefault)
+		if panel.Focusable(input.CursorDefault).FocusVisible {
+			panel.Border(2, p.AccentH)
+		}
 	}, dialogMaskLayout(spec.Centered)...).Bg(color.NRGBA{R: 15, G: 20, B: 30, A: 82})
 	c.TrapFocus(mask.ID())
 	if !state.open {

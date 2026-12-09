@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/convert/markdown"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
 )
@@ -27,8 +28,8 @@ type pptSaveState struct {
 func (s *Shell) bindPPTSave(app *tango.App, surface *tango.Surface) {
 	s.pptSave.media.app, s.pptSave.media.surface = app, surface
 	s.pptSave.pick = func(name string) (string, error) {
-		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "PowerPoint 演示文稿", Patterns: []string{"*.pptx"}}, {Name: "OpenDocument 演示", Patterns: []string{"*.odp"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
+			Filters: []dialog.FileFilter{{Name: i18n.T("slides.save.powerpointPresentation"), Patterns: []string{"*.pptx"}}, {Name: i18n.T("slides.save.opendocumentPresentation"), Patterns: []string{"*.odp"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
 	}
 }
 
@@ -62,11 +63,11 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 		}
 		path, err = filepath.Abs(picked)
 		if err != nil {
-			widget.Toast("保存失败：" + err.Error())
+			widget.Toast(i18n.T("word.save.couldnTSave") + err.Error())
 			return false
 		}
 		if other := s.ws.FindPath(path); other != nil && other != tab {
-			widget.Toast("该文件已在其他标签中打开")
+			widget.Toast(i18n.T("word.save.thisFileIsAlreadyOpenInAnotherTab"))
 			return false
 		}
 	}
@@ -78,14 +79,14 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 		}
 	}
 	if err := writePresentationFile(context.Background(), path, v.p, s.officePasswords[tab]); err != nil {
-		widget.Toast("保存失败：" + err.Error())
+		widget.Toast(i18n.T("word.save.couldnTSave") + err.Error())
 		return false
 	}
 	tab.Path, tab.Title, tab.Dirty = path, filepath.Base(path), false
 	tab.ConvertOnSave = false
 	v.origin, _ = os.Stat(path)
 	s.addRecent(path)
-	widget.Toast("所有修改已保存")
+	widget.Toast(i18n.T("word.save.allChangesSaved"))
 	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(tab)
@@ -104,7 +105,7 @@ func (s *Shell) drawPPTSaveConflict(c *ui.Context) {
 		state.open = false
 		return
 	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "文件已被其他程序修改", Width: 420, Centered: true, OK: "另存为", Alternate: "覆盖",
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdfview.theFileWasModifiedByAnotherProgram"), Width: 420, Centered: true, OK: i18n.T("word.save.saveAs"), Alternate: i18n.T("word.save.overwrite"),
 		Body:        func(c *ui.Context, _ int) { label(c, tab.Title, 13, s.palette().Ink2).Layout(layout.Pad(16)) },
 		OnOK:        func() bool { return s.savePPT(tab, v, true, true, state.closeAfter) },
 		OnAlternate: func() bool { return s.savePPT(tab, v, false, true, state.closeAfter) },
@@ -122,7 +123,7 @@ func convertPPTSnapshot(ctx context.Context, v *pptDocument, options markdown.Op
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "presentation.pptx")
 	if v == nil {
-		return "", errors.New("没有可转换的演示文稿")
+		return "", errors.New(i18n.T("slides.save.noPresentationAvailableToConvert"))
 	}
 	if err := v.p.Save(ctx, path); err != nil {
 		return "", err

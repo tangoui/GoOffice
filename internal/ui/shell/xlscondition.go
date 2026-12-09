@@ -1,12 +1,12 @@
 package shell
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
@@ -17,14 +17,16 @@ type xlsConditions struct {
 	title, first, second, style string
 }
 
-var xlsCondPresets = []struct{ label, fill, ink string }{
-	{"浅红填充色深红色文本", "FFC7CE", "9C0006"},
-	{"黄填充色深黄色文本", "FFEB9C", "9C5700"},
-	{"绿填充色深绿色文本", "C6EFCE", "006100"},
-	{"浅红色填充", "FFC7CE", ""},
-	{"红色文本", "", "C00000"},
-	{"红色边框", "", ""},
-}
+var xlsCondPresets = i18n.ByLocale(func() []struct{ label, fill, ink string } {
+	return []struct{ label, fill, ink string }{
+		{i18n.T("sheet.condition.lightRedFillWithDarkRedText"), "FFC7CE", "9C0006"},
+		{i18n.T("sheet.condition.yellowFillWithDarkYellowText"), "FFEB9C", "9C5700"},
+		{i18n.T("sheet.condition.greenFillWithDarkGreenText"), "C6EFCE", "006100"},
+		{i18n.T("sheet.condition.lightRedFill"), "FFC7CE", ""},
+		{i18n.T("sheet.condition.redText"), "", "C00000"},
+		{i18n.T("sheet.condition.redBorder"), "", ""},
+	}
+})
 
 func (x *xlsDocument) addCondition(r sheet.Range, rule sheet.CondRule) error {
 	ws, _ := x.current()
@@ -78,7 +80,7 @@ func (x *xlsDocument) styleAt(ws *sheet.Sheet, row, col int, cell sheet.Cell) (s
 }
 
 func (x *xlsDocument) openCondition(kind sheet.CondKind, title string) {
-	d := xlsConditions{open: true, kind: kind, title: title, first: "0", second: "1", style: xlsCondPresets[0].label}
+	d := xlsConditions{open: true, kind: kind, title: title, first: "0", second: "1", style: xlsCondPresets()[0].label}
 	if kind == sheet.CondTop || kind == sheet.CondBottom {
 		d.first = "10"
 	}
@@ -96,20 +98,20 @@ func (s *Shell) drawXLSConditions(c *ui.Context, x *xlsDocument) {
 			Title: d.title, Width: 440, Centered: true,
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					label(c, "为符合条件的单元格设置格式", 13, p.Ink2)
-					field := "值"
+					label(c, i18n.T("sheet.condition.formatCellsThatMeetTheCondition"), 13, p.Ink2)
+					field := i18n.T("sheet.advanced.values")
 					if d.kind == sheet.CondTop || d.kind == sheet.CondBottom {
-						field = "项数"
+						field = i18n.T("sheet.condition.numberOfItems")
 					}
 					s.xlsField(c, field, &d.first, nil)
 					if d.kind == sheet.CondBetween {
-						s.xlsField(c, "最大值", &d.second, nil)
+						s.xlsField(c, i18n.T("sheet.advancedvalidation.maximum"), &d.second, nil)
 					}
-					options := make([]string, len(xlsCondPresets))
-					for i, preset := range xlsCondPresets {
+					options := make([]string, len(xlsCondPresets()))
+					for i, preset := range xlsCondPresets() {
 						options[i] = preset.label
 					}
-					s.xlsField(c, "设置为", &d.style, ui.Opts(options...))
+					s.xlsField(c, i18n.T("sheet.condition.setTo"), &d.style, ui.Opts(options...))
 				}, layout.Pad(16), layout.Gap(9))
 			},
 			OnOK: func() bool {
@@ -122,22 +124,22 @@ func (s *Shell) drawXLSConditions(c *ui.Context, x *xlsDocument) {
 	if d.manager {
 		ws, _ := x.current()
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "条件格式规则管理器", Width: 560, Centered: true, NoCancel: true, OK: "关闭",
+			Title: i18n.T("sheet.condition.conditionalFormattingRulesManager"), Width: 560, Centered: true, NoCancel: true, OK: i18n.T("shell.commands.close"),
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					if s.xlsDialogButton(c, "＋ 新建规则", false, false) {
-						x.openCondition(sheet.CondGreater, "新建格式规则")
+					if s.xlsDialogButton(c, i18n.T("sheet.condition.newRule"), false, false) {
+						x.openCondition(sheet.CondGreater, i18n.T("sheet.condition.newFormattingRule"))
 					}
-					s.xlsDialogSection(c, "规则（按顺序应用）")
+					s.xlsDialogSection(c, i18n.T("sheet.condition.rulesAppliedInOrder"))
 					rules := ws.ConditionalRanges()
 					if len(rules) == 0 {
-						label(c, "本工作表还没有条件格式规则", 12.5, p.Ink3)
+						label(c, i18n.T("sheet.condition.thisWorksheetHasNoConditionalFormattingRulesYet"), 12.5, p.Ink3)
 					}
 					for _, r := range rules {
 						ui.Row(c, func() {
 							name := sheet.FormatRef(r.Start) + ":" + sheet.FormatRef(r.End)
 							label(c, name, 13, p.Ink).FontFamily("monospace").Layout(layout.Grow(1))
-							if s.xlsDialogButton(c, "删除", false, false) {
+							if s.xlsDialogButton(c, i18n.T("ribbon.toolbar.delete"), false, false) {
 								xlsToast(x.mutate(sheet.ClearCondFmt{Sheet: ws.Name(), Rng: &r}))
 							}
 						}, layout.Middle(), layout.Gap(8))
@@ -158,24 +160,24 @@ func (x *xlsDocument) applyConditionDialog() error {
 	case sheet.CondTop, sheet.CondBottom:
 		p, err := strconv.Atoi(d.first)
 		if err != nil || p <= 0 {
-			return fmt.Errorf("请输入有效的项数")
+			return i18n.Error("sheet.condition.enterAValidNumberOfItems")
 		}
 		rule.N = p
 	default:
 		first, err := strconv.ParseFloat(d.first, 64)
 		if err != nil {
-			return fmt.Errorf("请输入有效的值")
+			return i18n.Error("sheet.condition.enterAValidValue")
 		}
 		rule.First = sheet.Value{Kind: sheet.Number, Num: first}
 		if d.kind == sheet.CondBetween {
 			second, err := strconv.ParseFloat(d.second, 64)
 			if err != nil || first > second {
-				return fmt.Errorf("请输入有效的最大值")
+				return i18n.Error("sheet.condition.enterAValidMaximum")
 			}
 			rule.Second = sheet.Value{Kind: sheet.Number, Num: second}
 		}
 	}
-	for _, preset := range xlsCondPresets {
+	for _, preset := range xlsCondPresets() {
 		if preset.label != d.style {
 			continue
 		}
@@ -185,7 +187,7 @@ func (x *xlsDocument) applyConditionDialog() error {
 		if preset.ink != "" {
 			rule.Style.FontColor = &preset.ink
 		}
-		if preset.label == "红色边框" {
+		if preset.label == i18n.T("sheet.condition.redBorder") {
 			edge := sheet.BorderSide{Style: 1, Color: "C00000"}
 			rule.Style.Border = xlsPtr([4]sheet.BorderSide{edge, edge, edge, edge})
 		}

@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/xuri/excelize/v2"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
@@ -72,7 +72,7 @@ func (x *xlsDocument) sortRegion(region sheet.Range, header bool, keys []sheet.S
 	ws, _ := x.current()
 	for _, m := range ws.Merges() {
 		if intersectsXLS(region, m) {
-			return fmt.Errorf("此操作要求合并单元格大小相同")
+			return i18n.Error("sheet.data.thisOperationRequiresMergedCellsOfTheSame")
 		}
 	}
 	if err := x.mutate(sheet.SortOp{Sheet: ws.Name(), Rng: region, HasHeader: header, Keys: keys}); err != nil {
@@ -93,7 +93,7 @@ type xlsSortLevel struct{ column, basis, order string }
 func (x *xlsDocument) openSort() {
 	rng := x.dataRegion()
 	col, _ := excelize.ColumnNumberToName(rng.Start.Col + 1)
-	x.sort = xlsSortDialog{open: true, header: true, region: rng, levels: []xlsSortLevel{{col, "数值", "降序"}}}
+	x.sort = xlsSortDialog{open: true, header: true, region: rng, levels: []xlsSortLevel{{col, i18n.T("ribbon.toolbar.number"), i18n.T("sheet.data.descending")}}}
 }
 
 func (s *Shell) drawXLSSort(c *ui.Context, x *xlsDocument) {
@@ -104,23 +104,23 @@ func (s *Shell) drawXLSSort(c *ui.Context, x *xlsDocument) {
 	ws, _ := x.current()
 	p := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "排序", Width: 520, Centered: true,
+		Title: i18n.T("ribbon.toolbar.sort"), Width: 520, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					if s.xlsDialogButton(c, "＋ 添加条件", false, len(d.levels) >= 8) {
+					if s.xlsDialogButton(c, i18n.T("sheet.data.addLevel"), false, len(d.levels) >= 8) {
 						d.levels = append(d.levels, d.levels[len(d.levels)-1])
 					}
-					if s.xlsDialogButton(c, "删除条件", false, len(d.levels) == 1) {
+					if s.xlsDialogButton(c, i18n.T("sheet.data.deleteLevel"), false, len(d.levels) == 1) {
 						d.levels = d.levels[:len(d.levels)-1]
 					}
 					ui.Div(c, layout.Grow(1))
-					ui.Checkbox(c, "数据包含标题", &d.header)
+					ui.Checkbox(c, i18n.T("sheet.data.myDataHasHeaders"), &d.header)
 				}, layout.Middle(), layout.Gap(10))
 				options := make([]ui.Option, 0, d.region.End.Col-d.region.Start.Col+1)
 				for i := d.region.Start.Col; i <= d.region.End.Col; i++ {
 					col, _ := excelize.ColumnNumberToName(i + 1)
-					name := "列 " + col
+					name := i18n.T("sheet.data.column") + col
 					if title := xlsCellText(ws.Cell(d.region.Start.Row, i).Value); d.header && title != "" {
 						name = title
 					}
@@ -128,23 +128,23 @@ func (s *Shell) drawXLSSort(c *ui.Context, x *xlsDocument) {
 				}
 				ui.Column(c, func() {
 					ui.Row(c, func() {
-						label(c, "列", 11.5, p.Ink3).Layout(layout.W(80))
-						label(c, "关键字", 11.5, p.Ink3).Layout(layout.MinW(0), layout.Grow(1))
-						label(c, "排序依据", 11.5, p.Ink3).Layout(layout.W(110))
-						label(c, "次序", 11.5, p.Ink3).Layout(layout.W(110))
+						label(c, i18n.T("slides.menus.columns"), 11.5, p.Ink3).Layout(layout.W(80))
+						label(c, i18n.T("sheet.data.column2"), 11.5, p.Ink3).Layout(layout.MinW(0), layout.Grow(1))
+						label(c, i18n.T("sheet.data.sortOn"), 11.5, p.Ink3).Layout(layout.W(110))
+						label(c, i18n.T("sheet.data.order"), 11.5, p.Ink3).Layout(layout.W(110))
 					}, layout.H(32), layout.Middle(), layout.PadVH(0, 10), layout.Gap(8)).Bg(p.Panel2)
 					for i := range d.levels {
 						level := &d.levels[i]
 						ui.Key(c, i, func() {
 							ui.Row(c, func() {
-								title := "次要关键字"
+								title := i18n.T("sheet.data.thenBy")
 								if i == 0 {
-									title = "主要关键字"
+									title = i18n.T("sheet.data.sortBy")
 								}
 								label(c, title, 12, p.Ink).Layout(layout.W(80))
-								ui.Select(c, &level.column, options).Size(ui.Small).Layout(layout.Grow(1), layout.MinW(0))
-								ui.Select(c, &level.basis, ui.Opts("数值", "单元格颜色", "字体颜色")).Size(ui.Small).Layout(layout.W(110))
-								ui.Select(c, &level.order, ui.Opts("降序", "升序")).Size(ui.Small).Layout(layout.W(110))
+								ui.Select(c, &level.column, options).Size(ui.Small).A11yLabel(i18n.T("sheet.data.column2")).Layout(layout.Grow(1), layout.MinW(0))
+								ui.Select(c, &level.basis, ui.Opts(i18n.T("ribbon.toolbar.number"), i18n.T("sheet.data.cellColor"), i18n.T("ribbon.toolbar.fontColor"))).Size(ui.Small).A11yLabel(i18n.T("sheet.data.sortOn")).Layout(layout.W(110))
+								ui.Select(c, &level.order, ui.Opts(i18n.T("sheet.data.descending"), i18n.T("sheet.data.ascending"))).Size(ui.Small).A11yLabel(i18n.T("sheet.data.order")).Layout(layout.W(110))
 							}, layout.Gap(8), layout.Middle(), layout.H(44), layout.PadVH(0, 10))
 						})
 					}
@@ -155,8 +155,8 @@ func (s *Shell) drawXLSSort(c *ui.Context, x *xlsDocument) {
 			keys := make([]sheet.SortKey, 0, len(d.levels))
 			for _, l := range d.levels {
 				col, _ := excelize.ColumnNameToNumber(l.column)
-				by := map[string]sheet.SortBy{"单元格颜色": sheet.SortByFill, "字体颜色": sheet.SortByFontColor}[l.basis]
-				keys = append(keys, sheet.SortKey{Col: col - 1, Desc: l.order == "降序", By: by})
+				by := map[string]sheet.SortBy{i18n.T("sheet.data.cellColor"): sheet.SortByFill, i18n.T("ribbon.toolbar.fontColor"): sheet.SortByFontColor}[l.basis]
+				keys = append(keys, sheet.SortKey{Col: col - 1, Desc: l.order == i18n.T("sheet.data.descending"), By: by})
 			}
 			err := x.sortRegion(d.region, d.header, keys)
 			xlsToast(err)
@@ -190,7 +190,7 @@ func (x *xlsDocument) toggleFilter() error {
 	}
 	rng := x.dataRegion()
 	if rng.Start.Row == rng.End.Row {
-		return fmt.Errorf("先点一下数据区域里的单元格")
+		return i18n.Error("sheet.data.selectACellInTheDataRangeFirst")
 	}
 	return x.mutate(sheet.SetFilter{Sheet: ws.Name(), Rng: rng, Col: rng.Start.Col})
 }
@@ -199,7 +199,7 @@ func (x *xlsDocument) setFilter(col int, allowed []string) error {
 	ws, _ := x.current()
 	rng, ok := ws.FilterRange()
 	if !ok {
-		return fmt.Errorf("没有筛选区域")
+		return i18n.Error("sheet.data.noFilterRange")
 	}
 	return x.mutate(sheet.SetFilter{Sheet: ws.Name(), Rng: rng, Col: col, Allowed: allowed})
 }
@@ -246,40 +246,40 @@ func (s *Shell) drawXLSFilter(c *ui.Context, x *xlsDocument) {
 		}, func() {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					for _, name := range []string{"升序", "降序"} {
+					for _, name := range []string{i18n.T("sheet.data.ascending"), i18n.T("sheet.data.descending")} {
 						if s.xlsDialogButton(c, name, false, false) {
 							rng, _ := ws.FilterRange()
-							xlsToast(x.sortRegion(rng, true, []sheet.SortKey{{Col: d.column, Desc: name == "降序"}}))
+							xlsToast(x.sortRegion(rng, true, []sheet.SortKey{{Col: d.column, Desc: name == i18n.T("sheet.data.descending")}}))
 							d.open = false
 						}
 					}
 				}, layout.Gap(6))
-				filterType := "数字筛选"
+				filterType := i18n.T("sheet.data.numberFilters")
 				for _, item := range x.filterChoices(d.column, "") {
 					if _, err := strconv.ParseFloat(item.label, 64); item.label != "" && err != nil {
-						filterType = "文本筛选"
+						filterType = i18n.T("sheet.data.textFilters")
 						break
 					}
 				}
 				if s.xlsDialogButton(c, filterType, false, false) {
-					d.numeric = "大于"
-					if filterType == "文本筛选" {
-						d.numeric = "包含"
+					d.numeric = i18n.T("sheet.advancedvalidation.greaterThan")
+					if filterType == i18n.T("sheet.data.textFilters") {
+						d.numeric = i18n.T("sheet.data.contains")
 					}
 					d.open, d.numberOpen = false, true
 				}
-				if ws.FilteredColumn(d.column) && s.xlsDialogButton(c, "清除筛选", false, false) {
+				if ws.FilteredColumn(d.column) && s.xlsDialogButton(c, i18n.T("sheet.data.clearFilter"), false, false) {
 					xlsToast(x.setFilter(d.column, nil))
 					d.open = false
 				}
-				ui.Input(c, &d.query).Size(ui.Small).Placeholder("搜索").A11yLabel("搜索").Layout(layout.W(226))
+				ui.Input(c, &d.query).Size(ui.Small).Placeholder(i18n.T("sheet.data.search")).A11yLabel(i18n.T("sheet.data.search")).Layout(layout.W(226))
 				choices := x.filterChoices(d.column, d.query)
 				ui.Scroll(c, func() {
 					selected := true
 					for _, req := range choices {
 						selected = selected && d.checked[req.label]
 					}
-					if ui.Checkbox(c, "（全选）", &selected).Changed() {
+					if ui.Checkbox(c, i18n.T("sheet.data.selectAll"), &selected).Changed() {
 						for _, req := range choices {
 							d.checked[req.label] = selected
 						}
@@ -288,7 +288,7 @@ func (s *Shell) drawXLSFilter(c *ui.Context, x *xlsDocument) {
 						ui.Key(c, req.label, func() {
 							title, checked := req.label, d.checked[req.label]
 							if title == "" {
-								title = "（空白）"
+								title = i18n.T("sheet.advanced.blank")
 							}
 							ui.Row(c, func() {
 								if ui.Checkbox(c, title, &checked).Changed() {
@@ -302,10 +302,10 @@ func (s *Shell) drawXLSFilter(c *ui.Context, x *xlsDocument) {
 				}, layout.W(226), layout.H(min(190, 27+float32(len(choices))*24)), layout.Pad(4)).Border(1, p.Line).Radius(5)
 				ui.Row(c, func() {
 					ui.Div(c, layout.Grow(1))
-					if s.xlsDialogButton(c, "取消", false, false) {
+					if s.xlsDialogButton(c, i18n.T("pdf.print.cancel"), false, false) {
 						d.open = false
 					}
-					if s.xlsDialogButton(c, "确定", true, false) {
+					if s.xlsDialogButton(c, i18n.T("sheet.advanced.ok"), true, false) {
 						allowed := make([]string, 0, len(d.checked))
 						for value, ok := range d.checked {
 							if ok {
@@ -321,20 +321,20 @@ func (s *Shell) drawXLSFilter(c *ui.Context, x *xlsDocument) {
 				}, layout.Gap(6))
 			}, layout.Gap(6))
 		}, layout.Pad(8), layout.W(244)).Bg(p.Panel).Radius(6).Border(1, p.Line).Shadow(paperShadow()).
-			Semantics(a11y.RoleDialog, "筛选")
+			Semantics(a11y.RoleDialog, i18n.T("ribbon.toolbar.filter"))
 		if panel.Rect().W > 0 && c.PointerDownOutside(panel.Rect()) || c.EscapeAt(panel.ID()) {
 			d.open = false
 		}
 	}
 	if d.numberOpen {
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "自定义自动筛选", Width: 400, Centered: true,
+			Title: i18n.T("sheet.data.customAutofilter"), Width: 400, Centered: true,
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					s.xlsField(c, "条件", &d.numeric, ui.Opts("大于", "小于", "介于", "前 10 项", "高于平均值", "低于平均值", "包含", "开头是", "结尾是"))
-					s.xlsField(c, "值", &d.first, nil)
-					if d.numeric == "介于" {
-						s.xlsField(c, "且小于或等于", &d.end, nil)
+					s.xlsField(c, i18n.T("sheet.data.criteria"), &d.numeric, ui.Opts(i18n.T("sheet.advancedvalidation.greaterThan"), i18n.T("sheet.advancedvalidation.lessThan"), i18n.T("sheet.advancedvalidation.between"), i18n.T("sheet.data.top10Items"), i18n.T("sheet.advancedcondition.aboveAverage"), i18n.T("sheet.advancedcondition.belowAverage"), i18n.T("sheet.data.contains"), i18n.T("sheet.data.beginsWith"), i18n.T("sheet.data.endsWith")))
+					s.xlsField(c, i18n.T("sheet.advanced.values"), &d.first, nil)
+					if d.numeric == i18n.T("sheet.advancedvalidation.between") {
+						s.xlsField(c, i18n.T("sheet.data.andLessThanOrEqualTo"), &d.end, nil)
 					}
 				}, layout.Pad(16), layout.Gap(8))
 			},
@@ -363,22 +363,22 @@ func (x *xlsDocument) applyNumericFilter() error {
 		}
 	}
 	switch d.numeric {
-	case "大于", "小于", "介于":
-		if firstErr != nil || d.numeric == "介于" && lastErr != nil {
-			return fmt.Errorf("请输入有效的筛选值")
+	case i18n.T("sheet.advancedvalidation.greaterThan"), i18n.T("sheet.advancedvalidation.lessThan"), i18n.T("sheet.advancedvalidation.between"):
+		if firstErr != nil || d.numeric == i18n.T("sheet.advancedvalidation.between") && lastErr != nil {
+			return i18n.Error("sheet.data.enterAValidFilterValue")
 		}
-	case "前 10 项":
+	case i18n.T("sheet.data.top10Items"):
 		if len(numbers) == 0 {
-			return fmt.Errorf("该列没有数字")
+			return i18n.Error("sheet.data.thisColumnHasNoNumbers")
 		}
 		if firstErr != nil {
 			first = 10
 		}
 		slices.Sort(numbers)
 		first = numbers[len(numbers)-max(1, min(len(numbers), int(first)))]
-	case "高于平均值", "低于平均值":
+	case i18n.T("sheet.advancedcondition.aboveAverage"), i18n.T("sheet.advancedcondition.belowAverage"):
 		if len(numbers) == 0 {
-			return fmt.Errorf("该列没有数字")
+			return i18n.Error("sheet.data.thisColumnHasNoNumbers")
 		}
 		first = total / float64(len(numbers))
 	}
@@ -388,19 +388,19 @@ func (x *xlsDocument) applyNumericFilter() error {
 		q, t := strings.ToLower(d.first), strings.ToLower(choice.label)
 		match := false
 		switch d.numeric {
-		case "大于", "高于平均值":
+		case i18n.T("sheet.advancedvalidation.greaterThan"), i18n.T("sheet.advancedcondition.aboveAverage"):
 			match = err == nil && value > first
-		case "小于", "低于平均值":
+		case i18n.T("sheet.advancedvalidation.lessThan"), i18n.T("sheet.advancedcondition.belowAverage"):
 			match = err == nil && value < first
-		case "介于":
+		case i18n.T("sheet.advancedvalidation.between"):
 			match = err == nil && value >= first && value <= last
-		case "前 10 项":
+		case i18n.T("sheet.data.top10Items"):
 			match = err == nil && value >= first
-		case "包含":
+		case i18n.T("sheet.data.contains"):
 			match = strings.Contains(t, q)
-		case "开头是":
+		case i18n.T("sheet.data.beginsWith"):
 			match = strings.HasPrefix(t, q)
-		case "结尾是":
+		case i18n.T("sheet.data.endsWith"):
 			match = strings.HasSuffix(t, q)
 		}
 		if match {

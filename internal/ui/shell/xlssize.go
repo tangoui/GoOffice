@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"strconv"
 
 	"github.com/tangoui/tango/ui"
@@ -9,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/sheetview"
 	"gooffice/internal/ui/widget"
@@ -41,7 +41,7 @@ func xlsColumnUnits(px float32) float64 { return max(0, float64(px-5)/9) }
 func (x *xlsDocument) resizeAxis(row bool, first, last int, n float64) error {
 	ws, _ := x.current()
 	if n <= 0 || row && n > 409 || !row && n > 255 {
-		return fmt.Errorf("请输入有效的行列大小")
+		return i18n.Error("sheet.size.enterAValidRowHeightOrColumnWidth")
 	}
 	return x.mutate(sheet.SetAxisSize{Sheet: ws.Name(), Row: row, First: first, Last: last, Size: n})
 }
@@ -51,9 +51,9 @@ func (s *Shell) drawXLSSize(c *ui.Context, x *xlsDocument) {
 	if !d.open {
 		return
 	}
-	title, caption := "列宽", "列宽（字符）"
+	title, caption := i18n.T("sheet.size.columnWidth"), i18n.T("sheet.size.columnWidthCharacters")
 	if d.row {
-		title, caption = "行高", "行高（磅）"
+		title, caption = i18n.T("sheet.size.rowHeight"), i18n.T("sheet.size.rowHeightPt")
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 300, Centered: true,
 		Body: func(c *ui.Context, _ int) {
@@ -62,7 +62,7 @@ func (s *Shell) drawXLSSize(c *ui.Context, x *xlsDocument) {
 		OnOK: func() bool {
 			n, err := strconv.ParseFloat(d.size, 64)
 			if err != nil {
-				widget.Toast("请输入有效的行列大小")
+				widget.Toast(i18n.T("sheet.size.enterAValidRowHeightOrColumnWidth"))
 				return false
 			}
 			_, v := x.current()

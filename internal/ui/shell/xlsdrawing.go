@@ -14,6 +14,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/sheet"
@@ -33,9 +34,9 @@ func (x *xlsDocument) openXLSObject(label string) {
 	ws, view := x.current()
 	dd := xlsObjectDialog{open: true, label: label, sheet: ws.Name(), at: view.Active()}
 	switch label {
-	case "超链接":
+	case i18n.T("ribbon.toolbar.link"):
 		dd.value = x.book.SheetLink(dd.sheet, dd.at)
-	case "批注":
+	case i18n.T("ribbon.toolbar.comment"):
 		dd.value = x.book.SheetNote(dd.sheet, dd.at)
 	}
 	x.objectDialog = dd
@@ -45,20 +46,20 @@ func (s *Shell) drawXLSObjectDialog(c *ui.Context, x *xlsDocument) {
 	d := &x.objectDialog
 	widget.Dialog(c, &widget.DialogSpec{Title: d.label, Width: 414, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
-			if d.label == "超链接" {
-				ui.Input(c, &d.value).Placeholder("地址").A11yLabel("地址")
+			if d.label == i18n.T("ribbon.toolbar.link") {
+				ui.Input(c, &d.value).Placeholder(i18n.T("word.insert.address")).A11yLabel(i18n.T("word.insert.address"))
 			} else {
-				ui.TextArea(c, &d.value).Placeholder("输入文字").A11yLabel(d.label).Rows(3)
+				ui.TextArea(c, &d.value).Placeholder(i18n.T("sheet.drawing.enterText")).A11yLabel(d.label).Rows(3)
 			}
 		}, layout.Pad(16))
 	}, OnOK: func() bool {
 		var err error
 		switch d.label {
-		case "超链接":
+		case i18n.T("ribbon.toolbar.link"):
 			err = x.mutate(sheet.SetSheetLink{Sheet: d.sheet, At: d.at, Target: d.value})
-		case "批注":
+		case i18n.T("ribbon.toolbar.comment"):
 			err = x.mutate(sheet.SetSheetNote{Sheet: d.sheet, At: d.at, Text: d.value})
-		case "文本框":
+		case i18n.T("ribbon.toolbar.textBox"):
 			err = x.mutate(sheet.InsertSheetShape{Sheet: d.sheet, At: d.at, Preset: "rect", Text: d.value, TextBox: true})
 		}
 		xlsToast(err)
@@ -83,10 +84,10 @@ func (s *Shell) xlsObjectMenu(x *xlsDocument, title string) []widget.MenuItem {
 	ws, view := x.current()
 	at := view.Active()
 	switch title {
-	case "图片":
-		return []widget.MenuItem{{Label: "本机图片…", Icon: "image", Run: func() { s.insertXLSImage(x) }}}
+	case i18n.T("ribbon.toolbar.pictures"):
+		return []widget.MenuItem{{Label: i18n.T("word.insert.thisDevice"), Icon: "image", Run: func() { s.insertXLSImage(x) }}}
 
-	case "符号":
+	case i18n.T("ribbon.toolbar.symbol"):
 		var entries []widget.MenuItem
 		for _, symbol := range []string{"©", "®", "™", "°", "×", "÷", "±", "≤", "≥", "√", "∞", "π", "¥", "€", "→", "★"} {
 			entries = append(entries, widget.MenuItem{Label: symbol, Run: func() {
@@ -228,7 +229,7 @@ func (s *Shell) xlsObjectCellMenu(x *xlsDocument, items []widget.MenuItem) []wid
 	ws, v := x.current()
 	target := x.book.SheetLink(ws.Name(), v.Active())
 	if target != "" {
-		items = append(items, widget.MenuItem{Label: "打开超链接", Icon: "link", Run: func() {
+		items = append(items, widget.MenuItem{Label: i18n.T("sheet.drawing.openHyperlink"), Icon: "link", Run: func() {
 			link, err := url.Parse(target)
 			if err == nil && (link.Scheme == "https" || link.Scheme == "http" || link.Scheme == "mailto") {
 				if s.pdf.openURL != nil {
@@ -254,7 +255,7 @@ func (s *Shell) xlsObjectCellMenu(x *xlsDocument, items []widget.MenuItem) []wid
 		}})
 	}
 	if x.book.SheetNote(ws.Name(), v.Active()) != "" {
-		items = append(items, widget.MenuItem{Label: "查看批注", Icon: "comment", Run: func() { x.openXLSObject("批注") }})
+		items = append(items, widget.MenuItem{Label: i18n.T("sheet.drawing.viewComment"), Icon: "comment", Run: func() { x.openXLSObject(i18n.T("ribbon.toolbar.comment")) }})
 	}
 	return items
 }

@@ -64,6 +64,18 @@ func (c Command) available() bool {
 	return c.Stage == "" && (c.Enabled == nil || c.Enabled())
 }
 
+// RefreshLabels updates localized search metadata and keeps registered actions.
+func (r *Registry) RefreshLabels(localized *Registry) {
+	for id, translation := range localized.byID {
+		if command, ok := r.byID[id]; ok {
+			command.Label = translation.Label
+			command.Keywords = translation.Keywords
+			command.Shortcut = translation.Shortcut
+			r.byID[id] = command
+		}
+	}
+}
+
 func (r *Registry) Search(q string) []Command {
 	q = strings.ToLower(strings.TrimSpace(q))
 	var labels, keywords []Command

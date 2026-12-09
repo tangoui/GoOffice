@@ -6,6 +6,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/widget"
 )
@@ -27,25 +28,25 @@ func (s *Shell) openWordSpelling(v *wordDocument) {
 func (s *Shell) drawWordSpelling(c *ui.Context, v *wordDocument) {
 	check := &v.review.spelling
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "拼写检查", Width: 440, Centered: true, OK: "关闭", NoCancel: true,
+		Title: i18n.T("ribbon.toolbar.spelling"), Width: 440, Centered: true, OK: i18n.T("shell.commands.close"), NoCancel: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				if check.index >= len(check.issues) {
-					label(c, "未发现其他拼写问题", 13, s.palette().Ink2)
+					label(c, i18n.T("word.spelling.noMoreSpellingIssuesFound"), 13, s.palette().Ink2)
 					return
 				}
 				item := check.issues[check.index]
 				label(c, item.Word, 15, s.palette().Err)
-				wordTextField(c, "替换为", &check.replacement)
+				wordTextField(c, i18n.T("word.spelling.replaceWith"), &check.replacement)
 				ui.Row(c, func() {
-					if ui.Button(c, "忽略").Clicked() {
+					if ui.Button(c, i18n.T("word.spelling.ignore")).Clicked() {
 						check.index++
 						check.replacement = ""
 						if check.index < len(check.issues) {
 							s.revealWordSelection(v, check.issues[check.index].Range)
 						}
 					}
-					if ui.Button(c, "更改").Disabled(v.editor.Document.Settings.ReadOnly).Clicked() && strings.TrimSpace(check.replacement) != "" {
+					if ui.Button(c, i18n.T("word.spelling.change")).Disabled(v.editor.Document.Settings.ReadOnly).Clicked() && strings.TrimSpace(check.replacement) != "" {
 						v.editor.ReplaceMatch(item.Range, strings.TrimSpace(check.replacement))
 						s.wordChanged(v)
 						s.openWordSpelling(v)

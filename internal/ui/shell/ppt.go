@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
@@ -70,7 +71,7 @@ func (s *Shell) activePPT() *pptDocument {
 func (s *Shell) openPPT(path string) {
 	absolute, err := filepath.Abs(path)
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
 	if tab := s.ws.FindPath(absolute); tab != nil && tab.Payload != nil {
@@ -80,12 +81,12 @@ func (s *Shell) openPPT(path string) {
 	}
 	p, err := loadPresentationFile(context.Background(), absolute)
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
 	tab, err := s.ws.Open(absolute)
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
 	v := newPPTDocument(p)
@@ -296,13 +297,13 @@ func (v *pptDocument) status() []string {
 	if v.p.Theme != nil && v.p.Theme.Name != "" {
 		name = v.p.Theme.Name
 	}
-	return []string{fmt.Sprintf("幻灯片 %d / %d", v.index+1, len(v.p.Slides)), "主题：" + name}
+	return []string{fmt.Sprintf(i18n.T("slides.slide"), v.index+1, len(v.p.Slides)), i18n.T("slides.theme") + name}
 }
 
 func (s *Shell) drawPPTStatus(c *ui.Context, v *pptDocument) {
 	p := s.palette()
-	b := ui.Row(c, func() { label(c, "备注", 11.8, p.Ink3) }, layout.H(24), layout.Middle(), layout.PadVH(0, 4))
-	if buttonHit(c, b, "备注", false, p.Hover).Clicked {
+	b := ui.Row(c, func() { label(c, i18n.T("slides.notes"), 11.8, p.Ink3) }, layout.H(24), layout.Middle(), layout.PadVH(0, 4))
+	if buttonHit(c, b, i18n.T("slides.notes"), false, p.Hover).Clicked {
 		v.hideNotes = !v.hideNotes
 		c.Invalidate()
 	}

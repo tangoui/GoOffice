@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"gooffice/internal/core/chart"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	chartview "gooffice/internal/ui/chart"
@@ -70,7 +71,7 @@ func (a painter) table(t *pptx.Table, r geom.Rect) {
 
 func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 	if !strings.HasSuffix(s.URI, "/chart") {
-		a.placeholder(r, "对象")
+		a.placeholder(r, i18n.T("slides.anim.object"))
 		return
 	}
 	var data []byte
@@ -81,7 +82,7 @@ func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 	}
 	model, err := chart.Read(data)
 	if err != nil || len(model.Series) == 0 {
-		a.placeholder(r, "图表")
+		a.placeholder(r, i18n.T("ribbon.toolbar.chart"))
 		return
 	}
 	chartview.Draw(a.c, r, model, chartview.Options{

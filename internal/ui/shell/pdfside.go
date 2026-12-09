@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/pdfview"
@@ -26,17 +27,19 @@ type pdfAnnotation struct {
 	engine.Annot
 }
 
-var pdfAnnotLabels = map[string]string{
-	"redact":    "密文",
-	"highlight": "高亮", "underline": "下划线", "strike": "删除线", "note": "便签", "ink": "画笔", "rect": "矩形", "ellipse": "椭圆",
-	"line": "直线", "arrow": "箭头", "text": "文本框", "image": "图片", "stamp": "印章", "link": "链接",
-}
+var pdfAnnotLabels = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"redact":    i18n.T("ribbon.toolbar.redact"),
+		"highlight": i18n.T("ribbon.toolbar.highlight2"), "underline": i18n.T("ribbon.toolbar.underline"), "strike": i18n.T("ribbon.toolbar.strikethrough"), "note": i18n.T("ribbon.toolbar.stickyNote"), "ink": i18n.T("ribbon.toolbar.pen"), "rect": i18n.T("ribbon.toolbar.rectangle"), "ellipse": i18n.T("ribbon.toolbar.oval"),
+		"line": i18n.T("pdf.side.line"), "arrow": i18n.T("ribbon.toolbar.arrow"), "text": i18n.T("ribbon.toolbar.textBox"), "image": i18n.T("ribbon.toolbar.pictures"), "stamp": i18n.T("pdf.side.stamp"), "link": i18n.T("pdf.side.link"),
+	}
+})
 
 func (s *Shell) drawPDFSide(c *ui.Context, v *pdfDocument, width float32) {
 	p := s.palette()
 	ui.Column(c, func() {
 		ui.Row(c, func() {
-			for i, title := range []string{"页面", "目录", "批注"} {
+			for i, title := range []string{i18n.T("pdf.print.layout"), i18n.T("ribbon.toolbar.tableOfContents"), i18n.T("ribbon.toolbar.comment")} {
 				ink := p.Ink3
 				if i == v.SideTab {
 					ink = p.Ink
@@ -64,7 +67,7 @@ func (s *Shell) drawPDFSide(c *ui.Context, v *pdfDocument, width float32) {
 			case 1:
 				ui.Scroll(c, func() {
 					if len(v.Outline) == 0 {
-						label(c, "没有目录", 12, p.Ink3).Layout(layout.Margin(geom.VH(16, 10)))
+						label(c, i18n.T("pdf.side.noTableOfContents"), 12, p.Ink3).Layout(layout.Margin(geom.VH(16, 10)))
 					}
 					s.drawPDFOutline(c, v, v.Outline, 0)
 				}, layout.Grow(1), layout.MinH(0), layout.Pad(6))
@@ -84,8 +87,8 @@ func (s *Shell) drawPDFThumbs(c *ui.Context, v *pdfDocument, width float32) {
 				title, icon string
 				action      func()
 			}{
-				{"向左旋转", "rotate", func() { s.rotatePDFPages(v, -90) }}, {"向右旋转", "rotate", func() { s.rotatePDFPages(v, 90) }},
-				{"插入空白页", "inspage", func() { s.insertPDFBlank(v) }}, {"提取页面", "extract", func() { s.openPDFExtract(v) }}, {"删除页面", "trash", func() { s.confirmPDFDelete(v) }},
+				{i18n.T("pdf.pages.rotateLeft"), "rotate", func() { s.rotatePDFPages(v, -90) }}, {i18n.T("pdf.pages.rotateRight"), "rotate", func() { s.rotatePDFPages(v, 90) }},
+				{i18n.T("pdf.pages.insertBlankPage"), "inspage", func() { s.insertPDFBlank(v) }}, {i18n.T("ribbon.toolbar.extractPages"), "extract", func() { s.openPDFExtract(v) }}, {i18n.T("ribbon.toolbar.deletePages"), "trash", func() { s.confirmPDFDelete(v) }},
 			}
 			for i, it := range items {
 				if i == 4 {
@@ -143,12 +146,12 @@ type thumbTarget struct {
 
 func (s *Shell) drawPDFThumb(c *ui.Context, v *pdfDocument, index int, y, width, w, h float32) thumbTarget {
 	p := s.palette()
-	name := fmt.Sprintf("第 %d 页", index+1)
+	name := fmt.Sprintf(i18n.T("pdf.pages.page"), index+1)
 	row := ui.Column(c, func() {
 		img := s.pdfThumb(v, index)
 		thumb := ui.Div(c, layout.Size(w, h), layout.Shrink(0)).Bg(p.Paper).Radius(3)
 		if img != nil {
-			thumb.Semantics(a11y.RoleImage, fmt.Sprintf("PDF 缩略图第 %d 页", index+1))
+			thumb.Semantics(a11y.RoleImage, fmt.Sprintf(i18n.T("pdf.side.pdfThumbnailForPage"), index+1))
 		}
 		pixelScale := c.PixelScale()
 		thumb.Paint(func(l *paint.List, r geom.Rect) {
@@ -204,7 +207,7 @@ func (s *Shell) drawPDFThumb(c *ui.Context, v *pdfDocument, index int, y, width,
 		if !v.PageSelection[index] {
 			v.PageSelection = map[int]bool{index: true}
 		}
-		widget.OpenMenu(c, "页面", s.pdfThumbMenu(v), pos)
+		widget.OpenMenu(c, i18n.T("pdf.print.layout"), s.pdfThumbMenu(v), pos)
 	}
 	return thumbTarget{index, row.Rect()}
 }
@@ -316,17 +319,17 @@ func (s *Shell) pdfThumb(v *pdfDocument, index int) *image.RGBA {
 
 func (s *Shell) pdfThumbMenu(v *pdfDocument) []widget.MenuItem {
 	if v.fixed != nil {
-		return []widget.MenuItem{{Label: "打印所选页…", Icon: "print", Run: func() { s.openPDFPrint(v, v.SelectedPages()) }}}
+		return []widget.MenuItem{{Label: i18n.T("pdf.side.printSelectedPages"), Icon: "print", Run: func() { s.openPDFPrint(v, v.SelectedPages()) }}}
 	}
 	return []widget.MenuItem{
-		{Label: "向右旋转", Icon: "rotate", Run: func() { s.rotatePDFPages(v, 90) }}, {Label: "向左旋转", Icon: "rotate", Run: func() { s.rotatePDFPages(v, -90) }}, {Separator: true},
-		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.insertPDFBlank(v) }}, {Label: "复制页面", Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
-		{Label: "上移", Icon: "up", Run: func() { pages := v.SelectedPages(); s.applyPDFPageOp(v, v.Session.Move(pages, max(1, pages[0]-1))) }},
-		{Label: "下移", Icon: "down", Run: func() {
+		{Label: i18n.T("pdf.pages.rotateRight"), Icon: "rotate", Run: func() { s.rotatePDFPages(v, 90) }}, {Label: i18n.T("pdf.pages.rotateLeft"), Icon: "rotate", Run: func() { s.rotatePDFPages(v, -90) }}, {Separator: true},
+		{Label: i18n.T("pdf.annot.insertBlankPageAfter"), Icon: "inspage", Run: func() { s.insertPDFBlank(v) }}, {Label: i18n.T("pdf.pages.duplicatePage"), Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
+		{Label: i18n.T("ribbon.toolbar.moveUp"), Icon: "up", Run: func() { pages := v.SelectedPages(); s.applyPDFPageOp(v, v.Session.Move(pages, max(1, pages[0]-1))) }},
+		{Label: i18n.T("ribbon.toolbar.moveDown"), Icon: "down", Run: func() {
 			pages := v.SelectedPages()
 			s.applyPDFPageOp(v, v.Session.Move(pages, min(len(v.Sizes)+1, pages[len(pages)-1]+2)))
 		}}, {Separator: true},
-		{Label: "提取页面…", Icon: "extract", Run: func() { s.openPDFExtract(v) }}, {Label: "删除页面", Icon: "trash", Run: func() { s.confirmPDFDelete(v) }}, {Separator: true}, {Label: "打印所选页…", Icon: "print", Run: func() { s.openPDFPrint(v, v.SelectedPages()) }},
+		{Label: i18n.T("pdf.side.extractPages"), Icon: "extract", Run: func() { s.openPDFExtract(v) }}, {Label: i18n.T("ribbon.toolbar.deletePages"), Icon: "trash", Run: func() { s.confirmPDFDelete(v) }}, {Separator: true}, {Label: i18n.T("pdf.side.printSelectedPages"), Icon: "print", Run: func() { s.openPDFPrint(v, v.SelectedPages()) }},
 	}
 }
 
@@ -425,11 +428,11 @@ func (s *Shell) loadPDFAnnots(v *pdfDocument) {
 
 func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 	p := s.palette()
-	types, authors := []ui.Option{{Label: "全部类型"}}, []ui.Option{{Label: "全部作者"}}
+	types, authors := []ui.Option{{Label: i18n.T("pdf.side.allTypes")}}, []ui.Option{{Label: i18n.T("pdf.side.allAuthors")}}
 	seenType, seenAuthor := make(map[string]bool), make(map[string]bool)
 	for _, a := range v.annotations {
 		if !seenType[a.Type] {
-			types = append(types, ui.Option{Label: pdfAnnotLabels[a.Type], Value: a.Type})
+			types = append(types, ui.Option{Label: pdfAnnotLabels()[a.Type], Value: a.Type})
 			seenType[a.Type] = true
 		}
 		if a.Author != "" && !seenAuthor[a.Author] {
@@ -438,8 +441,8 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 		}
 	}
 	ui.Row(c, func() {
-		ui.Select(c, &v.filterType, types).A11yLabel("批注类型").Placeholder("全部类型").Layout(layout.Grow(1), layout.MinW(0))
-		ui.Select(c, &v.filterAuthor, authors).A11yLabel("批注作者").Placeholder("全部作者").Layout(layout.Grow(1), layout.MinW(0))
+		ui.Select(c, &v.filterType, types).A11yLabel(i18n.T("pdf.side.commentType")).Placeholder(i18n.T("pdf.side.allTypes")).Layout(layout.Grow(1), layout.MinW(0))
+		ui.Select(c, &v.filterAuthor, authors).A11yLabel(i18n.T("pdf.side.commentAuthor")).Placeholder(i18n.T("pdf.side.allAuthors")).Layout(layout.Grow(1), layout.MinW(0))
 	}, layout.Gap(6), layout.PadVH(8, 10))
 	ui.Div(c, layout.H(1)).Bg(p.Line)
 	ui.Scroll(c, func() {
@@ -449,7 +452,7 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 				continue
 			}
 			shown++
-			title := pdfAnnotLabels[a.Type]
+			title := pdfAnnotLabels()[a.Type]
 			row := ui.Row(c, func() {
 				swatch := a.Color
 				// The list uses a solid stripe even when the page highlight is translucent.
@@ -458,9 +461,9 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 				ui.Column(c, func() {
 					ui.Row(c, func() {
 						pdfDeskTitle(c, title, p)
-						label(c, fmt.Sprintf("第 %d 页 · %s", a.page+1, a.Author), 10.5, p.Ink3).Ellipsis()
+						label(c, fmt.Sprintf(i18n.T("pdf.side.page"), a.page+1, a.Author), 10.5, p.Ink3).Ellipsis()
 						if a.Resolved {
-							label(c, "完成", 10, p.OK)
+							label(c, i18n.T("pdf.advanced.done"), 10, p.OK)
 						}
 					}, layout.Gap(6), layout.Middle())
 					body := a.Comment
@@ -479,12 +482,12 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 							Layout(layout.Size(bodyWidth, space.H), layout.Shrink(0))
 					}
 					if a.ReplyCount > 0 {
-						label(c, fmt.Sprintf("%d 条答复", a.ReplyCount), 12, p.Ink3)
+						label(c, fmt.Sprintf(i18n.T("pdf.side.replies"), a.ReplyCount), 12, p.Ink3)
 					}
 				}, layout.Grow(1), layout.MinW(0), layout.Gap(2))
 			}, layout.Pad(9), layout.Gap(9), layout.Stretch()).Radius(8)
 			selected := v.SelectedAnnot == a.ID
-			hit := buttonHit(c, row, title+"批注", false, p.Hover)
+			hit := buttonHit(c, row, title+i18n.T("ribbon.toolbar.comment"), false, p.Hover)
 			if selected {
 				row.Bg(p.AccentSoft).Border(1, p.Accent).A11yState(a11y.Selected)
 			}
@@ -498,10 +501,10 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 			}
 		}
 		if shown == 0 {
-			label(c, "没有符合条件的批注", 12, p.Ink3).Layout(layout.Margin(geom.VH(16, 8)))
+			label(c, i18n.T("pdf.side.noMatchingComments"), 12, p.Ink3).Layout(layout.Margin(geom.VH(16, 8)))
 		}
 	}, layout.Grow(1), layout.MinH(0), layout.Pad(8))
-	if ui.Button(c, "导出批注").Layout(layout.Margin(geom.VH(8, 10))).Clicked() {
+	if ui.Button(c, i18n.T("ribbon.toolbar.exportComments")).Layout(layout.Margin(geom.VH(8, 10))).Clicked() {
 		v.exportOpen = true
 		c.Invalidate()
 	}

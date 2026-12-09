@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 )
 
@@ -31,6 +32,28 @@ type Doc struct {
 	Payload        any
 	ConvertOnSave  bool
 	PartialContent bool
+	untitledNumber int
+}
+
+// DisplayTitle renders generated titles in the current interface language.
+func (d *Doc) DisplayTitle() string {
+	if d.Kind == kind.Home || d.Kind == kind.AI || d.Kind == kind.Tools {
+		return d.Kind.DisplayLabel()
+	}
+	if d.Path != "" || d.untitledNumber == 0 {
+		return d.Title
+	}
+	number := i18n.FormatNumber(d.untitledNumber)
+	switch d.Kind {
+	case kind.DOC:
+		return i18n.T("workspace.untitledWord", "number", number)
+	case kind.XLS:
+		return i18n.T("workspace.untitledSheet", "number", number)
+	case kind.PPT:
+		return i18n.T("workspace.untitledSlides", "number", number)
+	default:
+		return i18n.T("workspace.untitledOther", "type", d.Kind.DisplayLabel(), "number", number)
+	}
 }
 
 type Workspace struct {
@@ -94,12 +117,14 @@ func (w *Workspace) New(k kind.Kind) *Doc {
 		title = "文字文档"
 	}
 	w.untitled[k]++
-	return w.append(k, "", fmt.Sprintf("未命名%s %d", title, w.untitled[k]))
+	doc := w.append(k, "", fmt.Sprintf("未命名%s %d", title, w.untitled[k]))
+	doc.untitledNumber = w.untitled[k]
+	return doc
 }
 
 func (w *Workspace) append(k kind.Kind, path, title string) *Doc {
 	w.serial++
-	d := &Doc{ID: fmt.Sprintf("doc-%d", w.serial), Kind: k, Path: path, Title: title, Zoom: DefaultZoom, RibbonTab: "开始"}
+	d := &Doc{ID: fmt.Sprintf("doc-%d", w.serial), Kind: k, Path: path, Title: title, Zoom: DefaultZoom, RibbonTab: "ribbon.tab.home"}
 	w.docs = append(w.docs, d)
 	w.active = d.ID
 	return d
