@@ -28,6 +28,7 @@ import (
 
 type wordInsertState struct {
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
+	caption                                                                    wordCaption
 	equationOpen                                                               bool
 	equationTarget                                                             *docx.Equation
 	equationInput                                                              string
@@ -76,6 +77,7 @@ func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
 }
 
 var wordInsertCommands = map[string]string{
+	"d:caption":   "题注",
 	"d:pagebreak": "分页", "d:table": "表格", "d:img": "图片", "d:tb": "文本框",
 	"d:hdr": "页眉页脚", "d:num": "页码", "dlg:link": "超链接", "d:eq": "公式",
 	"d:toc": "目录", "d:fn": "插入脚注", "d:en": "插入尾注",
@@ -124,6 +126,8 @@ func (s *Shell) wordInsertCommand(key string) {
 	}
 	e, p := v.editor, &v.insert
 	switch key {
+	case "d:caption":
+		p.caption = wordCaption{open: true, label: "图"}
 	case "d:pagebreak":
 		e.InsertBreak("page")
 	case "d:table":
@@ -350,6 +354,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordCrop(c, v)
 	s.drawWordEquation(c, v)
+	s.drawWordCaption(c, v)
 	e, p := v.editor, &v.insert
 	w := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {

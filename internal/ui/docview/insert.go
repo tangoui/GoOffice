@@ -249,3 +249,16 @@ func (e *Editor) ReplaceEquation(old, next *docx.Equation) {
 		}
 	}
 }
+
+func (e *Editor) InsertCaption(label, text string) {
+	at := min(len(e.Document.Body), e.Selection.Focus.Path[0]+1)
+	paragraph := &docx.Paragraph{Inlines: e.Document.NewCaption(label, text)}
+	pos := Pos{Path: []int{at}, Offset: inlinesSize(paragraph.Inlines)}
+	e.apply([]action{{changed: []int{at}, apply: func(undo bool) {
+		if undo {
+			e.Document.ReplaceBlocks(at, at+1, nil)
+		} else {
+			e.Document.ReplaceBlocks(at, at, []docx.Block{paragraph})
+		}
+	}}}, Selection{pos, pos}, timeZero)
+}
