@@ -24,6 +24,7 @@ import (
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindWordSave(app, surface)
+	s.bindWordTranslation(app)
 	s.bindOFDOutput(app, surface)
 	s.bindPPTShow(app)
 	s.bindPPTSave(app, surface)
@@ -34,6 +35,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		}
 		for _, doc := range s.ws.Docs() {
 			s.releaseXLS(doc)
+			releaseWriterResources(doc)
 			releaseVersionPreview(doc)
 		}
 	})

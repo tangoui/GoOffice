@@ -13,7 +13,7 @@ import (
 )
 
 var settingSections = i18n.ByLocale(func() [][2]string {
-	return [][2]string{{i18n.T("ribbon.toolbar.general"), "gear"}, {i18n.T("settings.appearance"), "moon"}, {i18n.T("settings.saveBackup"), "save"}, {i18n.T("word.review.edit"), "text"}, {i18n.T("settings.keyboardShortcuts"), "cmd"}, {i18n.T("settings.about"), "info"}}
+	return [][2]string{{i18n.T("ribbon.toolbar.general"), "gear"}, {i18n.T("settings.appearance"), "moon"}, {i18n.T("settings.saveBackup"), "save"}, {i18n.T("word.review.edit"), "text"}, {i18n.T("settings.keyboardShortcuts"), "cmd"}, {i18n.T("settings.about"), "info"}, {i18n.T("m6d.translation"), "conv"}}
 })
 
 var languageOptions = []ui.Option{
@@ -51,6 +51,7 @@ func (s *Shell) drawLanguageSetting(c *ui.Context) {
 func (s *Shell) openSettings(tab int) {
 	s.settingsOpen, s.settingsTab = true, tab
 	s.about.showLicenses = false
+	s.resetWordTranslationSettings()
 }
 
 func (s *Shell) toggleTheme() {
@@ -176,6 +177,8 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 		}
 	case 5:
 		s.drawAbout(c)
+	case 6:
+		s.drawWordTranslationSettings(c)
 	}
 }
 

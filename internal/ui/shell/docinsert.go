@@ -70,6 +70,7 @@ func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
 	v := s.activeDocument()
 	tabs = s.wordChineseTabs(tabs)
 	tabs = append(tabs, wordMailMergeTab())
+	tabs = wordSpeechTabs(tabs)
 	if table, _, _ := v.editor.TableAtCaret(); table != nil {
 		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "ribbon.tab.tableTools", Items: ribbon.Contextual(kind.DOC, "ribbon.tab.tableTools")})
 	}

@@ -220,6 +220,7 @@ func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float3
 	for _, match := range p.view.review.matches {
 		p.paintWordRange(box, line, x, y, match, color.NRGBA{R: 255, G: 196, B: 48, A: 85})
 	}
+	p.paintWordRange(box, line, x, y, p.view.speech.highlight, color.NRGBA{R: 57, G: 176, B: 113, A: 95})
 	p.paintWordRange(box, line, x, y, p.view.editor.Selection, color.NRGBA{R: 93, G: 135, B: 255, A: 56})
 }
 

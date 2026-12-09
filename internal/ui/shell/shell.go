@@ -74,6 +74,7 @@ type Shell struct {
 	homeStars    bool
 	settingsOpen bool
 	settingsTab  int
+	translation  wordTranslationSettings
 	about        aboutState
 	paletteOpen  bool
 	paletteNew   bool
