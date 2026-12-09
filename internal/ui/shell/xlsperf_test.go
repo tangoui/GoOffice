@@ -21,16 +21,16 @@ import (
 func TestXLSRibbonPaintsDisabledActionsWithoutOpacityLayers(t *testing.T) {
 	s := newTestShell(t, kind.XLS)
 	doc := s.ws.Active()
-	doc.RibbonTab = "插入"
+	doc.RibbonTab = "页面"
 	doc.Payload = newXLSDocument(doc, sheet.NewWorkbook())
 	defer s.releaseXLS(doc)
 	driver := ui.NewDriver(func(c *ui.Context) {
 		ui.Column(c, func() { s.drawRibbon(c, doc) }, layout.Fill())
 	}, ui.DriverOptions{Width: 1400, Height: 108, Accessibility: true})
 	driver.Settle()
-	item, ok := driver.A11yFind(a11y.RoleButton, "柱形图")
+	item, ok := driver.A11yFind(a11y.RoleButton, "打印区域")
 	if !ok || item.States&a11y.Disabled == 0 {
-		t.Fatal("staged chart button must be disabled")
+		t.Fatal("staged print area button must be disabled")
 	}
 	for _, op := range driver.Runner().List().Ops {
 		if _, ok := op.(paint.PushOpacity); ok {

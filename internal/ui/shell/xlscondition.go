@@ -79,7 +79,7 @@ func (x *xlsDocument) styleAt(ws *sheet.Sheet, row, col int, cell sheet.Cell) (s
 
 func (x *xlsDocument) openCondition(kind sheet.CondKind, title string) {
 	d := xlsConditions{open: true, kind: kind, title: title, first: "0", second: "1", style: xlsCondPresets[0].label}
-	if kind == sheet.CondTop {
+	if kind == sheet.CondTop || kind == sheet.CondBottom {
 		d.first = "10"
 	}
 	if kind == sheet.CondTextContains {
@@ -97,7 +97,11 @@ func (s *Shell) drawXLSConditions(c *ui.Context, x *xlsDocument) {
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
 					label(c, "为符合条件的单元格设置格式", 13, p.Ink2)
-					s.xlsField(c, "值", &d.first, nil)
+					field := "值"
+					if d.kind == sheet.CondTop || d.kind == sheet.CondBottom {
+						field = "项数"
+					}
+					s.xlsField(c, field, &d.first, nil)
 					if d.kind == sheet.CondBetween {
 						s.xlsField(c, "最大值", &d.second, nil)
 					}
@@ -151,7 +155,7 @@ func (x *xlsDocument) applyConditionDialog() error {
 	case sheet.CondTextContains:
 		rule.First = sheet.Value{Kind: sheet.String, Str: d.first}
 	case sheet.CondDuplicate:
-	case sheet.CondTop:
+	case sheet.CondTop, sheet.CondBottom:
 		p, err := strconv.Atoi(d.first)
 		if err != nil || p <= 0 {
 			return fmt.Errorf("请输入有效的项数")

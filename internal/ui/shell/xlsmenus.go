@@ -6,7 +6,6 @@ import (
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
-	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/ribbon"
@@ -23,7 +22,7 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	}
 	switch it.Label {
 	case "粘贴", "复制", "剪切", "表格样式", "插入", "删除", "格式", "填充",
-		"常用函数", "财务", "逻辑", "文本", "日期时间", "查找引用", "名称管理器", "普通", "分页预览", "护眼模式", "保护工作表":
+		"常用函数", "财务", "逻辑", "文本", "日期时间", "查找引用", "名称管理器", "图片", "形状", "符号", "超链接", "文本框", "批注", "普通", "分页预览", "护眼模式", "保护工作表":
 		return true, checked, ""
 	}
 	return false, checked, "M5"
@@ -64,6 +63,8 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 		x.openProtection(ws.Name())
 	case "名称管理器":
 		x.namesOpen = true
+	case "超链接", "文本框", "批注":
+		x.openXLSObject(label)
 	case "剪切", "复制":
 		s.copyXLS(c, x, label == "剪切")
 	}
@@ -79,7 +80,16 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return m(label, icon, func() { xlsToast(fn()) })
 	}
 	sep := widget.MenuItem{Separator: true}
+	if items := s.xlsObjectMenu(x, title); len(items) != 0 {
+		return items
+	}
 	switch title {
+	case "更多图表":
+		items := make([]widget.MenuItem, 0, len(xlsChartNames))
+		for _, choice := range xlsChartNames {
+			items = append(items, op(choice.label, "chart", func() error { return x.insertChart(choice.kind) }))
+		}
+		return items
 	case "剪切", "复制":
 		return []widget.MenuItem{m(title, map[string]string{"剪切": "cut", "复制": "copy"}[title], func() { s.copyXLS(c, x, title == "剪切") })}
 	case "粘贴":
@@ -204,7 +214,7 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		}
 		return append(items, sep, m("插入函数…", "fx", func() { x.openFunctions("") }))
 	case "名称管理器":
-		return []widget.MenuItem{m("名称管理器…", "toc", func() { x.namesOpen = true })}
+		return s.xlsAdvancedNameMenu(x, []widget.MenuItem{m("名称管理器…", "toc", func() { x.namesOpen = true })})
 	case "显示比例":
 		var items []widget.MenuItem
 		for _, pct := range []int{50, 75, 100, 125, 150, 200} {
@@ -255,7 +265,7 @@ func (s *Shell) xlsConditionMenu(x *xlsDocument) []widget.MenuItem {
 		}},
 		{Label: "清除整个工作表的规则", Run: func() { xlsToast(x.mutate(sheet.ClearCondFmt{Sheet: ws.Name()})) }},
 	}
-	return []widget.MenuItem{
+	return s.xlsAdvancedConditionMenu(x, []widget.MenuItem{
 		{Label: "突出显示单元格规则", Icon: "cond", Sub: func() []widget.MenuItem {
 			return []widget.MenuItem{
 				dialog(sheet.CondGreater, "大于…"), dialog(sheet.CondLess, "小于…"), dialog(sheet.CondBetween, "介于…"), dialog(sheet.CondEqual, "等于…"), dialog(sheet.CondTextContains, "文本包含…"), dialog(sheet.CondDuplicate, "重复值"),
@@ -276,7 +286,7 @@ func (s *Shell) xlsConditionMenu(x *xlsDocument) []widget.MenuItem {
 		{Separator: true}, dialog(sheet.CondGreater, "新建规则…"),
 		{Label: "清除规则", Icon: "clear", Sub: func() []widget.MenuItem { return clears }},
 		{Label: "管理规则…", Run: func() { x.conditions.manager = true }},
-	}
+	})
 }
 
 func (x *xlsDocument) tableStyle(dark, light string) error {
@@ -335,27 +345,5 @@ func (s *Shell) xlsGridMenu(c *ui.Context, x *xlsDocument, at geom.Point) {
 		{Label: "清除内容", Run: func() { xlsToast(x.deleteValues()) }},
 		{Label: "设置单元格格式…", Icon: "grid", Run: func() { x.openFormat(0) }},
 	}
-	widget.OpenMenu(c, "xls-grid-menu", items, at)
-}
-
-func (s *Shell) drawXLSNames(c *ui.Context, x *xlsDocument) {
-	if !x.namesOpen {
-		return
-	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "名称管理器", Width: 500, Centered: true, NoCancel: true, OK: "关闭",
-		Body: func(c *ui.Context, _ int) {
-			ui.Column(c, func() {
-				names := x.book.DefinedNames()
-				if len(names) == 0 {
-					label(c, "此工作簿没有定义的名称", 13, s.palette().Ink3)
-				}
-				for _, name := range names {
-					ui.Row(c, func() {
-						label(c, name.Name, 13, s.palette().Ink).Layout(layout.W(160))
-						label(c, name.Ref, 12, s.palette().Ink2).Ellipsis().Layout(layout.MinW(0), layout.Grow(1))
-					}, layout.Gap(8), layout.H(27))
-				}
-			}, layout.Pad(16), layout.Gap(6))
-		},
-	}, &x.namesOpen)
+	widget.OpenMenu(c, "xls-grid-menu", s.xlsObjectCellMenu(x, x.xlsValidationChoicesMenu(items)), at)
 }

@@ -301,6 +301,9 @@ func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) x
 			return d.writeRef(parent, "commentReference", v.ID, true)
 		}
 	case *Image:
+		if v.SmartArt != nil && v.state.source != nil {
+			return d.writeSmartArt(v.state.source, v.SmartArt)
+		}
 		if v.state.source != nil {
 			return *v.state.source
 		}

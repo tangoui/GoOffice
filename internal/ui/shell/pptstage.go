@@ -69,7 +69,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	}
 	area, scale := pptStageRect(box.Rect(), v, tab.Zoom)
 	for _, ev := range c.PointerEvents() {
-		if widget.MenuOpen(c) {
+		if widget.MenuOpen(c) || v.chartEdit.open || v.smartArt.editor.open || v.review.modal() {
 			break
 		}
 		pt := func(p geom.Point) slideview.Point {
@@ -112,7 +112,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		}
 	}
 
-	if c.Focused() == v.focus {
+	if c.Focused() == v.focus && !v.chartEdit.open && !v.smartArt.editor.open && !v.review.modal() {
 		s.pptInput(c, tab, v, scale)
 	}
 	var boxText slidepaint.TextBox
@@ -303,7 +303,7 @@ func (v *pptDocument) pptPress(pt slideview.Point, clicks int, shift bool, scale
 	if clicks >= 2 && id != 0 {
 		if view.EnterGroup(id) {
 			view.Pick(pt, false)
-		} else {
+		} else if !v.openChartEditor(id) && !v.openSmartArtEditor(id) {
 			v.startText(id, pt, true)
 		}
 		return true

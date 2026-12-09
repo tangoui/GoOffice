@@ -24,6 +24,7 @@ import (
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/layout"
+	"gooffice/internal/ui/slidepaint"
 	"gooffice/internal/ui/widget"
 )
 
@@ -64,12 +65,12 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 		}
 		list.Pop()
 	})
-	if v.editor == nil {
+	if v.editor == nil || v.smartArt.editor.open {
 		return
 	}
 	box.Interact(input.CursorText)
 	for _, event := range c.PointerEvents() {
-		if s.wordPointerObject(c, v, i, page, r, g, event) {
+		if s.wordSmartArtPress(c, v, page, r, g, event) || s.wordPointerObject(c, v, i, page, r, g, event) {
 			continue
 		}
 		switch event.Kind {
@@ -446,6 +447,10 @@ func (p wordPainter) table(table layout.TableBox, x, y float32) {
 
 func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 	if p.view == nil || p.view.editor == nil || b.Image == nil {
+		return
+	}
+	if art := b.Image.SmartArt; art != nil {
+		slidepaint.PaintSmartArt(p.list, art, p.rect(b.Frame, x, y), b.Image.WidthEMU, b.Image.HeightEMU, p.view.editor.Document.SmartArtTheme())
 		return
 	}
 	if p.view.imageCache == nil {

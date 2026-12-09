@@ -244,6 +244,11 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 		return
 	}
 	if x := s.activeXLS(); x != nil && x.book != nil {
+		if title == "形状" {
+			x.shapeInsert = xlsShapeInsert{open: !x.shapeInsert.open, anchor: r}
+			c.Invalidate()
+			return
+		}
 		if items := s.xlsMenu(c, x, title); len(items) != 0 {
 			widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 			return

@@ -450,6 +450,10 @@ func (s *Shell) pptStageMenu(c *ui.Context, v *pptDocument, point slideview.Poin
 		}
 		if _, ok := view.Shape(id).(*pptx.SpShape); ok {
 			items = append(items, action("编辑文字", "text", "↵", func() { v.startText(id, point, true); c.SetFocus(v.focus) }))
+		} else if v.chartFrame(id) != nil {
+			items = append(items, action("编辑图表数据", "chart", "", func() { v.openChartEditor(id) }))
+		} else if v.smartArtFrame(id) != nil {
+			items = append(items, action("编辑 SmartArt 文字", "text", "", func() { v.openSmartArtEditor(id) }))
 		}
 		items = append(items, command("置于顶层", "up", "", "p:z:top"), command("置于底层", "down", "", "p:z:bottom"),
 			command("组合", "layout", "", "p:group"), command("取消组合", "layout", "", "p:ungroup"),

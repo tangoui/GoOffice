@@ -69,13 +69,20 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		c.Invalidate()
 	}
 	view.grid = grid
+	charts := x.book.Charts(ws.Name())
+	objects := x.book.DrawingObjects(ws.Name())
+	notes := x.book.SheetNotes(ws.Name())
 	if !widget.MenuOpen(c) && !x.deleteOpen && !x.pasteDialog.open && !x.series.open && !x.functions.open &&
 		!x.format.open && !x.sort.open && !x.conditions.open && !x.conditions.manager && !x.filter.numberOpen &&
-		!x.size.open && !x.structure.open && !x.namesOpen {
-		s.xlsGridPointer(c, x, r)
+		!x.size.open && !x.structure.open && !x.namesOpen && !x.chartDialog.open &&
+		!x.advanced.pivot.open && !x.advanced.validation.open && !x.objectDialog.open && !x.shapeInsert.open {
+		s.xlsGridPointerWithCharts(c, x, r, charts)
 		s.xlsGridKeys(c, x)
 	}
 	if pos, ok := c.ContextMenuFor(box.ID()); ok {
+		if s.xlsChartContextMenu(c, x, ws, view, r, pos, charts) {
+			return
+		}
 		row, col, area := view.grid.CellAt(geom.Pt(pos.X-r.X, pos.Y-r.Y))
 		if area == sheetview.Cell && !view.Contains(row, col) {
 			view.Select(ws, row, col, area, false, false)
@@ -86,6 +93,10 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	box.Paint(func(l *paint.List, bounds geom.Rect) {
 		view.grid = view.Layout(ws, bounds.Size(), zoom).WithFillHandle(view.Primary())
 		paintXLSGrid(c, l, bounds, p, x, ws, view)
+		paintXLSNotes(l, bounds, view, notes, p.Err)
+		s.paintXLSObjects(l, bounds, ws, view, objects)
+		s.paintXLSCharts(l, bounds, ws, view, charts)
+		drawXLSShapeDrag(l, x.shapeInsert, p.XLS)
 		if c.Focused() == box.ID() && x.edit == nil {
 			active := view.Active()
 			cell := view.grid.RectOf(active.Row, active.Col).Offset(bounds.X, bounds.Y)
@@ -94,9 +105,12 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	})
 }
 
-func (s *Shell) xlsGridPointer(c *ui.Context, x *xlsDocument, bounds geom.Rect) {
+func (s *Shell) xlsGridPointerWithCharts(c *ui.Context, x *xlsDocument, bounds geom.Rect, charts []sheet.WorksheetChart) {
 	ws, v := x.current()
 	for _, e := range c.PointerEvents() {
+		if s.xlsShapePointer(c, x, ws, v, bounds, e) || x.edit == nil && s.xlsChartPointer(c, x, ws, v, bounds, e, charts) {
+			continue
+		}
 		switch e.Kind {
 		case input.Press:
 			if e.Button != input.ButtonLeft || !bounds.Contains(e.Pos) {
@@ -615,7 +629,7 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 		l.Line(geom.Pt(cx, cy+2), geom.Pt(cx+3, cy-1), 1, ink)
 		r.W -= 18
 	}
-	if value == "" {
+	if paintXLSConditionalIcon(c, l, p, ws, row, col, &r, v.Zoom) || value == "" {
 		return
 	}
 	if cell.Value.Kind == sheet.Number && strings.HasPrefix(style.NumFmt, "+") && strings.Contains(style.NumFmt, "%") {

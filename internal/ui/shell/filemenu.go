@@ -34,7 +34,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 				{Label: "导出为 Markdown（给 AI）", Stage: "M1"},
 			}
 			if doc.Kind == kind.PPT {
-				items = append(items, widget.MenuItem{Label: "导出为视频", Stage: "M5"})
+				items = append(items, s.pptVideoMenu())
 			}
 			return items
 		}},

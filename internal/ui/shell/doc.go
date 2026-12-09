@@ -42,6 +42,7 @@ type wordDocument struct {
 	format           wordFormatDialog
 	ruler            wordRulerDrag
 	insert           wordInsertState
+	smartArt         wordSmartArtEditor
 	review           wordReviewState
 	mode             wordViewMode
 	folded           map[string]bool
@@ -184,6 +185,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordBorder(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)
+		s.drawWordSmartArtEditor(c, view)
 		s.drawWordReviewDialogs(c, view)
 		s.drawWordPageSettings(c, view)
 	}
@@ -244,7 +246,7 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 			stack.Focusable(input.CursorText)
 			v.focus = stack.ID()
 		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Both()
-		if v.editor != nil && c.Focused() == v.focus {
+		if v.editor != nil && c.Focused() == v.focus && !v.smartArt.editor.open {
 			s.editDocumentInput(c, tab, v)
 			if page, caret, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && page < len(positions) {
 				g := positions[page]

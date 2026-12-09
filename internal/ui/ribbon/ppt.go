@@ -7,7 +7,7 @@ var ppt = []Tab{
 		S(
 			I("版式", "layout", "", Item{Dropdown: true}),
 			I("重置", "rotate", "p:reset"),
-			I("节", "cols", ""),
+			I("节", "cols", "p:section"),
 		),
 		Sep(),
 		S(
@@ -61,8 +61,8 @@ var ppt = []Tab{
 		B("符号", "symbol", "", Item{Dropdown: true}),
 		Sep(),
 		B("页眉页脚", "header", ""),
-		B("音频", "speaker", ""),
-		B("视频", "play", ""),
+		B("音频", "speaker", "p:ins:audio"),
+		B("视频", "play", "p:ins:video"),
 	}},
 	{Name: "设计", Items: []Item{
 		GAL([]GalleryItem{
@@ -89,7 +89,7 @@ var ppt = []Tab{
 		B("效果选项", "trans", "", Item{Dropdown: true}),
 		B("预览", "play", "p:tprev"),
 		S(
-			I("声音", "speaker", ""),
+			I("声音", "speaker", "p:transsound"),
 			I("速度 0.7 秒", "timer", ""),
 			I("应用到全部", "check", "p:transall"),
 		),
@@ -113,18 +113,19 @@ var ppt = []Tab{
 		B("当页开始", "play", "p:playcur"),
 		Sep(),
 		B("演讲者视图", "speaker", "p:speaker"),
-		B("排练计时", "timer", "p:rehearse"),
+		B("排练计时", "timer", "p:rehearse:start"),
 		Sep(),
 		S(
 			I("隐藏幻灯片", "eye", "p:hide", Item{Pressed: "p:hide"}),
 			I("循环放映", "rotate", "flag:ploop", Item{Pressed: "flag:ploop"}),
 			I("放映设置", "gear", "p:showset"),
+			I("录制旁白", "speaker", "p:record"),
 		),
 	}},
 	{Name: "审阅", Items: []Item{
 		B("拼写检查", "check", ""),
-		B("新建批注", "comment", ""),
-		B("比较", "compare", ""),
+		B("新建批注", "comment", "p:comment"),
+		B("比较", "compare", "p:compare"),
 	}},
 	{Name: "视图", Items: []Item{
 		B("普通", "layout", "p:view:normal", Item{Pressed: "p:view:normal"}),

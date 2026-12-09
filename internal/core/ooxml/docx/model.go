@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -35,6 +37,8 @@ type Document struct {
 	parts                      []*partState
 	nextImage                  int
 	nextDrawing                int
+	smartArtTheme              *dml.Theme
+	smartArtThemeLoaded        bool
 	words                      namespaces
 }
 
@@ -120,6 +124,7 @@ type ImagePoint struct{ X, Y int }
 
 type Image struct {
 	Contour                []ImagePoint
+	SmartArt               *smartart.Diagram // Shares the placement and wrapping of a picture.
 	RelID                  string
 	Crop                   [4]int // Left, top, right, bottom in 1/1000 percent.
 	WidthEMU, HeightEMU    int64

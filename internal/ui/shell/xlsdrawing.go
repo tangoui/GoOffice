@@ -1,0 +1,272 @@
+package shell
+
+import (
+	"bytes"
+	"image"
+	"image/color"
+	"net/url"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/ooxml/dml"
+	"gooffice/internal/core/sheet"
+	"gooffice/internal/ui/sheetview"
+	"gooffice/internal/ui/slidepaint"
+	"gooffice/internal/ui/widget"
+)
+
+type xlsObjectDialog struct {
+	open         bool
+	label, value string
+	sheet        string
+	at           sheet.Ref
+}
+
+func (x *xlsDocument) openXLSObject(label string) {
+	ws, view := x.current()
+	dd := xlsObjectDialog{open: true, label: label, sheet: ws.Name(), at: view.Active()}
+	switch label {
+	case "超链接":
+		dd.value = x.book.SheetLink(dd.sheet, dd.at)
+	case "批注":
+		dd.value = x.book.SheetNote(dd.sheet, dd.at)
+	}
+	x.objectDialog = dd
+}
+
+func (s *Shell) drawXLSObjectDialog(c *ui.Context, x *xlsDocument) {
+	d := &x.objectDialog
+	widget.Dialog(c, &widget.DialogSpec{Title: d.label, Width: 414, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() {
+			if d.label == "超链接" {
+				ui.Input(c, &d.value).Placeholder("地址").A11yLabel("地址")
+			} else {
+				ui.TextArea(c, &d.value).Placeholder("输入文字").A11yLabel(d.label).Rows(3)
+			}
+		}, layout.Pad(16))
+	}, OnOK: func() bool {
+		var err error
+		switch d.label {
+		case "超链接":
+			err = x.mutate(sheet.SetSheetLink{Sheet: d.sheet, At: d.at, Target: d.value})
+		case "批注":
+			err = x.mutate(sheet.SetSheetNote{Sheet: d.sheet, At: d.at, Text: d.value})
+		case "文本框":
+			err = x.mutate(sheet.InsertSheetShape{Sheet: d.sheet, At: d.at, Preset: "rect", Text: d.value, TextBox: true})
+		}
+		xlsToast(err)
+		return err == nil
+	}}, &d.open)
+}
+
+func (s *Shell) insertXLSImage(x *xlsDocument) {
+	if s.pdf.pickImage == nil {
+		return
+	}
+	data, err := s.pdf.pickImage()
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	ws, v := x.current()
+	xlsToast(x.mutate(sheet.InsertSheetPicture{Sheet: ws.Name(), At: v.Active(), Data: data}))
+}
+
+func (s *Shell) xlsObjectMenu(x *xlsDocument, title string) []widget.MenuItem {
+	ws, view := x.current()
+	at := view.Active()
+	switch title {
+	case "图片":
+		return []widget.MenuItem{{Label: "本机图片…", Icon: "image", Run: func() { s.insertXLSImage(x) }}}
+
+	case "符号":
+		var entries []widget.MenuItem
+		for _, symbol := range []string{"©", "®", "™", "°", "×", "÷", "±", "≤", "≥", "√", "∞", "π", "¥", "€", "→", "★"} {
+			entries = append(entries, widget.MenuItem{Label: symbol, Run: func() {
+				cell := ws.Cell(at.Row, at.Col)
+				cell.Formula = ""
+				cell.Value = sheet.Value{Kind: sheet.String, Str: xlsCellText(cell.Value) + symbol}
+				xlsToast(x.mutate(sheet.SetCells{Sheet: ws.Name(), At: at, Cells: [][]sheet.Cell{{cell}}}))
+			}})
+		}
+		return entries
+	}
+	return nil
+}
+
+func (s *Shell) paintXLSObjects(l *paint.List, bounds geom.Rect, ws *sheet.Sheet, v *xlsSheetView, objects []sheet.WorksheetDrawing) {
+	if len(objects) == 0 {
+		return
+	}
+	p := s.palette()
+	l.Clip(geom.R(bounds.X+v.grid.HeaderWidth, bounds.Y+v.grid.HeaderHeight, bounds.W-v.grid.HeaderWidth, bounds.H-v.grid.HeaderHeight), geom.Rad(0))
+	for _, item := range objects {
+		r := xlsChartRect(ws, v, sheet.WorksheetChart{Anchor: item.Anchor, End: item.End, X: item.X, Y: item.Y,
+			EndX: item.EndX, EndY: item.EndY, Width: item.Width, Height: item.Height}, bounds)
+		if r.W <= 0 || r.H <= 0 || r.Right() < bounds.X || r.Bottom() < bounds.Y || r.X > bounds.Right() || r.Y > bounds.Bottom() {
+			continue
+		}
+		if len(item.Picture) != 0 {
+			if img, _, err := image.Decode(bytes.NewReader(item.Picture)); err == nil {
+				l.DrawImage(img, r, geom.Rad(0))
+			}
+			continue
+		}
+		shape := slidepaint.PresetOutline(slidepaint.PresetPath(item.Preset, float64(r.W), float64(r.H), nil))
+		l.Transform(geom.Translate(r.X, r.Y))
+		fill := p.KindSoft(kind.XLS)
+		if item.Fill != "" {
+			fill = slidepaint.ResolveColor(dml.Color{Kind: "srgbClr", Value: item.Fill}, nil, nil)
+		}
+		l.Path(shape, fill)
+		l.StrokePath(shape, paint.StrokeStyle{Width: 1}, p.XLS)
+		l.Pop()
+		l.Clip(r, geom.Rad(0))
+		for i, line := range strings.Split(item.Text, "\n") {
+			if line == "" {
+				continue
+			}
+			fontSize := 13 * float32(v.Zoom) / 100
+			shaped := text.Shape(line, text.Style{Size: fontSize}, text.Options{NoWrap: true})
+			l.Glyphs(geom.Pt(r.X+7, r.Y+4+float32(i)*fontSize*1.2), shaped.Glyphs, p.Ink)
+		}
+		l.Pop()
+	}
+	l.Pop()
+}
+
+type xlsShapeInsert struct {
+	open, dragged bool
+	anchor        geom.Rect
+	preset        string
+	start, end    geom.Point
+}
+
+func (s *Shell) drawXLSShapeGallery(c *ui.Context, x *xlsDocument) {
+	d := &x.shapeInsert
+	if !d.open {
+		return
+	}
+	p := s.palette()
+	popup := ui.Overlay(c, ui.OverlayOptions{Place: ui.BottomStart, AnchorRect: d.anchor, Offset: 2}, func() {
+		ui.Column(c, func() {
+			s.drawShapeGrid(c, kind.XLS, func(name string) {
+				d.open, d.preset = false, name
+				c.Invalidate()
+			})
+		}, layout.PadVH(6, 10)).Bg(p.Panel).Border(1, p.Line).Radius(8).Shadow(paperShadow())
+	})
+	for _, e := range c.PointerEvents() {
+		if e.Kind == input.Press && !popup.Rect().Contains(e.Pos) && !d.anchor.Contains(e.Pos) {
+			d.open = false
+			c.Invalidate()
+		}
+	}
+}
+
+func (s *Shell) xlsShapePointer(c *ui.Context, x *xlsDocument, ws *sheet.Sheet, v *xlsSheetView, bounds geom.Rect, e input.Pointer) bool {
+	d := &x.shapeInsert
+	if d.preset == "" {
+		return false
+	}
+	cursor := func(p geom.Point) (int, int, sheetview.Area) {
+		return v.grid.CellAt(geom.Pt(p.X-bounds.X, p.Y-bounds.Y))
+	}
+	switch e.Kind {
+	case input.Press:
+		if e.Button == input.ButtonLeft && bounds.Contains(e.Pos) {
+			if _, _, hit := cursor(e.Pos); hit == sheetview.Cell {
+				d.dragged, d.start, d.end = true, e.Pos, e.Pos
+				c.Invalidate()
+				return true
+			}
+		}
+	case input.Move:
+		if d.dragged {
+			d.end = e.Pos
+			c.Invalidate()
+			return true
+		}
+	case input.Release:
+		if d.dragged && e.Button == input.ButtonLeft {
+			start := geom.Pt(min(d.start.X, e.Pos.X), min(d.start.Y, e.Pos.Y))
+			row, col, hit := cursor(start)
+			if hit == sheetview.Cell {
+				op := sheet.InsertSheetShape{Sheet: ws.Name(), At: sheet.Ref{Row: row, Col: col}, Preset: d.preset}
+				scale := float32(v.Zoom) / 100
+				width := max(d.start.X, e.Pos.X) - start.X
+				height := max(d.start.Y, e.Pos.Y) - start.Y
+				if width+height > 8 {
+					op.Width, op.Height = uint(max(2, width/scale)), uint(max(2, height/scale))
+				}
+				xlsToast(x.mutate(op))
+			}
+			*d = xlsShapeInsert{}
+			c.Invalidate()
+			return true
+		}
+	}
+	return false
+}
+
+func drawXLSShapeDrag(l *paint.List, d xlsShapeInsert, ink color.NRGBA) {
+	if d.dragged {
+		rect := geom.R(min(d.start.X, d.end.X), min(d.start.Y, d.end.Y),
+			max(d.start.X, d.end.X)-min(d.start.X, d.end.X), max(d.start.Y, d.end.Y)-min(d.start.Y, d.end.Y))
+		l.StrokeDashed(rect, geom.Rad(0), 1, ink, []float32{4, 3})
+	}
+}
+
+func (s *Shell) xlsObjectCellMenu(x *xlsDocument, items []widget.MenuItem) []widget.MenuItem {
+	ws, v := x.current()
+	target := x.book.SheetLink(ws.Name(), v.Active())
+	if target != "" {
+		items = append(items, widget.MenuItem{Label: "打开超链接", Icon: "link", Run: func() {
+			link, err := url.Parse(target)
+			if err == nil && (link.Scheme == "https" || link.Scheme == "http" || link.Scheme == "mailto") {
+				if s.pdf.openURL != nil {
+					xlsToast(s.pdf.openURL(target))
+				}
+				return
+			}
+			rng, err := sheet.ParseRange(strings.TrimPrefix(target, "#"))
+			if err != nil {
+				xlsToast(err)
+				return
+			}
+			if rng.Start.Sheet != "" {
+				if err := x.switchSheet(rng.Start.Sheet); err != nil {
+					xlsToast(err)
+					return
+				}
+			}
+			rng.Start.Sheet, rng.End.Sheet = "", ""
+			ws, v := x.current()
+			xlsToast(v.GoTo(ws, xlsAdvancedRange(rng)))
+			x.updateSelection()
+		}})
+	}
+	if x.book.SheetNote(ws.Name(), v.Active()) != "" {
+		items = append(items, widget.MenuItem{Label: "查看批注", Icon: "comment", Run: func() { x.openXLSObject("批注") }})
+	}
+	return items
+}
+
+func paintXLSNotes(l *paint.List, bounds geom.Rect, v *xlsSheetView, notes map[sheet.Ref]string, ink color.NRGBA) {
+	for ref := range notes {
+		r := v.grid.RectOf(ref.Row, ref.Col).Offset(bounds.X, bounds.Y)
+		if r.W < 7 || r.H < 7 {
+			continue
+		}
+		right := r.Right()
+		mark := paint.NewPath().MoveTo(right-7, r.Y).LineTo(right, r.Y).LineTo(right, r.Y+7).Close()
+		l.Path(mark, ink)
+	}
+}
