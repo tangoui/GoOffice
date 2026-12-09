@@ -111,7 +111,7 @@ var doc = []Tab{
 		),
 		Sep(),
 		B("比较", "compare", ""),
-		B("限制编辑", "lock", ""),
+		B("限制编辑", "lock", "d:restrict"),
 	}},
 	{Name: "视图", Items: []Item{
 		B("页面视图", "page1", "d:view:page", Item{Pressed: "dv:page"}),

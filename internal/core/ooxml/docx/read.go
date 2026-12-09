@@ -164,6 +164,9 @@ func (d *Document) loadRelated(part *partState, kind, id string) {
 		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
 			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val"),
 			EvenAndOddHeaders:   on(root.Child(d.words.word, "evenAndOddHeaders"), d.words.word)}
+		lock := root.Child(d.words.word, "documentProtection")
+		d.Settings.ReadOnly = flag(lock.Get(d.words.word, "enforcement"))
+		d.Settings.RestrictionPassword = lock.Get(d.words.word, "hash") != "" || lock.Get(d.words.word, "hashValue") != "" || lock.Get(d.words.word, "password") != ""
 	case "header", "footer":
 		container := d.Headers
 		if kind == "footer" {

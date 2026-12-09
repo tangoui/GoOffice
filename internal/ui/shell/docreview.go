@@ -25,6 +25,7 @@ type wordReviewState struct {
 	findFocus                  bool
 	commentOpen, findOpen      bool
 	commentEdit, commentReply  bool
+	restrictOpen               bool
 	commentID, revisionID      int
 	hasComment, hasRevision    bool
 	commentText                string
@@ -37,7 +38,8 @@ type wordReviewState struct {
 
 var wordReviewCommands = map[string]string{
 	"fr:find": "查找替换", "fr:replace": "替换", "fr:goto": "定位",
-	"d:comment": "插入批注", "d:cmt:prev": "上一条", "d:cmt:next": "下一条", "d:cmt:del": "删除批注",
+	"d:restrict": "限制编辑",
+	"d:comment":  "插入批注", "d:cmt:prev": "上一条", "d:cmt:next": "下一条", "d:cmt:del": "删除批注",
 	"flag:dtrack": "修订", "d:trk:acc": "接受", "d:trk:rej": "拒绝",
 	"d:trk:prev": "上一处", "d:trk:next": "下一处",
 }
@@ -68,6 +70,8 @@ func (s *Shell) wordReviewCommand(key string) {
 		}
 		r.matchIndex = -1
 		r.message = ""
+	case "d:restrict":
+		r.restrictOpen = true
 	case "d:comment":
 		r.commentOpen, r.commentEdit, r.commentReply, r.commentText = true, false, false, ""
 		s.flags["docCmt"] = true
@@ -209,6 +213,7 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 
 func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 	e, r := v.editor, &v.review
+	s.drawWordRestriction(c, v)
 	p := s.palette()
 	title := "新建批注"
 	if r.commentReply {

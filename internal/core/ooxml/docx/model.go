@@ -265,9 +265,10 @@ func (n *Numbering) Level(numID, level int) NumberLevel {
 }
 
 type Settings struct {
-	TrackChanges        bool
-	DefaultTabStopTwips int
-	EvenAndOddHeaders   bool
+	ReadOnly, RestrictionPassword bool
+	TrackChanges                  bool
+	DefaultTabStopTwips           int
+	EvenAndOddHeaders             bool
 }
 
 type Comment struct {
