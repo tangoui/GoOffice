@@ -4,5 +4,13 @@
   "id": "com.gooffice.desktop",
   "version": "0.0.1",
   "icon": "icon.png",
+  "linux": {"maintainer": "GoOffice <release@example.invalid>"},
+  "fileAssociations": [
+    {"ext": "pdf", "name": "PDF 文档", "role": "viewer", "mime": "application/pdf"},
+    {"ext": "docx", "name": "Word 文档", "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
+    {"ext": "xlsx", "name": "Excel 工作簿", "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
+    {"ext": "pptx", "name": "PowerPoint 演示文稿", "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation"},
+    {"ext": "csv", "name": "CSV 表格", "mime": "text/csv"}
+  ],
   "permissions": []
 }

@@ -1,0 +1,143 @@
+name: Check and release
+
+on: [push]
+
+permissions:
+  contents: read
+
+env:
+  TAN_MODULE: github.com/tangoui/tango/cmd/tan@v0.7.1-0.20261208133807-cc1f70d047a4
+
+jobs:
+  check:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: scripts/check.sh
+
+  package:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: check
+    strategy:
+      matrix:
+        include:
+          - platform: darwin
+            runner: macos-15
+          - platform: windows
+            runner: ubuntu-24.04
+          - platform: linux
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Verify release version
+        run: test "${GITHUB_REF_NAME#v}" = "$(python3 -c 'import json; print(json.load(open("tan.json"))["version"])')"
+      - run: go install "$TAN_MODULE"
+      - name: Install NSIS and Windows signing utility
+        if: matrix.platform == 'windows'
+        run: sudo apt-get update && sudo apt-get install -y nsis osslsigncode
+      - name: Load Windows signing certificate
+        if: matrix.platform == 'windows'
+        env:
+          CERTIFICATE: ${{ secrets.WINDOWS_CERTIFICATE_BASE64 }}
+        run: |
+          if [ -n "$CERTIFICATE" ]; then
+            umask 077
+            printf '%s' "$CERTIFICATE" | base64 -d > "$RUNNER_TEMP/windows.pfx"
+            printf 'TANGO_WINDOWS_CERT=%s\n' "$RUNNER_TEMP/windows.pfx" >> "$GITHUB_ENV"
+          fi
+      - name: Load Apple signing certificate
+        if: matrix.platform == 'darwin'
+        env:
+          CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          if [ -n "$CERTIFICATE" ]; then
+            umask 077
+            keychain="$RUNNER_TEMP/release.keychain-db"
+            password=$(openssl rand -hex 24)
+            printf '%s' "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/apple.p12"
+            security create-keychain -p "$password" "$keychain"
+            security unlock-keychain -p "$password" "$keychain"
+            security import "$RUNNER_TEMP/apple.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
+            security list-keychains -d user -s "$keychain"
+            xcrun notarytool store-credentials gooffice-ci --keychain "$keychain" \
+              --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_PASSWORD"
+            security default-keychain -s "$keychain"
+            printf 'TANGO_NOTARY_PROFILE=gooffice-ci\n' >> "$GITHUB_ENV"
+          fi
+      - name: Install AppImage tooling
+        if: matrix.platform == 'linux'
+        run: |
+          sudo apt-get update && sudo apt-get install -y squashfs-tools
+          tool="$RUNNER_TEMP/appimagetool"
+          curl -fsSL --retry 3 https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -o "$tool"
+          printf '%s  %s\n' ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0 "$tool" | sha256sum -c
+          chmod +x "$tool"
+          printf '%s\n' "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build installers
+        env:
+          PLATFORM: ${{ matrix.platform }}
+          TANGO_WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERTIFICATE_PASSWORD }}
+          APPLE_SIGN_IDENTITY: ${{ vars.APPLE_SIGN_IDENTITY }}
+          APPIMAGE_EXTRACT_AND_RUN: '1'
+        run: |
+          if [ "$PLATFORM" = darwin ]; then export TANGO_SIGN_IDENTITY="$APPLE_SIGN_IDENTITY"; fi
+          scripts/release/package.sh "$PLATFORM"
+          cd build/release
+          case "$PLATFORM" in
+            darwin) tar -cf ../../darwin.tar darwin-* ./*.dmg ;;
+            windows) tar -cf ../../windows.tar windows-* ./*-setup.exe ;;
+            linux) tar -cf ../../linux.tar linux-* ./*.deb ./*.AppImage ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.platform }}
+          path: ${{ matrix.platform }}.tar
+          if-no-files-found: error
+
+  release:
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: go install "$TAN_MODULE"
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Generate signed update manifest and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TANGO_UPDATE_KEY: ${{ secrets.TANGO_UPDATE_KEY }}
+        run: |
+          set -euo pipefail
+          mkdir -p build/release build/previous release
+          for platform in darwin windows linux; do
+            tar -xf "artifacts/$platform/$platform.tar" -C build/release
+          done
+          previous=$(gh release list --limit 1 --exclude-drafts --exclude-pre-releases --json tagName --jq '.[0].tagName // empty')
+          previous_args=()
+          if [ -n "$previous" ]; then
+            gh release download "$previous" --dir build/previous --pattern latest.json \
+              --pattern '*.app.tar.gz' --pattern '*.AppImage' --pattern '*-windows-*.exe'
+            previous_args=(-prev build/previous)
+          fi
+          tan release-manifest -build build/release -o release -linux appimage -windows exe "${previous_args[@]}"
+          jq -e '(.manifest.platforms | keys) == ["darwin-amd64","darwin-arm64","linux-amd64","linux-arm64","windows-amd64","windows-arm64"]' release/latest.json
+          cp build/release/*.dmg build/release/*-setup.exe build/release/*.deb release/
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes
