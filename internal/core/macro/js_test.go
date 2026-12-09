@@ -114,3 +114,27 @@ func TestJSFailureDiscardsChanges(t *testing.T) {
 		t.Fatalf("%+v, %v", result, err)
 	}
 }
+
+func TestJSWordRangeUsesOffsets(t *testing.T) {
+	word := docx.New()
+	word.InsertParagraph(0, &docx.Paragraph{Inlines: []docx.Inline{&docx.Run{Text: "Start old end"}}})
+	result, err := RunJS(t.Context(), `
+ const r = Application.ActiveDocument.Range(6, 9);
+ if (r.Text !== "old") throw Error("unexpected selection");
+ r.Text = "new";
+ `, FromWord(word))
+	if err != nil || len(result.Paragraphs) != 1 || result.Paragraphs[0].Text != "Start new end" {
+		t.Fatalf("%+v, %v", result, err)
+	}
+}
+
+func BenchmarkJSMacroWrites100Cells(b *testing.B) {
+	book := sheet.NewWorkbook()
+	b.Cleanup(func() { _ = book.Close() })
+	snapshot := FromWorkbook(book)
+	for b.Loop() {
+		if _, err := RunJS(b.Context(), `for (let i = 1; i <= 100; i++) Cells(i,1).Value = i;`, snapshot); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

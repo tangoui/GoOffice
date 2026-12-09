@@ -36,7 +36,7 @@ func loadWordFile(ctx context.Context, path string) (*docx.Document, textformat.
 	case ".odt":
 		doc, err := odf.OpenText(ctx, path)
 		return doc, textformat.Unknown, "", err
-	case ".docx":
+	case ".docx", ".docm":
 		doc, err := docx.Open(ctx, path)
 		return doc, textformat.Unknown, "", err
 	default:
@@ -58,13 +58,16 @@ func wordTextExtension(format textformat.Format) string {
 
 func writableWordExtension(ext string) bool {
 	switch ext {
-	case ".docx", ".doc", ".odt", ".rtf", ".txt", ".html", ".htm":
+	case ".docx", ".docm", ".doc", ".odt", ".rtf", ".txt", ".html", ".htm":
 		return true
 	}
 	return false
 }
 
 func writeWordFile(ctx context.Context, path string, doc *docx.Document, encoding textformat.Encoding, password string) error {
+	if err := checkMacroSave(path, wordMacroExtension(doc)); err != nil {
+		return err
+	}
 	switch extension(path) {
 	case ".doc":
 		if password != "" {
@@ -94,6 +97,9 @@ func loadSheetFile(ctx context.Context, path string) (*sheet.Workbook, error) {
 }
 
 func writeSheetFile(ctx context.Context, path string, book *sheet.Workbook, password string) error {
+	if err := checkMacroSave(path, sheetMacroExtension(book)); err != nil {
+		return err
+	}
 	switch extension(path) {
 	case ".xls":
 		if password != "" {
@@ -122,6 +128,9 @@ func loadPresentationFile(ctx context.Context, path string) (*pptx.Presentation,
 }
 
 func writePresentationFile(ctx context.Context, path string, deck *pptx.Presentation, password string) error {
+	if err := checkMacroSave(path, slideMacroExtension(deck)); err != nil {
+		return err
+	}
 	if extension(path) == ".odp" {
 		if password != "" {
 			return openFormatPasswordError

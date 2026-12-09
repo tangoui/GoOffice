@@ -26,6 +26,10 @@ func RunJS(ctx context.Context, source string, doc *Document) (Result, error) {
 	if len(source) > MaxSourceBytes {
 		return Result{}, errors.New("macro source is too large")
 	}
+	return runJS(ctx, source, doc)
+}
+
+func runJS(ctx context.Context, source string, doc *Document) (Result, error) {
 	ctx, cancel := context.WithTimeout(ctx, runLimit)
 	defer cancel()
 	if err := ctx.Err(); err != nil {
@@ -296,24 +300,60 @@ func (s *jsSession) word() *goja.Object {
 		_ = p.Set("Range", r)
 		return p
 	}))
-	whole := s.vm.NewObject()
-	s.accessor(whole, "Text", func() goja.Value {
-		parts := make([]string, len(s.doc.paragraphs))
-		for i := range parts {
-			parts[i] = s.paragraphText(i)
+	whole := s.vm.ToValue(func(c goja.FunctionCall) goja.Value {
+		first, last := c.Argument(0), c.Argument(1)
+		if goja.IsUndefined(first) && goja.IsUndefined(last) {
+			return s.wordRange(s.vm.NewObject(), 0, -1)
 		}
-		return s.vm.ToValue(strings.Join(parts, "\n"))
-	}, func(v goja.Value) {
-		parts := strings.Split(s.text(v, maxDocumentText), "\n")
-		if len(parts) != len(s.doc.paragraphs) {
-			panic(s.vm.NewTypeError("document text must have the same paragraph count"))
+		start, end := first.ToInteger(), last.ToInteger()
+		if start < 0 || end < start || end > int64(len([]rune(s.wordText()))) {
+			panic(s.vm.NewTypeError("invalid document range"))
 		}
-		for i, text := range parts {
-			s.setParagraph(i, text)
-		}
-	})
+		return s.wordRange(s.vm.NewObject(), int(start), int(end))
+	}).ToObject(s.vm)
+	s.wordRange(whole, 0, -1)
 	_ = o.Set("Range", whole)
 	_ = o.Set("Content", whole)
+	return o
+}
+
+func (s *jsSession) wordText() string {
+	parts := make([]string, len(s.doc.paragraphs))
+	for i := range parts {
+		parts[i] = s.paragraphText(i)
+	}
+	return strings.Join(parts, "\n")
+}
+
+func (s *jsSession) wordRange(o *goja.Object, start, end int) *goja.Object {
+	getRange := func() (string, int, int) {
+		content := []rune(s.wordText())
+		last := end
+		if last < 0 {
+			last = len(content)
+		}
+		first, last := min(start, len(content)), min(last, len(content))
+		return string(content), len(string(content[:first])), len(string(content[:last]))
+	}
+	s.accessor(o, "Text", func() goja.Value {
+		content, first, last := getRange()
+		return s.vm.ToValue(content[first:last])
+	}, func(v goja.Value) {
+		content, first, last := getRange()
+		replacement := s.text(v, maxDocumentText)
+		if strings.Count(content[first:last], "\n") != strings.Count(replacement, "\n") {
+			panic(s.vm.NewTypeError("document range must keep the same paragraph count"))
+		}
+		parts := strings.Split(content[:first]+replacement+content[last:], "\n")
+		if len(parts) != len(s.doc.paragraphs) {
+			panic(s.vm.NewTypeError("document range includes an embedded line break"))
+		}
+		for i, content := range parts {
+			if content != s.paragraphText(i) {
+				s.setParagraph(i, content)
+			}
+		}
+	})
 	return o
 }
 

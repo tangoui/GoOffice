@@ -41,6 +41,7 @@ func (s *Shell) openMacroManager() {
 		for _, script := range scripts {
 			m.entries = append(m.entries, macroEntry{name: script.Name, source: script.Source})
 		}
+		m.loadVBAMacros(storage)
 		m.open, m.editing, m.index = true, false, -1
 	}
 }
@@ -75,7 +76,7 @@ func (s *Shell) drawMacroNotice(c *ui.Context, tab *workspace.Doc) {
 		return
 	}
 	storage := macroStorageFor(tab)
-	if storage == nil || !storage.HasMacroData() {
+	if !macroStorageHasScripts(storage) {
 		return
 	}
 	permission := s.macroPermission(tab)
@@ -139,11 +140,15 @@ func (s *Shell) drawMacroList(c *ui.Context) {
 	permission := s.macroPermission(m.owner)
 	selected := m.index >= 0 && m.index < len(m.entries)
 	editable := selected && writable && !m.entries[m.index].readOnly
+	editLabel := i18n.T("macro.edit")
+	if selected && m.entries[m.index].readOnly {
+		editLabel = i18n.T("macro.viewCode")
+	}
 	ui.Row(c, func() {
 		if ui.Button(c, i18n.T("macro.new")).Disabled(!writable).Clicked() {
 			s.beginMacroEditor(-1)
 		}
-		if ui.Button(c, i18n.T("macro.edit")).Disabled(!selected || (!writable && !m.entries[m.index].readOnly)).Clicked() {
+		if ui.Button(c, editLabel).Disabled(!selected || (!writable && !m.entries[m.index].readOnly)).Clicked() {
 			s.beginMacroEditor(m.index)
 		}
 		if ui.Button(c, i18n.T("macro.delete")).Disabled(!editable).Clicked() {
@@ -260,8 +265,13 @@ func (s *Shell) saveMacroEntries(entries []macroEntry) bool {
 	return true
 }
 
+func (s *Shell) macroModalOpen() bool { return s.macros.open || s.macros.showMessage }
+
 func macroError(err error) string {
+	var unsupported *macro.VBAUnsupportedError
 	switch {
+	case errors.As(err, &unsupported):
+		return i18n.T("macro.vbaUnsupported") + "\n\n" + unsupported.Error()
 	case errors.Is(err, macro.ErrBlocked):
 		return i18n.T("macro.policyBlocked")
 	case errors.Is(err, macro.ErrDisabled):

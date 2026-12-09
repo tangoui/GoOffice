@@ -90,3 +90,18 @@ func TestDisabledMacroPermissionsAreTabScoped(t *testing.T) {
 		t.Fatal("closed tab's permission retained")
 	}
 }
+
+func TestWorkbookMacroRecalculatesFormula(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	driverFor(s)
+	x := s.activeXLS()
+	s.macroPermission(s.ws.Active()).Enable()
+	s.openMacroManager()
+	entry := macroEntry{name: "Recalculate", source: `Range("A1").Value = 3; Range("A2").Formula = "=2*A1";`}
+	if err := s.runManagedMacro(entry); err != nil {
+		t.Fatal(err)
+	}
+	if got := x.book.ActiveSheet().Cell(1, 0).Value.Num; got != 6 {
+		t.Fatalf("formula value = %v", got)
+	}
+}

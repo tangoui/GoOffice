@@ -232,7 +232,13 @@ func applyMacroResult(tab *workspace.Doc, r macro.Result) error {
 			return err
 		}
 		tab.Dirty = d.book.Dirty()
-		d.updateSelection()
+		if len(r.Cells) > 0 {
+			refs := make([]sheet.Ref, len(r.Cells))
+			for i, edit := range r.Cells {
+				refs[i] = edit.Ref
+			}
+			d.recalc(refs)
+		}
 	case *pptDocument:
 		return d.applyMacroShapes(tab, r.Shapes)
 	}
