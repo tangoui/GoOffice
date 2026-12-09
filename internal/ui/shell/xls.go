@@ -23,6 +23,7 @@ import (
 )
 
 type xlsDocument struct {
+	fontsReplaced       bool
 	doc                 *workspace.Doc
 	book                *sheet.Workbook
 	openError           error

@@ -4,6 +4,10 @@ import (
 	"math"
 	"testing"
 
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/ooxml/docx"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/layout"
 )
 
@@ -19,5 +23,20 @@ func TestDocumentShaperMeasuresClusters(t *testing.T) {
 	}
 	if len(glyphs) == 0 || total <= 0 || glyphs[len(glyphs)-1].Cluster != len(word)-1 {
 		t.Fatalf("missing visible advance or trailing space: %+v", glyphs)
+	}
+}
+
+func TestMissingFontAppearsInDocumentStatus(t *testing.T) {
+	d := docx.New()
+	d.InsertParagraph(0, &docx.Paragraph{Inlines: []docx.Inline{
+		&docx.Run{Text: "Regular office text", Props: docx.RunProps{FontASCII: "Unavailable GoOffice Test Family"}},
+	}})
+	view := &wordDocument{}
+	view.editor = docview.New(d, docShaper{replaced: &view.fontsReplaced}, layout.Options{})
+	if got := documentFontStatus(&workspace.Doc{Kind: kind.DOC, Payload: view}); got != "已替换缺失字体" {
+		t.Fatalf("font status = %q", got)
+	}
+	if got := documentFontStatus(&workspace.Doc{Kind: kind.DOC, Payload: newWordDocument()}); got != "" {
+		t.Fatalf("unaffected document status = %q", got)
 	}
 }

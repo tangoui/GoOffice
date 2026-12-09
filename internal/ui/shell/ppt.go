@@ -20,6 +20,7 @@ import (
 )
 
 type pptDocument struct {
+	fontsReplaced     bool
 	undo, redo        []pptHistoryEntry
 	print             pptPrintState
 	anim              pptAnimationState

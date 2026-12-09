@@ -340,12 +340,10 @@ func drawWordGlyphs(list *paint.List, span layout.Span, run layout.Run, runStart
 			i++
 			continue
 		}
-		east := docEastAsian(runes[i])
-		end := i + 1
-		for end < len(runes) && runes[end] != '\t' && docEastAsian(runes[end]) == east {
-			end++
-		}
-		shaped := text.Shape(string(runes[i:end]), docTextStyle(run.Font, span.SizePt*float64(scale), east), text.Options{NoWrap: true})
+		end := docRunEnd(runes, i)
+		chunk := runes[i:end]
+		style, _ := docTextStyle(run.Font, span.SizePt*float64(scale), docScript(chunk, run.Font))
+		shaped := text.Shape(string(chunk), style, text.Options{NoWrap: true})
 		glyphs := slices.Clone(shaped.Glyphs)
 		base := span.Start + i
 		for j := range glyphs {

@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/tangoui/tango/ui"
@@ -25,6 +26,7 @@ import (
 )
 
 type wordDocument struct {
+	fontsReplaced    atomic.Bool
 	editor           *docview.Editor
 	firstPage        *layout.Page
 	focus            ui.ID
@@ -49,8 +51,9 @@ type wordDocument struct {
 }
 
 func newWordDocument() *wordDocument {
-	return &wordDocument{editor: docview.New(docx.New(), docShaper{}, layout.Options{Revisions: layout.Markup}),
-		review: wordReviewState{mode: layout.Markup}}
+	view := &wordDocument{review: wordReviewState{mode: layout.Markup}}
+	view.editor = docview.New(docx.New(), docShaper{replaced: &view.fontsReplaced}, layout.Options{Revisions: layout.Markup})
+	return view
 }
 
 func (s *Shell) activeDocument() *wordDocument {
@@ -121,7 +124,7 @@ func (s *Shell) openDocument(name string) {
 				})
 			}
 		}
-		editor := docview.New(d, docShaper{}, opt)
+		editor := docview.New(d, docShaper{replaced: &view.fontsReplaced}, opt)
 		finish := func() {
 			view.firstPage = nil
 			view.editor = editor
