@@ -120,6 +120,20 @@ func (d *Document) initSettingsWriter(part *partState) {
 			}
 			root.Children = slices.Insert(slices.Clone(root.Children), i, d.node(&root, "trackRevisions"))
 		}
+		if lock := root.Child(d.words.word, "documentProtection"); lock != nil {
+			n := *lock
+			if !d.Settings.ReadOnly {
+				d.attr(&n, "enforcement", "0")
+			} else if !d.Settings.RestrictionPassword {
+				d.attr(&n, "enforcement", "1")
+			}
+			replaceChild(&root, lock, n)
+		} else if d.Settings.ReadOnly {
+			n := d.node(&root, "documentProtection")
+			d.attr(&n, "edit", "readOnly")
+			d.attr(&n, "enforcement", "1")
+			root.Children = append(slices.Clone(root.Children), n)
+		}
 		return root
 	}
 }
@@ -456,4 +470,17 @@ func (d *Document) writeFormatChange(parent, current, original *xmlx.Node, r *Ru
 	n.Children = append(n.Children, previous)
 	out.Children = append(out.Children, n)
 	return out
+}
+
+func (d *Document) SetReadOnly(readOnly bool) bool {
+	if d.Settings.ReadOnly == readOnly || !readOnly && d.Settings.RestrictionPassword {
+		return false
+	}
+	if d.settingsPart == nil {
+		d.settingsPart = d.addRelatedPart("settings", "settings", "application/vnd.openxmlformats-officedocument.wordprocessingml.settings+xml")
+		d.initSettingsWriter(d.settingsPart)
+	}
+	d.Settings.ReadOnly = readOnly
+	d.settingsPart.dirty = true
+	return true
 }

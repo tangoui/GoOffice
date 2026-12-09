@@ -71,7 +71,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 			return false
 		}
 	}
-	if err := writePresentationFile(context.Background(), path, v.p); err != nil {
+	if err := writePresentationFile(context.Background(), path, v.p, s.officePasswords[tab]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}
@@ -79,6 +79,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 	v.origin, _ = os.Stat(path)
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(tab)
 	}

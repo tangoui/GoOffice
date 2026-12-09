@@ -55,6 +55,7 @@ var wordStyleOptions = []struct{ label, value, id string }{
 }
 
 var wordFormatCommands = map[string]string{
+	"d:border":              "页面边框",
 	"exec:increaseFontSize": "增大字号", "exec:decreaseFontSize": "减小字号", "exec:removeFormat": "清除格式",
 	"exec:bold": "加粗", "exec:italic": "倾斜", "exec:underline": "下划线", "exec:strikeThrough": "删除线",
 	"exec:superscript": "上标", "exec:subscript": "下标", "exec:insertUnorderedList": "项目符号",
@@ -213,6 +214,8 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 	switch key {
 	case "brush":
 		e.StartPainter(arg == "sticky")
+	case "d:border":
+		s.openWordBorder(v)
 	case "d:fontdlg":
 		v.format.font = active
 		v.format.fontSize = wordSizeDisplay(active.SizeHalfPt)
@@ -541,7 +544,18 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 					label(c, "效果", 12, s.palette().Ink2)
 					ui.Row(c, func() {
 						ui.Checkbox(c, "删除线", &p.font.Strike)
+						ui.Checkbox(c, "小型大写字母", &p.font.SmallCaps)
 						wordSelectField(c, "位置", &p.font.VertAlign, wordOptions([]string{"baseline", "superscript", "subscript"}, []string{"标准", "上标", "下标"}))
+					}, uilayout.Gap(12))
+					ui.Row(c, func() {
+						emphasis := p.font.Emphasis != "" && p.font.Emphasis != "none"
+						if ui.Checkbox(c, "着重号", &emphasis).Changed() {
+							p.font.Emphasis = "none"
+							if emphasis {
+								p.font.Emphasis = "dot"
+							}
+						}
+						ui.Checkbox(c, "隐藏文字", &p.font.Hidden)
 					}, uilayout.Gap(12))
 				} else {
 					wordTextField(c, "间距（磅）", &p.fontSpacing)
@@ -563,6 +577,7 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 			p.font.Bold, p.font.Italic = strings.Contains(p.fontShape, "加粗"), strings.Contains(p.fontShape, "倾斜")
 			p.font.BoldOff, p.font.ItalicOff, p.font.StrikeOff = !p.font.Bold, !p.font.Italic, !p.font.Strike
 			p.font.Underline = p.fontUnder
+			p.font.SmallCapsOff, p.font.HiddenOff = !p.font.SmallCaps, !p.font.Hidden
 			p.font.SpacingTwips = int(math.Round(parseWordNumber(p.fontSpacing) * 20))
 			e.FormatText(func(props *docx.RunProps) { *props = p.font })
 			s.wordChanged(v)

@@ -80,7 +80,7 @@ var doc = []Tab{
 		Sep(),
 		B("水印", "water", "", Item{Dropdown: true}),
 		B("背景", "fill", "", Item{Dropdown: true}),
-		B("页面边框", "border", ""),
+		B("页面边框", "border", "d:border"),
 	}},
 	{Name: "引用", Items: []Item{
 		B("目录", "toc", "d:toc", Item{Dropdown: true}),
@@ -88,12 +88,12 @@ var doc = []Tab{
 		B("插入脚注", "foot", "d:fn"),
 		B("插入尾注", "foot", "d:en"),
 		Sep(),
-		B("题注", "text", ""),
-		B("交叉引用", "link", ""),
+		B("题注", "text", "d:caption"),
+		B("交叉引用", "link", "d:ref"),
 	}},
 	{Name: "审阅", Items: []Item{
 		B("字数统计", "count", "d:count"),
-		B("拼写检查", "check", ""),
+		B("拼写检查", "check", "d:spell"),
 		Sep(),
 		B("插入批注", "comment", "d:comment"),
 		S(
@@ -110,8 +110,8 @@ var doc = []Tab{
 			I("下一处", "down", "d:trk:next"),
 		),
 		Sep(),
-		B("比较", "compare", ""),
-		B("限制编辑", "lock", ""),
+		B("比较", "compare", "d:compare"),
+		B("限制编辑", "lock", "d:restrict"),
 	}},
 	{Name: "视图", Items: []Item{
 		B("页面视图", "page1", "d:view:page", Item{Pressed: "dv:page"}),

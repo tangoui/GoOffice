@@ -341,6 +341,15 @@ func (s *Session) Extract(pages []int, out string, eachFile bool) error {
 		return errReadOnly
 	}
 	return s.WithDoc(func(doc engine.Doc) error {
+		if !engine.SecurityOf(doc).Annotate {
+			return errors.New("此文档禁止添加或修改批注")
+		}
+		if !engine.SecurityOf(doc).Annotate {
+			return errors.New("此文档禁止添加或修改批注")
+		}
+		if !engine.SecurityOf(doc).Annotate {
+			return errors.New("此文档禁止添加或修改批注")
+		}
 		if err := validatePages(pages, doc.PageCount()); err != nil {
 			return err
 		}
@@ -387,6 +396,9 @@ func (s *Session) editPages(transform func(context.Context, string, string) erro
 	return s.WithDoc(func(doc engine.Doc) error {
 		if s.readOnly {
 			return errReadOnly
+		}
+		if !engine.SecurityOf(doc).Edit {
+			return errors.New("此文档禁止修改内容")
 		}
 		files, cleanup, err := s.stage()
 		if err != nil {
@@ -438,6 +450,12 @@ func (s *Session) restore(ctx context.Context, file string) error {
 	s.doc = doc
 	_ = old.Close()
 	return nil
+}
+
+func (s *Session) SourceInfo() os.FileInfo {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.original
 }
 
 func (s *Session) Save(ctx context.Context) error {

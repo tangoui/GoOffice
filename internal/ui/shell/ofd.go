@@ -79,6 +79,11 @@ func (s *Shell) exportPDFAsOFD(v *pdfDocument) {
 	if v.fixed != nil || s.ofdOutput == nil {
 		return
 	}
+	access := v.Session.Security()
+	if access.Encrypted && (!access.Copy || !access.Print) {
+		widget.Toast("此文档的权限限制禁止转换为 OFD")
+		return
+	}
 	title := s.ws.Active().Title
 	name := strings.TrimSuffix(title, filepath.Ext(title)) + ".ofd"
 	target, err := s.ofdOutput(name)
@@ -90,6 +95,10 @@ func (s *Shell) exportPDFAsOFD(v *pdfDocument) {
 		target += ".ofd"
 	}
 	s.exportFixedLayout(v, target, "OFD", func(doc engine.Doc, path string) error {
+		access := engine.SecurityOf(doc)
+		if access.Encrypted && (!access.Copy || !access.Print) {
+			return fmt.Errorf("此文档的权限限制禁止转换为 OFD")
+		}
 		return ofd.FromPDF(context.Background(), path, doc)
 	})
 }

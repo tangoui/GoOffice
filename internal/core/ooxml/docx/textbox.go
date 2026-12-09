@@ -27,9 +27,17 @@ func (d *Document) readTextBox(parent *xmlx.Node, state nodeState) *TextBox {
 		b.OffsetYEMU = textInt(place.Child(d.words.placement, "positionV").Child(d.words.placement, "posOffset"))
 		return b
 	}
-	shape := descendant(parent, vml, "rect")
-	if shape == nil {
-		shape = descendant(parent, vml, "shape")
+	var shape *xmlx.Node
+	for _, tag := range []string{"rect", "oval", "roundrect", "shape"} {
+		if shape = descendant(parent, vml, tag); shape != nil {
+			b.Geometry = shape.Get("", "title")
+			if b.Geometry == "" && tag == "oval" {
+				b.Geometry = "ellipse"
+			} else if b.Geometry == "" && tag == "roundrect" {
+				b.Geometry = "roundRect"
+			}
+			break
+		}
 	}
 	for _, pair := range strings.Split(shape.Get("", "style"), ";") {
 		key, value, ok := strings.Cut(pair, ":")
@@ -77,7 +85,29 @@ func (d *Document) writeTextBox(parent *xmlx.Node, box *TextBox) xmlx.Node {
 	}
 	run := d.node(parent, "r")
 	pict := d.node(&run, "pict")
-	rect := xmlx.NewElement(&pict, vml, "v", "rect")
+	tag, path := "rect", ""
+	switch box.Geometry {
+	case "ellipse":
+		tag = "oval"
+	case "roundRect":
+		tag = "roundrect"
+	case "triangle":
+		tag, path = "shape", "m10800,0 l21600,21600,0,21600 x e"
+	case "diamond":
+		tag, path = "shape", "m10800,0 l21600,10800,10800,21600,0,10800 x e"
+	case "rightArrow":
+		tag, path = "shape", "m0,5400 l10800,5400,10800,0,21600,10800,10800,21600,10800,16200,0,16200 x e"
+	}
+	rect := xmlx.NewElement(&pict, vml, "v", tag)
+	if box.Geometry != "" {
+		rect.SetAttr("", "", "title", box.Geometry)
+		rect.SetAttr("", "", "fillcolor", "#dbeafe")
+		rect.SetAttr("", "", "strokecolor", "#2b6cf0")
+	}
+	if path != "" {
+		rect.SetAttr("", "", "coordsize", "21600,21600")
+		rect.SetAttr("", "", "path", path)
+	}
 	style := fmt.Sprintf("position:absolute;margin-left:%gpt;margin-top:%gpt;width:%gpt;height:%gpt",
 		float64(box.OffsetXEMU)/12700, float64(box.OffsetYEMU)/12700, float64(box.WidthEMU)/12700, float64(box.HeightEMU)/12700)
 	rect.SetAttr("", "", "style", style)

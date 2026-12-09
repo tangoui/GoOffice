@@ -2,6 +2,7 @@ package shell
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -14,6 +15,8 @@ import (
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/textformat"
 )
+
+var openFormatPasswordError = errors.New("此格式无法保留打开密码，请选择 Office 文档格式")
 
 func loadWordFile(ctx context.Context, path string) (*docx.Document, textformat.Format, textformat.Encoding, error) {
 	file, err := os.Open(path)
@@ -60,14 +63,20 @@ func writableWordExtension(ext string) bool {
 	return false
 }
 
-func writeWordFile(ctx context.Context, path string, doc *docx.Document, encoding textformat.Encoding) error {
+func writeWordFile(ctx context.Context, path string, doc *docx.Document, encoding textformat.Encoding, password string) error {
 	switch extension(path) {
 	case ".odt":
+		if password != "" {
+			return openFormatPasswordError
+		}
 		return odf.SaveText(ctx, path, doc)
 	case ".rtf", ".txt", ".html", ".htm":
+		if password != "" {
+			return openFormatPasswordError
+		}
 		return textformat.Save(ctx, path, doc, encoding)
 	default:
-		return doc.Save(ctx, path)
+		return doc.SaveWithPassword(ctx, path, password)
 	}
 }
 
@@ -78,9 +87,12 @@ func loadSheetFile(ctx context.Context, path string) (*sheet.Workbook, error) {
 	return sheet.Open(ctx, path)
 }
 
-func writeSheetFile(ctx context.Context, path string, book *sheet.Workbook) error {
+func writeSheetFile(ctx context.Context, path string, book *sheet.Workbook, password string) error {
 	if extension(path) != ".ods" {
-		return book.Save(ctx, path)
+		return book.SaveWithPassword(ctx, path, password)
+	}
+	if password != "" {
+		return openFormatPasswordError
 	}
 	if err := odf.SaveSheet(ctx, path, book); err != nil {
 		return err
@@ -96,11 +108,14 @@ func loadPresentationFile(ctx context.Context, path string) (*pptx.Presentation,
 	return pptx.Open(ctx, path)
 }
 
-func writePresentationFile(ctx context.Context, path string, deck *pptx.Presentation) error {
+func writePresentationFile(ctx context.Context, path string, deck *pptx.Presentation, password string) error {
 	if extension(path) == ".odp" {
+		if password != "" {
+			return openFormatPasswordError
+		}
 		return odf.SavePresentation(ctx, path, deck)
 	}
-	return deck.Save(ctx, path)
+	return deck.SaveWithPassword(ctx, path, password)
 }
 
 func extension(name string) string {

@@ -19,7 +19,7 @@ type change struct {
 }
 
 func (e *Editor) apply(actions []action, after Selection, typedAt time.Time) {
-	if len(actions) == 0 {
+	if e.Document.Settings.ReadOnly || len(actions) == 0 {
 		return
 	}
 	before := e.Selection
@@ -66,7 +66,7 @@ func (e *Editor) MarkSaved() {
 }
 
 func (e *Editor) Undo() bool {
-	if len(e.past) == 0 {
+	if e.Document.Settings.ReadOnly || len(e.past) == 0 {
 		return false
 	}
 	last := e.past[len(e.past)-1]
@@ -77,7 +77,7 @@ func (e *Editor) Undo() bool {
 }
 
 func (e *Editor) Redo() bool {
-	if len(e.future) == 0 {
+	if e.Document.Settings.ReadOnly || len(e.future) == 0 {
 		return false
 	}
 	next := e.future[len(e.future)-1]
@@ -106,4 +106,15 @@ func (e *Editor) applyHistory(c change, undo bool) {
 		e.version = c.id
 		e.refresh(changed, c.after)
 	}
+}
+
+func (e *Editor) SetReadOnly(on bool) bool {
+	if !e.Document.SetReadOnly(on) {
+		return false
+	}
+	e.cancelComposition()
+	e.past, e.future, e.groupTime = nil, nil, timeZero
+	e.nextVersion++
+	e.version = e.nextVersion
+	return true
 }

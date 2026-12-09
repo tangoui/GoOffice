@@ -123,7 +123,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 }
 
 func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string, encoding textformat.Encoding, closeAfter bool) bool {
-	if err := writeWordFile(context.Background(), path, v.editor.Document, encoding); err != nil {
+	if err := writeWordFile(context.Background(), path, v.editor.Document, encoding, s.officePasswords[doc]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}
@@ -133,6 +133,7 @@ func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string,
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(doc)
 	}

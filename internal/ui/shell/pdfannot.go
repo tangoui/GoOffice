@@ -488,6 +488,6 @@ func (s *Shell) pdfPageMenu(c *ui.Context, v *pdfDocument, page int) []widget.Me
 		}},
 		{Separator: true},
 		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
-		{Label: "文档属性", Icon: "info", Run: func() { v.infoOpen = true }},
+		{Label: "文档属性", Icon: "info", Run: s.openDocumentProperties},
 	}
 }
