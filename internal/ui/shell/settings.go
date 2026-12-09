@@ -118,11 +118,7 @@ func (s *Shell) drawSettings(c *ui.Context) {
 					if active {
 						box.Bg(p.Panel).A11yState(a11y.Selected)
 					}
-					hit := buttonHit(c, box, section[0], false, p.Hover)
-					if hit.Hovered {
-						widget.TipAt(c, box.Rect(), section[0], "", "")
-					}
-					if hit.Clicked {
+					if buttonHit(c, box, section[0], false, p.Hover).Clicked {
 						s.settingsTab = i
 						c.Invalidate()
 					}
@@ -203,16 +199,21 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 
 func (s *Shell) drawScreenRecordingSettings(c *ui.Context) {
 	minutesLabel := i18n.T("capture.recordingLimit")
-	s.settingRow(c, minutesLabel, "", func() {
-		ui.Input(c, &s.recordingMinutes).A11yLabel(minutesLabel).Layout(layout.W(95))
+	s.settingRow(c, minutesLabel, i18n.T("capture.restoreToStop"), func() {
+		ui.Input(c, &s.recordingMinutes).A11yLabel(minutesLabel).Layout(layout.W(95), layout.Shrink(0))
 	})
 	if runtime.GOOS == "linux" {
 		shortcutLabel := i18n.T("capture.stopShortcut")
 		s.settingRow(c, shortcutLabel, "", func() {
-			ui.Input(c, &s.recordingShortcut).A11yLabel(shortcutLabel).Layout(layout.W(145))
+			ui.Input(c, &s.recordingShortcut).A11yLabel(shortcutLabel).Layout(layout.W(145), layout.Shrink(0))
 		})
 	}
-	if ui.Button(c, i18n.T("capture.saveSettings")).Clicked() {
+	saved := false
+	ui.Row(c, func() {
+		ui.Spacer(c)
+		saved = ui.Button(c, i18n.T("capture.saveSettings")).AutoInsertSpace(false).Primary().Clicked()
+	}, layout.PadVH(14, 0))
+	if saved {
 		minutes, err := strconv.Atoi(strings.TrimSpace(s.recordingMinutes))
 		if err != nil || minutes < 1 || minutes > store.MaxScreenRecordingMinutes {
 			widget.Toast(i18n.T("capture.invalidLimit", "max", store.MaxScreenRecordingMinutes))
@@ -241,7 +242,7 @@ func (s *Shell) settingRow(c *ui.Context, title, desc string, control func()) {
 	p := s.palette()
 	ui.Row(c, func() {
 		ui.Column(c, func() {
-			label(c, title, 13, p.Ink)
+			label(c, title, 13, p.Ink).Ellipsis().Layout(layout.MinW(0))
 			if desc != "" {
 				ui.Text(c, desc).Size(12).LineHeight(18).Color(p.Ink3)
 			}

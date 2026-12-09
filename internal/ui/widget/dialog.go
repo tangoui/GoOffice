@@ -120,15 +120,15 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 					if ok == "" {
 						ok = i18n.T("sheet.advanced.ok")
 					}
-					if !spec.NoCancel && ui.Button(c, cancel).Clicked() {
+					if !spec.NoCancel && ui.Button(c, cancel).AutoInsertSpace(false).Clicked() {
 						closeDialog()
 					}
-					if spec.Alternate != "" && ui.Button(c, spec.Alternate).Clicked() {
+					if spec.Alternate != "" && ui.Button(c, spec.Alternate).AutoInsertSpace(false).Clicked() {
 						if spec.OnAlternate == nil || spec.OnAlternate() {
 							closeDialog()
 						}
 					}
-					if ui.Button(c, ok).Primary().Clicked() {
+					if ui.Button(c, ok).AutoInsertSpace(false).Primary().Clicked() {
 						confirm()
 					}
 				}, layout.End(), layout.Gap(8), layout.PadVH(12, 16)).Bg(p.Panel2)

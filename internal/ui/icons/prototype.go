@@ -82,6 +82,9 @@ var prototypeIcons = map[string][]layer{
 		{path: "M5 3.5v9l7-4.5z"},
 		{path: "M5 3.5v9l7-4.5z", stroke: 1.3},
 	},
+	"video": {
+		{path: "M3 4.5h7a1 1 0 011 1v5a1 1 0 01-1 1H3a1 1 0 01-1-1v-5a1 1 0 011-1zM11 7l3-2v6l-3-2", stroke: 1.3},
+	},
 	"bold": {
 		{path: "M4.5 2.5H9a2.75 2.75 0 010 5.5H4.5zM4.5 8h5a2.75 2.75 0 010 5.5h-5z", stroke: 1.6},
 	},
