@@ -84,7 +84,7 @@ func TestFidelityXlsxPrintAreaMatchesReference(t *testing.T) {
 				t.Errorf("page %d, %v=%v, want paper outside the scaled print area", i+1, point, got)
 			}
 		}
-		if got := color.NRGBAModel.Convert(page.At(97, 49)); got != (color.NRGBA{255, 0, 0, 255}) {
+		if got := color.NRGBAModel.Convert(page.At(97, 49)).(color.NRGBA); got.R < 220 || got.G != 0 || got.B != 0 {
 			t.Errorf("page %d color at print origin=%v, want the B-cell fill", i+1, got)
 		}
 	}

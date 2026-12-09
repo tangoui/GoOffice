@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"slices"
 	"strconv"
 
@@ -18,7 +19,6 @@ import (
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/sheetview"
 	"gooffice/internal/ui/theme"
 	"gooffice/internal/ui/widget"
 )
@@ -90,12 +90,12 @@ func paginateXLSRegion(ws *sheet.Sheet, rng sheet.Range, setup xlsPageSetup) []x
 	rows := make([]xlsPrintTrack, 0, bottom-top+1)
 	cols := make([]xlsPrintTrack, 0, right-left+1)
 	for col := left; col <= right; col++ {
-		if size := sheetview.ColPixels(ws, col); !ws.Hidden(false, col) && size > 0 {
+		if size := xlsPrintColumnWidth(ws, col); !ws.Hidden(false, col) && size > 0 {
 			cols = append(cols, xlsPrintTrack{col, size})
 		}
 	}
 	for row := top; row <= bottom; row++ {
-		if size := sheetview.RowPixels(ws, row); ws.RowVisible(row) && size > 0 {
+		if size := float32(ws.RowHeight(row) * 4 / 3); ws.RowVisible(row) && size > 0 {
 			rows = append(rows, xlsPrintTrack{row, size})
 		}
 	}
@@ -143,6 +143,16 @@ func paginateXLSRegion(ws *sheet.Sheet, rng sheet.Range, setup xlsPageSetup) []x
 		}
 	}
 	return pages
+}
+
+// OOXML column widths contain padding for stored widths. Absent columns use
+// the default 8.43 characters plus five pixels of padding at 96 DPI.
+func xlsPrintColumnWidth(ws *sheet.Sheet, col int) float32 {
+	const digit = 7 // Maximum digit width for the standard 11 pt Calibri font.
+	if width, ok := ws.StoredColWidth(col); ok {
+		return float32(math.Floor((width + math.Floor(128.0/digit)/256) * digit))
+	}
+	return 64
 }
 
 func xlsTracksSize(tracks []xlsPrintTrack) (size float32) {
@@ -334,7 +344,7 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 	if headers {
 		x0, y0 = 42, 25
 	}
-	st := c.TextStyle(12.8, text.Regular)
+	st := c.TextStyle(11*4.0/3, text.Regular)
 	x, y := x0, y0
 	for _, col := range page.columns {
 		if headers {
@@ -347,6 +357,11 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 		x += col.size
 	}
 	merges := page.ws.Merges()
+	type cellBorder struct {
+		r     geom.Rect
+		sides [4]sheet.BorderSide
+	}
+	var borders []cellBorder
 	for _, row := range page.rows {
 		if headers {
 			head := geom.R(0, y, x0, row.size)
@@ -386,7 +401,7 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 				continue
 			}
 			style := sheet.Style{}
-			if page.book != nil && cell.StyleID != 0 {
+			if page.book != nil {
 				style = page.book.Style(cell.StyleID)
 			}
 			ink := p.PaperInk
@@ -399,12 +414,15 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 			if grid {
 				l.Stroke(rect, geom.Rad(0), 1, p.Line)
 			}
+			if style.Border != ([4]sheet.BorderSide{}) {
+				borders = append(borders, cellBorder{rect, style.Border})
+			}
 			font := st
 			if style.Font.Bold {
 				font.Weight = text.Semibold
 			}
 			if style.Font.Size > 0 {
-				font.Size *= float32(style.Font.Size / 11)
+				font.Size = float32(style.Font.Size * 4 / 3)
 			}
 			align := style.HAlign
 			if align == "" && cell.Value.Kind == sheet.Number {
@@ -413,13 +431,49 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 			value := xlsDisplay(cell.Value, style.NumFmt)
 			if value != "" {
 				font, _ = xlsDocumentFont(font, style.Font, value)
-				xlsGridText(c, l, value, rect.Inset(geom.VH(0, 5)), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+				vertical := style.VAlign
+				if vertical == "" {
+					vertical = "bottom"
+				}
+				xlsGridText(c, l, value, rect.Inset(geom.VH(0, 2)), align, vertical, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
 			}
 		}
 		y += row.size
 	}
+	for _, border := range borders {
+		drawXLSPrintBorders(l, border.r, border.sides, gray)
+	}
 	l.Pop()
 	l.Pop()
+}
+
+func drawXLSPrintBorders(l *paint.List, r geom.Rect, sides [4]sheet.BorderSide, gray bool) {
+	edges := [4][2]geom.Point{
+		{geom.Pt(r.X, r.Y), geom.Pt(r.X, r.Bottom())},
+		{geom.Pt(r.Right(), r.Y), geom.Pt(r.Right(), r.Bottom())},
+		{geom.Pt(r.X, r.Y), geom.Pt(r.Right(), r.Y)},
+		{geom.Pt(r.X, r.Bottom()), geom.Pt(r.Right(), r.Bottom())},
+	}
+	for i, border := range sides {
+		if border.Style == 0 {
+			continue
+		}
+		ink := color.NRGBA{A: 255}
+		if !gray {
+			ink = xlsColor(border.Color, ink)
+		}
+		width := float32(1)
+		switch border.Style {
+		case 2, 8, 10, 12:
+			width = 2
+		case 5:
+			width = 3
+		case 7:
+			width = .5
+		}
+		edge := edges[i]
+		l.Line(edge[0], edge[1], width, ink)
+	}
 }
 
 func makeXLSPrintPDF(pages []xlsPrintPage, grid, headers, gray bool) ([]byte, error) {
