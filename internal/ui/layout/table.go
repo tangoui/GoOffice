@@ -129,6 +129,9 @@ func tableColumns(t *docx.Table, maxWidth float64) []float64 {
 		}
 	}
 	total := widths[count]
+	if t.Props.WidthType == "auto" && len(t.Grid) == count && total > 0 {
+		target = min(maxWidth, total)
+	}
 	for i := range widths {
 		widths[i] *= target / total
 	}
@@ -253,12 +256,30 @@ func clipCellContent(boxes []Box, top, bottom float64) []Box {
 	return moveBoxes(out, 0, -top)
 }
 
+func (t measuredTable) offset(width float64) float64 {
+	switch t.table.Props.Align {
+	case "center":
+		return max(0, width-t.width) / 2
+	case "right", "end":
+		return max(0, width-t.width)
+	default:
+		return pt(t.table.Props.IndentTwips)
+	}
+}
+
+func tableAvailableWidth(table *docx.Table, width float64) float64 {
+	switch table.Props.Align {
+	case "center", "right", "end":
+		return width
+	default:
+		return max(1, width-max(0, pt(table.Props.IndentTwips)))
+	}
+}
+
 func (p *paginator) placeTable(table *docx.Table, path []int) {
 	x, width := p.columnGeometry()
-	indent := pt(table.Props.IndentTwips)
-	x += indent
-	width = max(1, width-max(0, indent))
-	t := p.measureTable(table, path, width, fieldText(len(p.Pages), len(p.Pages)))
+	t := p.measureTable(table, path, tableAvailableWidth(table, width), fieldText(len(p.Pages), len(p.Pages)))
+	x += t.offset(width)
 	for start := 0.0; start < t.height(); {
 		room := p.room()
 		repeat := start >= t.headerHeight && t.headerHeight > 0 && t.headerHeight < room
@@ -274,8 +295,8 @@ func (p *paginator) placeTable(table *docx.Table, path []int) {
 		if end <= start || start == 0 && end <= t.headerHeight && end < t.height() {
 			if p.y > p.page().Margins.Top {
 				p.advance("")
-				x, _ = p.columnGeometry()
-				x += indent
+				x, width = p.columnGeometry()
+				x += t.offset(width)
 				continue
 			}
 			// If different line rhythms leave no shared cut, split the row
@@ -291,8 +312,8 @@ func (p *paginator) placeTable(table *docx.Table, path []int) {
 		start = end
 		if start < t.height() {
 			p.advance("")
-			x, _ = p.columnGeometry()
-			x += indent
+			x, width = p.columnGeometry()
+			x += t.offset(width)
 		}
 	}
 }
