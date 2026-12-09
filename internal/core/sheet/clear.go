@@ -112,6 +112,7 @@ func (op swapSheetCells) Apply(w *Workbook) (Op, error) {
 	}
 	inverse := swapSheetCells{s.name, part.([]byte), s.cells}
 	s.cells = op.cells
+	s.boundsValid = false
 	s.invalidateConditions()
 	w.file.Pkg.Store(s.part, op.part)
 	w.file.Sheet.Delete(s.part)

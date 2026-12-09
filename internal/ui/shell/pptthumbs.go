@@ -62,7 +62,11 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 								l.Opacity(.45)
 								defer l.Pop()
 							}
-							l.DrawImage(img, r, geom.Rad(2))
+							if s.pptCPU && !slide.Hidden {
+								v.thumbRasters.draw(l, img, r, c.PixelScale(), p.Paper)
+							} else {
+								l.DrawImage(img, r, geom.Rad(2))
+							}
 						}
 					})
 					if selected {

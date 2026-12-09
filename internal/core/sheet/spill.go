@@ -74,6 +74,14 @@ func (s *Sheet) setSpill(row, col int, value Value) {
 	line := s.spill[row]
 	setIndex(&line, col, value)
 	setIndex(&s.spill, row, line)
+	s.extendBounds(row, col)
+}
+
+func (s *Sheet) clearSpill() {
+	if len(s.spill) > 0 {
+		s.boundsValid = false
+	}
+	s.spill, s.spillAreas = nil, nil
 }
 
 func (w *Workbook) recalcDynamic(ctx context.Context) error {
@@ -232,7 +240,7 @@ func (w *Workbook) recalcDynamic(ctx context.Context) error {
 	}
 	for _, ws := range w.sheets {
 		ws.guard.Lock()
-		ws.spill, ws.spillAreas = nil, nil
+		ws.clearSpill()
 	}
 	for ref, result := range values {
 		ws := w.Sheet(ref.Sheet)

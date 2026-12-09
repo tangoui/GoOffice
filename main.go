@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"log"
+	"os"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
@@ -10,6 +11,7 @@ import (
 
 	"gooffice/internal/core/appinfo"
 	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/pdf/cacheworker"
 	"gooffice/internal/core/policy"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/update"
@@ -24,6 +26,12 @@ var startupFirstPresent func(uihost.FirstPresent)
 var startupSurfaceKind tango.SurfaceKind
 
 func main() {
+	if len(os.Args) == 3 && os.Args[1] == cacheworker.Argument {
+		if err := cacheworker.Run(os.Args[2]); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	rules, policyErr := policy.Load()
 	st, warnings := store.OpenWithPolicy("", rules)
 	if policyErr != nil {
@@ -44,6 +52,7 @@ func main() {
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
+	s.BindPDFCacheWorker(func(dir string) error { return cacheworker.Start(ctx, dir) })
 	var openFiles func([]string)
 	var launchFiles []string
 	app.OnOpenFiles(func(paths []string) {
