@@ -8,13 +8,13 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/uihost"
 
-	"gooffice/internal/appinfo"
-	"gooffice/internal/command"
-	"gooffice/internal/shell"
-	"gooffice/internal/store"
-	"gooffice/internal/theme"
-	"gooffice/internal/widget"
-	"gooffice/internal/workspace"
+	"gooffice/internal/core/appinfo"
+	"gooffice/internal/core/store"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/command"
+	"gooffice/internal/ui/shell"
+	"gooffice/internal/ui/theme"
+	"gooffice/internal/ui/widget"
 )
 
 func main() {

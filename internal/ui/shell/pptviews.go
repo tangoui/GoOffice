@@ -1,0 +1,260 @@
+package shell
+
+import (
+	"context"
+	"fmt"
+	"image/color"
+	"math"
+	"slices"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+
+	"gooffice/internal/core/ooxml/dml"
+	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/slidepaint"
+	"gooffice/internal/ui/widget"
+)
+
+func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument) {
+	p := s.palette()
+	width := c.Size().W
+	cols := max(1, int((width-30)/228))
+	cell := (width - 48 - float32(cols-1)*18) / float32(cols)
+	wh, ht := slidepaint.SlideSize(v.p)
+	var rects []geom.Rect
+	list := ui.Scroll(c, func() {
+		for start := 0; start < len(v.p.Slides); start += cols {
+			ui.Row(c, func() {
+				for index := start; index < min(start+cols, len(v.p.Slides)); index++ {
+					slide := v.p.Slides[index]
+					ui.Key(c, slide, func() {
+						name := fmt.Sprintf("第 %d 张", index+1)
+						box := ui.Column(c, func() {
+							img := ui.Div(c, layout.Size(cell, cell*ht/wh)).Bg(p.Paper).Radius(3).Shadow(paperShadow())
+							img.Paint(func(l *paint.List, r geom.Rect) {
+								if slide.Hidden {
+									l.Opacity(.45)
+									defer l.Pop()
+								}
+								if bitmap := v.thumbs[slide]; bitmap != nil {
+									l.DrawImage(bitmap, r, geom.Rad(3))
+								}
+								if slices.Contains(v.selected, index) {
+									l.Stroke(r, geom.Rad(3), 3, p.PPT)
+								}
+							})
+							label(c, fmt.Sprint(index+1), 12, p.Ink3)
+						}, layout.W(cell), layout.Gap(6), layout.Shrink(0)).Semantics(a11y.RoleButton, name)
+						box.Interact(input.CursorPointer)
+						rects = append(rects, box.Rect())
+						if v.thumbDrag.moving && v.thumbDrag.boundary == index {
+							box.PaintOver(func(l *paint.List, r geom.Rect) { l.Fill(geom.R(r.X-8, r.Y, 3, r.H-20), geom.Rad(1), p.PPT) })
+						}
+					})
+				}
+			}, layout.Gap(18), layout.Shrink(0))
+		}
+	}, layout.Grow(1), layout.Pad(24), layout.Gap(22)).Label("幻灯片浏览")
+	v.thumbFocus = list.ID()
+	for _, event := range c.PointerEvents() {
+		at := slices.IndexFunc(rects, func(r geom.Rect) bool { return r.Contains(event.Pos) })
+		switch event.Kind {
+		case input.Press:
+			if at < 0 || !list.Rect().Contains(event.Pos) {
+				continue
+			}
+			if event.Button == input.ButtonRight {
+				v.goTo(at, false)
+				s.pptThumbMenu(c, tab, v, geom.R(event.Pos.X, event.Pos.Y, 1, 1))
+			} else if event.Button == input.ButtonLeft {
+				extend := event.Mods.Has(input.ModShift) || event.Mods.Shortcut()
+				if extend || !slices.Contains(v.selected, at) {
+					v.goTo(at, extend)
+				} else {
+					v.index = at
+					v.edit = nil
+				}
+				v.thumbDrag = pptThumbDrag{active: true, at: at, boundary: -1, start: event.Pos.Y, startX: event.Pos.X}
+				c.SetFocus(v.thumbFocus)
+				if event.Clicks == 2 {
+					v.viewMode = 0
+				}
+				c.Invalidate()
+			}
+		case input.Move:
+			d := &v.thumbDrag
+			if d.active && math.Hypot(float64(event.Pos.X-d.startX), float64(event.Pos.Y-d.start)) >= 6 {
+				d.moving = true
+				d.boundary = at
+				if at >= 0 && event.Pos.X > rects[at].X+rects[at].W/2 {
+					d.boundary++
+				}
+				c.Invalidate()
+			}
+		case input.Release:
+			d := v.thumbDrag
+			if d.moving && v.reorder(v.selected, d.boundary) {
+				v.changed(tab)
+			}
+			if d.active {
+				v.thumbDrag = pptThumbDrag{}
+				c.Invalidate()
+			}
+		}
+	}
+	for _, event := range c.EventsFor(v.thumbFocus) {
+		key, ok := event.(input.KeyEvent)
+		if !ok || !key.Down {
+			continue
+		}
+		switch key.Key {
+		case input.KeyDelete, input.KeyBackspace:
+			if v.removeSlides() {
+				v.changed(tab)
+			}
+		case input.KeyLeft:
+			v.goTo(v.index-1, false)
+		case input.KeyRight:
+			v.goTo(v.index+1, false)
+		case input.KeyUp:
+			v.goTo(v.index-cols, false)
+		case input.KeyDown:
+			v.goTo(v.index+cols, false)
+		case input.KeyEnter:
+			v.viewMode = 0
+		}
+		c.Invalidate()
+	}
+	s.queuePPTThumbnails(v)
+}
+func (s *Shell) drawPPTReading(c *ui.Context, v *pptDocument) {
+	p := s.palette()
+	notes := v.viewMode == 3
+	slide := v.current()
+	if slide == nil {
+		return
+	}
+	ui.Column(c, func() {
+		ui.Row(c, func() {
+			for _, item := range []struct {
+				name string
+				run  func()
+			}{
+				{"退出", func() { v.viewMode = 0 }}, {"上一张", func() { v.goTo(v.index-1, false) }}, {"下一张", func() { v.goTo(v.index+1, false) }},
+			} {
+				box := ui.Row(c, func() { label(c, item.name, 13, p.Ink) }, layout.H(28), layout.Middle(), layout.PadVH(0, 12)).Radius(6)
+				if buttonHit(c, box, item.name, false, p.Hover).Clicked {
+					item.run()
+					c.Invalidate()
+				}
+			}
+		}, layout.H(34), layout.Center(), layout.Middle())
+		screen := ui.Div(c, layout.Grow(1), layout.MinH(0))
+		screen.Paint(func(l *paint.List, r geom.Rect) {
+			bounds, scale := fitShow(r.Inset(geom.VH(14, 24)), v.p)
+			l.Shadows(bounds, geom.Rad(2), paperShadow())
+			slidepaint.Paint(l, slide, v.p, scale, slidepaint.Opt{Origin: geom.Pt(bounds.X, bounds.Y), Assets: v.images})
+		})
+		if notes {
+			ui.Scroll(c, func() { label(c, slide.Notes, 15, p.Ink) }, layout.H(185), layout.Pad(24))
+		}
+	}, layout.Grow(1), layout.MinH(0)).Bg(p.Desk)
+}
+
+type pptPrintState struct {
+	open, notes bool
+	handout     int
+}
+
+func pptHandouts(v *pptDocument, n int, notes bool) []wordPrintFrame {
+	if n != 1 && n != 2 && n != 3 && n != 6 {
+		n = 1
+	}
+	if notes {
+		n = 1
+	}
+	var pages []wordPrintFrame
+	visible := slices.DeleteFunc(slices.Clone(v.p.Slides), func(s *pptx.Slide) bool { return s.Hidden })
+	for start := 0; start < len(visible); start += n {
+		f := wordPrintFrame{size: geom.Size{W: 595, H: 842}}
+		f.list.Background = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+		cols, rows := 1, n
+		if n == 6 {
+			cols, rows = 2, 3
+		}
+		slotW, slotH := (f.size.W-56)/float32(cols), (f.size.H-56)/float32(rows)
+		if notes {
+			slotH = 360
+		}
+		for offset, slide := range visible[start:min(start+n, len(visible))] {
+			bounds := geom.R(28+float32(offset%cols)*slotW, 28+float32(offset/cols)*slotH, slotW-8, slotH-8)
+			r, scale := fitShow(bounds, v.p)
+			slidepaint.Paint(&f.list, slide, v.p, scale, slidepaint.Opt{Origin: geom.Pt(r.X, r.Y), Assets: v.images})
+			f.list.Stroke(r, geom.Rad(0), .5, color.NRGBA{A: 65})
+			if notes {
+				body := &dml.TextBody{}
+				for _, line := range strings.Split(slide.Notes, "\n") {
+					body.Paras = append(body.Paras, dml.Para{Runs: []dml.Run{{Text: line, SizeHundredthPt: 1200}}})
+				}
+				text := slidepaint.LayoutText(body, float64(slotW), 400, v.p.Theme, nil)
+				f.list.Transform(geom.Translate(28, 420))
+				slidepaint.PaintTextBox(&f.list, text, 1)
+				f.list.Pop()
+			}
+		}
+		pages = append(pages, f)
+	}
+	return pages
+}
+
+func (s *Shell) drawPPTPrint(c *ui.Context, v *pptDocument) {
+	state := &v.print
+	widget.Dialog(c, &widget.DialogSpec{Title: "打印", OK: "打印", Width: 440, Body: func(c *ui.Context, _ int) {
+		p := s.palette()
+		label(c, "讲义每页幻灯片数", 13, p.Ink)
+		ui.Row(c, func() {
+			for _, n := range []int{1, 2, 3, 6} {
+				value := fmt.Sprint(n)
+				btn := ui.Row(c, func() { label(c, value, 13, p.Ink) }, layout.Size(50, 30), layout.Center(), layout.Middle()).Border(1, p.Line).Radius(5)
+				if state.handout == n {
+					btn.Bg(p.KindSoft(s.ws.Active().Kind))
+				}
+				if buttonHit(c, btn, value, false, p.Hover).Clicked {
+					state.handout = n
+					c.Invalidate()
+				}
+			}
+		}, layout.Gap(8))
+		ui.Checkbox(c, "备注页", &state.notes)
+	}, OnOK: func() bool {
+		if s.pdf.print == nil {
+			return false
+		}
+		pages := pptHandouts(v, state.handout, state.notes)
+		printPDF := s.pdf.print
+		go func() {
+			data, err := buildWordPrintPDF(context.Background(), pages, false)
+			finish := func() {
+				if err == nil {
+					err = printPDF(data, 1)
+				}
+				if err != nil {
+					s.pdfDialogError(err)
+				}
+			}
+			if post := s.pdf.post; post != nil {
+				post(finish)
+			} else {
+				finish()
+			}
+		}()
+		return true
+	}}, &state.open)
+}

@@ -12,4 +12,4 @@ CGO_ENABLED=0 go test ./internal/shell -run '^TestXLSViewportTiming$' -bench '^B
 GOOFFICE_XLS_PERF=1 CGO_ENABLED=0 go test ./internal/shell -run '^TestXLSViewportTiming$' -count=1 -v
 ```
 
-销售夹具位于 `internal/sheet/testdata/m2/四季度销售汇总.xlsx`。回归测试包含 200 万格的全选删除与撤销、表格行列与标签操作、输入法组合及填充柄指针操作。
+销售夹具位于 `internal/core/sheet/testdata/m2/四季度销售汇总.xlsx`。回归测试包含 200 万格的全选删除与撤销、表格行列与标签操作、输入法组合及填充柄指针操作。

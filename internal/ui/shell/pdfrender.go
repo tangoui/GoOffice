@@ -1,0 +1,196 @@
+package shell
+
+import (
+	"context"
+	"fmt"
+	"image"
+	"math"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/paint"
+	"image/color"
+
+	"gooffice/internal/core/pdf/cache"
+	"gooffice/internal/core/pdf/engine"
+)
+
+const pdfMaxPixels = 6_000_000
+
+// pdfRenderQueue coalesces scroll and zoom updates before rendering. A new
+// viewport cancels the previous batch, including between native render calls.
+type pdfRenderQueue struct {
+	cancel context.CancelFunc
+	serial sync.Mutex
+}
+
+func (q *pdfRenderQueue) request(delay time.Duration, pages []int, render func(context.Context, int)) {
+	q.stop()
+	ctx, cancel := context.WithCancel(context.Background())
+	q.cancel = cancel
+	go func() {
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
+		select {
+		case <-ctx.Done():
+			return
+		case <-timer.C:
+		}
+		q.serial.Lock()
+		defer q.serial.Unlock()
+		for _, page := range pages {
+			if ctx.Err() != nil {
+				break
+			}
+			render(ctx, page)
+		}
+	}()
+}
+
+func (q *pdfRenderQueue) stop() {
+	if q.cancel != nil {
+		q.cancel()
+		q.cancel = nil
+	}
+}
+
+type pdfRenderer struct {
+	queue    pdfRenderQueue
+	lastKeys []cache.Key
+	previous map[int]cache.Key
+}
+
+func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32) {
+	if s.pdf.post == nil {
+		return
+	}
+	keys := make([]cache.Key, 0, len(pages))
+	for _, page := range pages {
+		p := d.Layout.Pages[page]
+		scale := float64(p.W*pixelScale) / d.Sizes[page][0]
+		keys = append(keys, cache.Key{DocID: d.id, Page: page, ScaleQ: max(1, int(math.Round(scale*1000))), Rev: d.Revision, Annotations: !d.HideAnnots, Width: pdfPixel(p.W, pixelScale), Height: pdfPixel(p.H, pixelScale)})
+	}
+	if slices.Equal(keys, d.renderer.lastKeys) {
+		return
+	}
+	first := len(d.renderer.lastKeys) == 0
+	d.renderer.lastKeys = keys
+	var missing []int
+	for i, key := range keys {
+		if _, ok := s.pdf.images.Get(key); ok {
+			d.renderer.previous[key.Page] = key
+		} else {
+			missing = append(missing, i)
+		}
+	}
+	delay := 45 * time.Millisecond
+	if first {
+		delay = 0
+	}
+	post, images := s.pdf.post, s.pdf.images
+	d.renderer.queue.request(delay, missing, func(ctx context.Context, i int) {
+		key := keys[i]
+		var img *image.RGBA
+		err := d.Session.WithDoc(func(doc engine.Doc) error {
+			var err error
+			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels, PixelSize: image.Pt(key.Width, key.Height)})
+			return err
+		})
+		if ctx.Err() != nil {
+			return
+		}
+		if err != nil {
+			post(func() { d.renderError = fmt.Sprintf("页面 %d 加载失败：%v", key.Page+1, err) })
+			return
+		}
+		post(func() {
+			if d.closed || !slices.Contains(d.renderer.lastKeys, key) {
+				return
+			}
+			images.Put(key, img)
+			d.renderer.previous[key.Page] = key
+			d.renderError = ""
+			s.readPDFGeometry(d)
+		})
+	})
+}
+
+func (s *Shell) pdfImage(d *pdfDocument, page int) *image.RGBA {
+	key, ok := d.renderer.previous[page]
+	if !ok || key.Annotations != !d.HideAnnots {
+		return nil
+	}
+	img, _ := s.pdf.images.Get(key)
+	return img
+}
+
+func (s *Shell) readPDFGeometry(d *pdfDocument) {
+	if !d.geometryPending || s.pdf.post == nil {
+		return
+	}
+	d.geometryPending = false
+	ctx, cancel := context.WithCancel(context.Background())
+	d.geometryCancel = cancel
+	count, post := len(d.Sizes), s.pdf.post
+	go func() {
+		for start := 1; start < count; start += 12 {
+			if ctx.Err() != nil {
+				return
+			}
+			end := min(start+12, count)
+			sizes := make([][2]float64, end-start)
+			rotations := make([]int, end-start)
+			err := d.Session.WithDoc(func(doc engine.Doc) error {
+				for i := start; i < end; i++ {
+					if err := ctx.Err(); err != nil {
+						return err
+					}
+					sizes[i-start][0], sizes[i-start][1] = doc.PageSize(i)
+					rotations[i-start] = doc.PageRotation(i)
+				}
+				return nil
+			})
+			if err != nil {
+				return
+			}
+			post(func() {
+				if d.closed || ctx.Err() != nil {
+					return
+				}
+				if !slices.Equal(d.Sizes[start:end], sizes) || !slices.Equal(d.Rotations[start:end], rotations) {
+					copy(d.Sizes[start:end], sizes)
+					copy(d.Rotations[start:end], rotations)
+					d.Zoom = 0
+				}
+			})
+		}
+	}()
+}
+
+func pdfPixel(v, scale float32) int {
+	return int(math.Round(float64(v * scale)))
+}
+
+// Rasterize at the device dimensions on the render worker. Pixel-aligned
+// placement keeps scrolling on Tango's one-texel sampling path.
+func drawPDFBitmap(l *paint.List, img *image.RGBA, r geom.Rect, scale float32) {
+	if img.Bounds().Dx() == pdfPixel(r.W, scale) && img.Bounds().Dy() == pdfPixel(r.H, scale) {
+		r = geom.R(float32(pdfPixel(r.X, scale))/scale, float32(pdfPixel(r.Y, scale))/scale,
+			float32(img.Bounds().Dx())/scale, float32(img.Bounds().Dy())/scale)
+	}
+	l.DrawImage(img, r, geom.Rad(0))
+}
+
+// A paper edge only casts a narrow shadow outside the opaque page. Painting
+// the strips avoids compositing a page-sized blur underneath that page.
+func paintPDFPaperEdge(l *paint.List, r geom.Rect) {
+	for i, alpha := range []uint8{21, 13, 7, 4, 2} {
+		d := float32(i)
+		ink := color.NRGBA{A: alpha}
+		l.Fill(geom.R(r.X-d-1, r.Y, 1, r.H), geom.Rad(0), ink)
+		l.Fill(geom.R(r.Right()+d, r.Y, 1, r.H), geom.Rad(0), ink)
+		l.Fill(geom.R(r.X-d-1, r.Bottom()+d, r.W+2*d+2, 1), geom.Rad(0), ink)
+	}
+}

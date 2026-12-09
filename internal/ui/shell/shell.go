@@ -1,0 +1,351 @@
+package shell
+
+import (
+	"image/color"
+	"strings"
+
+	"github.com/go-text/typesetting/segmenter"
+	"github.com/tangoui/tango/sys/screen"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+	uitheme "github.com/tangoui/tango/ui/theme"
+
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/store"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/command"
+	"gooffice/internal/ui/icons"
+	"gooffice/internal/ui/keys"
+	"gooffice/internal/ui/theme"
+	"gooffice/internal/ui/widget"
+)
+
+type Shell struct {
+	pptDisplays  func() []screen.Display
+	pptSave      pptSaveState
+	pptLaunch    func(*pptDocument, *pptShowState)
+	pptClipboard pptClipboardState
+	reg          *command.Registry
+	ws           *workspace.Workspace
+	st           *store.Store
+
+	chrome      keys.Platform
+	themeName   string
+	themeDark   bool
+	collapsed   bool
+	flags       map[string]bool
+	tabTitles   map[string]string
+	tabDragFrom int
+	lastWidth   float32
+	closeDoc    *workspace.Doc
+	closeOpen   bool
+	pdf         pdfShell
+	docOpen     map[string]bool
+	docSave     wordSaveState
+	xlsOutput   func(string) (string, error)
+	xlsSaveDoc  *xlsDocument
+
+	opener       func(kind.Kind) ([]string, error)
+	revealPath   func(string) error
+	queuedKeys   []input.KeyEvent
+	homeFilter   kind.Kind
+	homeQuery    string
+	homeStars    bool
+	settingsOpen bool
+	settingsTab  int
+	paletteOpen  bool
+	paletteNew   bool
+	paletteQuery string
+	paletteIndex int
+	missingPath  string
+	missingOpen  bool
+}
+
+func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell {
+	s := &Shell{
+		reg: reg, ws: ws, st: st, chrome: keys.Current(), tabTitles: make(map[string]string),
+		flags:       map[string]bool{"pdfSide": true, "pdfRight": true, "docSide": true, "docCmt": true, "ruler": true},
+		tabDragFrom: -1,
+	}
+	settings := st.Settings()
+	s.SetTheme(settings.Theme)
+	switch settings.Chrome {
+	case "mac":
+		s.SetChrome(keys.Mac)
+	case "win":
+		s.SetChrome(keys.Win)
+	}
+	return s
+}
+
+func (s *Shell) SetChrome(p keys.Platform) { s.chrome = p }
+func (s *Shell) SetTheme(name string)      { s.themeName = name }
+
+func (s *Shell) palette() theme.Palette {
+	if s.themeName == "dark" || (s.themeName == "system" && s.themeDark) {
+		return theme.Dark()
+	}
+	return theme.Light()
+}
+
+func (s *Shell) accent() color.NRGBA {
+	return s.palette().Kind(s.ws.Active().Kind)
+}
+
+func (s *Shell) Draw(c *ui.Context) {
+	s.themeDark = c.Theme.Dark
+	s.lastWidth = c.Size().W
+	p := s.palette()
+	widget.Configure(c, p, s.accent(), s.chrome)
+	for _, key := range s.queuedKeys {
+		s.handleShortcut(c, key)
+	}
+	s.queuedKeys = s.queuedKeys[:0]
+	if view := s.activePDF(); view != nil && view.inlineText != nil {
+		if bounds, ok := c.RectOf(view.inlineText.field); ok && c.PointerDownOutside(bounds) {
+			s.finishPDFInlineText(view)
+			c.Invalidate()
+		}
+	}
+	zone := ui.DropZone(c, func(bool) {
+		root := ui.Column(c, func() {
+			doc := s.ws.Active()
+			if v := s.activeDocument(); v != nil && v.editor != nil && v.mode == wordReading {
+				s.drawWordReading(c, v)
+				return
+			}
+			if view := s.activePDF(); view != nil && view.Reading {
+				s.drawPDFReading(c, doc, view)
+				return
+			}
+			if doc.Kind == kind.XLS {
+				ui.Column(c, func() { s.drawTabs(c) }, layout.Shrink(0)).Clip()
+			} else {
+				s.drawTabs(c)
+			}
+			if x := s.activeXLS(); x != nil && x.printView.open {
+				s.drawXLSPrint(c, x)
+				return
+			}
+			if v := s.activeDocument(); v != nil && v.print.open {
+				s.drawWordPrint(c, v)
+				return
+			}
+			if view := s.activePDF(); view != nil && view.printView.open {
+				s.drawPDFPrint(c, view)
+				return
+			}
+			if doc.Kind == kind.AI {
+				s.drawAI(c)
+				return
+			}
+			if doc.Kind == kind.Tools {
+				s.drawPDFTools(c)
+				return
+			}
+			if doc.Kind == kind.Home {
+				s.drawHome(c)
+				return
+			}
+			if doc.Kind == kind.XLS {
+				ui.Column(c, func() { s.drawMenuBar(c, doc) }, layout.Shrink(0)).Clip()
+			} else {
+				s.drawMenuBar(c, doc)
+			}
+			if !s.collapsed {
+				s.drawRibbon(c, doc)
+			}
+			s.drawDocument(c, doc)
+			s.drawStatus(c, doc)
+		}, layout.Grow(1), layout.Stretch()).Bg(p.App)
+		root.Focusable(input.CursorDefault)
+		if c.Focused() == 0 {
+			c.SetFocus(root.ID())
+		}
+	}).Highlight(false).Layout(layout.Grow(1))
+	if paths := zone.Dropped(); len(paths) != 0 {
+		switch s.ws.Active().Kind {
+		case kind.Tools:
+			if !s.pdf.tools.busy {
+				s.addPDFToolFiles(paths)
+			}
+		case kind.AI:
+			s.convertAI(paths[0])
+		default:
+			s.OpenPaths(paths)
+		}
+		c.Invalidate()
+	}
+	s.drawClose(c)
+	s.drawSettings(c)
+	s.drawMissing(c)
+	s.drawPalette(c)
+	s.drawPDFPassword(c)
+	s.drawPDFSaveConflict(c)
+	s.drawWordSaveConflict(c)
+	s.drawXLSSave(c)
+	s.drawPPTSaveConflict(c)
+	widget.DrawPopups(c)
+	c.TerminalEvents(c.Focused(), s.captureKey)
+}
+
+func NewTangoTheme(dark bool, _ *uitheme.Color) *uitheme.Theme {
+	p := theme.Light()
+	options := []uitheme.Option{uitheme.WithPrimary(p.Accent)}
+	if dark {
+		p = theme.Dark()
+		options = []uitheme.Option{uitheme.Dark(), uitheme.WithPrimary(p.Accent)}
+	}
+	t := uitheme.AntDesign(options...)
+	t.BgLayout, t.BgContainer, t.BgElevated = p.App, p.Panel, p.Panel
+	t.Text, t.TextSecondary, t.TextTertiary = p.Ink, p.Ink2, p.Ink3
+	t.Border, t.BorderSecondary = p.Line, p.Hair
+	t.FontFamily = "PingFang SC, Microsoft YaHei, Segoe UI, sans-serif"
+	return t
+}
+
+func (s *Shell) symbol(c *ui.Context, name string, size float32, ink color.NRGBA) {
+	accent := s.accent()
+	ui.Div(c, layout.Size(size, size), layout.Shrink(0)).Paint(func(list *paint.List, bounds geom.Rect) {
+		icons.Draw(list, name, bounds, ink, accent, color.NRGBA{}, size == 26)
+	})
+}
+
+func label(c *ui.Context, title string, size float32, ink color.NRGBA) *ui.Label {
+	return ui.Text(c, title).NoWrap().Size(size).LineHeight(size * 1.35).Color(ink)
+}
+
+func fitLabel(c *ui.Context, title string, width, size float32) string {
+	style, options := c.TextStyle(size, text.Regular), c.TextOpts(text.Options{NoWrap: true})
+	if text.Measure(title, style, options).W <= width {
+		return title
+	}
+	breaks := []int{0}
+	var seg segmenter.Segmenter
+	_ = seg.InitWithString(title)
+	iter := seg.GraphemeIterator()
+	for iter.Next() {
+		g := iter.Grapheme()
+		breaks = append(breaks, g.OffsetInBytes+g.LengthInBytes)
+	}
+	for lo, hi := 0, len(breaks); lo < hi; {
+		mid := lo + (hi-lo)/2
+		if text.Measure(title[:breaks[mid]]+"…", style, options).W <= width {
+			lo = mid + 1
+		} else {
+			hi = mid
+		}
+		if lo == hi {
+			return title[:breaks[max(0, lo-1)]] + "…"
+		}
+	}
+	return "…"
+}
+
+func buttonHit(c *ui.Context, box *ui.Box, name string, disabled bool, bg color.NRGBA) ui.Interaction {
+	box.Semantics(a11y.RoleButton, name)
+	if disabled {
+		box.A11yState(a11y.Disabled).Opacity(.45)
+		return box.Interact(input.CursorDefault)
+	}
+	hit := box.Focusable(input.CursorPointer)
+	if hit.Hovered || hit.FocusVisible {
+		box.Bg(bg)
+	}
+	return hit
+}
+
+func (s *Shell) close(id string) {
+	for _, d := range s.ws.Docs() {
+		if d.ID == id {
+			if x, ok := d.Payload.(*xlsDocument); ok && x.edit != nil {
+				if !x.commitBeforeSave() {
+					return
+				}
+			}
+			if s.ws.Close(id) {
+				s.closeDoc, s.closeOpen = d, true
+			} else {
+				s.releasePDF(d)
+				s.releaseXLS(d)
+			}
+			return
+		}
+	}
+}
+
+func (s *Shell) drawClose(c *ui.Context) {
+	if s.closeDoc == nil {
+		return
+	}
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: "有未保存的修改", OK: "保存", Alternate: "不保存",
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				ui.Text(c, "“"+s.closeDoc.Title+"”有未保存的修改。").Color(s.palette().Ink)
+			}, layout.Pad(16))
+		},
+		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*pptDocument); ok {
+				return s.savePPT(s.closeDoc, v, false, false, true) || s.pptSave.open
+			}
+			if v, ok := s.closeDoc.Payload.(*wordDocument); ok {
+				if !s.saveWord(s.closeDoc, v, false, false, true) {
+					return s.docSave.conflictOpen
+				}
+				return true
+			}
+			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
+				if s.saveXLS(x, false, true) {
+					s.finishXLSClose(x)
+					return true
+				}
+				return s.xlsSaveDoc == x
+			}
+			if v, ok := s.closeDoc.Payload.(*pdfDocument); ok {
+				if !s.savePDF(s.closeDoc, v, false, true) {
+					return s.pdf.conflictOpen
+				}
+			}
+			s.finishClose(s.closeDoc)
+			return true
+		},
+		OnAlternate: func() bool {
+			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
+				s.finishXLSClose(x)
+			} else {
+				s.finishClose(s.closeDoc)
+			}
+			return true
+		},
+	}, &s.closeOpen)
+	if !s.closeOpen {
+		s.closeDoc = nil
+	}
+}
+
+func (s *Shell) finderLabel() string {
+	if s.chrome == keys.Mac {
+		return "在访达中显示"
+	}
+	return "在资源管理器中显示"
+}
+
+func (s *Shell) reveal(path string) {
+	if s.revealPath != nil {
+		if err := s.revealPath(path); err != nil {
+			widget.Toast("无法显示文件：" + err.Error())
+		}
+	}
+}
+
+func (s *Shell) run(c *ui.Context, action string) {
+	if err := s.reg.Run(strings.TrimSpace(action)); err == nil {
+		c.Invalidate()
+	}
+}

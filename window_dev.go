@@ -12,9 +12,9 @@ import (
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
 
-	"gooffice/internal/shell"
-	"gooffice/internal/theme"
-	"gooffice/internal/workspace"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/shell"
+	"gooffice/internal/ui/theme"
 )
 
 // A fully occluded background window can stop receiving AppKit display ticks.

@@ -142,7 +142,7 @@ def main():
         data = work / 'data'
         data.mkdir()
         budget = work / '2026 年度预算报告.pdf'
-        shutil.copyfile(ROOT / 'internal/pdf/testdata' / budget.name, budget)
+        shutil.copyfile(ROOT / 'internal/core/pdf/testdata' / budget.name, budget)
         variants = {'all-tools': 'tools', 'stamp': 'stamp', 'password': 'encrypted'}
         inputs = {}
         for case in selected:

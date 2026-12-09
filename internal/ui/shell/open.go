@@ -1,0 +1,396 @@
+package shell
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/dialog"
+	sysprint "github.com/tangoui/tango/sys/print"
+	systemshell "github.com/tangoui/tango/sys/shell"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/ui/pdfview"
+	"gooffice/internal/ui/widget"
+)
+
+func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.bindWordSave(app, surface)
+	s.bindPPTShow(app)
+	s.bindPPTSave(app, surface)
+	surface.OnClosed(func() {
+		for _, doc := range s.ws.Docs() {
+			s.releaseXLS(doc)
+		}
+	})
+	s.xlsOutput = func(name string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{
+			Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
+			Filters: []dialog.FileFilter{
+				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
+				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
+			},
+		})
+	}
+	s.pdf.print = func(data []byte, copies int) error {
+		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
+	}
+	s.pdf.exportOutput = func(name, ext string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "导出批注", Filename: name, Filters: []dialog.FileFilter{{Name: strings.ToUpper(ext[1:]), Patterns: []string{"*" + ext}}}})
+	}
+	s.pdf.markdownOutput = func(name string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为 .md", Filename: name, Filters: []dialog.FileFilter{{Name: "Markdown", Patterns: []string{"*.md"}}}})
+	}
+	s.pdf.output = func(title, name string, folder bool) (string, error) {
+		opts := dialog.FileOptions{Parent: surface, Title: title, Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}}
+		if !folder {
+			return dialog.Save(app, opts)
+		}
+		opts.PickFolders = true
+		opts.Filters = nil
+		paths, err := dialog.Open(app, opts)
+		if err != nil {
+			return "", err
+		}
+		if len(paths) == 0 {
+			return "", dialog.ErrCanceled
+		}
+		return paths[0], nil
+	}
+	s.pdf.openURL = func(url string) error { return systemshell.OpenURL(app, url) }
+	s.pdf.pickImage = func() ([]byte, error) {
+		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: "添加图片", Filters: []dialog.FileFilter{{Name: "图片", Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
+		if err != nil {
+			return nil, err
+		}
+		if len(files) == 0 {
+			return nil, dialog.ErrCanceled
+		}
+		st, err := os.Stat(files[0])
+		if err != nil {
+			return nil, err
+		}
+		if st.Size() > 32<<20 {
+			return nil, errors.New("图片不能超过 32 MB")
+		}
+		return os.ReadFile(files[0])
+	}
+	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
+	s.opener = func(k kind.Kind) ([]string, error) {
+		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx"}}}
+		if k == kind.PDF {
+			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
+		}
+		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: "打开", Multiple: true, Filters: filters})
+	}
+}
+
+func (s *Shell) chooseFiles(k kind.Kind) {
+	if s.opener == nil {
+		return
+	}
+	paths, err := s.opener(k)
+	if errors.Is(err, dialog.ErrCanceled) {
+		return
+	}
+	if err != nil {
+		widget.Toast("打开失败：" + err.Error())
+		return
+	}
+	s.OpenPaths(paths)
+}
+
+func (s *Shell) OpenPaths(paths []string) {
+	var unsupported []string
+	for _, p := range paths {
+		switch k, _ := kind.FromPath(p); k {
+		case kind.PDF:
+			s.openPDF(p)
+			continue
+		case kind.XLS:
+			if err := s.openXLS(p); err != nil {
+				widget.Toast("打开失败：" + err.Error())
+			}
+			continue
+		case kind.DOC:
+			s.openDocument(p)
+			continue
+		case kind.PPT:
+			s.openPPT(p)
+			continue
+		}
+		d, err := s.ws.Open(p)
+		switch {
+		case errors.Is(err, workspace.ErrUnsupported):
+			unsupported = append(unsupported, filepath.Base(p))
+		case err != nil:
+			widget.Toast("打开失败：" + err.Error())
+		default:
+			s.addRecent(d.Path)
+		}
+	}
+	if len(unsupported) > 0 {
+		widget.Toast("暂不支持此格式：" + strings.Join(unsupported, "、"))
+	}
+}
+
+func (s *Shell) addRecent(path string) {
+	if err := s.st.AddRecent(path); err != nil {
+		widget.Toast("无法保存最近文件：" + err.Error())
+	}
+}
+
+func (s *Shell) openRecent(path string, missing bool) {
+	if missing {
+		s.missingPath, s.missingOpen = path, true
+		return
+	}
+	s.OpenPaths([]string{path})
+}
+
+func (s *Shell) drawMissing(c *ui.Context) {
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: "文件已移动或删除", OK: "从列表中移除",
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() { ui.Text(c, s.missingPath).Color(s.palette().Ink).Size(13) }, layout.Pad(16))
+		},
+		OnOK: func() bool { s.removeRecent(s.missingPath); return true },
+	}, &s.missingOpen)
+}
+
+func (s *Shell) removeRecent(path string) {
+	if err := s.st.RemoveRecent(path); err != nil {
+		widget.Toast("无法更新最近文件：" + err.Error())
+		return
+	}
+	widget.Toast("已从最近列表移除，文件本身不受影响")
+}
+
+func (s *Shell) captureKey(event input.Event) bool {
+	key, ok := event.(input.KeyEvent)
+	if !ok {
+		return false
+	}
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape && (v.mode == wordReading || v.print.open) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	if s.paletteOpen && (key.Key == input.KeyDown || key.Key == input.KeyUp) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	if x := s.activeXLS(); x != nil {
+		if x.printView.open && key.Key == input.KeyEscape {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
+		}
+		if captured, editing := x.captureEditKey(key); editing {
+			if captured || key.Key == input.KeyZ || key.Key == input.KeyY {
+				return captured
+			}
+		}
+	}
+	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
+		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
+		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
+		if stop || remove {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
+		}
+	}
+	if view := s.activePDF(); view != nil {
+		if view.inlineText != nil {
+			if key.Key == input.KeyEscape || key.Key == input.KeyS && (key.Mods.Has(input.ModMeta) || key.Mods.Has(input.ModCtrl)) {
+				if key.Down {
+					s.queuedKeys = append(s.queuedKeys, key)
+				}
+				return true
+			}
+			return false
+		}
+		toolKey := key.Mods == 0 && (key.Key == input.KeyV || key.Key == input.KeyH || key.Key == input.KeyN)
+		if toolKey && !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.signature.open && !view.stampOpen && !view.pagesDialog.extractOpen && !view.pagesDialog.deleteOpen && !view.exportOpen && !view.printView.open && !view.infoOpen {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
+		}
+	}
+	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
+		return false
+	}
+	if s.wordReady() && (key.Key == input.KeyF || key.Key == input.KeyH) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.printView.open && (key.Key == input.KeyA || key.Key == input.KeyC && view.Selection.Text != "")) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	switch key.Key {
+	case input.KeyP, input.KeyZ, input.KeyY, input.KeyO, input.KeyN, input.KeyW, input.KeyS, input.KeyK, input.KeyComma, input.KeyEqual, input.KeyMinus, input.Key0, input.KeyTab:
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	return false
+}
+
+func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
+	if x := s.activeXLS(); x != nil && x.printView.open && key.Key == input.KeyEscape {
+		x.printView.open = false
+		c.Invalidate()
+		return
+	}
+	if s.paletteOpen {
+		switch key.Key {
+		case input.KeyDown:
+			s.paletteIndex++
+		case input.KeyUp:
+			s.paletteIndex--
+		case input.KeyK:
+			s.paletteOpen = false
+		}
+		return
+	}
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
+		return
+	}
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {
+		if v.print.open {
+			v.print.open = false
+		} else if v.mode == wordReading {
+			s.setWordView(v, wordPage)
+		}
+		c.Invalidate()
+		return
+	}
+	if view := s.activePDF(); view != nil {
+		if view.inlineText != nil {
+			s.finishPDFInlineText(view)
+			c.Invalidate()
+			if key.Key == input.KeyEscape {
+				return
+			}
+		}
+		if key.Mods == 0 {
+			switch key.Key {
+			case input.KeyV:
+				s.run(c, "tool:select")
+				return
+			case input.KeyH:
+				s.run(c, "tool:hand")
+				return
+			case input.KeyN:
+				s.run(c, "tool:note")
+				return
+			}
+		}
+		switch key.Key {
+		case input.KeyEscape:
+			if view.printView.open {
+				view.printView.open = false
+			} else if view.Reading {
+				view.Reading = false
+			} else if view.FindOpen {
+				s.closePDFFind(view)
+			} else {
+				view.annotGesture = nil
+				s.setPDFTool(view, "select")
+			}
+			c.Invalidate()
+			return
+		case input.KeyF:
+			s.run(c, "find")
+			return
+		case input.KeyC:
+			copyPDFSelection(view, c.Window().WriteClipboard)
+			return
+		case input.KeyA:
+			page := s.pdfPageText(view, view.Current)
+			view.Selection = pdfview.TextSelection{Page: view.Current, Text: string(page.Runes), Rects: page.Rects(0, len(page.Runes))}
+			view.SelectedAnnot = ""
+			c.Invalidate()
+			return
+		case input.KeyDelete, input.KeyBackspace:
+			s.deletePDFAnnot(view, view.SelectedAnnot)
+			c.Invalidate()
+			return
+		}
+	}
+	d := s.ws.Active()
+	switch key.Key {
+	case input.KeyF:
+		s.run(c, "find")
+	case input.KeyH:
+		if s.wordReady() {
+			s.run(c, "fr:replace")
+		}
+	case input.KeyZ:
+		if key.Mods.Has(input.ModShift) {
+			s.run(c, "redo")
+		} else {
+			s.run(c, "undo")
+		}
+	case input.KeyY:
+		s.run(c, "redo")
+	case input.KeyO:
+		s.run(c, "open")
+	case input.KeyN:
+		s.run(c, "new")
+	case input.KeyW:
+		s.run(c, "close")
+	case input.KeyP:
+		s.run(c, "print")
+	case input.KeyS:
+		if key.Mods.Has(input.ModShift) {
+			s.run(c, "saveas")
+		} else {
+			s.run(c, "save")
+		}
+	case input.KeyK:
+		s.run(c, "palette")
+	case input.KeyComma:
+		s.run(c, "settings")
+	case input.KeyEqual:
+		s.ws.SetZoom(d.ID, d.Zoom+workspace.ZoomStep)
+	case input.KeyMinus:
+		s.ws.SetZoom(d.ID, d.Zoom-workspace.ZoomStep)
+	case input.Key0:
+		s.ws.SetZoom(d.ID, workspace.DefaultZoom)
+	case input.KeyTab:
+		docs := s.ws.Docs()
+		index := slices.Index(docs, d)
+		step := 1
+		if key.Mods.Has(input.ModShift) {
+			step = -1
+		}
+		s.ws.Activate(docs[(index+step+len(docs))%len(docs)].ID)
+	}
+}
+
+func (s *Shell) pdfDialogError(err error) {
+	if err != nil && !errors.Is(err, dialog.ErrCanceled) {
+		widget.Toast(err.Error())
+	}
+}

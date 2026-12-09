@@ -1,0 +1,217 @@
+package shell
+
+import (
+	"fmt"
+	"math"
+	"strconv"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/sheet"
+	"gooffice/internal/ui/widget"
+)
+
+type xlsFillDrag struct {
+	source, target sheet.Range
+	direction      sheet.Dir
+	count          int
+	preview        string
+	pointer        geom.Point
+}
+
+func fillDirection(src sheet.Range, ref sheet.Ref) (sheet.Dir, int) {
+	top, left, bottom, right := src.Limits()
+	row, col := ref.Row, ref.Col
+	down, up := max(0, row-bottom), max(0, top-row)
+	rightward, leftward := max(0, col-right), max(0, left-col)
+	if max(down, up) >= max(rightward, leftward) {
+		if up > down {
+			return sheet.Up, up
+		}
+		return sheet.Down, down
+	}
+	if leftward > rightward {
+		return sheet.Left, leftward
+	}
+	return sheet.Right, rightward
+}
+
+func fillRanges(src sheet.Range, dir sheet.Dir, n int) (sheet.Range, sheet.Range) {
+	a, b, c, d := src.Limits()
+	switch dir {
+	case sheet.Down:
+		return xlsRange(c+1, b, c+n, d), xlsRange(a, b, c+n, d)
+	case sheet.Up:
+		return xlsRange(a-n, b, a-1, d), xlsRange(a-n, b, c, d)
+	case sheet.Right:
+		return xlsRange(a, d+1, c, d+n), xlsRange(a, b, c, d+n)
+	default:
+		return xlsRange(a, b-n, c, b-1), xlsRange(a, b-n, c, d)
+	}
+}
+
+func (x *xlsDocument) fillDoubleClick() error {
+	ws, v := x.current()
+	source := v.Primary()
+	a, b, c, d := source.Limits()
+	last := c
+	for _, neighbor := range []int{b - 1, d + 1} {
+		if neighbor < 0 || neighbor >= sheet.MaxCols {
+			continue
+		}
+		if cell := ws.Cell(a, neighbor); cell.Value.Kind == sheet.Empty && cell.Formula == "" {
+			continue
+		}
+		row := c + 1
+		for ; row < sheet.MaxRows; row++ {
+			cell := ws.Cell(row, neighbor)
+			if cell.Value.Kind == sheet.Empty && cell.Formula == "" {
+				break
+			}
+		}
+		if row-1 > last {
+			last = row - 1
+			break
+		}
+	}
+	return x.applyFill(source, sheet.Down, last-c)
+}
+
+func (x *xlsDocument) applyFill(src sheet.Range, dir sheet.Dir, n int) error {
+	if n <= 0 {
+		return nil
+	}
+	ws, view := x.current()
+	dst, group := fillRanges(src, dir, n)
+	top, left, bottom, right := group.Limits()
+	if top < 0 || left < 0 || bottom >= sheet.MaxRows || right >= sheet.MaxCols ||
+		int64(bottom-top+1)*int64(right-left+1) > 2_000_000 {
+		return fmt.Errorf("填充范围过大")
+	}
+	for _, m := range ws.Merges() {
+		mt, ml, mb, mr := m.Limits()
+		if mt <= bottom && mb >= top && ml <= right && mr >= left {
+			return fmt.Errorf("此操作要求合并单元格大小相同")
+		}
+	}
+	filled := x.book.FillSeries(xlsMatrix(ws, src), dir, n)
+	if err := x.mutate(sheet.SetCells{Sheet: ws.Name(), At: dst.Start, Cells: filled}); err != nil {
+		return err
+	}
+	_ = view.GoTo(ws, sheet.FormatRef(group.Start)+":"+sheet.FormatRef(group.End))
+	x.recalc(nil)
+	return nil
+}
+
+type xlsSeriesDialog struct {
+	open                       bool
+	direction, mode, step, end string
+}
+
+func (x *xlsDocument) openSeries() {
+	_, view := x.current()
+	top, left, bottom, right := view.Primary().Limits()
+	dir := "列"
+	if right-left > bottom-top {
+		dir = "行"
+	}
+	x.series = xlsSeriesDialog{open: true, direction: dir, mode: "等差序列", step: "1"}
+}
+
+func (s *Shell) drawXLSSeries(c *ui.Context, x *xlsDocument) {
+	d := &x.series
+	if !d.open {
+		return
+	}
+	p := s.palette()
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: "序列", Width: 400, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				ui.Row(c, func() {
+					ui.Column(c, func() {
+						label(c, "序列产生在", 12.5, p.Ink2)
+						ui.RadioGroup(c, &d.direction, ui.Opts("行", "列"))
+					}, layout.Grow(1))
+					ui.Column(c, func() {
+						label(c, "类型", 12.5, p.Ink2)
+						ui.RadioGroup(c, &d.mode, ui.Opts("等差序列", "等比序列"))
+					}, layout.Grow(1))
+				}, layout.Gap(12))
+				for _, field := range []struct {
+					label string
+					value *string
+				}{{"步长值", &d.step}, {"终止值", &d.end}} {
+					ui.Row(c, func() {
+						label(c, field.label, 12.5, p.Ink2).Layout(layout.W(65))
+						ui.Input(c, field.value).A11yLabel(field.label).Layout(layout.Grow(1))
+					}, layout.Middle(), layout.Gap(8))
+				}
+			}, layout.Pad(16), layout.Gap(9))
+		},
+		OnOK: func() bool {
+			err := x.runSeries()
+			xlsToast(err)
+			return err == nil
+		},
+	}, &d.open)
+}
+
+func (x *xlsDocument) runSeries() error {
+	d := x.series
+	step, err := strconv.ParseFloat(strings.TrimSpace(d.step), 64)
+	if err != nil || math.IsNaN(step) || math.IsInf(step, 0) {
+		return fmt.Errorf("请输入有效的步长值")
+	}
+	end, bounded := 0.0, strings.TrimSpace(d.end) != ""
+	if bounded {
+		end, err = strconv.ParseFloat(strings.TrimSpace(d.end), 64)
+		if err != nil || math.IsNaN(end) || math.IsInf(end, 0) {
+			return fmt.Errorf("请输入有效的终止值")
+		}
+	}
+	ws, view := x.current()
+	start := view.Primary().Start
+	n := view.Primary().End.Row - start.Row + 1
+	limit := sheet.MaxRows - start.Row
+	horizontal := d.direction == "行"
+	if horizontal {
+		n, limit = view.Primary().End.Col-start.Col+1, sheet.MaxCols-start.Col
+	}
+	if n == 1 {
+		n = min(10, limit)
+	}
+	v := 1.0
+	if cell := ws.Cell(start.Row, start.Col); cell.Value.Kind == sheet.Number {
+		v = cell.Value.Num
+	}
+	next := func(v float64) float64 { return v + step }
+	if d.mode == "等比序列" {
+		next = func(v float64) float64 { return v * step }
+	}
+	ascending := next(v) >= v
+	row := make([]sheet.Cell, 0, n)
+	for i := 0; i < n && (!bounded || ascending && v <= end || !ascending && v >= end); i++ {
+		r, c := start.Row+i, start.Col
+		if horizontal {
+			r, c = start.Row, start.Col+i
+		}
+		row = append(row, sheet.Cell{Value: sheet.Value{Kind: sheet.Number, Num: v}, StyleID: ws.Cell(r, c).StyleID})
+		v = next(v)
+	}
+	values := [][]sheet.Cell{row}
+	if !horizontal {
+		values = make([][]sheet.Cell, len(row))
+		for i := range row {
+			values[i] = row[i : i+1]
+		}
+	}
+	if err := x.mutate(sheet.SetCells{Sheet: ws.Name(), At: start, Cells: values}); err != nil {
+		return err
+	}
+	x.recalc(nil)
+	return nil
+}
