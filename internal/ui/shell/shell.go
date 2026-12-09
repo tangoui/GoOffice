@@ -61,6 +61,7 @@ type Shell struct {
 	closeDoc        *workspace.Doc
 	closeOpen       bool
 	pdf             pdfShell
+	capture         captureView
 	docOpen         map[string]bool
 	docSave         wordSaveState
 	xlsOutput       func(string) (string, error)
@@ -243,6 +244,7 @@ func (s *Shell) draw(c *ui.Context) {
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
 	s.drawBatch(c)
+	s.drawCapture(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
 	s.drawWordTextSave(c)

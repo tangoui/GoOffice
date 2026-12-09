@@ -23,7 +23,7 @@ func TestFileMenuItems(t *testing.T) {
 		{"保存", "save", "⌘S"}, {"另存为…", "saveas", "⌘⇧S"}, {"导出", "share", ""}, {},
 		{"打印预览", "eye", ""}, {"打印…", "print", "⌘P"}, {"页面设置…", "margin", ""}, {},
 		{"历史版本", "clock", ""}, {"文档加密…", "lock", ""}, {"文档属性", "info", ""}, {},
-		{"设置", "gear", "⌘,"}, {"关闭", "close", "⌘W"},
+		{"设置", "gear", "⌘,"}, {"截图与识字", "crop", ""}, {"关闭", "close", "⌘W"},
 	}
 	var got [][3]string
 	for _, item := range items {
@@ -32,7 +32,7 @@ func TestFileMenuItems(t *testing.T) {
 	if !slices.Equal(got, want) {
 		t.Errorf("file menu = %v, want %v", got, want)
 	}
-	for _, i := range []int{0, 1, 2, 16, 17} {
+	for _, i := range []int{0, 1, 2, 16, 18} {
 		if items[i].Stage != "" || items[i].Disabled || items[i].Run == nil && items[i].Sub == nil {
 			t.Errorf("%q is unavailable", items[i].Label)
 		}

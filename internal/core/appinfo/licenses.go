@@ -33,6 +33,11 @@ func ThirdPartyLicenses() ([]ThirdPartyLicense, error) {
 		{Component: "libmpv", Name: "LGPL-2.1-or-later", URL: "https://github.com/mpv-player/mpv/blob/v0.36.0/Copyright", Source: "0.36.0 · " + source},
 		{Component: "Tesseract OCR", Name: "Apache-2.0", URL: "https://github.com/tesseract-ocr/tesseract/blob/5.5.2/LICENSE", Source: "5.5.2 · 编译为 WebAssembly 内置"},
 		{Component: "Noto Sans SC", Name: "OFL-1.1", URL: "https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE", Source: "PDF 编辑回退字体子集"},
+		{Component: "kbinani/screenshot", Name: "MIT", URL: "https://github.com/kbinani/screenshot/blob/089614a94018/LICENSE"},
+		{Component: "gen2brain/shm", Name: "BSD-3-Clause", URL: "https://github.com/gen2brain/shm/blob/v0.1.0/LICENSE"},
+		{Component: "godbus/dbus", Name: "BSD-2-Clause", URL: "https://github.com/godbus/dbus/blob/v5.1.0/LICENSE"},
+		{Component: "jezek/xgb", Name: "BSD-3-Clause", URL: "https://github.com/jezek/xgb/blob/v1.1.1/LICENSE"},
+		{Component: "lxn/win", Name: "BSD-3-Clause", URL: "https://github.com/lxn/win/blob/a377121e959e/LICENSE"},
 		{Component: "go-pkcs12", Name: "BSD-3-Clause", URL: "https://github.com/SSLMate/go-pkcs12/blob/v0.7.3/LICENSE"},
 	}, entries...), nil
 }
