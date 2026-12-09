@@ -38,10 +38,14 @@ func (d *Document) writeParaProps(parent *xmlx.Node, p ParaProps) xmlx.Node {
 		}
 		n.Children = append(n.Children, tabs)
 	}
-	if p.SpacingBeforeTwips != 0 || p.SpacingAfterTwips != 0 || p.Line != 0 || p.LineRule != "" {
+	if p.SpacingBeforeSet || p.SpacingAfterSet || p.SpacingBeforeTwips != 0 || p.SpacingAfterTwips != 0 || p.Line != 0 || p.LineRule != "" {
 		spacing := d.node(&n, "spacing")
-		d.attr(&spacing, "before", strconv.Itoa(p.SpacingBeforeTwips))
-		d.attr(&spacing, "after", strconv.Itoa(p.SpacingAfterTwips))
+		if p.SpacingBeforeSet || p.SpacingBeforeTwips != 0 {
+			d.attr(&spacing, "before", strconv.Itoa(p.SpacingBeforeTwips))
+		}
+		if p.SpacingAfterSet || p.SpacingAfterTwips != 0 {
+			d.attr(&spacing, "after", strconv.Itoa(p.SpacingAfterTwips))
+		}
 		if p.Line != 0 {
 			d.attr(&spacing, "line", strconv.Itoa(p.Line))
 		}
