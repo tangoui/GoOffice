@@ -22,6 +22,7 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.bindWordSave(app, surface)
 	s.pdf.print = func(data []byte, copies int) error {
 		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
 	}
@@ -93,8 +94,12 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 func (s *Shell) OpenPaths(paths []string) {
 	var unsupported []string
 	for _, p := range paths {
-		if k, _ := kind.FromPath(p); k == kind.PDF {
+		switch k, _ := kind.FromPath(p); k {
+		case kind.PDF:
 			s.openPDF(p)
+			continue
+		case kind.DOC:
+			s.openDocument(p)
 			continue
 		}
 		d, err := s.ws.Open(p)
@@ -149,6 +154,12 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if !ok {
 		return false
 	}
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape && (v.mode == wordReading || v.print.open) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
 	if s.paletteOpen && (key.Key == input.KeyDown || key.Key == input.KeyUp) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
@@ -186,6 +197,12 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
 	}
+	if s.wordReady() && (key.Key == input.KeyF || key.Key == input.KeyH) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
 	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.printView.open && (key.Key == input.KeyA || key.Key == input.KeyC && view.Selection.Text != "")) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
@@ -214,7 +231,16 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || widget.MenuOpen(c) {
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || widget.MenuOpen(c) {
+		return
+	}
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {
+		if v.print.open {
+			v.print.open = false
+		} else if v.mode == wordReading {
+			s.setWordView(v, wordPage)
+		}
+		c.Invalidate()
 		return
 	}
 	if view := s.activePDF(); view != nil {
@@ -272,6 +298,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 	}
 	d := s.ws.Active()
 	switch key.Key {
+	case input.KeyF:
+		s.run(c, "find")
+	case input.KeyH:
+		if s.wordReady() {
+			s.run(c, "fr:replace")
+		}
 	case input.KeyZ:
 		if key.Mods.Has(input.ModShift) {
 			s.run(c, "redo")

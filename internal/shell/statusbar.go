@@ -17,14 +17,29 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	p, accent := s.palette(), s.accent()
 	left, indicators, controls := statusItems(d.Kind)
 	view := s.activePDF()
+	word := s.activeDocument()
 	if view != nil {
 		left, indicators = pdfStatus(d, view)
+	}
+	if word != nil {
+		left, indicators = wordStatus(d, word)
 	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {
 			for _, title := range left {
 				label(c, title, 11.8, p.Ink3)
+			}
+			if word := s.activeDocument(); word != nil && word.editor != nil {
+				words := fmt.Sprintf("字数 %d", word.editor.WordCount().Words)
+				box := ui.Row(c, func() { label(c, words, 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				if buttonHit(c, box, words, false, p.Hover).Clicked {
+					s.wordFormatCommand("d:count", "")
+					c.Invalidate()
+				}
+				check := ui.Row(c, func() { label(c, "拼写检查", 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				hit := buttonHit(c, check, "拼写检查", true, p.Hover)
+				s.controlTip(c, check, hit, "拼写检查", "", "M5")
 			}
 			ui.Div(c, layout.Grow(1))
 			for _, title := range indicators {
@@ -38,6 +53,10 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						selected = i == 0 && !view.Dual || i == 1 && view.Dual
 						stage = ""
 					}
+					if word != nil && word.editor != nil {
+						selected = word.mode == wordViewTitle(i)
+						stage = ""
+					}
 					if selected {
 						ink, stage = accent, ""
 					}
@@ -46,7 +65,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					if selected {
 						box.Bg(p.KindSoft(d.Kind))
 					}
-					hit := buttonHit(c, box, control.label, view == nil, p.Hover)
+					hit := buttonHit(c, box, control.label, view == nil && (word == nil || word.editor == nil), p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
 					if view != nil && hit.Clicked {
 						if i == 2 {
@@ -54,6 +73,10 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						} else {
 							view.Dual = i == 1
 						}
+						c.Invalidate()
+					}
+					if word != nil && word.editor != nil && hit.Clicked {
+						s.setWordView(word, wordViewTitle(i))
 						c.Invalidate()
 					}
 				}

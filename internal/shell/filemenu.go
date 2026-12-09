@@ -60,6 +60,22 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[9].Run = items[8].Run
 		items[14].Run = func() { view.infoOpen = true }
 	}
+	if view := s.activeDocument(); view != nil && view.editor != nil {
+		for _, i := range []int{4, 5, 6, 8, 9, 10} {
+			items[i].Stage = ""
+		}
+		items[4].Run = func() { s.saveActiveDocument(false) }
+		items[5].Run = func() { s.saveActiveDocument(true) }
+		items[6].Sub = func() []widget.MenuItem {
+			return []widget.MenuItem{
+				{Label: "导出为 PDF", Run: s.exportWordPDF},
+				{Label: "导出为 Markdown（给 AI）", Run: s.openAI},
+			}
+		}
+		items[8].Run = s.printActiveDocument
+		items[9].Run = s.printActiveDocument
+		items[10].Run = func() { s.openWordPageSettings(view, 0) }
+	}
 	return items
 }
 

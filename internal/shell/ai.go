@@ -28,10 +28,20 @@ type aiView struct {
 	pending               bool
 	cancel                context.CancelFunc
 	preview               *image.RGBA
+	word                  *wordDocument
 }
 
 func (s *Shell) openAI() {
-	path := s.ws.Active().Path
+	tab := s.ws.Active()
+	path := tab.Path
+	s.pdf.ai.word = nil
+	if v := s.activeDocument(); v != nil && v.editor != nil {
+		s.pdf.ai.word = v
+		if path == "" {
+			path = wordDocumentDefaultName(tab.Title)
+		}
+		s.pdf.ai.path = path
+	}
 	s.ws.OpenPanel(kind.AI)
 	if path != "" {
 		s.convertAI(path)
@@ -47,10 +57,31 @@ func (s *Shell) convertAI(path string) {
 		widget.Toast("暂不支持此格式")
 		return
 	}
+	word := a.word
+	if path != a.path {
+		word = nil
+		a.word = nil
+	}
+	if doc := s.ws.FindPath(path); doc != nil {
+		if view, ok := doc.Payload.(*wordDocument); ok && view.editor != nil {
+			word = view
+			a.word = view
+		}
+	}
 	a.path, a.output, a.failure, a.pending, a.preview = path, "", "", true, nil
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancel = cancel
 	opts, post := a.options, s.pdf.post
+	if word != nil && word.editor != nil {
+		output, aerr := convertWordSnapshot(ctx, word, func(ctx context.Context, snapshot string) (string, error) {
+			return markdown.Convert(ctx, snapshot, opts)
+		})
+		a.pending, a.output = false, output
+		if aerr != nil {
+			a.failure = aerr.Error()
+		}
+		return
+	}
 	var active *pdfDocument
 	if d := s.ws.FindPath(path); d != nil {
 		active, _ = d.Payload.(*pdfDocument)

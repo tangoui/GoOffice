@@ -6,10 +6,12 @@ import (
 	"fmt"
 	"net/url"
 	"path"
+	"reflect"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gooffice/internal/ooxml/opc"
 	"gooffice/internal/ooxml/xmlx"
@@ -165,7 +167,21 @@ func (d *Document) writeParagraph(parent *xmlx.Node, p *Paragraph) xmlx.Node {
 		}
 		n = &fresh
 	}
-	return d.writeInlines(n, p.Inlines, false, "pPr")
+	out := d.writeInlines(n, p.Inlines, false, "pPr")
+	if p.state.source != nil && p.state.dirty {
+		old := out.Child(d.words.word, "pPr")
+		if !reflect.DeepEqual(d.readParaProps(old), p.Props) {
+			props := d.writeParaProps(&out, p.Props)
+			if old != nil {
+				props = d.mergeParagraphXML(old, props)
+				replaceChild(&out, old, props)
+			} else {
+				out.Children = append([]xmlx.Node{props}, out.Children...)
+			}
+		}
+	}
+	d.writeParagraphEndDeletion(&out, p)
+	return out
 }
 
 func (d *Document) writeSDT(parent *xmlx.Node, s *SDT) xmlx.Node {
@@ -211,6 +227,8 @@ func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) x
 	case *Run:
 		return d.writeRun(parent, v, deleted)
 	case *RawInline:
+		return v.Node
+	case *Equation:
 		return v.Node
 	case *Ins:
 		return d.writeRevision(parent, v, "ins", deleted)
@@ -275,6 +293,8 @@ func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) x
 			return *v.state.source
 		}
 		return d.writeImage(parent, v)
+	case *TextBox:
+		return d.writeTextBox(parent, v)
 	default:
 		panic(fmt.Sprintf("unsupported inline %T", inline))
 	}
@@ -377,6 +397,7 @@ func (d *Document) writeRunText(n *xmlx.Node, r *Run, deleted bool) {
 			text += "\n"
 		}
 	}
+	offset := 0
 	for {
 		i := strings.IndexAny(text, "\t\n")
 		if i < 0 {
@@ -388,7 +409,13 @@ func (d *Document) writeRunText(n *xmlx.Node, r *Run, deleted bool) {
 		if text[i] == '\n' {
 			kind = "br"
 		}
-		content = append(content, d.node(n, kind))
+		item := d.node(n, kind)
+		offset += utf8.RuneCountInString(text[:i])
+		if kind == "br" && r.BreakTypes[offset] != "" {
+			d.attr(&item, "type", r.BreakTypes[offset])
+		}
+		offset++
+		content = append(content, item)
 		text = text[i+1:]
 	}
 	used := false

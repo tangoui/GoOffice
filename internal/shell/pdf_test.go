@@ -494,7 +494,7 @@ func TestCloseOtherTabsReleasesPDFSession(t *testing.T) {
 	s := newTestShell(t, kind.Home)
 	s.OpenPaths([]string{pdfFixture("simple")})
 	pdf := s.ws.Active()
-	s.OpenPaths([]string{"leave-open.docx"})
+	s.OpenPaths([]string{filepath.Join("..", "ooxml", "testdata", "basic.docx")})
 	d := driverFor(s)
 	s.closePDFTabGroup(s.ws.Active().ID, false)
 	d.Settle()

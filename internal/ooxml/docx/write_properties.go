@@ -20,10 +20,23 @@ func (d *Document) writeParaProps(parent *xmlx.Node, p ParaProps) xmlx.Node {
 	if p.PageBreakBefore {
 		n.Children = append(n.Children, d.node(&n, "pageBreakBefore"))
 	}
+	if p.WidowControl != nil {
+		add("widowControl", strconv.FormatBool(*p.WidowControl))
+	}
 	if p.NumID != 0 {
 		num := d.node(&n, "numPr")
 		num.Children = []xmlx.Node{d.val(&num, "ilvl", strconv.Itoa(p.NumLevel)), d.val(&num, "numId", strconv.Itoa(p.NumID))}
 		n.Children = append(n.Children, num)
+	}
+	if len(p.TabStopsTwips) > 0 {
+		tabs := d.node(&n, "tabs")
+		for _, pos := range p.TabStopsTwips {
+			tab := d.node(&tabs, "tab")
+			d.attr(&tab, "val", "left")
+			d.attr(&tab, "pos", strconv.Itoa(pos))
+			tabs.Children = append(tabs.Children, tab)
+		}
+		n.Children = append(n.Children, tabs)
 	}
 	if p.SpacingBeforeTwips != 0 || p.SpacingAfterTwips != 0 || p.Line != 0 || p.LineRule != "" {
 		spacing := d.node(&n, "spacing")
@@ -51,7 +64,7 @@ func (d *Document) writeParaProps(parent *xmlx.Node, p ParaProps) xmlx.Node {
 	if p.Align != "" {
 		add("jc", string(p.Align))
 	}
-	if p.OutlineLevel > 0 {
+	if p.OutlineSet || p.OutlineLevel > 0 {
 		add("outlineLvl", strconv.Itoa(p.OutlineLevel))
 	}
 	return n
@@ -108,15 +121,20 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 		patch("rFonts", "eastAsia", props.FontEastAsia)
 	}
 	for _, toggle := range []struct {
-		name          string
-		before, after bool
+		name                string
+		before, after       bool
+		beforeOff, afterOff bool
 	}{
-		{"b", before.Bold, props.Bold}, {"i", before.Italic, props.Italic}, {"strike", before.Strike, props.Strike},
+		{"b", before.Bold, props.Bold, before.BoldOff, props.BoldOff},
+		{"i", before.Italic, props.Italic, before.ItalicOff, props.ItalicOff},
+		{"strike", before.Strike, props.Strike, before.StrikeOff, props.StrikeOff},
 	} {
-		if toggle.before != toggle.after {
-			value := "0"
+		if toggle.before != toggle.after || toggle.beforeOff != toggle.afterOff {
+			value := ""
 			if toggle.after {
 				value = "1"
+			} else if toggle.afterOff {
+				value = "0"
 			}
 			patch(toggle.name, "val", value)
 		}
@@ -130,6 +148,9 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 			value = strconv.Itoa(props.SizeHalfPt)
 		}
 		patch("sz", "val", value)
+	}
+	if before.SpacingTwips != props.SpacingTwips {
+		patch("spacing", "val", strconv.Itoa(props.SpacingTwips))
 	}
 	if before.Highlight != props.Highlight {
 		patch("highlight", "val", props.Highlight)
@@ -146,3 +167,30 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 	}
 	return n
 }
+
+// Preserve extension elements and unknown attributes on modeled properties.
+func (d *Document) mergeParagraphXML(old *xmlx.Node, updated xmlx.Node) xmlx.Node {
+	ns := d.words.word
+	out := *old
+	var next []xmlx.Node
+	for _, child := range old.Children {
+		if child.Namespace() != ns || !slices.Contains(paraPropNames, child.Name.Local) {
+			next = append(next, child)
+			continue
+		}
+		replacement := updated.Child(ns, child.Name.Local)
+		if replacement == nil {
+			continue
+		}
+		for _, attr := range child.Attr {
+			if attr.Name.Space != "w" || !slices.Contains(paraKnownAttrs, attr.Name.Local) {
+				replacement.Attr = append(replacement.Attr, attr)
+			}
+		}
+	}
+	out.Children = append(updated.Children, next...)
+	return out
+}
+
+var paraPropNames = []string{"pStyle", "keepNext", "pageBreakBefore", "widowControl", "numPr", "tabs", "spacing", "ind", "jc", "outlineLvl"}
+var paraKnownAttrs = []string{"val", "before", "after", "line", "lineRule", "left", "right", "firstLine", "hanging", "start", "end"}

@@ -49,8 +49,18 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 	p.NumLevel = num.Child(ns, "ilvl").Int(ns, "val")
 	p.KeepNext = on(n.Child(ns, "keepNext"), ns)
 	p.PageBreakBefore = on(n.Child(ns, "pageBreakBefore"), ns)
+	if widow := n.Child(ns, "widowControl"); widow != nil {
+		v := on(widow, ns)
+		p.WidowControl = &v
+	}
+	for _, tab := range n.Child(ns, "tabs").Elements(ns, "tab") {
+		if tab.Get(ns, "val") != "clear" {
+			p.TabStopsTwips = append(p.TabStopsTwips, tab.Int(ns, "pos"))
+		}
+	}
 	if outline := n.Child(ns, "outlineLvl"); outline != nil {
 		p.OutlineLevel = outline.Int(ns, "val")
+		p.OutlineSet = true
 	}
 	return p
 }
@@ -58,9 +68,15 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 	ns := d.words.word
 	fonts := n.Child(ns, "rFonts")
+	off := func(name string) bool {
+		node := n.Child(ns, name)
+		return node != nil && !on(node, ns)
+	}
 	return RunProps{
 		StyleID: n.Child(ns, "rStyle").Get(ns, "val"), FontASCII: fonts.Get(ns, "ascii"), FontEastAsia: fonts.Get(ns, "eastAsia"),
 		SizeHalfPt: n.Child(ns, "sz").Int(ns, "val"), Bold: on(n.Child(ns, "b"), ns), Italic: on(n.Child(ns, "i"), ns),
+		SpacingTwips: n.Child(ns, "spacing").Int(ns, "val"),
+		BoldOff:      off("b"), ItalicOff: off("i"), StrikeOff: off("strike"),
 		Strike: on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
 		Highlight: n.Child(ns, "highlight").Get(ns, "val"), VertAlign: n.Child(ns, "vertAlign").Get(ns, "val"),
 	}
@@ -69,8 +85,14 @@ func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 func (d *Document) readStyles(root *xmlx.Node) *Styles {
 	out := &Styles{ByID: map[string]Style{}}
 	ns := d.words.word
+	defaults := root.Child(ns, "docDefaults")
+	out.Paragraph = d.readParaProps(defaults.Child(ns, "pPrDefault").Child(ns, "pPr"))
+	out.Run = d.readRunProps(defaults.Child(ns, "rPrDefault").Child(ns, "rPr"))
 	for _, n := range root.Elements(ns, "style") {
 		id := n.Get(ns, "styleId")
+		if n.Get(ns, "type") == "paragraph" && flag(n.Get(ns, "default")) {
+			out.DefaultParagraph = id
+		}
 		out.ByID[id] = Style{ID: id, Name: n.Child(ns, "name").Get(ns, "val"), Kind: n.Get(ns, "type"),
 			BasedOn: n.Child(ns, "basedOn").Get(ns, "val"), Next: n.Child(ns, "next").Get(ns, "val"),
 			Paragraph: d.readParaProps(n.Child(ns, "pPr")), Run: d.readRunProps(n.Child(ns, "rPr"))}
@@ -120,7 +142,9 @@ func (d *Document) readSection(n *xmlx.Node) Section {
 	s := Section{PageWTwips: size.Int(ns, "w"), PageHTwips: size.Int(ns, "h"), Landscape: size.Get(ns, "orient") == "landscape",
 		Margins:    [4]int{mar.Int(ns, "top"), mar.Int(ns, "right"), mar.Int(ns, "bottom"), mar.Int(ns, "left")},
 		HeaderRefs: map[string]string{}, FooterRefs: map[string]string{}, Cols: max(1, n.Child(ns, "cols").Int(ns, "num")),
-		TitlePg: on(n.Child(ns, "titlePg"), ns)}
+		TitlePg: on(n.Child(ns, "titlePg"), ns), BreakType: n.Child(ns, "type").Get(ns, "val"),
+		ColumnGapTwips: n.Child(ns, "cols").Int(ns, "space"),
+		HeaderTwips:    mar.Int(ns, "header"), FooterTwips: mar.Int(ns, "footer")}
 	for _, r := range n.Elements(ns, "headerReference") {
 		s.HeaderRefs[r.Get(ns, "type")] = r.Get(d.words.rel, "id")
 	}
@@ -141,7 +165,8 @@ func (d *Document) readTable(n *xmlx.Node, part *partState) *Table {
 		t.Grid = append(t.Grid, col.Int(ns, "w"))
 	}
 	for _, rowNode := range n.Elements(ns, "tr") {
-		row := Row{state: nodeState{source: rowNode, part: part}}
+		row := Row{state: nodeState{source: rowNode, part: part},
+			Header: on(rowNode.Child(ns, "trPr").Child(ns, "tblHeader"), ns)}
 		for _, cell := range rowNode.Elements(ns, "tc") {
 			p := cell.Child(ns, "tcPr")
 			c := TableCell{state: nodeState{source: cell, part: part}, GridSpan: max(1, p.Child(ns, "gridSpan").Int(ns, "val")),
