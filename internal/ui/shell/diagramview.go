@@ -24,6 +24,7 @@ type diagramDrag struct {
 
 func (s *Shell) drawDiagram(c *ui.Context, tab *workspace.Doc, v *diagramDocument) {
 	p := s.palette()
+	const sideWidth = 206
 	ui.Row(c, func() {
 		ui.Column(c, func() {
 			label(c, i18n.T("addons.nodes"), 14, p.Ink)
@@ -63,11 +64,13 @@ func (s *Shell) drawDiagram(c *ui.Context, tab *workspace.Doc, v *diagramDocumen
 				r := box.Rect()
 				s.openDiagramTargetMenu(c, geom.Pt(r.X, r.Y+r.H), v)
 			}
-		}, uilayout.W(206), uilayout.Pad(14), uilayout.Gap(8), uilayout.Stretch(), uilayout.Shrink(0)).Bg(p.Panel)
+		}, uilayout.W(sideWidth), uilayout.Pad(14), uilayout.Gap(8), uilayout.Stretch(), uilayout.Shrink(0)).Bg(p.Panel)
 		ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
-		ui.Scroll(c, func() { s.drawDiagramCanvas(c, tab, v) }, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0),
-			uilayout.Pad(24), uilayout.NoStretch()).Both().Bg(p.Desk)
-	}, uilayout.Grow(1), uilayout.MinH(0), uilayout.Stretch())
+		ui.Column(c, func() {
+			ui.Scroll(c, func() { s.drawDiagramCanvas(c, tab, v, c.Size().W-sideWidth-49) },
+				uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0), uilayout.Pad(24), uilayout.NoStretch()).Both()
+		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0), uilayout.Stretch()).Bg(p.Desk)
+	}, uilayout.Grow(1), uilayout.MinH(0), uilayout.Stretch()).Bg(p.Desk)
 	widget.Dialog(c, &widget.DialogSpec{
 		Title: i18n.T("addons.renameNode"), OK: i18n.T("shell.commands.save"),
 		Body: func(c *ui.Context, _ int) {
@@ -119,10 +122,12 @@ func (s *Shell) diagramButton(c *ui.Context, name string, disabled bool, run fun
 	}
 }
 
-func (s *Shell) drawDiagramCanvas(c *ui.Context, tab *workspace.Doc, v *diagramDocument) {
+func (s *Shell) drawDiagramCanvas(c *ui.Context, tab *workspace.Doc, v *diagramDocument, width float32) {
 	scene := v.layout()
 	scale := float32(tab.Zoom) / 100
-	box := ui.Div(c, uilayout.Size(float32(scene.Bounds.W)*scale, float32(scene.Bounds.H)*scale), uilayout.Shrink(0)).
+	paper := float32(scene.Bounds.W) * scale
+	margin := geom.Insets{Left: max(0, (width-paper)/2)}
+	box := ui.Div(c, uilayout.Size(paper, float32(scene.Bounds.H)*scale), uilayout.Shrink(0), uilayout.Margin(margin)).
 		Semantics(a11y.RoleGroup, i18n.T("addons.diagramCanvas")).A11yKeyboard()
 	box.Paint(func(l *paint.List, r geom.Rect) {
 		layout.PaintDiagram(l, v.layout(), r, scale, v.selected, v.connecting)
@@ -191,7 +196,7 @@ func (v *diagramDocument) key(tab *workspace.Doc, key input.KeyEvent) {
 		}
 	case input.KeyEnter:
 		if v.model.Type == diagram.Mind {
-			v.add(tab, diagram.Process, true)
+			v.add(tab, diagram.Process, !key.Mods.Has(input.ModShift))
 		}
 	case input.KeySpace:
 		if v.model.Toggle(v.selected) {

@@ -171,6 +171,9 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 }
 
 func (v *pptDocument) duplicateSlide() bool {
+	if v.poster {
+		return false
+	}
 	n := len(v.p.Slides)
 	v.recordDeck()
 	v.p.DuplicateSlide(v.index)
@@ -199,6 +202,9 @@ func (s *Shell) pptThumbMenu(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		item(i18n.T("slides.thumbs.duplicateSlide"), "dup", v.duplicateSlide),
 		item(i18n.T("slides.thumbs.deleteSlide"), "trash", v.removeSlides),
 		item(hide, "eye", func() bool { slide := v.current(); slide.Hidden = !slide.Hidden; slide.Touch(); return true }),
+	}
+	if v.poster {
+		items = nil
 	}
 	var layouts []widget.MenuItem
 	for _, l := range v.p.Layouts {

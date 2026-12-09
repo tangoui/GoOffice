@@ -108,6 +108,12 @@ func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Do
 		}
 		bitmap, err = makeXLSPrintPDF(pages, true, false, false)
 	case *pptDocument:
+		if v.poster {
+			count = 1
+			bitmap, err = buildWordPrintPDF(ctx, []wordPrintFrame{posterFrame(v)}, false)
+			layers[0] = slidePDFText(v.current().Shapes, 0, 0)
+			break
+		}
 		frames := pptHandouts(v, 1, false)
 		count = len(frames)
 		p := 0

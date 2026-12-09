@@ -23,7 +23,7 @@ func TestMindCanvasKeyboard(t *testing.T) {
 	v := s.activeDiagram()
 	d := driverFor(s)
 	click(t, d, a11y.RoleGroup, i18n.T("addons.diagramCanvas"))
-	d.Key(input.KeyInsert, 0)
+	d.Key(input.KeyEnter, input.ModShift)
 	d.Key(input.KeyEnter, 0)
 	if len(v.model.Nodes) != 3 || v.model.Nodes[1].Parent != v.model.Nodes[2].Parent {
 		t.Fatalf("keyboard did not add two siblings: %+v", v.model.Nodes)

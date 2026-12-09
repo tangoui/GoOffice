@@ -106,7 +106,11 @@ func (s *Shell) openDiagram(path string, k kind.Kind) {
 		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
-	tab.Payload = &diagramDocument{model: model}
+	view := &diagramDocument{model: model}
+	if len(model.Nodes) > 0 {
+		view.selected = model.Nodes[0].ID
+	}
+	tab.Payload = view
 	s.addRecent(path)
 }
 
@@ -274,6 +278,8 @@ func (s *Shell) diagramNewItems() []widget.MenuItem {
 	return []widget.MenuItem{
 		{Label: kind.Flow.DisplayLabel(), Icon: "shape", Run: func() { s.newDiagram(kind.Flow) }},
 		{Label: kind.Mind.DisplayLabel(), Icon: "layout", Run: func() { s.newDiagram(kind.Mind) }},
+		{Label: i18n.T("addons.formDesigner"), Icon: "page1", Run: s.openFormDesigner},
+		{Label: i18n.T("addons.poster"), Icon: "image", Run: func() { s.posterTemplatesOpen = true }},
 	}
 }
 

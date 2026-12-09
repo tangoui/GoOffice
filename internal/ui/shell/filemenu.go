@@ -40,6 +40,9 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			}
 			if doc.Kind == kind.PPT {
 				items = append(items, s.pptVideoMenu())
+				if v := s.activePPT(); v != nil && v.poster {
+					items[1] = widget.MenuItem{Label: i18n.T("addons.exportPng"), Run: func() { s.exportPosterPNG(doc, v) }}
+				}
 			}
 			return items
 		}},
