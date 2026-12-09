@@ -127,7 +127,9 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 	}{
 		{"b", before.Bold, props.Bold, before.BoldOff, props.BoldOff},
 		{"i", before.Italic, props.Italic, before.ItalicOff, props.ItalicOff},
+		{"smallCaps", before.SmallCaps, props.SmallCaps, before.SmallCapsOff, props.SmallCapsOff},
 		{"strike", before.Strike, props.Strike, before.StrikeOff, props.StrikeOff},
+		{"vanish", before.Hidden, props.Hidden, before.HiddenOff, props.HiddenOff},
 	} {
 		if toggle.before != toggle.after || toggle.beforeOff != toggle.afterOff {
 			value := ""
@@ -161,6 +163,9 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 			value = "none"
 		}
 		patch("u", "val", value)
+	}
+	if before.Emphasis != props.Emphasis {
+		patch("em", "val", props.Emphasis)
 	}
 	if before.VertAlign != props.VertAlign {
 		patch("vertAlign", "val", props.VertAlign)

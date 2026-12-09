@@ -80,7 +80,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			return false
 		}
 	}
-	if err := v.editor.Document.Save(context.Background(), path); err != nil {
+	if err := v.editor.Document.SaveWithPassword(context.Background(), path, s.officePasswords[doc]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}
@@ -89,6 +89,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(doc)
 	}

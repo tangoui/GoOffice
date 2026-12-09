@@ -29,8 +29,9 @@ type Recent struct {
 }
 
 type Settings struct {
-	Theme  string
-	Chrome string
+	Theme          string
+	Chrome         string
+	HistoryLimitMB int
 }
 
 type Store struct {
@@ -100,6 +101,8 @@ func (s *Store) load(name string, out any, valid func() bool) (bool, error) {
 	return false, fmt.Errorf("%s 已损坏，已备份到 %s.bak：%w", name, name, err)
 }
 
+func (s *Store) DataDir() string { return s.dir }
+
 func (s *Store) Settings() Settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -107,7 +110,8 @@ func (s *Store) Settings() Settings {
 }
 
 func (v Settings) valid() bool {
-	return (v.Theme == "system" || v.Theme == "light" || v.Theme == "dark") &&
+	return v.HistoryLimitMB >= 0 && v.HistoryLimitMB <= 100000 &&
+		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark") &&
 		(v.Chrome == "auto" || v.Chrome == "mac" || v.Chrome == "win")
 }
 

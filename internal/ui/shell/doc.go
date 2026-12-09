@@ -27,6 +27,8 @@ import (
 
 type wordDocument struct {
 	fontsReplaced    atomic.Bool
+	watermark        wordWatermark
+	border           wordBorderDialog
 	editor           *docview.Editor
 	firstPage        *layout.Page
 	focus            ui.ID
@@ -51,8 +53,12 @@ type wordDocument struct {
 }
 
 func newWordDocument() *wordDocument {
+	return newWordDocumentFor(docx.New())
+}
+
+func newWordDocumentFor(doc *docx.Document) *wordDocument {
 	view := &wordDocument{review: wordReviewState{mode: layout.Markup}}
-	view.editor = docview.New(docx.New(), docShaper{replaced: &view.fontsReplaced}, layout.Options{Revisions: layout.Markup})
+	view.editor = docview.New(doc, docShaper{replaced: &view.fontsReplaced}, layout.Options{Revisions: layout.Markup})
 	return view
 }
 
@@ -183,6 +189,8 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
 	if view.editor != nil {
 		s.drawWordFormatDialogs(c, view)
+		s.drawWordBorder(c, view)
+		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordSmartArtEditor(c, view)
 		s.drawWordReviewDialogs(c, view)

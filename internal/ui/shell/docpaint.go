@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/tangoui/tango/ui"
@@ -44,6 +45,8 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	box.Paint(func(list *paint.List, r geom.Rect) {
 		list.Clip(r, geom.Rad(0))
 		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale}
+		painter.pageAppearance(page, r)
+		painter.pageWatermark(page, r)
 		painter.boxes(page.Header, r.X, r.Y)
 		if len(page.Header) > 0 {
 			y := r.Y + g.scale*float32(page.Header[len(page.Header)-1].Bounds().Y+page.Header[len(page.Header)-1].Bounds().H+2)
@@ -144,8 +147,12 @@ func (p wordPainter) boxes(boxes []layout.Box, x, y float32) {
 			}
 		case layout.TextBoxBox:
 			r := p.rect(v.Frame, x, y)
-			p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
-			p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			if v.TextBox != nil && v.TextBox.Geometry != "" {
+				p.drawWordShape(r, v.TextBox.Geometry)
+			} else {
+				p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
+				p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			}
 			p.list.Clip(r, geom.Rad(0))
 			p.boxes(v.Content, r.X, r.Y)
 			p.list.Pop()
@@ -180,7 +187,9 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 		}
 		for _, span := range line.Spans {
 			run := b.Runs[span.Run]
-			if run.Object == nil {
+			if run.Equation != nil {
+				p.drawEquation(run.Equation, frame.X+float32(span.X)*p.scale, top+float32(line.Ascent)*p.scale)
+			} else if run.Object == nil {
 				if b.TOC {
 					x := frame.X + float32(span.X)*p.scale
 					for _, glyph := range span.Glyphs {
@@ -281,6 +290,20 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 		}
 	}
 	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	if run.Emphasis != "" && run.Emphasis != "none" {
+		offset := float32(0)
+		for _, glyph := range span.Glyphs {
+			advance := float32(glyph.Advance) * p.scale
+			if advance > 0 {
+				y := baseline - float32(span.SizePt)*p.scale
+				if run.Emphasis == "underDot" {
+					y = baseline + 3*p.scale
+				}
+				p.list.Fill(geom.R(x+offset+advance/2-1, y, 2, 2), geom.Rad(1), ink)
+			}
+			offset += advance
+		}
+	}
 	if run.Underline != "" && run.Underline != "none" || run.RevisionKind == "insert" {
 		wordDrawUnderline(p.list, x, baseline+1, w, run.Underline, ink)
 	}
@@ -341,9 +364,22 @@ func drawWordGlyphs(list *paint.List, span layout.Span, run layout.Run, runStart
 			continue
 		}
 		end := docRunEnd(runes, i)
+		small := run.SmallCaps && unicode.IsLower(runes[i])
+		if run.SmallCaps {
+			for j := i + 1; j < end; j++ {
+				if !unicode.IsMark(runes[j]) && unicode.IsLower(runes[j]) != small {
+					end = j
+					break
+				}
+			}
+		}
 		chunk := runes[i:end]
-		style, _ := docTextStyle(run.Font, span.SizePt*float64(scale), docScript(chunk, run.Font))
-		shaped := text.Shape(string(chunk), style, text.Options{NoWrap: true})
+		value, size := string(chunk), span.SizePt*float64(scale)
+		if small {
+			value, size = strings.ToUpper(value), size*.8
+		}
+		style, _ := docTextStyle(run.Font, size, docScript(chunk, run.Font))
+		shaped := text.Shape(value, style, text.Options{NoWrap: true})
 		glyphs := slices.Clone(shaped.Glyphs)
 		base := span.Start + i
 		for j := range glyphs {
@@ -436,6 +472,13 @@ func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 	if !ok {
 		data := p.view.editor.Document.ImageData(b.Image)
 		im, _, _ = image.Decode(bytes.NewReader(data))
+		if crop, ok := im.(interface {
+			SubImage(image.Rectangle) image.Image
+		}); ok && b.Image.Crop != [4]int{} {
+			if bounds := wordCropBounds(im.Bounds(), b.Image.Crop); !bounds.Empty() {
+				im = crop.SubImage(bounds)
+			}
+		}
 		p.view.imageCache[b.Image] = im
 	}
 	if im != nil {

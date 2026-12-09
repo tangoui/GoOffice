@@ -114,7 +114,8 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 	case 2:
 		s.stagedSetting(c, "自动备份", "编辑时定时备份到本机，不会覆盖原文件", "已开启", "M5")
 		s.stagedSetting(c, "备份间隔", "", "1 分钟", "M5")
-		s.stagedSetting(c, "历史版本保留", "", "30 天", "M5")
+		s.settingRow(c, "历史版本保留", "24 小时内全部，30 天内每日一份，更早每周一份", func() {})
+		s.drawHistoryLimit(c)
 		s.stagedSetting(c, "备份位置", "~/资料库/GoOffice/备份", "打开文件夹", "M5")
 	case 3:
 		s.stagedSetting(c, "输入时检查拼写", "", "已开启", "M3")

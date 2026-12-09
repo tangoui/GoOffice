@@ -77,7 +77,10 @@ func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 		SizeHalfPt: n.Child(ns, "sz").Int(ns, "val"), Bold: on(n.Child(ns, "b"), ns), Italic: on(n.Child(ns, "i"), ns),
 		SpacingTwips: n.Child(ns, "spacing").Int(ns, "val"),
 		BoldOff:      off("b"), ItalicOff: off("i"), StrikeOff: off("strike"),
-		Strike: on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
+		SmallCaps: on(n.Child(ns, "smallCaps"), ns), SmallCapsOff: off("smallCaps"),
+		Hidden: on(n.Child(ns, "vanish"), ns), HiddenOff: off("vanish"),
+		Emphasis: n.Child(ns, "em").Get(ns, "val"),
+		Strike:   on(n.Child(ns, "strike"), ns), Underline: n.Child(ns, "u").Get(ns, "val"), Color: n.Child(ns, "color").Get(ns, "val"),
 		Highlight: n.Child(ns, "highlight").Get(ns, "val"), VertAlign: n.Child(ns, "vertAlign").Get(ns, "val"),
 	}
 }
@@ -145,6 +148,7 @@ func (d *Document) readSection(n *xmlx.Node) Section {
 		TitlePg: on(n.Child(ns, "titlePg"), ns), BreakType: n.Child(ns, "type").Get(ns, "val"),
 		ColumnGapTwips: n.Child(ns, "cols").Int(ns, "space"),
 		HeaderTwips:    mar.Int(ns, "header"), FooterTwips: mar.Int(ns, "footer")}
+	s.PageBorder = d.readBorders(n.Child(ns, "pgBorders"))["top"]
 	for _, r := range n.Elements(ns, "headerReference") {
 		s.HeaderRefs[r.Get(ns, "type")] = r.Get(d.words.rel, "id")
 	}

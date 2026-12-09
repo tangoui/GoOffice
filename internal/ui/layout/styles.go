@@ -130,5 +130,10 @@ func mergeRun(base, next docx.RunProps) docx.RunProps {
 	base.Bold = !next.BoldOff && (base.Bold || next.Bold)
 	base.Italic = !next.ItalicOff && (base.Italic || next.Italic)
 	base.Strike = !next.StrikeOff && (base.Strike || next.Strike)
+	base.SmallCaps = !next.SmallCapsOff && (base.SmallCaps || next.SmallCaps)
+	base.Hidden = !next.HiddenOff && (base.Hidden || next.Hidden)
+	if next.Emphasis != "" {
+		base.Emphasis = next.Emphasis
+	}
 	return base
 }

@@ -28,6 +28,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	surface.OnClosed(func() {
 		for _, doc := range s.ws.Docs() {
 			s.releaseXLS(doc)
+			releaseVersionPreview(doc)
 		}
 	})
 	s.xlsOutput = func(name string) (string, error) {
@@ -110,7 +111,13 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 func (s *Shell) OpenPaths(paths []string) {
 	var unsupported []string
 	for _, p := range paths {
-		switch k, _ := kind.FromPath(p); k {
+		k, _ := kind.FromPath(p)
+		if k == kind.XLS || k == kind.DOC || k == kind.PPT {
+			if absolute, err := filepath.Abs(p); err == nil && s.queueProtectedOffice(absolute) {
+				continue
+			}
+		}
+		switch k {
 		case kind.PDF:
 			s.openPDF(p)
 			continue
@@ -273,7 +280,7 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
+	if s.settingsOpen || s.properties.open || s.protection.open || s.lockedOffice.open || s.templates.open || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
 		return
 	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {

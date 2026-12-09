@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/ooxml/xmlx"
@@ -16,6 +18,10 @@ import (
 
 // Save serializes changed parts and atomically replaces path.
 func (p *Presentation) Save(ctx context.Context, path string) error {
+	return p.SaveWithPassword(ctx, path, "")
+}
+
+func (p *Presentation) SaveWithPassword(ctx context.Context, path, password string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -51,7 +57,14 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 			slide.originalNotes = slide.Notes
 		}
 	}
-	return p.savePackage(ctx, path)
+	pkg, err := p.packageForSave(ctx)
+	if err != nil {
+		return err
+	}
+	if password != "" {
+		return agile.Save(ctx, path, password, func(w io.Writer) error { return pkg.SaveContext(ctx, w) })
+	}
+	return opc.SaveFileContext(ctx, path, pkg)
 }
 
 func (p *Presentation) updatePart(ctx context.Context, name string, root xmlx.Node) error {

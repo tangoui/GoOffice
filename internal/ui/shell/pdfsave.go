@@ -72,6 +72,7 @@ func (s *Shell) pdfSaved(d *workspace.Doc, v *pdfDocument, path string) {
 	}
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 }
 
 func (s *Shell) drawPDFSaveConflict(c *ui.Context) {
@@ -113,6 +114,8 @@ func (s *Shell) finishClose(d *workspace.Doc) {
 	s.ws.ForceClose(d.ID)
 	s.releasePDF(d)
 	s.releaseXLS(d)
+	releaseVersionPreview(d)
+	delete(s.officePasswords, d)
 }
 
 func (s *Shell) closePDFTabGroup(keep string, rightOnly bool) {

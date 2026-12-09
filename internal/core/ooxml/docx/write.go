@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/url"
 	"path"
 	"reflect"
@@ -13,6 +14,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/ooxml/xmlx"
 )
@@ -33,11 +35,18 @@ func New() *Document {
 
 // Save writes the document to path using an atomic replacement.
 func (d *Document) Save(ctx context.Context, path string) error {
+	return d.SaveWithPassword(ctx, path, "")
+}
+
+func (d *Document) SaveWithPassword(ctx context.Context, path, password string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
 	if d.main == nil {
 		return fmt.Errorf("uninitialized document")
+	}
+	if err := d.writeCommentThreads(ctx); err != nil {
+		return err
 	}
 	for _, part := range d.parts {
 		if !part.dirty || part.render == nil {
@@ -49,6 +58,9 @@ func (d *Document) Save(ctx context.Context, path string) error {
 			return fmt.Errorf("%s: %w", part.name, err)
 		}
 		d.pkg.Part(part.name).SetData(out.Bytes())
+	}
+	if password != "" {
+		return agile.Save(ctx, path, password, func(w io.Writer) error { return d.pkg.SaveContext(ctx, w) })
 	}
 	return opc.SaveFileContext(ctx, path, d.pkg)
 }

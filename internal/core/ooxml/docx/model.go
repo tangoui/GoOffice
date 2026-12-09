@@ -18,6 +18,7 @@ import (
 // Independently opened documents can be used concurrently. Use the editing
 // methods to persist changes. Public fields can also initialize new nodes.
 type Document struct {
+	PageBackground      string
 	Body                []Block
 	Sections            []Section
 	Styles              *Styles
@@ -28,6 +29,7 @@ type Document struct {
 	Settings            Settings
 
 	settingsPart, commentsPart *partState
+	threadDirty                bool
 	nextRevision               int
 	revisionAuthor             string
 	pkg                        *opc.Package
@@ -108,17 +110,23 @@ type Run struct {
 }
 
 type RunProps struct {
-	StyleID, FontASCII, FontEastAsia       string
-	SizeHalfPt                             int
-	SpacingTwips                           int
-	Bold, Italic, Strike                   bool
-	BoldOff, ItalicOff, StrikeOff          bool
-	Underline, Color, Highlight, VertAlign string
+	StyleID, FontASCII, FontEastAsia           string
+	SizeHalfPt                                 int
+	SpacingTwips                               int
+	Bold, Italic, Strike                       bool
+	BoldOff, ItalicOff, StrikeOff              bool
+	SmallCaps, Hidden, SmallCapsOff, HiddenOff bool
+	Emphasis                                   string
+	Underline, Color, Highlight, VertAlign     string
 }
 
+type ImagePoint struct{ X, Y int }
+
 type Image struct {
+	Contour                []ImagePoint
 	SmartArt               *smartart.Diagram // Shares the placement and wrapping of a picture.
 	RelID                  string
+	Crop                   [4]int // Left, top, right, bottom in 1/1000 percent.
 	WidthEMU, HeightEMU    int64
 	Floating               bool
 	Border                 bool
@@ -129,6 +137,7 @@ type Image struct {
 }
 
 type TextBox struct {
+	Geometry               string
 	Blocks                 []Block
 	WidthEMU, HeightEMU    int64
 	OffsetXEMU, OffsetYEMU int64
@@ -215,6 +224,7 @@ type TableCell struct {
 }
 
 type Section struct {
+	PageBorder               Border
 	PageWTwips, PageHTwips   int
 	Landscape                bool
 	Margins                  [4]int            // Top, right, bottom, left in twips.
@@ -263,18 +273,22 @@ func (n *Numbering) Level(numID, level int) NumberLevel {
 }
 
 type Settings struct {
-	TrackChanges        bool
-	DefaultTabStopTwips int
-	EvenAndOddHeaders   bool
+	ReadOnly, RestrictionPassword bool
+	TrackChanges                  bool
+	DefaultTabStopTwips           int
+	EvenAndOddHeaders             bool
 }
 
 type Comment struct {
-	Anchor       RangeRef
-	Anchored     bool
-	ID           int
-	Author, Text string
-	Date         time.Time
-	Blocks       []Block
+	Reply, Resolved bool
+	ParentID        int
+	paragraphID     string
+	Anchor          RangeRef
+	Anchored        bool
+	ID              int
+	Author, Text    string
+	Date            time.Time
+	Blocks          []Block
 }
 
 func (*Paragraph) isBlock() {}

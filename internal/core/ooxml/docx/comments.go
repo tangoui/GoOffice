@@ -21,8 +21,13 @@ func (d *Document) readComments(part *partState) {
 	ns := d.words.word
 	for _, n := range part.root.Elements(ns, "comment") {
 		blocks := d.readBlocks(n, part)
+		paragraphs := n.Elements(ns, "p")
+		id := ""
+		if len(paragraphs) > 0 {
+			id = paragraphs[len(paragraphs)-1].Get(paragraphIDNS, "paraId")
+		}
 		d.Comments = append(d.Comments, Comment{ID: n.Int(ns, "id"), Author: n.Get(ns, "author"),
-			Date: readDate(n.Get(ns, "date")), Text: blocksText(blocks), Blocks: blocks})
+			Date: readDate(n.Get(ns, "date")), Text: blocksText(blocks), Blocks: blocks, paragraphID: id})
 	}
 	part.render = func() xmlx.Node {
 		originals := make(map[int]*xmlx.Node)
@@ -39,7 +44,14 @@ func (d *Document) readComments(part *partState) {
 				d.attr(&fresh, "date", c.Date.Format(time.RFC3339))
 				n = &fresh
 			}
-			nodes = append(nodes, d.writeBlocks(n, c.Blocks))
+			node := d.writeBlocks(n, c.Blocks)
+			if c.paragraphID != "" {
+				paragraphs := node.Elements(ns, "p")
+				if len(paragraphs) > 0 {
+					paragraphs[len(paragraphs)-1].SetAttr(paragraphIDNS, "w14", "paraId", c.paragraphID)
+				}
+			}
+			nodes = append(nodes, node)
 		}
 		return replaceSequence(part.root, func(n *xmlx.Node) bool { return n.Is(ns, "comment") }, nodes, "")
 	}
@@ -156,7 +168,8 @@ func (d *Document) DeleteComment(id int) {
 	if d.commentsPart == nil {
 		return
 	}
-	d.Comments = slices.DeleteFunc(d.Comments, func(c Comment) bool { return c.ID == id })
+	d.threadDirty = d.threadDirty || d.threadPackagePart() != nil
+	d.Comments = slices.DeleteFunc(d.Comments, func(c Comment) bool { return c.ID == id || c.Reply && c.ParentID == id })
 	d.commentsPart.dirty = true
 	d.walkParagraphs(func(p *Paragraph) {
 		if removeMarkers(&p.Inlines, id) {
