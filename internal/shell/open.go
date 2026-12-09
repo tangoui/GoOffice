@@ -23,6 +23,20 @@ import (
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindWordSave(app, surface)
+	surface.OnClosed(func() {
+		for _, doc := range s.ws.Docs() {
+			s.releaseXLS(doc)
+		}
+	})
+	s.xlsOutput = func(name string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{
+			Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
+			Filters: []dialog.FileFilter{
+				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
+				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
+			},
+		})
+	}
 	s.pdf.print = func(data []byte, copies int) error {
 		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
 	}
@@ -98,6 +112,11 @@ func (s *Shell) OpenPaths(paths []string) {
 		case kind.PDF:
 			s.openPDF(p)
 			continue
+		case kind.XLS:
+			if err := s.openXLS(p); err != nil {
+				widget.Toast("打开失败：" + err.Error())
+			}
+			continue
 		case kind.DOC:
 			s.openDocument(p)
 			continue
@@ -166,6 +185,19 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 		return true
 	}
+	if x := s.activeXLS(); x != nil {
+		if x.printView.open && key.Key == input.KeyEscape {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
+		}
+		if captured, editing := x.captureEditKey(key); editing {
+			if captured || key.Key == input.KeyZ || key.Key == input.KeyY {
+				return captured
+			}
+		}
+	}
 	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
 		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
@@ -220,6 +252,11 @@ func (s *Shell) captureKey(event input.Event) bool {
 }
 
 func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
+	if x := s.activeXLS(); x != nil && x.printView.open && key.Key == input.KeyEscape {
+		x.printView.open = false
+		c.Invalidate()
+		return
+	}
 	if s.paletteOpen {
 		switch key.Key {
 		case input.KeyDown:

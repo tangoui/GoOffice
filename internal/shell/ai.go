@@ -35,6 +35,10 @@ func (s *Shell) openAI() {
 	tab := s.ws.Active()
 	path := tab.Path
 	s.pdf.ai.word = nil
+	if s.xlsReady() {
+		s.openXLSAI(s.activeXLS())
+		return
+	}
 	if v := s.activeDocument(); v != nil && v.editor != nil {
 		s.pdf.ai.word = v
 		if path == "" {

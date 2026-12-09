@@ -76,6 +76,12 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[9].Run = s.printActiveDocument
 		items[10].Run = func() { s.openWordPageSettings(view, 0) }
 	}
+	if x := s.activeXLS(); x != nil && x.book != nil {
+		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
+			items[index].Stage = ""
+			items[index].Run = func() { _ = s.reg.Run(action) }
+		}
+	}
 	return items
 }
 

@@ -53,6 +53,54 @@ type condition struct {
 	stats  *condStats
 }
 
+func (s *Sheet) ConditionalRanges() []Range {
+	var ranges []Range
+	for _, condition := range s.conditions {
+		ranges = append(ranges, condition.ranges...)
+	}
+	return ranges
+}
+
+func (s *Sheet) HasConditions() bool { return len(s.conditions) != 0 }
+
+type ClearCondFmt struct {
+	Sheet string
+	Rng   *Range
+}
+
+func (op ClearCondFmt) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
+		regions, err := w.file.GetConditionalFormats(s.name)
+		if err != nil {
+			return err
+		}
+		for ref := range regions {
+			remove := op.Rng == nil
+			if !remove {
+				t, l, b, r := op.Rng.Limits()
+				for _, part := range strings.Fields(ref) {
+					rng, err := ParseRange(part)
+					if err != nil {
+						continue
+					}
+					mt, ml, mb, mr := rng.Limits()
+					remove = remove || mt <= b && mb >= t && ml <= r && mr >= l
+				}
+			}
+			if remove {
+				if err := w.file.UnsetConditionalFormat(s.name, ref); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+}
+
 type condStats struct {
 	counts  map[Value]int
 	numbers []float64

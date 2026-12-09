@@ -428,12 +428,24 @@ func (s *Shell) drawWordComments(c *ui.Context, v *wordDocument, width float32) 
 	}, uilayout.W(width), uilayout.Shrink(0)).Bg(p.Panel)
 }
 
-func (s *Shell) canTravelDocument() bool {
-	v := s.activeDocument()
-	return s.activePDF() != nil || v != nil && v.editor != nil
+func (s *Shell) canTravelDocument(redo bool) bool {
+	if x := s.activeXLS(); x != nil {
+		if x.book == nil || x.calculating {
+			return false
+		}
+		if redo {
+			return x.book.CanRedo()
+		}
+		return x.book.CanUndo()
+	}
+	return s.activePDF() != nil || s.wordReady()
 }
 
 func (s *Shell) travelDocument(redo bool) {
+	if s.xlsReady() {
+		s.activeXLS().travel(redo)
+		return
+	}
 	v := s.activeDocument()
 	if v == nil || v.editor == nil {
 		s.travelPDF(s.activePDF(), redo)

@@ -112,6 +112,7 @@ func (s *Shell) drawPDFSaveConflict(c *ui.Context) {
 func (s *Shell) finishClose(d *workspace.Doc) {
 	s.ws.ForceClose(d.ID)
 	s.releasePDF(d)
+	s.releaseXLS(d)
 }
 
 func (s *Shell) closePDFTabGroup(keep string, rightOnly bool) {

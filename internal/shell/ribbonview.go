@@ -75,6 +75,10 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	p := s.palette()
 	enabled, checked, stage := s.reg.State(it.Action)
+	xls := k == kind.XLS && s.activeXLS() != nil && s.activeXLS().book != nil
+	if xls {
+		enabled, checked, stage = s.xlsRibbonState(it, enabled, checked, stage)
+	}
 	word := k == kind.DOC && s.wordRibbonEnabled(it)
 	if word {
 		enabled, stage = true, ""
@@ -93,7 +97,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 			stage = "M5"
 		}
 	}
-	if stage == "" && it.Action == "" {
+	if stage == "" && it.Action == "" && !(xls && enabled) {
 		stage = stageForKind(k)
 		if k == kind.PDF && (it.Label == "加密" || it.Label == "水印" || it.Label == "背景" || it.Label == "更多转换") {
 			stage = "M5"
@@ -109,6 +113,13 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	if it.IconColor != "" {
 		ink = s.ribbonIconColor(it.IconColor, ink)
 	}
+	labelInk, arrowInk, borderInk := p.Ink, p.Ink3, p.Line
+	if xls && !enabled {
+		ink = xlsTint(p.Panel, ink, .45)
+		labelInk = xlsTint(p.Panel, labelInk, .45)
+		arrowInk = xlsTint(p.Panel, arrowInk, .45)
+		borderInk = xlsTint(p.Panel, borderInk, .45)
+	}
 	var box *ui.Box
 	switch it.Kind {
 	case ribbon.Big:
@@ -120,9 +131,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 			s.symbol(c, it.Icon, 26, ink)
 			ui.Div(c, layout.Grow(1))
 			ui.Row(c, func() {
-				label(c, it.Label, 12, p.Ink).LineHeight(16)
+				label(c, it.Label, 12, labelInk).LineHeight(16)
 				if it.Dropdown {
-					chevron(c, p.Ink3)
+					chevron(c, arrowInk)
 				}
 			}, layout.Middle(), layout.Gap(2))
 		}, layout.Size(max(theme.RibbonBigWidth, w), theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
@@ -130,9 +141,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	case ribbon.Small:
 		box = ui.Row(c, func() {
 			s.symbol(c, it.Icon, 16, ink)
-			label(c, it.Label, 12, p.Ink)
+			label(c, it.Label, 12, labelInk)
 			if it.Dropdown {
-				chevron(c, p.Ink3)
+				chevron(c, arrowInk)
 			}
 		}, layout.H(22), layout.PadSE(0, 5, 7), layout.Gap(6), layout.Middle(), layout.Shrink(0))
 	case ribbon.Tiny:
@@ -141,8 +152,8 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 				split := it
 				split.Dropdown = false
 				s.drawRibbonButtonPart(c, k, split)
-				arrow := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.Size(12, 24), layout.Center(), layout.Middle())
-				hit := buttonHit(c, arrow, it.Label+"选项", false, p.Hover)
+				arrow := ui.Row(c, func() { chevron(c, arrowInk) }, layout.Size(12, 24), layout.Center(), layout.Middle())
+				hit := xlsRibbonHit(c, arrow, it.Label+"选项", xls && !enabled, p.Hover, xls)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
 				if hit.Clicked {
 					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
@@ -163,6 +174,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	case ribbon.Select:
 		box = ui.Row(c, func() {
 			value := selectValue(it)
+			if xls {
+				value = s.activeXLS().ribbonValue(it, value)
+			}
 			if word {
 				font := s.activeDocument().editor.CurrentFont()
 				if it.ID == "d-size" {
@@ -171,10 +185,10 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 					value = wordFontDisplay(font)
 				}
 			}
-			label(c, value, 12, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
-			chevron(c, p.Ink3)
+			label(c, value, 12, labelInk).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+			chevron(c, arrowInk)
 		}, layout.Size(float32(it.Width), 24), layout.PadSE(0, 7, 5), layout.Middle(), layout.Shrink(0),
-			layout.Margin(geom.Insets{Right: 3})).Border(1, p.Line)
+			layout.Margin(geom.Insets{Right: 3})).Border(1, borderInk)
 	}
 	if box == nil {
 		return
@@ -183,8 +197,8 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	if checked {
 		box.Bg(p.KindSoft(k))
 	}
-	hit := buttonHit(c, box, it.Label, !enabled && !it.Dropdown, p.Hover)
-	if it.Dropdown && !enabled {
+	hit := xlsRibbonHit(c, box, it.Label, !enabled && (!it.Dropdown || xls), p.Hover, xls)
+	if it.Dropdown && !enabled && !xls {
 		box.Opacity(.45)
 	}
 	s.controlTip(c, box, hit, it.Label, "", stage)
@@ -199,8 +213,10 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		if word && it.Kind == ribbon.Select && s.openWordDropdown(c, box.Rect(), it.Label) {
 			return
 		}
-		if it.Dropdown {
+		if it.Dropdown || xls && it.Kind == ribbon.Select {
 			s.openRibbonDropdown(c, box.Rect(), it.Label, stage)
+		} else if xls && it.Action == "" {
+			s.runXLSRibbon(c, it.Label)
 		} else if enabled {
 			s.run(c, it.Action)
 		}
@@ -208,6 +224,12 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if x := s.activeXLS(); x != nil && x.book != nil {
+		if items := s.xlsMenu(c, x, title); len(items) != 0 {
+			widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+			return
+		}
+	}
 	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
 		return
 	}

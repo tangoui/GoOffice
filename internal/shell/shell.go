@@ -42,6 +42,8 @@ type Shell struct {
 	pdf         pdfShell
 	docOpen     map[string]bool
 	docSave     wordSaveState
+	xlsOutput   func(string) (string, error)
+	xlsSaveDoc  *xlsDocument
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
@@ -116,7 +118,15 @@ func (s *Shell) Draw(c *ui.Context) {
 				s.drawPDFReading(c, doc, view)
 				return
 			}
-			s.drawTabs(c)
+			if doc.Kind == kind.XLS {
+				ui.Column(c, func() { s.drawTabs(c) }, layout.Shrink(0)).Clip()
+			} else {
+				s.drawTabs(c)
+			}
+			if x := s.activeXLS(); x != nil && x.printView.open {
+				s.drawXLSPrint(c, x)
+				return
+			}
 			if v := s.activeDocument(); v != nil && v.print.open {
 				s.drawWordPrint(c, v)
 				return
@@ -137,7 +147,11 @@ func (s *Shell) Draw(c *ui.Context) {
 				s.drawHome(c)
 				return
 			}
-			s.drawMenuBar(c, doc)
+			if doc.Kind == kind.XLS {
+				ui.Column(c, func() { s.drawMenuBar(c, doc) }, layout.Shrink(0)).Clip()
+			} else {
+				s.drawMenuBar(c, doc)
+			}
 			if !s.collapsed {
 				s.drawRibbon(c, doc)
 			}
@@ -169,6 +183,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
+	s.drawXLSSave(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -242,10 +257,16 @@ func buttonHit(c *ui.Context, box *ui.Box, name string, disabled bool, bg color.
 func (s *Shell) close(id string) {
 	for _, d := range s.ws.Docs() {
 		if d.ID == id {
+			if x, ok := d.Payload.(*xlsDocument); ok && x.edit != nil {
+				if !x.commitBeforeSave() {
+					return
+				}
+			}
 			if s.ws.Close(id) {
 				s.closeDoc, s.closeOpen = d, true
 			} else {
 				s.releasePDF(d)
+				s.releaseXLS(d)
 			}
 			return
 		}
@@ -270,6 +291,13 @@ func (s *Shell) drawClose(c *ui.Context) {
 				}
 				return true
 			}
+			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
+				if s.saveXLS(x, false, true) {
+					s.finishXLSClose(x)
+					return true
+				}
+				return s.xlsSaveDoc == x
+			}
 			if v, ok := s.closeDoc.Payload.(*pdfDocument); ok {
 				if !s.savePDF(s.closeDoc, v, false, true) {
 					return s.pdf.conflictOpen
@@ -278,7 +306,14 @@ func (s *Shell) drawClose(c *ui.Context) {
 			s.finishClose(s.closeDoc)
 			return true
 		},
-		OnAlternate: func() bool { s.finishClose(s.closeDoc); return true },
+		OnAlternate: func() bool {
+			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
+				s.finishXLSClose(x)
+			} else {
+				s.finishClose(s.closeDoc)
+			}
+			return true
+		},
 	}, &s.closeOpen)
 	if !s.closeOpen {
 		s.closeDoc = nil

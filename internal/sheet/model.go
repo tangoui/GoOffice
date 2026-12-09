@@ -36,6 +36,8 @@ type Cell struct {
 type Sheet struct {
 	filterHidden                      map[int]bool
 	part                              string
+	tabColor                          string
+	protected                         bool
 	filter                            *sheetFilter
 	conditions                        []condition
 	guard                             *sync.RWMutex
@@ -57,6 +59,8 @@ func newSheet(name string) *Sheet {
 
 // Name returns the worksheet name.
 func (s *Sheet) Name() string { return s.name }
+
+func (s *Sheet) Protected() bool { return s.protected }
 
 // Cell returns a copy of the cell at zero-based coordinates.
 func (s *Sheet) Cell(r, c int) Cell {
@@ -80,24 +84,34 @@ func (s *Sheet) Bounds() (rows, cols int) {
 
 // ColWidth returns a column width in characters.
 func (s *Sheet) ColWidth(c int) float64 {
-	if width, ok := s.colWidths[c]; ok {
+	if width, ok := s.StoredColWidth(c); ok {
 		return width
-	}
-	if s.defaultColWidth > 0 {
-		return s.defaultColWidth
 	}
 	return 8.43
 }
 
+// StoredColWidth reports the width recorded for a column or for the worksheet.
+func (s *Sheet) StoredColWidth(c int) (float64, bool) {
+	if width, ok := s.colWidths[c]; ok {
+		return width, true
+	}
+	return s.defaultColWidth, s.defaultColWidth > 0
+}
+
 // RowHeight returns a row height in points.
 func (s *Sheet) RowHeight(r int) float64 {
-	if height, ok := s.rowHeights[r]; ok {
+	if height, ok := s.StoredRowHeight(r); ok {
 		return height
 	}
-	if s.defaultRowHeight > 0 {
-		return s.defaultRowHeight
-	}
 	return 15
+}
+
+// StoredRowHeight reports the height recorded for a row or for the worksheet.
+func (s *Sheet) StoredRowHeight(r int) (float64, bool) {
+	if height, ok := s.rowHeights[r]; ok {
+		return height, true
+	}
+	return s.defaultRowHeight, s.defaultRowHeight > 0
 }
 
 // Hidden reports whether a row or column is manually hidden.
@@ -111,12 +125,24 @@ func (s *Sheet) Hidden(isRow bool, i int) bool {
 // Merges returns a copy of the merged rectangles.
 func (s *Sheet) Merges() []Range { return slices.Clone(s.merges) }
 
+// AppendMerges appends the merged rectangles to dst.
+func (s *Sheet) AppendMerges(dst []Range) []Range { return append(dst, s.merges...) }
+
 // Freeze returns the number of frozen rows and columns.
 func (s *Sheet) Freeze() (rows, cols int) { return s.frozenRows, s.frozenCols }
 
 // Iter visits cells with values or formulas in row-major order.
 // Iter stops when fn returns false. The callback must not edit the workbook.
 func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
+	s.iter(rng, false, fn)
+}
+
+// IterStyled also visits cells that only have display formatting.
+func (s *Sheet) IterStyled(rng Range, fn func(r, c int, cell Cell) bool) {
+	s.iter(rng, true, fn)
+}
+
+func (s *Sheet) iter(rng Range, styles bool, fn func(r, c int, cell Cell) bool) {
 	top, left, bottom, right := rng.Limits()
 	var rowScratch, colScratch [64]int
 	for _, r := range keysBetween(rowScratch[:0], s.cells, max(0, top), min(MaxRows-1, bottom)) {
@@ -126,7 +152,7 @@ func (s *Sheet) Iter(rng Range, fn func(r, c int, cell Cell) bool) {
 		s.guard.RUnlock()
 		for _, c := range cols {
 			cell := s.Cell(r, c)
-			if (cell.Value.Kind != Empty || cell.Formula != "") && !fn(r, c, cell) {
+			if (cell.Value.Kind != Empty || cell.Formula != "" || styles && cell.StyleID != 0) && !fn(r, c, cell) {
 				return
 			}
 		}
