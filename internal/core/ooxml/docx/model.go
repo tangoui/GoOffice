@@ -104,12 +104,14 @@ type Run struct {
 }
 
 type RunProps struct {
-	StyleID, FontASCII, FontEastAsia       string
-	SizeHalfPt                             int
-	SpacingTwips                           int
-	Bold, Italic, Strike                   bool
-	BoldOff, ItalicOff, StrikeOff          bool
-	Underline, Color, Highlight, VertAlign string
+	StyleID, FontASCII, FontEastAsia           string
+	SizeHalfPt                                 int
+	SpacingTwips                               int
+	Bold, Italic, Strike                       bool
+	BoldOff, ItalicOff, StrikeOff              bool
+	SmallCaps, Hidden, SmallCapsOff, HiddenOff bool
+	Emphasis                                   string
+	Underline, Color, Highlight, VertAlign     string
 }
 
 type Image struct {

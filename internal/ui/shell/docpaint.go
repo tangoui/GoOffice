@@ -280,6 +280,20 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 		}
 	}
 	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	if run.Emphasis != "" && run.Emphasis != "none" {
+		offset := float32(0)
+		for _, glyph := range span.Glyphs {
+			advance := float32(glyph.Advance) * p.scale
+			if advance > 0 {
+				y := baseline - float32(span.SizePt)*p.scale
+				if run.Emphasis == "underDot" {
+					y = baseline + 3*p.scale
+				}
+				p.list.Fill(geom.R(x+offset+advance/2-1, y, 2, 2), geom.Rad(1), ink)
+			}
+			offset += advance
+		}
+	}
 	if run.Underline != "" && run.Underline != "none" || run.RevisionKind == "insert" {
 		wordDrawUnderline(p.list, x, baseline+1, w, run.Underline, ink)
 	}

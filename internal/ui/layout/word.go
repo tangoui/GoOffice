@@ -100,6 +100,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			Text: s, Font: font, SizePt: size, Vertical: VerticalAlign(style.VertAlign),
 			LetterSpacing: pt(style.SpacingTwips),
 			Color:         style.Color, Highlight: style.Highlight, Underline: style.Underline, Strike: style.Strike,
+			SmallCaps: style.SmallCaps, Hidden: style.Hidden, Emphasis: style.Emphasis,
 			RevisionAuthor: author, RevisionKind: revision, CommentIDs: slices.Clone(comments),
 		})
 		offset += utf8.RuneCountInString(s)
