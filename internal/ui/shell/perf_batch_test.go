@@ -1,0 +1,430 @@
+package shell
+
+import (
+	"crypto/sha256"
+	"flag"
+	"fmt"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+	"github.com/tangoui/tango/ui/paint"
+
+	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/store"
+	"gooffice/internal/core/workspace"
+	"gooffice/internal/perfmeasure"
+	"gooffice/internal/ui/command"
+	"gooffice/internal/ui/slideview"
+)
+
+var (
+	perfCorpus = flag.String("perf-corpus", "", "corpus root with docx, xlsx, pptx and pdf subdirectories")
+	perfOutput = flag.String("perf-output", "", "performance artifact directory (defaults to XTEST_ARTIFACT_DIR)")
+	perfOpens  = flag.Int("perf-opens", 7, "opens per corpus case")
+	perfFrames = flag.Int("perf-frames", 100, "scroll frames per corpus case")
+	perfProbe  = flag.Bool("perf-probe", false, "replay display lists and measure PDF bitmap readiness")
+)
+
+type perfSample struct {
+	size int64
+	path string
+}
+
+func selectPerfSamples(dir, ext string) ([]perfSample, error) {
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return nil, err
+	}
+	var samples []perfSample
+	for _, e := range entries {
+		if e.IsDir() || !strings.EqualFold(filepath.Ext(e.Name()), "."+ext) {
+			continue
+		}
+		info, err := e.Info()
+		if err != nil {
+			return nil, err
+		}
+		samples = append(samples, perfSample{info.Size(), filepath.Join(dir, e.Name())})
+	}
+	if len(samples) < 2 {
+		return nil, fmt.Errorf("%s has fewer than two %s files", dir, ext)
+	}
+	slices.SortFunc(samples, func(a, b perfSample) int {
+		if a.size < b.size {
+			return -1
+		}
+		if a.size > b.size {
+			return 1
+		}
+		return strings.Compare(a.path, b.path)
+	})
+	return []perfSample{samples[(len(samples)-1)/2], samples[len(samples)-1]}, nil
+}
+
+func TestPerfBatch(t *testing.T) {
+	if *perfCorpus == "" {
+		t.Skip("set -perf-corpus to run the offscreen suite")
+	}
+	if *perfOpens < 1 || *perfFrames < 1 {
+		t.Fatal("sample counts must be positive")
+	}
+	out := *perfOutput
+	if out == "" {
+		out = os.Getenv("XTEST_ARTIFACT_DIR")
+	}
+	if out == "" {
+		t.Fatal("set -perf-output or XTEST_ARTIFACT_DIR")
+	}
+	var rows []perfmeasure.Row
+	t.Cleanup(func() {
+		if err := perfmeasure.Write(out, "offscreen", rows); err != nil {
+			t.Error(err)
+		}
+	})
+	for _, ext := range []string{"docx", "xlsx", "pptx", "pdf"} {
+		samples, err := selectPerfSamples(filepath.Join(*perfCorpus, ext), ext)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i, sample := range samples {
+			name := ext + "/" + []string{"median", "largest"}[i]
+			t.Run(name, func(t *testing.T) {
+				session := perfRun{t: t, name: name, rows: &rows}
+				t.Cleanup(session.close)
+				session.measure(sample)
+			})
+		}
+	}
+}
+
+type perfRun struct {
+	t          *testing.T
+	name       string
+	rows       *[]perfmeasure.Row
+	s          *Shell
+	driver     *ui.Driver
+	build      time.Duration
+	focusSlide bool
+}
+
+func (p *perfRun) add(metric string, samples []time.Duration, detail string) {
+	*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: metric, Time: perfmeasure.Summarize(samples), Detail: detail})
+}
+
+func (p *perfRun) measure(sample perfSample) {
+	path, err := filepath.Abs(sample.path)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	p.add("fixture", nil, fmt.Sprintf("%s, %d bytes, sha256 %x", filepath.Base(path), sample.size, sha256.Sum256(data)))
+	data = nil
+
+	var first, dispatch, contentFrame, build []time.Duration
+	for i := 0; i < *perfOpens; i++ {
+		p.start()
+		now := time.Now()
+		p.s.OpenPaths([]string{path})
+		dispatch = append(dispatch, time.Since(now))
+		frame, shell := p.waitFirst(path)
+		first = append(first, time.Since(now))
+		contentFrame = append(contentFrame, frame)
+		build = append(build, shell)
+		if i+1 < *perfOpens {
+			p.waitEditable(path)
+			p.close()
+		}
+	}
+	p.add("open.first_view", first, "fresh shell per open, process and font caches shared")
+	p.add("open.dispatch", dispatch, "synchronous OpenPaths wall time")
+	p.add("open.present_frame", contentFrame, "first content frame wall time")
+	p.add("open.shell_draw", build, "Shell.Draw during first content frame")
+	p.waitEditable(path)
+	runtime.GC()
+	current, err := perfmeasure.ReadProcess()
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: "open.process_memory", MemoryMiB: current.MiB(), Detail: current.MemoryMetric + " after GC, shared process"})
+	p.interactions()
+	p.close()
+}
+
+func (p *perfRun) start() {
+	prev := p.s
+	if prev != nil {
+		p.t.Fatal("previous benchmark shell still open")
+	}
+	settings, warnings := store.Open(p.t.TempDir())
+	if len(warnings) != 0 {
+		p.t.Fatal(warnings)
+	}
+	reg := command.New()
+	st := New(reg, workspace.New(), settings)
+	RegisterCommands(reg, st)
+	p.s = st
+	p.driver = ui.NewDriver(func(c *ui.Context) {
+		start := time.Now()
+		st.Draw(c)
+		p.build += time.Since(start)
+		if p.focusSlide {
+			if v := st.activePPT(); v != nil {
+				c.SetFocus(v.focus)
+			}
+			p.focusSlide = false
+		}
+	}, ui.DriverOptions{Width: 1400, Height: 900, Accessibility: true, Theme: NewTangoTheme(false, nil)})
+	st.BindRunner(p.driver.Runner())
+	p.driver.Settle()
+}
+
+func (p *perfRun) close() {
+	if p.s == nil {
+		return
+	}
+	for _, tab := range p.s.ws.Docs() {
+		p.s.releaseXLS(tab)
+	}
+	p.s.ClosePDFs()
+	p.driver.Runner().Close()
+	p.s = nil
+}
+
+func (p *perfRun) waitFirst(path string) (time.Duration, time.Duration) {
+	deadline := time.Now().Add(45 * time.Second)
+	for time.Now().Before(deadline) {
+		before := p.driver.Presented()
+		start := time.Now()
+		p.build = 0
+		p.driver.Frame()
+		elapsed := time.Since(start)
+		tab := p.s.ws.Active()
+		if p.driver.Presented() > before && tab.Path == path && tab.Payload != nil {
+			if v := p.s.activePDF(); v == nil || p.s.pdfImage(v, 0) != nil {
+				return elapsed, p.build
+			}
+		}
+		time.Sleep(time.Millisecond)
+	}
+	p.close()
+	p.t.Fatalf("timed out waiting for the first presented view of %s", path)
+	return 0, 0
+}
+
+func (p *perfRun) waitEditable(path string) {
+	deadline := time.Now().Add(45 * time.Second)
+	for v := p.s.activeDocument(); v != nil && v.editor == nil; v = p.s.activeDocument() {
+		if time.Now().After(deadline) {
+			p.t.Fatalf("timed out waiting to edit %s", path)
+		}
+		time.Sleep(time.Millisecond)
+		p.driver.Frame()
+	}
+}
+
+func (p *perfRun) interactions() {
+	d := p.driver
+	tab := p.s.ws.Active()
+	at := geom.Pt(680, 500)
+	scrollAt := at
+	if tab.Kind == kind.PPT {
+		scrollAt = geom.Pt(100, 480)
+	}
+	var before, after runtime.MemStats
+	frames := make([]time.Duration, *perfFrames)
+	draws := make([]time.Duration, *perfFrames)
+	runtime.ReadMemStats(&before)
+	for i := range frames {
+		d.Advance(time.Second / 60)
+		delta := float32(115)
+		if (i/5)%2 != 0 {
+			delta = -delta
+		}
+		start := time.Now()
+		d.Inject(input.Scroll{Pos: scrollAt, DY: delta})
+		p.build = 0
+		d.Frame()
+		frames[i], draws[i] = time.Since(start), p.build
+	}
+	runtime.ReadMemStats(&after)
+	*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: "scroll.frame", Time: perfmeasure.Summarize(frames), Allocs: float64(after.Mallocs-before.Mallocs) / float64(len(frames)), Detail: "event and one CPU-rendered frame, including background allocations"})
+	p.add("scroll.shell_draw", draws, "Shell.Draw wall time within scroll frame")
+	if *perfProbe {
+		p.replay()
+		if v := p.s.activePDF(); v != nil {
+			p.pdfZoomReady(v, at)
+		}
+	}
+
+	initialZoom := tab.Zoom
+	p.repeat("zoom.ctrl_wheel", 20, func(i int) {
+		delta := float32(-60)
+		if i%2 != 0 {
+			delta = 60
+		}
+		d.Inject(input.Scroll{Pos: at, DY: delta, Mods: input.ModCtrl})
+		d.Frame()
+	})
+	if tab.Zoom != initialZoom {
+		p.t.Errorf("zoom ended at %d, expected %d", tab.Zoom, initialZoom)
+	}
+
+	p.repeat("tab.switch", 20, func(_ int) { d.Key(input.KeyTab, input.ModCtrl) })
+	if p.s.ws.Active() != tab {
+		p.t.Fatal("document tab switch did not return to the source tab")
+	}
+
+	tabs := p.s.wordTabs(tab)
+	if len(tabs) > 1 {
+		first, second := tabs[0], tabs[1]
+		a := p.target(a11y.RoleTab, i18n.T(first.Name))
+		b := p.target(a11y.RoleTab, i18n.T(second.Name))
+		p.repeat("ribbon.switch", 20, func(i int) {
+			if i%2 == 0 {
+				d.Click(b)
+			} else {
+				d.Click(a)
+			}
+		})
+		if tab.RibbonTab != first.Name {
+			p.t.Fatal("ribbon switch did not reach its target")
+		}
+	}
+	p.typing(tab.Kind)
+}
+
+func (p *perfRun) replay() {
+	list := *p.driver.Runner().List()
+	size, scale := p.driver.Runner().FrameMetrics()
+	for _, metric := range []string{"full", "without_images", "without_shadows", "without_text"} {
+		frame := paint.List{Ops: make([]paint.Op, 0, len(list.Ops))}
+		for _, op := range list.Ops {
+			switch op.(type) {
+			case paint.Image:
+				if metric == "without_images" {
+					continue
+				}
+			case paint.ShadowRect:
+				if metric == "without_shadows" {
+					continue
+				}
+			case paint.Text:
+				if metric == "without_text" {
+					continue
+				}
+			}
+			frame.Ops = append(frame.Ops, op)
+		}
+		cpu := paint.NewCPU()
+		if err := cpu.Render(&frame, size, scale); err != nil {
+			p.t.Fatal(err)
+		}
+		p.repeat("replay."+metric, 12, func(_ int) {
+			if err := cpu.Render(&frame, size, scale); err != nil {
+				p.t.Fatal(err)
+			}
+		})
+	}
+}
+
+func (p *perfRun) pdfZoomReady(v *pdfDocument, at geom.Point) {
+	d := p.driver
+	p.repeat("zoom.pdf_exact_bitmap", 6, func(_ int) {
+		d.Inject(input.Scroll{Pos: at, DY: -60, Mods: input.ModCtrl})
+		deadline := time.Now().Add(5 * time.Second)
+		for time.Now().Before(deadline) {
+			d.Frame()
+			for _, key := range v.renderer.lastKeys {
+				if key.Page == v.Current && v.renderer.previous[key.Page] == key {
+					return
+				}
+			}
+			time.Sleep(time.Millisecond)
+		}
+		p.t.Fatal("exact bitmap after zoom did not arrive")
+	})
+	for range 6 {
+		d.Inject(input.Scroll{Pos: at, DY: 60, Mods: input.ModCtrl})
+		d.Frame()
+	}
+}
+
+func (p *perfRun) target(role a11y.Role, name string) geom.Point {
+	n, ok := p.driver.A11yFind(role, name)
+	if !ok {
+		p.t.Fatalf("missing %v %q", role, name)
+	}
+	return center(n.Bounds)
+}
+
+func (p *perfRun) repeat(metric string, n int, action func(int)) {
+	times := make([]time.Duration, n)
+	for i := range times {
+		p.driver.Advance(time.Second / 30)
+		start := time.Now()
+		action(i)
+		times[i] = time.Since(start)
+	}
+	p.add(metric, times, "input dispatch to CPU presentation")
+}
+
+func (p *perfRun) typing(k kind.Kind) {
+	d := p.driver
+	switch k {
+	case kind.DOC:
+		d.Click(p.target(a11y.RoleTextbox, i18n.T("word.documentEditingArea")))
+		if on, _ := d.TextInputActive(); !on {
+			d.Click(geom.Pt(480, 300))
+		}
+	case kind.XLS:
+		n, ok := d.A11yFind(a11y.RoleGrid, i18n.T("sheet.grid.worksheetGrid"))
+		if !ok {
+			p.t.Fatal("worksheet grid not presented")
+		}
+		d.Click(geom.Pt(n.Bounds.X+80, n.Bounds.Y+60))
+		d.Type("a")
+	case kind.PPT:
+		v := p.s.activePPT()
+		for _, slide := range v.p.Slides {
+			found := false
+			for _, shape := range slide.Shapes {
+				if text, ok := shape.(*pptx.SpShape); ok && text.Text != nil {
+					v.goTo(slices.Index(v.p.Slides, slide), false)
+					found = v.startText(text.ID, slideview.Point{}, false)
+					if found {
+						break
+					}
+				}
+			}
+			if found {
+				break
+			}
+		}
+		if v.edit == nil {
+			p.add("input.unavailable", nil, "fixture has no editable text shape")
+			return
+		}
+		p.focusSlide = true
+		d.Frame()
+	default:
+		return
+	}
+	if on, _ := d.TextInputActive(); !on {
+		p.t.Fatalf("%s did not activate text input", k.Label())
+	}
+	p.repeat("input.type", 30, func(_ int) { d.Type("字") })
+}

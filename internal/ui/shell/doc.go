@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 	uilayout "github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/ui/paint"
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
@@ -272,12 +273,20 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 								drawAccessibleWordBoxes(c, page.Footnotes, g.scale)
 								drawAccessibleWordBoxes(c, page.Footer, g.scale)
 							}
-						}, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).Bg(p.Paper)
+						}, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h))
 						if c.A11yEnabled() {
 							box.Semantics(a11y.RoleGroup, "")
 						}
-						if v.mode != wordWeb {
-							box.Shadow(paperShadow())
+						if v.mode == wordWeb || p.Paper.A != 255 {
+							box.Bg(p.Paper)
+							if v.mode != wordWeb {
+								box.Shadow(paperShadow())
+							}
+						} else {
+							box.Paint(func(l *paint.List, r geom.Rect) {
+								paintExposedPaperShadow(l, r, c.Size(), c.PixelScale(), 0, paperShadow())
+								l.Fill(r, geom.Rad(0), p.Paper)
+							})
 						}
 						s.drawWordPage(c, v, i, pages[i], g, box)
 						s.drawWordNoteLinks(c, v, pages[i], g, i)

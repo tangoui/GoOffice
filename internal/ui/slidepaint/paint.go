@@ -95,35 +95,12 @@ func Paint(c PaintTarget, s *pptx.Slide, p *pptx.Presentation, scale float32, op
 	if r.W <= 0 || r.H <= 0 {
 		return
 	}
-	a := painter{c: c, p: p, s: s, theme: p.Theme, scale: scale, opt: opt}
-	bg := s.Background
-	if s.Layout != nil {
-		if m := s.Layout.Master; m != nil {
-			if m.Theme != nil {
-				a.theme = m.Theme
-			}
-			a.mapping = m.ColorMap
-			if bg.Kind == "" {
-				bg = m.Background
-			}
-		}
-		if len(s.Layout.ColorMap) > 0 {
-			a.mapping = s.Layout.ColorMap
-		}
-		if s.Background.Kind == "" && s.Layout.Background.Kind != "" {
-			bg = s.Layout.Background
-		}
-	}
-	if len(s.ColorMap) > 0 {
-		a.mapping = s.ColorMap
-	}
+	bg, theme, mapping := slideAppearance(s, p)
+	a := painter{c: c, p: p, s: s, theme: theme, mapping: mapping, scale: scale, opt: opt}
 	if opt.Origin != (geom.Point{}) {
 		c.Transform(geom.Translate(opt.Origin.X, opt.Origin.Y))
 	}
 	c.Clip(r, geom.Rad(0))
-	if bg.Kind == "" {
-		bg = dml.Paint{Kind: "solidFill", Color: dml.Color{Kind: "schemeClr", Value: "bg1"}}
-	}
 	a.fill(nil, r, bg)
 	if s.Layout != nil && s.ShowMasterShapes {
 		if master := s.Layout.Master; master != nil && s.Layout.ShowMasterShapes {
@@ -144,6 +121,42 @@ func Paint(c PaintTarget, s *pptx.Slide, p *pptx.Presentation, scale float32, op
 	if opt.Origin != (geom.Point{}) {
 		c.Pop()
 	}
+}
+
+// HasOpaqueBackground reports whether the slide paints a solid opaque fill over its full bounds.
+func HasOpaqueBackground(s *pptx.Slide, p *pptx.Presentation) bool {
+	bg, theme, mapping := slideAppearance(s, p)
+	return bg.Kind == "solidFill" && ResolveColor(bg.Color, theme, mapping).A == 255
+}
+
+func slideAppearance(s *pptx.Slide, p *pptx.Presentation) (dml.Paint, *dml.Theme, ColorMap) {
+	theme := p.Theme
+	var mapping ColorMap
+	bg := s.Background
+	if s.Layout != nil {
+		if m := s.Layout.Master; m != nil {
+			if m.Theme != nil {
+				theme = m.Theme
+			}
+			mapping = m.ColorMap
+			if bg.Kind == "" {
+				bg = m.Background
+			}
+		}
+		if len(s.Layout.ColorMap) > 0 {
+			mapping = s.Layout.ColorMap
+		}
+		if s.Background.Kind == "" && s.Layout.Background.Kind != "" {
+			bg = s.Layout.Background
+		}
+	}
+	if len(s.ColorMap) > 0 {
+		mapping = s.ColorMap
+	}
+	if bg.Kind == "" {
+		bg = dml.Paint{Kind: "solidFill", Color: dml.Color{Kind: "schemeClr", Value: "bg1"}}
+	}
+	return bg, theme, mapping
 }
 
 func Thumbnail(s *pptx.Slide, p *pptx.Presentation, width, height int, opt Opt) *image.RGBA {

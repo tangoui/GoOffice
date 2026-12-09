@@ -61,6 +61,14 @@ type pdfRenderer struct {
 	queue    pdfRenderQueue
 	lastKeys []cache.Key
 	previous map[int]cache.Key
+	zoom     int
+}
+
+func pdfImageDelay(previous, zoom int) time.Duration {
+	if previous != zoom {
+		return 12 * time.Millisecond
+	}
+	return 45 * time.Millisecond
 }
 
 func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32) {
@@ -76,19 +84,27 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 	if slices.Equal(keys, d.renderer.lastKeys) {
 		return
 	}
-	first := len(d.renderer.lastKeys) == 0
+	delay := pdfImageDelay(d.renderer.zoom, d.Zoom)
+	if len(d.renderer.lastKeys) == 0 {
+		delay = 0
+	}
 	d.renderer.lastKeys = keys
+	d.renderer.zoom = d.Zoom
 	var missing []int
 	for i, key := range keys {
 		if _, ok := s.pdf.images.Get(key); ok {
 			d.renderer.previous[key.Page] = key
 		} else {
-			missing = append(missing, i)
+			if key.Page == d.Current {
+				missing = append([]int{i}, missing...)
+			} else {
+				missing = append(missing, i)
+			}
 		}
 	}
-	delay := 45 * time.Millisecond
-	if first {
-		delay = 0
+	if len(missing) == 0 {
+		d.renderer.queue.stop()
+		return
 	}
 	post, images := s.pdf.post, s.pdf.images
 	d.renderer.queue.request(delay, missing, func(ctx context.Context, i int) {
