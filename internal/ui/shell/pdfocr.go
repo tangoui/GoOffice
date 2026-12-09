@@ -48,7 +48,7 @@ func ocrPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 	}); err != nil {
 		return pdfToolResult{}, err
 	}
-	e, err := sharedPDFEngine()
+	e, err := compiledPDFEngine()
 	if err != nil {
 		return pdfToolResult{}, err
 	}

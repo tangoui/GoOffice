@@ -64,6 +64,7 @@ type Master struct {
 	Shapes         []Shape
 	Layouts        []*Layout
 	Theme          *dml.Theme
+	textStyles     *xmlx.Node
 }
 
 type Shape interface{ isShape() }

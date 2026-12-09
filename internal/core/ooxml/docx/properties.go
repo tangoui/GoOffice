@@ -41,7 +41,9 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 	}
 	spacing := n.Child(ns, "spacing")
 	p.SpacingBeforeTwips = spacing.Int(ns, "before")
+	p.SpacingBeforeSet = spacing.Get(ns, "before") != ""
 	p.SpacingAfterTwips = spacing.Int(ns, "after")
+	p.SpacingAfterSet = spacing.Get(ns, "after") != ""
 	p.LineRule = LineRule(spacing.Get(ns, "lineRule"))
 	p.Line = spacing.Int(ns, "line")
 	num := n.Child(ns, "numPr")
@@ -163,6 +165,7 @@ func (d *Document) readTable(n *xmlx.Node, part *partState) *Table {
 	props := n.Child(ns, "tblPr")
 	w := props.Child(ns, "tblW")
 	t := &Table{state: nodeState{source: n, part: part}, Props: TableProps{
+		Align:   Align(props.Child(ns, "jc").Get(ns, "val")),
 		StyleID: props.Child(ns, "tblStyle").Get(ns, "val"), Width: w.Int(ns, "w"), WidthType: w.Get(ns, "type"),
 		IndentTwips: props.Child(ns, "tblInd").Int(ns, "w"), Borders: d.readBorders(props.Child(ns, "tblBorders"))}}
 	for _, col := range n.Child(ns, "tblGrid").Elements(ns, "gridCol") {

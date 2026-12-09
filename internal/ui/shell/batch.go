@@ -189,7 +189,7 @@ func (s *Shell) startBatch(d *batchView) {
 		var result batch.Report
 		var err error
 		if req.Operation == batch.Convert || req.Operation == batch.Watermark {
-			eng, err = sharedPDFEngine()
+			eng, err = compiledPDFEngine()
 		}
 		if err == nil {
 			result, err = batch.Run(ctx, eng, req, func(p batch.Progress) { post(func() { d.progress = p }) })

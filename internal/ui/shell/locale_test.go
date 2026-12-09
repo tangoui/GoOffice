@@ -3,14 +3,12 @@ package shell
 import (
 	"os"
 	"strings"
-	"sync"
 	"testing"
 
 	"github.com/tangoui/tango/ui/a11y"
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/store"
 )
 
@@ -58,19 +56,5 @@ func TestSwitchLocaleRedraws(t *testing.T) {
 
 func TestMain(m *testing.M) {
 	i18n.SetLocale("zh-CN")
-	var pdf engine.Engine
-	if os.Getenv("GOOFFICE_PERF_ASSERT") != "1" {
-		// Functional tests repeatedly export office documents through PDFium.
-		// Compile the same module once so that those tests remain practical.
-		sharedPDFEngine = sync.OnceValues(func() (engine.Engine, error) {
-			var err error
-			pdf, err = engine.New(engine.Options{})
-			return pdf, err
-		})
-	}
-	code := m.Run()
-	if pdf != nil {
-		_ = pdf.Close()
-	}
-	os.Exit(code)
+	os.Exit(m.Run())
 }

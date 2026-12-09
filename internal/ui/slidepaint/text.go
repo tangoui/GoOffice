@@ -57,9 +57,26 @@ func InheritPlaceholder(slide *pptx.Slide, shape *pptx.SpShape) *pptx.SpShape {
 	if shape.Text != nil {
 		body := *shape.Text
 		body.Paras = slices.Clone(body.Paras)
+		for _, template := range []*pptx.SpShape{l, m} {
+			if template == nil || template.Text == nil {
+				continue
+			}
+			if body.Anchor == "" {
+				body.Anchor = template.Text.Anchor
+			}
+			if body.Vertical == "" {
+				body.Vertical = template.Text.Vertical
+			}
+			if body.Fit == "" {
+				body.Fit, body.FontScale = template.Text.Fit, template.Text.FontScale
+			}
+		}
 		for i, para := range body.Paras {
 			para.Runs = slices.Clone(para.Runs)
 			def := paraDefault(shape.Text, para)
+			if para.Align == "" {
+				para.Align = paragraphListLevel(shape.Text, para.Level).Get("", "algn")
+			}
 			for _, template := range []*pptx.SpShape{l, m} {
 				if template == nil || template.Text == nil {
 					continue
@@ -68,6 +85,9 @@ func InheritPlaceholder(slide *pptx.Slide, shape *pptx.SpShape) *pptx.SpShape {
 					ref := template.Text.Paras[min(i, len(template.Text.Paras)-1)]
 					if para.Align == "" {
 						para.Align = ref.Align
+						if para.Align == "" {
+							para.Align = paragraphListLevel(template.Text, para.Level).Get("", "algn")
+						}
 					}
 					def = mergeRun(def, paraDefault(template.Text, ref))
 					if len(ref.Runs) > 0 {
@@ -77,6 +97,12 @@ func InheritPlaceholder(slide *pptx.Slide, shape *pptx.SpShape) *pptx.SpShape {
 					def = mergeRun(def, paraDefault(template.Text, para))
 				}
 			}
+			masterStyle := slide.Layout.Master.TextLevelStyle(shape.Placeholder.Type, para.Level)
+			ns := drawingNS(masterStyle)
+			if para.Align == "" {
+				para.Align = masterStyle.Get("", "algn")
+			}
+			def = mergeRun(def, dml.ReadRunProps(masterStyle.Child(ns, "defRPr"), ns))
 			for j, run := range para.Runs {
 				para.Runs[j] = mergeRun(run, def)
 			}
@@ -118,12 +144,17 @@ func drawingNS(n *xmlx.Node) string {
 	return dml.Namespace
 }
 
+func paragraphListLevel(body *dml.TextBody, level int) *xmlx.Node {
+	source := body.Source()
+	ns := drawingNS(source)
+	return source.Child(ns, "lstStyle").Child(ns, fmt.Sprintf("lvl%dpPr", level+1))
+}
+
 func paraDefault(body *dml.TextBody, p dml.Para) dml.Run {
 	source := body.Source()
 	ns := drawingNS(source)
 	props := p.Source().Child(ns, "pPr")
-	styles := source.Child(ns, "lstStyle")
-	level := styles.Child(ns, fmt.Sprintf("lvl%dpPr", p.Level+1))
+	level := paragraphListLevel(body, p.Level)
 	local := dml.ReadRunProps(props.Child(ns, "defRPr"), ns)
 	local = mergeRun(local, dml.ReadRunProps(level.Child(ns, "defRPr"), ns))
 	return mergeRun(local, dml.ReadRunProps(p.Source().Child(ns, "endParaRPr"), ns))
