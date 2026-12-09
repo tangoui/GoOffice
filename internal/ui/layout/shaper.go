@@ -11,6 +11,12 @@ type Glyph struct {
 	Rune    rune
 	Advance float64
 	Cluster int
+	// Ink is relative to the glyph baseline in points.
+	InkAscent, InkDescent float64
+}
+
+type inkShaper interface {
+	ShapeInk(text []rune, font FontSpec, sizePt float64) []Glyph
 }
 
 // Shaper measures a run of text. Clusters use logical rune offsets into text.

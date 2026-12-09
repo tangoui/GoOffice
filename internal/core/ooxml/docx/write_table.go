@@ -83,7 +83,10 @@ func (d *Document) writeTable(parent *xmlx.Node, table *Table) xmlx.Node {
 					d.attr(&shd, "fill", cell.Shading)
 					props.Children = append(props.Children, shd)
 				}
-				d.patchTableProperties(&tc, "tcPr", props, []string{"gridSpan", "vMerge", "tcBorders", "shd"})
+				if cell.VAlign != "" {
+					props.Children = append(props.Children, d.val(&props, "vAlign", cell.VAlign))
+				}
+				d.patchTableProperties(&tc, "tcPr", props, []string{"gridSpan", "vMerge", "tcBorders", "shd", "vAlign"})
 				if len(cell.Blocks) == 0 {
 					cell.Blocks = []Block{&Paragraph{}}
 				}

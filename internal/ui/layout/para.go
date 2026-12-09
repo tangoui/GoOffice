@@ -63,6 +63,8 @@ type ParaProps struct {
 	TabStops                             []float64 // Points from the start margin, in any order.
 	DefaultTab                           float64
 	ListLabel                            string
+	gridPitch                            float64
+	containInk                           bool
 }
 
 type Para struct {
@@ -111,13 +113,14 @@ type runMetrics struct {
 }
 
 type paragraphLayout struct {
-	text     []rune
-	runs     []Run
-	metrics  []runMetrics
-	clusters []cluster
-	breaks   []breakKind
-	props    ParaProps
-	label    *Span
+	text      []rune
+	runs      []Run
+	metrics   []runMetrics
+	clusters  []cluster
+	breaks    []breakKind
+	props     ParaProps
+	label     *Span
+	shapedInk bool
 }
 
 func LayoutPara(p Para, width float64, sh Shaper) ParaBox {
@@ -182,6 +185,8 @@ func newParagraphLayout(p Para, sh Shaper) paragraphLayout {
 	work := paragraphLayout{
 		props: p.Props, runs: p.Runs, metrics: make([]runMetrics, max(1, len(p.Runs))),
 	}
+	_, work.shapedInk = sh.(inkShaper)
+	work.shapedInk = work.shapedInk && p.Props.containInk
 	if len(p.Runs) == 0 {
 		work.metrics[0] = measureRun(Run{}, sh)
 	}
@@ -288,7 +293,12 @@ func (p *paragraphLayout) addRun(start, run int, sh Shaper) {
 				size *= .8
 			}
 		}
-		glyphs := sh.Shape(display, style.Font, size)
+		var glyphs []Glyph
+		if p.shapedInk {
+			glyphs = sh.(inkShaper).ShapeInk(display, style.Font, size)
+		} else {
+			glyphs = sh.Shape(display, style.Font, size)
+		}
 		if !sort.SliceIsSorted(glyphs, func(a, b int) bool { return glyphs[a].Cluster < glyphs[b].Cluster }) {
 			sort.SliceStable(glyphs, func(a, b int) bool { return glyphs[a].Cluster < glyphs[b].Cluster })
 		}
@@ -408,16 +418,34 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 	}
 	line.Ascent, line.Descent = m.ascent, m.descent
 	gaps := 0
+	var inkAscent, inkDescent float64
 	for i := start; i < end; i++ {
 		c := p.clusters[i]
 		m := p.metrics[c.run]
 		line.Width += c.used
 		line.Ascent, line.Descent = max(line.Ascent, m.ascent), max(line.Descent, m.descent)
+		if p.props.containInk {
+			a, d := p.clusterInk(c, m)
+			inkAscent, inkDescent = max(inkAscent, a), max(inkDescent, d)
+		}
 		if i+1 < end && p.justificationGap(i) {
 			gaps++
 		}
 	}
 	line.Height = p.lineHeight(line.Ascent + line.Descent)
+	if p.props.containInk {
+		if label != nil {
+			inkAscent, inkDescent = max(inkAscent, p.metrics[0].ascent), max(inkDescent, p.metrics[0].descent)
+		}
+		if inkAscent+inkDescent > 0 {
+			// Keep the specified line advance when the actual ink fits.
+			// The font's typographic metrics can include extra leading.
+			const clearance = .25
+			line.Height = max(line.Height, inkAscent+inkDescent+2*clearance)
+			line.Ascent = max(inkAscent+clearance, min(line.Ascent, line.Height-inkDescent-clearance))
+			line.Descent = inkDescent
+		}
+	}
 	extra := max(0, available-line.Width)
 	gap := 0.0
 	switch p.props.Align {
@@ -466,6 +494,31 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 	return line
 }
 
+func (p *paragraphLayout) clusterInk(c cluster, m runMetrics) (ascent, descent float64) {
+	run := p.runs[c.run]
+	switch {
+	case run.Hidden, len(c.glyphs) == 0 && run.Object == nil:
+		return 0, 0
+	case run.Object != nil, c.typography != nil, !p.shapedInk:
+		return m.ascent, m.descent
+	}
+	for _, glyph := range c.glyphs {
+		ascent = max(ascent, glyph.InkAscent+m.rise)
+		descent = max(descent, glyph.InkDescent-m.rise)
+	}
+	if run.Underline != "" && run.Underline != "none" || run.RevisionKind == "insert" {
+		descent = max(descent, 2-m.rise)
+	}
+	if run.Emphasis != "" && run.Emphasis != "none" {
+		if run.Emphasis == "underDot" {
+			descent = max(descent, 5-m.rise)
+		} else {
+			ascent = max(ascent, m.size+m.rise)
+		}
+	}
+	return ascent, descent
+}
+
 func (p *paragraphLayout) justificationGap(i int) bool {
 	// The Unicode breaker permits spaces and inter-character CJK gaps. It
 	// prohibits gaps that would detach opening or closing punctuation.
@@ -479,13 +532,17 @@ func (p *paragraphLayout) lineHeight(natural float64) float64 {
 	case LineExact:
 		return max(0.01, spacing)
 	case LineAtLeast:
-		return max(natural, spacing)
+		natural = max(natural, spacing)
 	default:
 		if spacing <= 0 {
 			spacing = 1
 		}
-		return natural * spacing
+		natural *= spacing
 	}
+	if pitch := p.props.gridPitch; pitch > 0 {
+		return math.Ceil(natural/pitch-1e-8) * pitch
+	}
+	return natural
 }
 
 func (b ParaBox) HitTest(x, y float64) int {

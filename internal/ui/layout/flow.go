@@ -284,7 +284,7 @@ func (p *paginator) addEndnotes() {
 
 func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields fieldContext) ([]Box, float64) {
 	var boxes []Box
-	var y float64
+	var y, previousAfter float64
 	for i, b := range blocks {
 		var childPath []int
 		if path != nil {
@@ -292,10 +292,14 @@ func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields
 		}
 		switch node := b.(type) {
 		case *docx.Paragraph:
-			key := paraKey{node, width, l.labels[node]}
+			key := paraKey{p: node, width: width, label: l.labels[node]}
 			m, ok := l.cache[key]
-			if !ok || fields.anchor != nil {
+			if !ok || fields.anchor != nil || fields.inCell {
 				m = l.paragraph(node, width, l.sh, fields.shift(0, y), nil)
+			}
+			if fields.inCell {
+				y -= min(previousAfter, max(0, pt(m.props.SpacingBeforeTwips)))
+				previousAfter = max(0, pt(m.props.SpacingAfterTwips))
 			}
 			for _, image := range m.floats {
 				image.Path = childPath
@@ -307,6 +311,7 @@ func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields
 			boxes = append(boxes, p)
 			y += p.Height
 		case *docx.Table:
+			previousAfter = 0
 			available := tableAvailableWidth(node, width)
 			columns := tableColumns(node, available)
 			x := tableOffset(node, width, columns[len(columns)-1])
@@ -314,6 +319,7 @@ func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields
 			boxes = append(boxes, table.fragment(0, table.height(), x, y, false))
 			y += table.height()
 		case *docx.SDT:
+			previousAfter = 0
 			child, h := l.stack(node.Blocks, childPath, width, fields.shift(0, y))
 			boxes = append(boxes, moveBoxes(child, 0, y)...)
 			y += h

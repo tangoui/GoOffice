@@ -22,6 +22,7 @@ type fieldContext struct {
 	page, pages int
 	headings    []Heading
 	anchor      *anchorGeometry
+	inCell      bool
 }
 
 func (f fieldContext) shift(x, y float64) fieldContext {
@@ -86,10 +87,17 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 	if props.LineRule == "" || props.LineRule == "auto" {
 		word.Props.LineSpacing = float64(props.Line) / 240
 	}
-	if fields.grid.Type == "lines" || fields.grid.Type == "linesAndChars" {
-		word.Props.LineRule, word.Props.LineSpacing = LineAtLeast, pt(fields.grid.LinePitch)
+	word.Props.containInk = fields.inCell
+	snaps := !fields.inCell
+	if props.SnapToGrid != nil {
+		snaps = *props.SnapToGrid
 	}
-	word.Props.CharacterPitch = fields.grid.CharacterPitch(11)
+	if snaps {
+		if fields.grid.Type == "lines" || fields.grid.Type == "linesAndChars" {
+			word.Props.gridPitch = pt(fields.grid.LinePitch)
+		}
+		word.Props.CharacterPitch = fields.grid.CharacterPitch(11)
+	}
 	switch props.Align {
 	case "both", "distribute":
 		word.Props.Align = AlignJustify

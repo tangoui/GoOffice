@@ -97,6 +97,9 @@ func mergeParagraph(base, next docx.ParaProps) docx.ParaProps {
 	if next.WidowControl != nil {
 		base.WidowControl = next.WidowControl
 	}
+	if next.SnapToGrid != nil {
+		base.SnapToGrid = next.SnapToGrid
+	}
 	base.KeepNext = base.KeepNext || next.KeepNext
 	base.PageBreakBefore = base.PageBreakBefore || next.PageBreakBefore
 	return base

@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"math"
 	"testing"
 
 	"gooffice/internal/core/ooxml/docx"
@@ -36,5 +37,25 @@ func TestManuscriptGrid(t *testing.T) {
 	p := page.Body[0].(ParaBox)
 	if len(p.Lines) != 2 || p.Lines[0].End != 5 || p.Lines[0].Height < float64(grid.LinePitch)/20 {
 		t.Fatalf("expected five-character lines aligned to the grid: %+v", p.Lines)
+	}
+}
+
+func TestManuscriptGridPreservesParagraphLineRules(t *testing.T) {
+	doc := docx.New()
+	doc.Sections[0].Grid = docx.ManuscriptGrid{Type: "lines", LinePitch: 300}
+	off := false
+	for _, props := range []docx.ParaProps{
+		{Line: 200, LineRule: "exact"},
+		{Line: 600, LineRule: "atLeast"},
+		{Line: 360, LineRule: "auto", SnapToGrid: &off},
+		{Line: 360, LineRule: "auto"},
+	} {
+		doc.InsertParagraph(len(doc.Body), &docx.Paragraph{Props: props, Inlines: []docx.Inline{&docx.Run{Text: "Text", Props: docx.RunProps{SizeHalfPt: 24}}}})
+	}
+	page := LayoutDoc(doc, fakeShaper{}, Options{}).Pages[0]
+	for i, want := range []float64{10, 30, 18, 30} {
+		if got := page.Body[i].(ParaBox).Lines[0].Height; math.Abs(got-want) > 1e-8 {
+			t.Errorf("paragraph %d line height = %g, want %g", i, got, want)
+		}
 	}
 }

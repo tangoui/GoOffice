@@ -55,6 +55,10 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 		v := on(widow, ns)
 		p.WidowControl = &v
 	}
+	if snap := n.Child(ns, "snapToGrid"); snap != nil {
+		v := on(snap, ns)
+		p.SnapToGrid = &v
+	}
 	for _, tab := range n.Child(ns, "tabs").Elements(ns, "tab") {
 		if tab.Get(ns, "val") != "clear" {
 			p.TabStopsTwips = append(p.TabStopsTwips, tab.Int(ns, "pos"))
@@ -193,7 +197,8 @@ func (d *Document) readTable(n *xmlx.Node, part *partState) *Table {
 		for _, cell := range rowNode.Elements(ns, "tc") {
 			p := cell.Child(ns, "tcPr")
 			c := TableCell{state: nodeState{source: cell, part: part}, GridSpan: max(1, p.Child(ns, "gridSpan").Int(ns, "val")),
-				Shading: p.Child(ns, "shd").Get(ns, "fill"), Borders: d.readBorders(p.Child(ns, "tcBorders")),
+				Shading: p.Child(ns, "shd").Get(ns, "fill"), VAlign: p.Child(ns, "vAlign").Get(ns, "val"),
+				Borders: d.readBorders(p.Child(ns, "tcBorders")),
 				Margins: d.readCellMargins(p.Child(ns, "tcMar")), Blocks: d.readBlocks(cell, part, "tcPr")}
 			if m := p.Child(ns, "vMerge"); m != nil {
 				c.VMerge = m.Get(ns, "val")
