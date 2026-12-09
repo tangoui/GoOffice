@@ -1,0 +1,134 @@
+package shell
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"gooffice/internal/core/odf"
+	"gooffice/internal/core/ooxml/docx"
+	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/sheet"
+	"gooffice/internal/core/textformat"
+)
+
+var openFormatPasswordError = errors.New("此格式无法保留打开密码，请选择 Office 文档格式")
+
+func loadWordFile(ctx context.Context, path string) (*docx.Document, textformat.Format, textformat.Encoding, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, textformat.Unknown, "", err
+	}
+	head, err := io.ReadAll(io.LimitReader(file, 8192))
+	file.Close()
+	if err != nil {
+		return nil, textformat.Unknown, "", err
+	}
+	if textformat.Sniff(path, head) != textformat.Unknown {
+		return textformat.Open(path)
+	}
+	switch extension(path) {
+	case ".odt":
+		doc, err := odf.OpenText(ctx, path)
+		return doc, textformat.Unknown, "", err
+	case ".docx":
+		doc, err := docx.Open(ctx, path)
+		return doc, textformat.Unknown, "", err
+	default:
+		return nil, textformat.Unknown, "", fmt.Errorf("暂不支持此文字格式")
+	}
+}
+
+func wordTextExtension(format textformat.Format) string {
+	switch format {
+	case textformat.RTF:
+		return ".rtf"
+	case textformat.TXT:
+		return ".txt"
+	case textformat.HTML:
+		return ".html"
+	}
+	return ""
+}
+
+func writableWordExtension(ext string) bool {
+	switch ext {
+	case ".docx", ".odt", ".rtf", ".txt", ".html", ".htm":
+		return true
+	}
+	return false
+}
+
+func writeWordFile(ctx context.Context, path string, doc *docx.Document, encoding textformat.Encoding, password string) error {
+	switch extension(path) {
+	case ".odt":
+		if password != "" {
+			return openFormatPasswordError
+		}
+		return odf.SaveText(ctx, path, doc)
+	case ".rtf", ".txt", ".html", ".htm":
+		if password != "" {
+			return openFormatPasswordError
+		}
+		return textformat.Save(ctx, path, doc, encoding)
+	default:
+		return doc.SaveWithPassword(ctx, path, password)
+	}
+}
+
+func loadSheetFile(ctx context.Context, path string) (*sheet.Workbook, error) {
+	if extension(path) == ".ods" {
+		return odf.OpenSheet(ctx, path)
+	}
+	return sheet.Open(ctx, path)
+}
+
+func writeSheetFile(ctx context.Context, path string, book *sheet.Workbook, password string) error {
+	if extension(path) != ".ods" {
+		return book.SaveWithPassword(ctx, path, password)
+	}
+	if password != "" {
+		return openFormatPasswordError
+	}
+	if err := odf.SaveSheet(ctx, path, book); err != nil {
+		return err
+	}
+	book.MarkSaved()
+	return nil
+}
+
+func loadPresentationFile(ctx context.Context, path string) (*pptx.Presentation, error) {
+	if extension(path) == ".odp" {
+		return odf.OpenPresentation(ctx, path)
+	}
+	return pptx.Open(ctx, path)
+}
+
+func writePresentationFile(ctx context.Context, path string, deck *pptx.Presentation, password string) error {
+	if extension(path) == ".odp" {
+		if password != "" {
+			return openFormatPasswordError
+		}
+		return odf.SavePresentation(ctx, path, deck)
+	}
+	return deck.SaveWithPassword(ctx, path, password)
+}
+
+func extension(name string) string {
+	return strings.ToLower(filepath.Ext(name))
+}
+
+func formatDefaultName(title, current, standard, open string) string {
+	ext := standard
+	if extension(current) == open {
+		ext = open
+	}
+	if extension(title) == standard || extension(title) == open {
+		title = strings.TrimSuffix(title, filepath.Ext(title))
+	}
+	return title + ext
+}

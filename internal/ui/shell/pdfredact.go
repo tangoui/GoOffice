@@ -21,7 +21,7 @@ type pdfRedactView struct {
 }
 
 func (s *Shell) registerPDFRedaction(add func(command.Command)) {
-	enabled := func() bool { return s.activePDF() != nil }
+	enabled := s.pdfEditable
 	add(command.Command{ID: "pd:redact", Label: "密文", Enabled: enabled, Run: func(string) {
 		s.setPDFTool(s.activePDF(), "redact")
 	}})

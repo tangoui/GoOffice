@@ -14,7 +14,6 @@ import (
 
 	"gooffice/internal/core/convert/markdown"
 	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/pdfview"
 	"gooffice/internal/ui/widget"
@@ -55,7 +54,7 @@ func (s *Shell) openXLS(name string) error {
 	if err != nil {
 		return err
 	}
-	book, err := sheet.Open(context.Background(), path)
+	book, err := loadSheetFile(context.Background(), path)
 	if err != nil {
 		return err
 	}
@@ -117,7 +116,11 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 			return false
 		}
 		base := strings.TrimSuffix(x.doc.Title, filepath.Ext(x.doc.Title))
-		out, err := s.xlsOutput(base + ".xlsx")
+		defaultExt := ".xlsx"
+		if extension(path) == ".ods" {
+			defaultExt = ".ods"
+		}
+		out, err := s.xlsOutput(base + defaultExt)
 		if err != nil {
 			if !errors.Is(err, dialog.ErrCanceled) {
 				xlsToast(err)
@@ -131,12 +134,12 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		}
 		switch strings.ToLower(filepath.Ext(path)) {
 		case ".pdf":
-			return saveAs && !closeAfter && s.saveOfficePDFPath(path)
+			return saveAs && !closeAfter && s.saveOfficePDFPath(x.doc, path)
 		case "":
-			path += ".xlsx"
-		case ".xlsx", ".csv":
+			path += defaultExt
+		case ".xlsx", ".csv", ".ods":
 		default:
-			widget.Toast("请选择 .xlsx、.csv 或 .pdf 文件")
+			widget.Toast("请选择 .xlsx、.csv、.ods 或 .pdf 文件")
 			return false
 		}
 		if open := s.ws.FindPath(path); open != nil && open != x.doc {
@@ -166,7 +169,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 }
 
 func (s *Shell) writeXLS(x *xlsDocument, path string) error {
-	if err := x.book.SaveWithPassword(context.Background(), path, s.officePasswords[x.doc]); err != nil {
+	if err := writeSheetFile(context.Background(), path, x.book, s.officePasswords[x.doc]); err != nil {
 		return fmt.Errorf("保存失败：%w", err)
 	}
 	var err error

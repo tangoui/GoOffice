@@ -46,7 +46,7 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 		cursor = input.CursorText
 	case "select":
 		cursor = input.CursorText
-		if p, ok := c.Pointer(); ok && r.Contains(p) && !v.HideAnnots {
+		if p, ok := c.Pointer(); ok && r.Contains(p) && !v.HideAnnots && v.fixed == nil {
 			if a := s.pdfAnnotAt(v, pb, r, p); a != nil {
 				cursor = input.CursorMove
 				if a.ID == v.SelectedAnnot && annotHandle(pb.DisplayRect(r, a.Rect)).Contains(p) {
@@ -69,7 +69,7 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 				continue
 			}
 			var selected *pdfAnnotation
-			if tool == "select" && !v.HideAnnots {
+			if tool == "select" && !v.HideAnnots && v.fixed == nil {
 				s.loadPDFAnnots(v)
 				selected = s.pdfAnnotAt(v, pb, r, e.Pos)
 			}
@@ -473,6 +473,13 @@ func (s *Shell) openPDFLink(v *pdfDocument, a pdfAnnotation) {
 }
 
 func (s *Shell) pdfPageMenu(c *ui.Context, v *pdfDocument, page int) []widget.MenuItem {
+	if v.fixed != nil {
+		return []widget.MenuItem{
+			{Label: "复制文字", Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
+			{Label: "打印…", Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
+			{Label: "文档属性", Icon: "info", Run: func() { v.infoOpen = true }},
+		}
+	}
 	return []widget.MenuItem{
 		{Label: "复制文字", Icon: "copy", Shortcut: "⌘C", Disabled: v.Selection.Text == "", Run: func() { copyPDFSelection(v, c.Window().WriteClipboard) }},
 		{Label: "高亮所选文字", Icon: "hl", Disabled: v.Selection.Text == "", Run: func() {

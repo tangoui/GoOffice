@@ -23,6 +23,7 @@ import (
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindWordSave(app, surface)
+	s.bindOFDOutput(app, surface)
 	s.bindPPTShow(app)
 	s.bindPPTSave(app, surface)
 	surface.OnClosed(func() {
@@ -37,6 +38,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 			Filters: []dialog.FileFilter{
 				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
 				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
+				{Name: "OpenDocument 表格", Patterns: []string{"*.ods"}},
 				{Name: "PDF", Patterns: []string{"*.pdf"}},
 			},
 		})
@@ -86,7 +88,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx"}}}
+		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}
@@ -281,7 +283,7 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.properties.open || s.protection.open || s.lockedOffice.open || s.templates.open || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
+	if s.settingsOpen || s.properties.open || s.protection.open || s.lockedOffice.open || s.templates.open || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.docSave.text.open || s.pptSave.open || widget.MenuOpen(c) {
 		return
 	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {

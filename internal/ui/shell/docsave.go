@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
 )
@@ -19,20 +20,38 @@ type wordSaveState struct {
 	pick                     func(name string) (string, error)
 	conflict                 *workspace.Doc
 	conflictOpen, closeAfter bool
+	text                     wordTextSave
 }
 
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "Word 文档", Patterns: []string{"*.docx"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
+			Filters: []dialog.FileFilter{
+				{Name: "Word 文档", Patterns: []string{"*.docx"}},
+				{Name: "OpenDocument 文字", Patterns: []string{"*.odt"}},
+				{Name: "RTF 文档", Patterns: []string{"*.rtf"}},
+				{Name: "纯文本", Patterns: []string{"*.txt"}},
+				{Name: "HTML 网页", Patterns: []string{"*.html", "*.htm"}},
+				{Name: "PDF", Patterns: []string{"*.pdf"}},
+			}})
 	}
 }
 
 func (s *Shell) canSaveDocument() bool {
-	return s.activePDF() != nil || s.wordReady() || s.xlsReady() || s.activePPT() != nil
+	return s.pdfEditable() || s.wordReady() || s.xlsReady() || s.activePPT() != nil
+}
+
+func (s *Shell) canSaveAsDocument() bool {
+	return s.activePDF() != nil || s.canSaveDocument()
 }
 
 func (s *Shell) saveActiveDocument(saveAs bool) {
+	if v := s.activePDF(); v != nil && v.fixed != nil {
+		if saveAs {
+			s.exportOfficePDF()
+		}
+		return
+	}
 	doc := s.ws.Active()
 	if v := s.activePPT(); v != nil {
 		s.savePPT(doc, v, saveAs, false, false)
@@ -49,21 +68,34 @@ func (s *Shell) saveActiveDocument(saveAs bool) {
 
 func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite, closeAfter bool) bool {
 	path := doc.Path
+	formatExt := wordTextExtension(v.textFormat)
+	if formatExt != "" && formatExt != extension(path) && !(formatExt == ".html" && extension(path) == ".htm") {
+		saveAs = true
+	}
 	if saveAs || path == "" {
 		if s.docSave.pick == nil {
 			return false
 		}
 		var err error
-		path, err = s.docSave.pick(wordDocumentDefaultName(doc.Title))
+		defaultExt := extension(path)
+		if formatExt != "" {
+			defaultExt = formatExt
+		}
+		if !writableWordExtension(defaultExt) {
+			defaultExt = ".docx"
+		}
+		base := strings.TrimSuffix(doc.Title, filepath.Ext(doc.Title))
+		defaultName := base + defaultExt
+		path, err = s.docSave.pick(defaultName)
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
 		}
 		if saveAs && !closeAfter && strings.EqualFold(filepath.Ext(path), ".pdf") {
-			return s.saveOfficePDFPath(path)
+			return s.saveOfficePDFPath(doc, path)
 		}
-		if !strings.EqualFold(filepath.Ext(path), ".docx") {
-			path += ".docx"
+		if !writableWordExtension(extension(path)) {
+			path += extension(defaultName)
 		}
 		path, err = filepath.Abs(path)
 		if err != nil {
@@ -83,12 +115,25 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			return false
 		}
 	}
-	if err := v.editor.Document.SaveWithPassword(context.Background(), path, s.officePasswords[doc]); err != nil {
+	if extension(path) == ".txt" && saveAs {
+		encoding := v.textEncoding
+		if encoding == "" {
+			encoding = textformat.UTF8
+		}
+		s.docSave.text = wordTextSave{open: true, doc: doc, path: path, encoding: string(encoding), closeAfter: closeAfter}
+		return false
+	}
+	return s.finishWordSave(doc, v, path, v.textEncoding, closeAfter)
+}
+
+func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string, encoding textformat.Encoding, closeAfter bool) bool {
+	if err := writeWordFile(context.Background(), path, v.editor.Document, encoding, s.officePasswords[doc]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}
 	v.origin, _ = os.Stat(path)
 	v.editor.MarkSaved()
+	v.textFormat, v.textEncoding = textformat.Sniff(path, nil), encoding
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
@@ -112,7 +157,7 @@ func (s *Shell) drawWordSaveConflict(c *ui.Context) {
 	widget.Dialog(c, &widget.DialogSpec{
 		Title: "文件已被其他程序修改", Width: 420, Centered: true, OK: "另存为", Alternate: "覆盖",
 		Body:        func(c *ui.Context, _ int) { label(c, doc.Title, 13, s.palette().Ink2).Layout(layout.Pad(16)) },
-		OnOK:        func() bool { return s.saveWord(doc, v, true, true, state.closeAfter) },
+		OnOK:        func() bool { return s.saveWord(doc, v, true, true, state.closeAfter) || state.text.open },
 		OnAlternate: func() bool { return s.saveWord(doc, v, false, true, state.closeAfter) },
 	}, &state.conflictOpen)
 	if !state.conflictOpen {

@@ -5,7 +5,6 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
@@ -33,7 +32,7 @@ type lockedOffice struct {
 }
 
 func (s *Shell) queueProtectedOffice(path string) bool {
-	if s.ws.FindPath(path) != nil {
+	if s.ws.FindPath(path) != nil || !supportsOfficePassword(path) {
 		return false
 	}
 	f, err := os.Open(path)
@@ -139,7 +138,15 @@ func (s *Shell) drawLockedOffice(c *ui.Context) {
 
 func (s *Shell) canProtectActive() bool {
 	doc := s.ws.Active()
-	return s.canSaveDocument() && !strings.EqualFold(filepath.Ext(doc.Path), ".csv")
+	return s.canSaveDocument() && supportsOfficePassword(doc.Path)
+}
+
+func supportsOfficePassword(path string) bool {
+	switch extension(path) {
+	case "", ".pdf", ".docx", ".pptx", ".xlsx", ".xlsm":
+		return true
+	}
+	return false
 }
 
 func (s *Shell) openDocumentProtection(permissions bool) {

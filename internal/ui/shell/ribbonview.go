@@ -257,18 +257,18 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
 		return
 	}
-	if s.openPDFRedactionMenu(c, r, title) || s.openPDFAdvancedMenu(c, r, title) || s.openPDFAppearanceMenu(c, r, title) || s.openPDFConversionMenu(c, r, title) {
+	if s.pdfEditable() && (s.openPDFRedactionMenu(c, r, title) || s.openPDFAdvancedMenu(c, r, title) || s.openPDFAppearanceMenu(c, r, title) || s.openPDFConversionMenu(c, r, title)) {
 		return
 	}
-	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {
+	if v := s.activePDF(); v != nil && v.fixed == nil && (title == "旋转" || title == "插入页面") {
 		widget.OpenMenu(c, title, s.pdfPageRibbonMenu(v, title), geom.Pt(r.X, r.Y+r.H+3))
 		return
 	}
-	if view := s.activePDF(); view != nil && title == "盖章" {
+	if view := s.activePDF(); view != nil && view.fixed == nil && title == "盖章" {
 		widget.OpenMenu(c, title, s.pdfStampMenu(view), geom.Pt(r.X, r.Y+r.H+3))
 		return
 	}
-	if s.activePDF() != nil && title == "形状" {
+	if s.pdfEditable() && title == "形状" {
 		widget.OpenMenu(c, title, s.pdfShapeMenu(), geom.Pt(r.X, r.Y+r.H+3))
 		return
 	}

@@ -36,7 +36,7 @@ var pdfConversionFormats = map[convert.Format][2]string{
 func (s *Shell) registerPDFConversions(add func(command.Command)) {
 	for kind, title := range pdfConversionFormats {
 		add(command.Command{ID: "pd:conv:" + string(kind), Label: "PDF 转 " + title[0],
-			Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+			Enabled: s.pdfEditable, Run: func(string) {
 				s.openPDFConversion(s.activePDF(), kind, false)
 			}})
 	}
