@@ -15,6 +15,10 @@ import (
 )
 
 func (s *Shell) drawDocument(c *ui.Context, d *workspace.Doc) {
+	if v, ok := d.Payload.(*diagramDocument); ok {
+		s.drawDiagram(c, d, v)
+		return
+	}
 	if d.Kind == kind.DOC {
 		if d.Payload == nil && d.Path == "" {
 			d.Payload = newWordDocument()

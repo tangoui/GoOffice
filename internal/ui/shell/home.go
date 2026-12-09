@@ -39,6 +39,7 @@ func (s *Shell) drawHome(c *ui.Context) {
 				}, layout.Size(min(560, width), 40), layout.Middle(), layout.Gap(8), layout.PadVH(0, 12)).
 					Bg(p.Panel).Border(1, p.Line).Radius(10)
 				s.homeNew(c, width)
+				s.drawAddonsHome(c)
 				if c.Size().W <= 1100 {
 					s.recentSection(c, width)
 					s.homeTools(c, width)
@@ -217,7 +218,7 @@ func (s *Shell) recentSection(c *ui.Context, width float32) {
 	ui.Column(c, func() {
 		ui.Row(c, func() {
 			label(c, i18n.T("home.recentlyOpened"), 14.7, p.Ink).Weight(text.Weight(700)).Layout(layout.Margin(geom.Insets{Right: 6}))
-			for _, k := range []kind.Kind{kind.Home, kind.DOC, kind.XLS, kind.PPT, kind.PDF} {
+			for _, k := range []kind.Kind{kind.Home, kind.DOC, kind.XLS, kind.PPT, kind.PDF, kind.Flow, kind.Mind} {
 				title := k.DisplayLabel()
 				if k == kind.Home {
 					title = i18n.T("home.all")

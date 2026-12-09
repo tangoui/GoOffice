@@ -59,6 +59,7 @@ type Shell struct {
 	tabDragFrom     int
 	lastWidth       float32
 	closeDoc        *workspace.Doc
+	diagramOutput   func(title, name, ext string) (string, error)
 	closeOpen       bool
 	pdf             pdfShell
 	docOpen         map[string]bool
@@ -369,6 +370,13 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*diagramDocument); ok {
+				if !s.saveDiagram(s.closeDoc, v, false) {
+					return false
+				}
+				s.finishClose(s.closeDoc)
+				return true
+			}
 			if v, ok := s.closeDoc.Payload.(*pptDocument); ok {
 				return s.savePPT(s.closeDoc, v, false, false, true) || s.pptSave.open
 			}

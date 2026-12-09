@@ -32,6 +32,10 @@ type wordPrintFrame struct {
 }
 
 func (s *Shell) printActiveDocument() {
+	if v := s.activeDiagram(); v != nil {
+		s.printDiagram(v)
+		return
+	}
 	if v := s.activePPT(); v != nil {
 		v.print = pptPrintState{open: true, handout: 1}
 		return

@@ -67,6 +67,15 @@ func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Do
 	layers := make(map[int][]engine.TextOverlay)
 	count := 0
 	switch v := source.Payload.(type) {
+	case *diagramDocument:
+		data, err := diagramPDF(ctx, v)
+		if err != nil {
+			return 0, err
+		}
+		if err := atomicfile.Write(ctx, path, func(w io.Writer) error { _, err := w.Write(data); return err }); err != nil {
+			return 0, err
+		}
+		return 1, nil
 	case *wordDocument:
 		if v.editor == nil {
 			return 0, errors.New(i18n.T("shell.officepdf.theWordDocumentIsStillLoading"))

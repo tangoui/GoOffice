@@ -25,7 +25,9 @@
     {"ext": "rtf", "name": "RTF 文档", "mime": "application/rtf"},
     {"ext": "txt", "name": "纯文本", "mime": "text/plain"},
     {"ext": "html", "name": "HTML 网页", "mime": "text/html"},
-    {"ext": "htm", "name": "HTML 网页", "mime": "text/html"}
+    {"ext": "htm", "name": "HTML 网页", "mime": "text/html"},
+    {"ext": "gflow", "name": "GoOffice Flowchart", "mime": "application/vnd.gooffice.flowchart+json"},
+    {"ext": "gmind", "name": "GoOffice Mind Map", "mime": "application/vnd.gooffice.mind-map+json"}
   ],
   "permissions": []
 }

@@ -9,13 +9,14 @@ import (
 )
 
 func (s *Shell) newMenuItems() []widget.MenuItem {
-	return []widget.MenuItem{
+	items := []widget.MenuItem{
 		{Label: i18n.T("shell.commands.wordDocument"), Icon: "text", Shortcut: "⌘N", Run: func() { s.ws.New(kind.DOC) }},
 		{Label: i18n.T("ribbon.toolbar.table"), Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
 		{Label: i18n.T("shell.filemenu.presentation"), Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
 		{Separator: true},
 		{Label: i18n.T("shell.filemenu.newFromTemplate"), Icon: "box", Run: s.openTemplates},
 	}
+	return append(items, s.diagramNewItems()...)
 }
 
 func (s *Shell) fileMenuItems() []widget.MenuItem {
@@ -107,6 +108,9 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[index].Run = func() { _ = s.reg.Run(action) }
 		}
 		items[6].Stage = ""
+	}
+	if v := s.activeDiagram(); v != nil {
+		s.diagramFileMenu(items, v)
 	}
 	return items
 }

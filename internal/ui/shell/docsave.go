@@ -40,7 +40,7 @@ func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 }
 
 func (s *Shell) canSaveDocument() bool {
-	return s.pdfEditable() || s.wordReady() || s.xlsReady() || s.activePPT() != nil
+	return s.activeDiagram() != nil || s.pdfEditable() || s.wordReady() || s.xlsReady() || s.activePPT() != nil
 }
 
 func (s *Shell) canSaveAsDocument() bool {
@@ -55,6 +55,10 @@ func (s *Shell) saveActiveDocument(saveAs bool) {
 		return
 	}
 	doc := s.ws.Active()
+	if v := s.activeDiagram(); v != nil {
+		s.saveDiagram(doc, v, saveAs)
+		return
+	}
 	if v := s.activePPT(); v != nil {
 		s.savePPT(doc, v, saveAs, false, false)
 		return

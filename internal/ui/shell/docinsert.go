@@ -60,6 +60,9 @@ type wordObjectDrag struct {
 }
 
 func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
+	if diagramKind(tab.Kind) {
+		return diagramTabs(tab.Kind)
+	}
 	if tab.Kind == kind.PPT {
 		return s.pptTabs(tab)
 	}
@@ -221,15 +224,22 @@ func (s *Shell) pickWordImage(v *wordDocument, replace bool) {
 		s.pdfDialogError(err)
 		return
 	}
+	s.insertWordImageData(v, bytesData, replace)
+}
+
+func (s *Shell) insertWordImageData(v *wordDocument, bytesData []byte, replace bool) bool {
+	if v.editor == nil || v.editor.Document.Settings.ReadOnly {
+		return false
+	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(bytesData))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 80_000_000 {
 		widget.Toast(i18n.T("word.insert.couldnTReadThePicture"))
-		return
+		return false
 	}
 	id := v.editor.Document.AddImage(bytesData, format)
 	if id == "" {
 		widget.Toast(i18n.T("word.insert.couldnTInsertThePicture"))
-		return
+		return false
 	}
 	if replace {
 		v.insert.image = v.editor.UpdateImage(v.insert.image, func(img *docx.Image) { img.RelID = id })
@@ -240,6 +250,7 @@ func (s *Shell) pickWordImage(v *wordDocument, replace bool) {
 		v.insert.image = im
 	}
 	s.wordChanged(v)
+	return true
 }
 
 func (s *Shell) openWordHeader(v *wordDocument, section int, footer, pageNumber bool) {
