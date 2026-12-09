@@ -88,6 +88,13 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	if it.IconColor != "" {
 		ink = s.ribbonIconColor(it.IconColor, ink)
 	}
+	labelInk, arrowInk, borderInk := p.Ink, p.Ink3, p.Line
+	if xls && !enabled {
+		ink = xlsTint(p.Panel, ink, .45)
+		labelInk = xlsTint(p.Panel, labelInk, .45)
+		arrowInk = xlsTint(p.Panel, arrowInk, .45)
+		borderInk = xlsTint(p.Panel, borderInk, .45)
+	}
 	var box *ui.Box
 	switch it.Kind {
 	case ribbon.Big:
@@ -99,9 +106,9 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			s.symbol(c, it.Icon, 26, ink)
 			ui.Div(c, layout.Grow(1))
 			ui.Row(c, func() {
-				label(c, it.Label, 12, p.Ink).LineHeight(16)
+				label(c, it.Label, 12, labelInk).LineHeight(16)
 				if it.Dropdown {
-					chevron(c, p.Ink3)
+					chevron(c, arrowInk)
 				}
 			}, layout.Middle(), layout.Gap(2))
 		}, layout.Size(max(theme.RibbonBigWidth, w), theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
@@ -109,9 +116,9 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	case ribbon.Small:
 		box = ui.Row(c, func() {
 			s.symbol(c, it.Icon, 16, ink)
-			label(c, it.Label, 12, p.Ink)
+			label(c, it.Label, 12, labelInk)
 			if it.Dropdown {
-				chevron(c, p.Ink3)
+				chevron(c, arrowInk)
 			}
 		}, layout.H(22), layout.PadSE(0, 5, 7), layout.Gap(6), layout.Middle(), layout.Shrink(0))
 	case ribbon.Tiny:
@@ -120,8 +127,8 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 				split := it
 				split.Dropdown = false
 				s.drawRibbonButton(c, k, split)
-				arrow := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.Size(12, 24), layout.Center(), layout.Middle())
-				hit := buttonHit(c, arrow, it.Label+"选项", xls && !enabled, p.Hover)
+				arrow := ui.Row(c, func() { chevron(c, arrowInk) }, layout.Size(12, 24), layout.Center(), layout.Middle())
+				hit := xlsRibbonHit(c, arrow, it.Label+"选项", xls && !enabled, p.Hover, xls)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
 				if hit.Clicked {
 					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
@@ -145,10 +152,10 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			if xls {
 				value = s.activeXLS().ribbonValue(it, value)
 			}
-			label(c, value, 12, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
-			chevron(c, p.Ink3)
+			label(c, value, 12, labelInk).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+			chevron(c, arrowInk)
 		}, layout.Size(float32(it.Width), 24), layout.PadSE(0, 7, 5), layout.Middle(), layout.Shrink(0),
-			layout.Margin(geom.Insets{Right: 3})).Border(1, p.Line)
+			layout.Margin(geom.Insets{Right: 3})).Border(1, borderInk)
 	}
 	if box == nil {
 		return
@@ -157,7 +164,7 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	if checked {
 		box.Bg(p.KindSoft(k))
 	}
-	hit := buttonHit(c, box, it.Label, !enabled && (!it.Dropdown || xls), p.Hover)
+	hit := xlsRibbonHit(c, box, it.Label, !enabled && (!it.Dropdown || xls), p.Hover, xls)
 	if it.Dropdown && !enabled && !xls {
 		box.Opacity(.45)
 	}

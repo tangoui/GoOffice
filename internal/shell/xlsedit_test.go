@@ -31,6 +31,21 @@ func TestFormulaErrorsDisplay(t *testing.T) {
 	}
 }
 
+func TestXLSFormulaEditorUsesInterfaceFont(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	click(t, d, a11y.RoleButton, "编辑栏")
+	if x.edit == nil {
+		t.Fatal("formula bar did not get focus")
+	}
+	want := x.edit.cell.Options.FontFamily
+	if got := x.edit.bar.Options.FontFamily; got != want || got == "monospace" {
+		t.Fatalf("formula bar uses %q, want interface font %q", got, want)
+	}
+}
+
 func TestIMECompositionInCell(t *testing.T) {
 	s := newTestShell(t, kind.XLS)
 	driver := driverFor(s)

@@ -54,6 +54,29 @@ func (e *xlsEditing) activeEditor() *editor.State {
 	return e.cell
 }
 
+func (x *xlsDocument) warmXLSEditor(c *ui.Context) {
+	family := c.Theme.FontFamily
+	if family == "" {
+		family = "system-ui"
+	}
+	if family == x.editorFont {
+		return
+	}
+	x.editorFont = family
+	// The base theme loads Tango's editor language and theme data on the
+	// first call. Resolve the UI font and its CJK fallback before typing.
+	editortheme.Base("vs")
+	options := c.TextOpts(text.Options{NoWrap: true})
+	for _, size := range []float32{12.8, 13} {
+		style := c.TextStyle(size, text.Regular)
+		style.FontFamily = family
+		text.Measure("A1 = SUM(12) 中文", style, options)
+		style.Mono = true
+		style.LineHeight = 22
+		text.Measure("A1 = SUM(12) 中文", style, options)
+	}
+}
+
 func (s *Shell) beginXLSEdit(c *ui.Context, x *xlsDocument, initial *string, fromBar bool) {
 	if x.edit != nil {
 		x.edit.fromBar, x.edit.focus = fromBar, true
@@ -79,12 +102,11 @@ func (s *Shell) beginXLSEdit(c *ui.Context, x *xlsDocument, initial *string, fro
 	for _, state := range []*editor.State{cell, bar} {
 		state.Options = editor.Options{
 			FontSize: 13, LineHeight: 22, LineNumbers: editor.LineNumbersOff, LineDecorationsWidth: 5,
-			CursorWidth: 1, NoScrollBeyondLastLine: true, FontFamily: c.Theme.FontFamily,
+			CursorWidth: 1, NoScrollBeyondLastLine: true, FontFamily: x.editorFont,
 			MatchBrackets: editor.MatchBracketsNever, RenderLineHighlight: editor.RenderLineHighlightNone,
 		}
 		state.MoveCaret(len(value), false)
 	}
-	bar.Options.FontFamily = "monospace"
 	x.edit = &xlsEditing{
 		cell: cell, bar: bar, sheetName: ws.Name(), position: position, pointed: position,
 		fromBar: fromBar, focus: true, replacing: initial != nil,
@@ -353,7 +375,7 @@ func (s *Shell) drawXLSFormulaField(c *ui.Context, x *xlsDocument, ws *sheet.She
 	if x.edit != nil {
 		value = x.edit.cell.Snapshot().String()
 	}
-	box := ui.Row(c, func() { label(c, value, 12.8, p.Ink).FontFamily("monospace") },
+	box := ui.Row(c, func() { label(c, value, 12.8, p.Ink).FontFamily(x.editorFont) },
 		layout.H(24), layout.Grow(1), layout.MinW(0), layout.PadVH(0, 6), layout.Middle()).Clip()
 	if buttonHit(c, box, "编辑栏", false, p.Panel).Clicked {
 		s.beginXLSEdit(c, x, nil, true)

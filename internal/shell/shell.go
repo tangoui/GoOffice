@@ -106,7 +106,11 @@ func (s *Shell) Draw(c *ui.Context) {
 				s.drawPDFReading(c, doc, view)
 				return
 			}
-			s.drawTabs(c)
+			if doc.Kind == kind.XLS {
+				ui.Column(c, func() { s.drawTabs(c) }, layout.Shrink(0)).Clip()
+			} else {
+				s.drawTabs(c)
+			}
 			if x := s.activeXLS(); x != nil && x.printView.open {
 				s.drawXLSPrint(c, x)
 				return
@@ -127,7 +131,11 @@ func (s *Shell) Draw(c *ui.Context) {
 				s.drawHome(c)
 				return
 			}
-			s.drawMenuBar(c, doc)
+			if doc.Kind == kind.XLS {
+				ui.Column(c, func() { s.drawMenuBar(c, doc) }, layout.Shrink(0)).Clip()
+			} else {
+				s.drawMenuBar(c, doc)
+			}
 			if !s.collapsed {
 				s.drawRibbon(c, doc)
 			}

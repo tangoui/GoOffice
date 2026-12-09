@@ -67,6 +67,7 @@ type xlsDocument struct {
 	printView           xlsPrintView
 	calcWait            chan struct{}
 	afterCalc           func()
+	editorFont          string
 }
 
 type xlsSheetView struct {
@@ -84,6 +85,14 @@ type xlsSheetView struct {
 func (s *Shell) activeXLS() *xlsDocument {
 	x, _ := s.ws.Active().Payload.(*xlsDocument)
 	return x
+}
+
+func xlsRibbonHit(c *ui.Context, box *ui.Box, name string, disabled bool, hover color.NRGBA, xls bool) ui.Interaction {
+	if xls && disabled {
+		box.Semantics(a11y.RoleButton, name).A11yState(a11y.Disabled)
+		return box.Interact(input.CursorDefault)
+	}
+	return buttonHit(c, box, name, disabled, hover)
 }
 
 func newXLSDocument(d *workspace.Doc, book *sheet.Workbook) *xlsDocument {
@@ -282,6 +291,7 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 	s.xlsEditCommands(c, x)
 	ui.ConfigProvider(c).Dark(s.palette().Panel.R < 100).PrimaryColor(s.palette().XLS).Body(func() {
 		ui.Key(c, d.ID, func() {
+			x.warmXLSEditor(c)
 			if x.pendingFormula != "" {
 				value := x.pendingFormula
 				x.pendingFormula = ""
@@ -338,14 +348,19 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 		}, layout.W(96), layout.H(24), layout.Shrink(0))
 		ui.Row(c, func() {
 			for i, icon := range []string{"x", "check", "fx"} {
+				disabled := i < 2 && x.edit == nil
+				ink := p.Ink3
+				if disabled {
+					ink = xlsTint(p.Panel, ink, .45)
+				}
 				button := ui.Row(c, func() {
 					if icon == "fx" {
 						label(c, "fx", 14.7, p.Ink3).FontFamily("Georgia, serif").Italic()
 					} else {
-						s.symbol(c, icon, 14, p.Ink3)
+						s.symbol(c, icon, 14, ink)
 					}
 				}, layout.Size(22, 22), layout.Center(), layout.Middle())
-				hit := buttonHit(c, button, []string{"取消", "输入", "fx"}[i], i < 2 && x.edit == nil, p.Hover)
+				hit := xlsRibbonHit(c, button, []string{"取消", "输入", "fx"}[i], disabled, p.Hover, true)
 				if i == 2 {
 					s.controlTip(c, button, hit, "插入函数", "⇧F3", "")
 				}
