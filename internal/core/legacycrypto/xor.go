@@ -94,3 +94,26 @@ func (x XOR) TransformWord(data []byte, offset int) {
 		}
 	}
 }
+
+// NewXORExcel verifies a BIFF8 FilePass XOR header.
+func NewXORExcel(password string, ansi []byte, key, verifier uint16) (XOR, error) {
+	if password == "" {
+		return XOR{}, ErrPasswordRequired
+	}
+	for _, candidate := range [][]byte{ansi[:min(len(ansi), 15)], passwordBytes(password)} {
+		if len(candidate) == 0 {
+			continue
+		}
+		high, low := xorKey(candidate)
+		if key == high && verifier == low {
+			return xorArray(candidate, high), nil
+		}
+	}
+	return XOR{}, ErrWrongPassword
+}
+
+func (x XOR) TransformExcel(data []byte, index int) {
+	for i, b := range data {
+		data[i] = bits.RotateLeft8(b^x[(index+i)%16], -5)
+	}
+}
