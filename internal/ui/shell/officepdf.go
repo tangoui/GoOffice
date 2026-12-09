@@ -10,6 +10,7 @@ import (
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/pdf/atomicfile"
 	"gooffice/internal/core/pdf/engine"
+	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
 )
@@ -28,15 +29,26 @@ func (s *Shell) exportOfficePDF() {
 	if filepath.Ext(path) == "" {
 		path += ".pdf"
 	}
-	s.saveOfficePDFPath(path)
+	s.saveOfficePDFPath(s.ws.Active(), path)
 }
 
-func (s *Shell) saveOfficePDFPath(path string) bool {
+func (s *Shell) saveOfficePDFPath(source *workspace.Doc, path string) bool {
+	path, err := filepath.Abs(path)
+	if err != nil {
+		s.pdfDialogError(err)
+		return false
+	}
 	if s.ws.FindPath(path) != nil {
 		widget.Toast("该文件已在其他标签中打开")
 		return false
 	}
-	if _, err := s.writeOfficePDF(context.Background(), path); err != nil {
+	if view, ok := source.Payload.(*pdfDocument); ok && view.fixed != nil {
+		s.exportFixedLayout(view, path, "PDF", func(doc engine.Doc, path string) error {
+			return doc.Save(context.Background(), path)
+		})
+		return true
+	}
+	if _, err := s.writeOfficePDFDocument(context.Background(), source, path); err != nil {
 		widget.Toast("导出失败：" + err.Error())
 		return false
 	}
@@ -45,13 +57,19 @@ func (s *Shell) saveOfficePDFPath(path string) bool {
 }
 
 func (s *Shell) writeOfficePDF(ctx context.Context, path string) (int, error) {
+	return s.writeOfficePDFDocument(ctx, s.ws.Active(), path)
+}
+
+func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Doc, path string) (int, error) {
 	var bitmap []byte
 	var err error
 	layers := make(map[int][]engine.TextOverlay)
 	count := 0
-	switch {
-	case s.wordReady():
-		v := s.activeDocument()
+	switch v := source.Payload.(type) {
+	case *wordDocument:
+		if v.editor == nil {
+			return 0, errors.New("文字文档仍在加载")
+		}
 		pages := v.editor.Layout.Pages
 		count = len(pages)
 		order := make([]int, count)
@@ -62,8 +80,10 @@ func (s *Shell) writeOfficePDF(ctx context.Context, path string) (int, error) {
 			}
 		}
 		bitmap, err = buildWordPrintPDF(ctx, wordPrintFrames(v, order, false), false)
-	case s.xlsReady():
-		v := s.activeXLS()
+	case *xlsDocument:
+		if v.book == nil || v.calculating {
+			return 0, errors.New("请等待表格计算完成")
+		}
 		if !v.commitBeforeSave() {
 			return 0, errors.New("请完成当前单元格编辑")
 		}
@@ -77,8 +97,7 @@ func (s *Shell) writeOfficePDF(ctx context.Context, path string) (int, error) {
 			layers[i] = sheetPDFText(page)
 		}
 		bitmap, err = makeXLSPrintPDF(pages, true, false, false)
-	case s.activePPT() != nil:
-		v := s.activePPT()
+	case *pptDocument:
 		frames := pptHandouts(v, 1, false)
 		count = len(frames)
 		p := 0
@@ -108,7 +127,7 @@ func (s *Shell) writeOfficePDF(ctx context.Context, path string) (int, error) {
 	for i := range layers {
 		// System print maps image pixels to PDF dimensions.
 		w, h := doc.PageSize(i)
-		if s.xlsReady() {
+		if _, ok := source.Payload.(*xlsDocument); ok {
 			page := layers[i]
 			for j := range page {
 				r := &page[j].Bounds

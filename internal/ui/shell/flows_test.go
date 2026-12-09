@@ -95,12 +95,12 @@ func TestHomeFilter(t *testing.T) {
 
 func TestOpenPathsMixed(t *testing.T) {
 	s := newTestShell(t, kind.Home)
-	s.OpenPaths([]string{filepath.Join("..", "..", "core", "pdf", "testdata", "simple.pdf"), "b.txt", xlsFixture()})
+	s.OpenPaths([]string{filepath.Join("..", "..", "core", "pdf", "testdata", "simple.pdf"), "b.bin", xlsFixture()})
 	if len(s.ws.Docs()) != 3 || len(s.st.Recents(kind.Home)) != 2 {
 		t.Fatalf("opened %d tabs, %d recents", len(s.ws.Docs()), len(s.st.Recents(kind.Home)))
 	}
 	d := driverFor(s)
-	if _, ok := d.A11yFind(a11y.RoleStatus, "暂不支持此格式：b.txt"); !ok {
+	if _, ok := d.A11yFind(a11y.RoleStatus, "暂不支持此格式：b.bin"); !ok {
 		t.Fatal("missing unsupported-format toast")
 	}
 }

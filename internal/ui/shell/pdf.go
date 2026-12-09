@@ -21,6 +21,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/kind"
+	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/workspace"
@@ -59,6 +60,8 @@ type pdfShell struct {
 }
 
 type pdfDocument struct {
+	fixed     *ofd.Document
+	exporting bool
 	pdfview.View
 	id                       string
 	bytes                    int64
@@ -146,7 +149,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 	s.pdf.opening[path] = true
 	post := s.pdf.post
 	work := func() {
-		view, err := loadPDF(path, password, post != nil)
+		view, err := loadFixedLayout(path, password, post != nil)
 		if view != nil {
 			s.pdf.sessions.Store(view.Session, struct{}{})
 		}
@@ -190,7 +193,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 			view.id = doc.ID
 			doc.Payload = view
 			s.addRecent(path)
-			if s.pdf.signAfterOpen {
+			if s.pdf.signAfterOpen && view.fixed == nil {
 				s.pdf.signAfterOpen = false
 				s.initPDFSignature(view)
 			}
@@ -438,6 +441,10 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 				}, layout.Gap(8), layout.Middle())
 			}
 		}, layout.PadVH(8, 12), layout.Gap(8))
+		if view.fixed != nil {
+			s.drawOFDSignatures(c, view.fixed)
+			return
+		}
 		ui.Column(c, func() {
 			ui.Text(c, "点页面上的高亮、下划线或便签，这里会显示颜色和评论。选“高亮”后拖选文字即可加高亮。").Size(12.5).Color(p.Ink2).LineHeight(18).
 				Layout(layout.W(width - 45))
@@ -453,7 +460,9 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 
 func pdfStatus(doc *workspace.Doc, view *pdfDocument) (left, indicators []string) {
 	state := "所有修改已保存"
-	if doc.Dirty {
+	if view.fixed != nil {
+		state = ofdStatus(view.fixed)
+	} else if doc.Dirty {
 		state = "有未保存的修改"
 	}
 	size := ""

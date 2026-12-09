@@ -8,6 +8,7 @@
   "linux": {"maintainer": "GoOffice <release@example.invalid>"},
   "fileAssociations": [
     {"ext": "pdf", "name": "PDF 文档", "role": "viewer", "mime": "application/pdf"},
+    {"ext": "ofd", "name": "OFD 版式文档", "role": "viewer", "mime": "application/ofd"},
     {"ext": "docx", "name": "Word 文档", "mime": "application/vnd.openxmlformats-officedocument.wordprocessingml.document"},
     {"ext": "xlsx", "name": "Excel 工作簿", "mime": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"},
     {"ext": "pptx", "name": "PowerPoint 演示文稿", "mime": "application/vnd.openxmlformats-officedocument.presentationml.presentation"},
@@ -17,7 +18,14 @@
     {"ext": "ppt", "name": "PowerPoint 97–2003 演示文稿", "mime": "application/vnd.ms-powerpoint"},
     {"ext": "wps", "name": "文字文档", "mime": "application/vnd.kingsoft.wps"},
     {"ext": "et", "name": "电子表格", "mime": "application/vnd.kingsoft.et"},
-    {"ext": "dps", "name": "演示文稿", "mime": "application/vnd.kingsoft.dps"}
+    {"ext": "dps", "name": "演示文稿", "mime": "application/vnd.kingsoft.dps"},
+    {"ext": "odt", "name": "OpenDocument 文字", "mime": "application/vnd.oasis.opendocument.text"},
+    {"ext": "ods", "name": "OpenDocument 表格", "mime": "application/vnd.oasis.opendocument.spreadsheet"},
+    {"ext": "odp", "name": "OpenDocument 演示", "mime": "application/vnd.oasis.opendocument.presentation"},
+    {"ext": "rtf", "name": "RTF 文档", "mime": "application/rtf"},
+    {"ext": "txt", "name": "纯文本", "mime": "text/plain"},
+    {"ext": "html", "name": "HTML 网页", "mime": "text/html"},
+    {"ext": "htm", "name": "HTML 网页", "mime": "text/html"}
   ],
   "permissions": []
 }

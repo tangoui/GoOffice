@@ -19,13 +19,13 @@ const (
 
 func FromPath(path string) (Kind, bool) {
 	switch strings.ToLower(filepath.Ext(path)) {
-	case ".pdf":
+	case ".pdf", ".ofd":
 		return PDF, true
-	case ".xlsx", ".xlsm", ".csv", ".xls", ".et":
+	case ".xlsx", ".xlsm", ".csv", ".xls", ".et", ".ods":
 		return XLS, true
-	case ".docx", ".doc", ".wps":
+	case ".docx", ".doc", ".wps", ".odt", ".rtf", ".txt", ".html", ".htm":
 		return DOC, true
-	case ".pptx", ".ppt", ".dps":
+	case ".pptx", ".ppt", ".dps", ".odp":
 		return PPT, true
 	default:
 		return Home, false

@@ -248,7 +248,10 @@ func looksLikeHTML(value string) bool {
 			}
 			value = strings.TrimSpace(after)
 		default:
-			for _, tag := range []string{"<!doctype html", "<html", "<head", "<body", "<meta", "<table", "<div", "<p", "<!--[if"} {
+			for _, tag := range []string{
+				"<!doctype html", "<html", "<head", "<body", "<meta", "<title", "<table", "<div", "<p",
+				"<h1", "<h2", "<h3", "<h4", "<h5", "<h6", "<ol", "<ul", "<pre", "<span",
+			} {
 				if after, ok := strings.CutPrefix(value, tag); ok && len(after) > 0 && strings.ContainsRune(" >\r\n\t/", rune(after[0])) {
 					return true
 				}

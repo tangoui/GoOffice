@@ -27,6 +27,7 @@ import (
 )
 
 type Shell struct {
+	ofdOutput        func(string) (string, error)
 	pptDisplays      func() []screen.Display
 	pptSave          pptSaveState
 	pptLaunch        func(*pptDocument, *pptShowState)
@@ -211,6 +212,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
+	s.drawWordTextSave(c)
 	s.drawXLSSave(c)
 	s.drawPPTSaveConflict(c)
 	widget.DrawPopups(c)

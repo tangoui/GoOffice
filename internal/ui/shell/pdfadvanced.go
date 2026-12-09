@@ -35,7 +35,7 @@ var pdfNumberFormats = []ui.Option{
 }
 
 func (s *Shell) registerPDFAdvanced(add func(command.Command)) {
-	enabled := func() bool { return s.activePDF() != nil }
+	enabled := s.pdfEditable
 	add(command.Command{ID: "pd:et", Label: "编辑文字", Enabled: enabled,
 		Run: func(string) {
 			v := s.activePDF()

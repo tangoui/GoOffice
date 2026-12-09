@@ -28,7 +28,7 @@ func (s *Shell) bindPPTSave(app *tango.App, surface *tango.Surface) {
 	s.pptSave.media.app, s.pptSave.media.surface = app, surface
 	s.pptSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "PowerPoint 演示文稿", Patterns: []string{"*.pptx"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
+			Filters: []dialog.FileFilter{{Name: "PowerPoint 演示文稿", Patterns: []string{"*.pptx"}}, {Name: "OpenDocument 演示", Patterns: []string{"*.odp"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
 	}
 }
 
@@ -45,19 +45,22 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 		if s.pptSave.pick == nil {
 			return false
 		}
-		name := pptName(tab.Title)
+		defaultName := formatDefaultName(tab.Title, tab.Path, ".pptx", ".odp")
 		if tab.ConvertOnSave {
-			name = legacySaveName(tab, ".pptx")
+			defaultName = legacySaveName(tab, ".pptx")
 		}
-		picked, err := s.pptSave.pick(name)
+		picked, err := s.pptSave.pick(defaultName)
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
 		}
 		if saveAs && !closeAfter && strings.EqualFold(filepath.Ext(picked), ".pdf") {
-			return s.saveOfficePDFPath(picked)
+			return s.saveOfficePDFPath(tab, picked)
 		}
-		path, err = filepath.Abs(pptName(picked))
+		if ext := extension(picked); ext != ".pptx" && ext != ".odp" {
+			picked += extension(defaultName)
+		}
+		path, err = filepath.Abs(picked)
 		if err != nil {
 			widget.Toast("保存失败：" + err.Error())
 			return false
@@ -74,7 +77,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 			return false
 		}
 	}
-	if err := v.p.SaveWithPassword(context.Background(), path, s.officePasswords[tab]); err != nil {
+	if err := writePresentationFile(context.Background(), path, v.p, s.officePasswords[tab]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}

@@ -22,7 +22,7 @@ type pdfAppearance struct {
 }
 
 func (s *Shell) registerPDFAppearance(add func(command.Command)) {
-	add(command.Command{ID: "pd:crop", Label: "裁剪", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
+	add(command.Command{ID: "pd:crop", Label: "裁剪", Enabled: s.pdfEditable, Run: func(string) {
 		s.setPDFTool(s.activePDF(), "crop")
 	}})
 }

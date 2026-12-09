@@ -78,7 +78,7 @@ func (s *Shell) openPPT(path string) {
 		s.addRecent(absolute)
 		return
 	}
-	p, err := pptx.Open(context.Background(), absolute)
+	p, err := loadPresentationFile(context.Background(), absolute)
 	if err != nil {
 		widget.Toast("打开失败：" + err.Error())
 		return

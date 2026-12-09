@@ -16,8 +16,8 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 		}
 	}
 	add(command.Command{ID: "save", Label: "保存", Shortcut: "⌘S", Enabled: s.canSaveDocument, Run: func(string) { s.saveActiveDocument(false) }})
-	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: s.canSaveDocument, Run: func(string) { s.saveActiveDocument(true) }})
-	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: s.canSaveDocument, Run: func(string) { s.printActiveDocument() }})
+	add(command.Command{ID: "saveas", Label: "另存为…", Shortcut: "⌘⇧S", Enabled: s.canSaveAsDocument, Run: func(string) { s.saveActiveDocument(true) }})
+	add(command.Command{ID: "print", Label: "打印", Shortcut: "⌘P", Enabled: s.canSaveAsDocument, Run: func(string) { s.printActiveDocument() }})
 	add(command.Command{ID: "undo", Label: "撤销", Shortcut: "⌘Z", Enabled: func() bool { return s.canTravelDocument(false) }, Run: func(string) { s.travelDocument(false) }})
 	add(command.Command{ID: "redo", Label: "恢复", Shortcut: "⌘⇧Z", Enabled: func() bool { return s.canTravelDocument(true) }, Run: func(string) { s.travelDocument(true) }})
 	add(command.Command{ID: "ai", Label: "转给 AI", Keywords: "Markdown", Run: func(string) { s.openAI() }})
@@ -58,8 +58,8 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 			s.ws.SetZoom(d.ID, v)
 		}
 	}})
-	add(command.Command{ID: "sign", Label: "签名", Run: func(string) { s.openPDFSignature() }})
-	add(command.Command{ID: "stamp", Label: "盖章", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps[0]) }})
+	add(command.Command{ID: "sign", Label: "签名", Enabled: func() bool { return s.activePDF() == nil || s.pdfEditable() }, Run: func(string) { s.openPDFSignature() }})
+	add(command.Command{ID: "stamp", Label: "盖章", Enabled: s.pdfEditable, Run: func(string) { s.armPDFStamp(s.activePDF(), pdfStamps[0]) }})
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
 	s.registerPDFToolPages(add)

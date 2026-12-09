@@ -26,7 +26,7 @@ func TestOpenSamePathActivates(t *testing.T) {
 func TestOpenUnsupported(t *testing.T) {
 	w := New()
 	before := len(w.Docs())
-	if _, err := w.Open("a.txt"); !errors.Is(err, ErrUnsupported) || len(w.Docs()) != before {
+	if _, err := w.Open("a.bin"); !errors.Is(err, ErrUnsupported) || len(w.Docs()) != before {
 		t.Fatalf("open unsupported returned %v with %d tabs", err, len(w.Docs()))
 	}
 }

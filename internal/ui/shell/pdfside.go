@@ -78,31 +78,33 @@ func (s *Shell) drawPDFSide(c *ui.Context, v *pdfDocument, width float32) {
 
 func (s *Shell) drawPDFThumbs(c *ui.Context, v *pdfDocument, width float32) {
 	p := s.palette()
-	ui.Row(c, func() {
-		items := []struct {
-			title, icon string
-			action      func()
-		}{
-			{"向左旋转", "rotate", func() { s.rotatePDFPages(v, -90) }}, {"向右旋转", "rotate", func() { s.rotatePDFPages(v, 90) }},
-			{"插入空白页", "inspage", func() { s.insertPDFBlank(v) }}, {"提取页面", "extract", func() { s.openPDFExtract(v) }}, {"删除页面", "trash", func() { s.confirmPDFDelete(v) }},
-		}
-		for i, it := range items {
-			if i == 4 {
-				ui.Div(c, layout.Grow(1))
+	if v.fixed == nil {
+		ui.Row(c, func() {
+			items := []struct {
+				title, icon string
+				action      func()
+			}{
+				{"向左旋转", "rotate", func() { s.rotatePDFPages(v, -90) }}, {"向右旋转", "rotate", func() { s.rotatePDFPages(v, 90) }},
+				{"插入空白页", "inspage", func() { s.insertPDFBlank(v) }}, {"提取页面", "extract", func() { s.openPDFExtract(v) }}, {"删除页面", "trash", func() { s.confirmPDFDelete(v) }},
 			}
-			box := ui.Row(c, func() { s.symbol(c, it.icon, 15, p.Ink2) }, layout.Size(26, 26), layout.Center(), layout.Middle()).Radius(5)
-			hit := buttonHit(c, box, it.title, it.action == nil, p.Hover)
-			stage := ""
-			if it.action == nil {
-				stage = "M1"
+			for i, it := range items {
+				if i == 4 {
+					ui.Div(c, layout.Grow(1))
+				}
+				box := ui.Row(c, func() { s.symbol(c, it.icon, 15, p.Ink2) }, layout.Size(26, 26), layout.Center(), layout.Middle()).Radius(5)
+				hit := buttonHit(c, box, it.title, it.action == nil, p.Hover)
+				stage := ""
+				if it.action == nil {
+					stage = "M1"
+				}
+				s.controlTip(c, box, hit, it.title, "", stage)
+				if it.action != nil && hit.Clicked {
+					it.action()
+					c.Invalidate()
+				}
 			}
-			s.controlTip(c, box, hit, it.title, "", stage)
-			if it.action != nil && hit.Clicked {
-				it.action()
-				c.Invalidate()
-			}
-		}
-	}, layout.PadVH(6, 8), layout.Gap(4))
+		}, layout.PadVH(6, 8), layout.Gap(4))
+	}
 	ui.Div(c, layout.H(1)).Bg(p.Line)
 	var visible []int
 	var targets []thumbTarget
@@ -208,6 +210,9 @@ func (s *Shell) drawPDFThumb(c *ui.Context, v *pdfDocument, index int, y, width,
 }
 
 func (s *Shell) handlePDFThumbDrag(c *ui.Context, v *pdfDocument, targets []thumbTarget) {
+	if v.fixed != nil {
+		return
+	}
 	for _, e := range c.PointerEvents() {
 		switch e.Kind {
 		case input.Press:
@@ -310,6 +315,9 @@ func (s *Shell) pdfThumb(v *pdfDocument, index int) *image.RGBA {
 }
 
 func (s *Shell) pdfThumbMenu(v *pdfDocument) []widget.MenuItem {
+	if v.fixed != nil {
+		return []widget.MenuItem{{Label: "打印所选页…", Icon: "print", Run: func() { s.openPDFPrint(v, v.SelectedPages()) }}}
+	}
 	return []widget.MenuItem{
 		{Label: "向右旋转", Icon: "rotate", Run: func() { s.rotatePDFPages(v, 90) }}, {Label: "向左旋转", Icon: "rotate", Run: func() { s.rotatePDFPages(v, -90) }}, {Separator: true},
 		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.insertPDFBlank(v) }}, {Label: "复制页面", Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
@@ -482,7 +490,9 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 			}
 			if hit.Clicked {
 				v.SelectedAnnot = a.ID
-				s.flags["pdfRight"] = true
+				if v.fixed == nil {
+					s.flags["pdfRight"] = true
+				}
 				v.Jump(a.page, a.Rect.Min.Y, true)
 				c.Invalidate()
 			}

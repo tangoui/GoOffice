@@ -20,6 +20,7 @@ import (
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/sheet"
+	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/docview"
 	wordLayout "gooffice/internal/ui/layout"
@@ -38,12 +39,14 @@ type legacyOpenTask struct {
 }
 
 type legacyFile struct {
-	format  kind.Format
-	info    os.FileInfo
-	word    *docx.Document
-	book    *sheet.Workbook
-	deck    *pptx.Presentation
-	partial bool
+	format       kind.Format
+	info         os.FileInfo
+	word         *docx.Document
+	book         *sheet.Workbook
+	deck         *pptx.Presentation
+	partial      bool
+	textFormat   textformat.Format
+	textEncoding textformat.Encoding
 }
 
 func legacyPath(path string) bool {
@@ -186,7 +189,7 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 	case kind.FormatCFB:
 		err = fmt.Errorf("复合文档中没有可读取的文字、表格或演示内容")
 	case kind.FormatRTF, kind.FormatHTML, kind.FormatText:
-		err = fmt.Errorf("识别到%s内容，当前打开入口暂不支持该格式", detectedTextFormat(format))
+		got.word, got.textFormat, got.textEncoding, err = textformat.OpenAs(path, legacyTextFormat(format))
 	default:
 		err = workspace.ErrUnsupported
 	}
@@ -200,14 +203,14 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 	return got, err
 }
 
-func detectedTextFormat(f kind.Format) string {
-	switch f {
+func legacyTextFormat(format kind.Format) textformat.Format {
+	switch format {
 	case kind.FormatRTF:
-		return " RTF "
+		return textformat.RTF
 	case kind.FormatHTML:
-		return " HTML "
+		return textformat.HTML
 	default:
-		return "纯文本"
+		return textformat.TXT
 	}
 }
 
@@ -238,7 +241,10 @@ func (s *Shell) startLegacyOpen(path, password string, retry bool) {
 		var word *wordDocument
 		var editor *docview.Editor
 		if err == nil && result.word != nil {
-			word = &wordDocument{origin: result.info, review: wordReviewState{mode: wordLayout.Markup}}
+			word = &wordDocument{
+				origin: result.info, textFormat: result.textFormat, textEncoding: result.textEncoding,
+				review: wordReviewState{mode: wordLayout.Markup},
+			}
 			options := wordLayout.Options{Revisions: wordLayout.Markup}
 			if post != nil && !retry {
 				options.OnPage = func(index int, page wordLayout.Page) {
@@ -252,7 +258,7 @@ func (s *Shell) startLegacyOpen(path, password string, retry bool) {
 						tab, openErr := s.ws.OpenAs(path, kind.DOC)
 						if openErr == nil {
 							word.firstPage = &page
-							tab.Payload, tab.ConvertOnSave, tab.PartialContent = word, true, result.partial
+							tab.Payload, tab.ConvertOnSave, tab.PartialContent = word, result.textFormat == textformat.Unknown, result.partial
 							task.preview = tab
 						}
 					})
@@ -322,7 +328,7 @@ func (s *Shell) finishLegacyOpen(path, password string, file legacyFile, word *w
 		widget.Toast("打开失败：" + err.Error())
 		return
 	}
-	tab.ConvertOnSave, tab.PartialContent = true, file.partial
+	tab.ConvertOnSave, tab.PartialContent = file.textFormat == textformat.Unknown, file.partial
 	switch tab.Kind {
 	case kind.DOC:
 		tab.Payload = word

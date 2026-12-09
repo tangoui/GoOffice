@@ -265,7 +265,7 @@ func (s *Shell) recentRow(c *ui.Context, recent *store.Recent) {
 	row := ui.Row(c, func() {
 		ui.Row(c, func() {
 			if recent != nil {
-				s.drawBadge(c, recent.Kind, 21, 18, 8.96)
+				s.drawDocumentBadge(c, recent.Kind, recent.Path, 21, 18, 8.96)
 			}
 		}, layout.W(24), layout.Shrink(0))
 		fontSize := float32(13.3)
