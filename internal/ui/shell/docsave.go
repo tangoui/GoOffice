@@ -89,6 +89,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(doc)
 	}

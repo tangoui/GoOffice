@@ -43,7 +43,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Stage: stage},
 		{Label: "页面设置…", Icon: "margin", Stage: stage},
 		{Separator: true},
-		{Label: "历史版本", Icon: "clock", Stage: "M5"},
+		{Label: "历史版本", Icon: "clock", Disabled: doc.Path == "" || !s.canSaveDocument(), Run: s.openHistory},
 		{Label: "文档加密…", Icon: "lock", Stage: "M5"},
 		{Label: "文档属性", Icon: "info", Stage: stage},
 		{Separator: true},

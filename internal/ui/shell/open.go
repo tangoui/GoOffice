@@ -28,6 +28,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	surface.OnClosed(func() {
 		for _, doc := range s.ws.Docs() {
 			s.releaseXLS(doc)
+			releaseVersionPreview(doc)
 		}
 	})
 	s.xlsOutput = func(name string) (string, error) {
@@ -273,7 +274,7 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
+	if s.settingsOpen || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
 		return
 	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {

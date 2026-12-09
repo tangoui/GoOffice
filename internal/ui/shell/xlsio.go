@@ -175,6 +175,7 @@ func (s *Shell) writeXLS(x *xlsDocument, path string) error {
 	x.doc.Path, x.doc.Title, x.doc.Dirty = path, filepath.Base(path), x.book.Dirty()
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	return nil
 }
 

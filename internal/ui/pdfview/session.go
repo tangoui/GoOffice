@@ -415,6 +415,12 @@ func (s *Session) restore(ctx context.Context, file string) error {
 	return nil
 }
 
+func (s *Session) SourceInfo() os.FileInfo {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.original
+}
+
 func (s *Session) Save(ctx context.Context) error {
 	return s.WithDoc(func(doc engine.Doc) error {
 		current, err := os.Stat(s.path)
