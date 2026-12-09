@@ -3,6 +3,7 @@ package slidepaint
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"fmt"
 	"image"
 	"image/color"
@@ -69,6 +70,7 @@ type Opt struct {
 	TemplatePart     string
 	InkOverride      *[]pptx.InkStroke
 	SkipTextID       int
+	decodeImage      func([]byte) image.Image
 }
 
 type painter struct {
@@ -160,6 +162,48 @@ func slideAppearance(s *pptx.Slide, p *pptx.Presentation) (dml.Paint, *dml.Theme
 }
 
 func Thumbnail(s *pptx.Slide, p *pptx.Presentation, width, height int, opt Opt) *image.RGBA {
+	return renderThumbnail(paint.NewCPU(), s, p, width, height, opt)
+}
+
+// ThumbnailRenderer keeps decode and sampling results for a single
+// background batch of slides. Its output images can outlive the batch.
+type ThumbnailRenderer struct {
+	cpu          *paint.CPU
+	images       map[[sha256.Size]byte]image.Image
+	decodedBytes int64
+}
+
+func (r *ThumbnailRenderer) Draw(s *pptx.Slide, p *pptx.Presentation, width, height int, opt Opt) *image.RGBA {
+	if r.cpu == nil {
+		r.cpu = paint.NewCPU()
+		r.images = make(map[[sha256.Size]byte]image.Image)
+	}
+	opt.decodeImage = r.decode
+	return renderThumbnail(r.cpu, s, p, width, height, opt)
+}
+
+func (r *ThumbnailRenderer) decode(data []byte) image.Image {
+	key := sha256.Sum256(data)
+	if img := r.images[key]; img != nil {
+		return img
+	}
+	img := decodeSlideImage(data)
+	if img != nil {
+		size := int64(img.Bounds().Dx()) * int64(img.Bounds().Dy()) * 8
+		const budget = 24 << 20
+		if size <= budget {
+			if r.decodedBytes+size > budget {
+				clear(r.images)
+				r.decodedBytes = 0
+			}
+			r.images[key] = img
+			r.decodedBytes += size
+		}
+	}
+	return img
+}
+
+func renderThumbnail(cpu *paint.CPU, s *pptx.Slide, p *pptx.Presentation, width, height int, opt Opt) *image.RGBA {
 	if width <= 0 || height <= 0 {
 		return image.NewRGBA(image.Rectangle{})
 	}
@@ -171,11 +215,8 @@ func Thumbnail(s *pptx.Slide, p *pptx.Presentation, width, height int, opt Opt) 
 	opt.Origin = geom.Pt((float32(width)-w*scale)/2, (float32(height)-h*scale)/2)
 	var list paint.List
 	Paint(&list, s, p, scale, opt)
-	cpu := paint.NewCPU()
-	if err := cpu.Render(&list, geom.Size{W: float32(width), H: float32(height)}, 1); err != nil {
-		return image.NewRGBA(image.Rect(0, 0, width, height))
-	}
-	return cpu.Image()
+	cpu.BeginFrame(1)
+	return cpu.RenderRegion(list.Ops, image.Rect(0, 0, width, height), 1)
 }
 
 func (a painter) px(emu int64) float32 { return float32(emu) / EMUPerPoint * a.scale }
@@ -520,7 +561,11 @@ func (a painter) picture(s *pptx.Pic, r geom.Rect) {
 		} else {
 			data, _ = a.p.ImageData(a.s, s.RelID)
 		}
-		img, _, _ = image.Decode(bytes.NewReader(data))
+		decode := a.opt.decodeImage
+		if decode == nil {
+			decode = decodeSlideImage
+		}
+		img = decode(data)
 		l, t, r, b := s.Crop()
 		if img != nil && (l != "" || t != "" || r != "" || b != "") {
 			bounds := img.Bounds()
@@ -542,6 +587,11 @@ func (a painter) picture(s *pptx.Pic, r geom.Rect) {
 	} else {
 		a.placeholder(r, i18n.T("ribbon.toolbar.pictures"))
 	}
+}
+
+func decodeSlideImage(data []byte) image.Image {
+	img, _, _ := image.Decode(bytes.NewReader(data))
+	return img
 }
 
 func (a painter) text(body *dml.TextBody, r geom.Rect) {

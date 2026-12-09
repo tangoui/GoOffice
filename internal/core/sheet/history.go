@@ -240,7 +240,7 @@ func (w *Workbook) refreshSheets(rename [2]string) error {
 		return err
 	}
 	model := Workbook{file: w.file}
-	if err := model.readPackage(context.Background(), z); err != nil {
+	if err := model.readPackage(context.Background(), z, false); err != nil {
 		return err
 	}
 	for i, s := range model.sheets {

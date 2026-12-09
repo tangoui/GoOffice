@@ -77,6 +77,31 @@ func TestRenderOnlySettledPages(t *testing.T) {
 	}
 }
 
+func TestPDFPrefetchYieldsToNewVisiblePages(t *testing.T) {
+	var q pdfRenderQueue
+	defer q.stop()
+	calls := make(chan int, 3)
+	render := func(_ context.Context, page int) { calls <- page }
+	q.requestWithPrefetch(0, []int{1, 2}, 1, render)
+	select {
+	case page := <-calls:
+		if page != 1 {
+			t.Fatalf("prefetched %d before the visible page", page)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("visible page was not rendered")
+	}
+	q.requestWithPrefetch(0, []int{3}, 1, render)
+	select {
+	case page := <-calls:
+		if page != 3 {
+			t.Fatalf("stale prefetch ran before the latest visible page: %d", page)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("updated visible page was not rendered")
+	}
+}
+
 func TestZoomHugePage(t *testing.T) {
 	e, err := sharedPDFEngine()
 	if err != nil {

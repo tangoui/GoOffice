@@ -2,6 +2,7 @@ package sheet
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
 	"encoding/xml"
 	"fmt"
@@ -27,7 +28,7 @@ func (r relationship) part(from string) string {
 	return path.Join(path.Dir(from), r.Target)
 }
 
-func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
+func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader, useInflated bool) error {
 	var root struct {
 		Rels []relationship `xml:"Relationship"`
 	}
@@ -97,7 +98,7 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader) error {
 		}
 		s := newSheet(entry.Name)
 		s.part = rel.part(bookPart)
-		if err := w.readSheet(ctx, z, s.part, s, shared); err != nil {
+		if err := w.readSheet(ctx, z, s, shared, useInflated); err != nil {
 			return fmt.Errorf("read worksheet %q: %w", entry.Name, err)
 		}
 		for _, formula := range printAreas[i] {
@@ -244,12 +245,9 @@ func (c *cellXML) readXML(d *xml.Decoder, start xml.StartElement) error {
 	return readXMLChildren(d, func(child xml.StartElement) error {
 		switch child.Name.Local {
 		case "v":
-			var value string
-			if err := d.DecodeElement(&value, &child); err != nil {
-				return err
-			}
-			c.Value = value
-			return nil
+			var err error
+			c.Value, err = readXMLText(d)
+			return err
 		case "is":
 			return d.DecodeElement(&c.Inline, &child)
 		case "f":
@@ -258,6 +256,26 @@ func (c *cellXML) readXML(d *xml.Decoder, start xml.StartElement) error {
 			return d.Skip()
 		}
 	})
+}
+
+func readXMLText(d *xml.Decoder) (string, error) {
+	var text string
+	for {
+		token, err := d.Token()
+		if err != nil {
+			return "", err
+		}
+		switch node := token.(type) {
+		case xml.CharData:
+			text += string(node)
+		case xml.StartElement:
+			if err := d.Skip(); err != nil {
+				return "", err
+			}
+		case xml.EndElement:
+			return text, nil
+		}
+	}
 }
 
 func readXMLChildren(d *xml.Decoder, handle func(xml.StartElement) error) error {
@@ -277,13 +295,24 @@ func readXMLChildren(d *xml.Decoder, handle func(xml.StartElement) error) error 
 	}
 }
 
-func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s *Sheet, shared []string) error {
-	f, err := z.Open(name)
-	if err != nil {
-		return err
+func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, shared []string, useInflated bool) error {
+	var reader io.Reader
+	if useInflated {
+		if data, ok := w.file.Pkg.Load(s.part); ok {
+			if contents, ok := data.([]byte); ok {
+				reader = bytes.NewReader(contents)
+			}
+		}
 	}
-	defer f.Close()
-	d := xml.NewDecoder(contextReader{ctx, f})
+	if reader == nil {
+		f, err := z.Open(s.part)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		reader = f
+	}
+	d := xml.NewDecoder(contextReader{ctx, reader})
 	row := 0
 	var data rowXML
 	var filter *filterXML
