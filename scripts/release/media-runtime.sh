@@ -82,6 +82,7 @@ jobs=${GOOFFICE_MEDIA_JOBS:-4}
 meson_host=()
 ffmpeg_host=()
 mpv_options=(-Dplain-gl=enabled)
+freetype_options=()
 case "$platform" in
 darwin)
 	mac_arch=$cpu
@@ -103,7 +104,9 @@ windows)
 	command -v "$cc" >/dev/null
 	ffmpeg_host+=(--target-os=mingw32 "--arch=$cpu" "--cross-prefix=$triple-" "--cc=$cc" "--cxx=$cxx"
 		--enable-cross-compile --disable-pthreads --enable-w32threads --enable-indev=dshow)
-	mpv_options+=(-Dwasapi=enabled -Dd3d11=enabled -Dgl-win32=enabled -Dgl-dxinterop=enabled -Dwin32-internal-pthreads=enabled)
+	freetype_options+=(-Dzlib=internal)
+	# The embedded player falls back to libmpv's software renderer with this build.
+	mpv_options+=(-Dwasapi=enabled -Dd3d11=disabled -Dgl-win32=enabled -Dgl-dxinterop=enabled -Dwin32-internal-pthreads=enabled)
 	system=windows
 	;;
 linux)
@@ -167,7 +170,7 @@ build_meson() {
 	make install
 )
 
-build_meson freetype-VER-2-14-3 -Ddefault_library=static -Dtests=disabled
+build_meson freetype-VER-2-14-3 -Ddefault_library=static -Dtests=disabled "${freetype_options[@]}"
 build_meson harfbuzz-10.4.0 -Ddefault_library=static -Dfreetype=enabled -Dtests=disabled -Dutilities=disabled
 build_meson fribidi-1.0.16 -Ddefault_library=shared -Ddocs=false -Dbin=false -Dtests=false
 build_meson libass-0.17.4 -Ddefault_library=static -Drequire-system-font-provider=false

@@ -16,6 +16,7 @@ import (
 
 	"gooffice/internal/core/appinfo"
 	"gooffice/internal/core/kind"
+	"gooffice/internal/core/policy"
 )
 
 const maxRecents = 50
@@ -29,10 +30,11 @@ type Recent struct {
 }
 
 type Settings struct {
-	Theme          string
-	Chrome         string
-	HistoryLimitMB int
-	Locale         string `json:",omitempty"` // An empty value follows the system language.
+	Theme             string
+	Chrome            string
+	HistoryLimitMB    int
+	DefaultSaveFormat string `json:",omitempty"`
+	Locale            string `json:",omitempty"` // An empty value follows the system language.
 }
 
 type Store struct {
@@ -40,10 +42,15 @@ type Store struct {
 	dir      string
 	recent   []Recent
 	settings Settings
+	policy   policy.Rules
 }
 
 func Open(dir string) (*Store, []error) {
-	s := &Store{dir: dir, settings: Settings{Theme: "system", Chrome: "auto"}}
+	return OpenWithPolicy(dir, policy.Rules{})
+}
+
+func OpenWithPolicy(dir string, rules policy.Rules) (*Store, []error) {
+	s := &Store{dir: dir, policy: rules, settings: Settings{Theme: "system", Chrome: "auto"}}
 	var warnings []error
 	if s.dir == "" {
 		s.dir = os.Getenv("GOOFFICE_DATA_DIR")
@@ -107,8 +114,17 @@ func (s *Store) DataDir() string { return s.dir }
 func (s *Store) Settings() Settings {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.settings
+	value := s.settings
+	if s.policy.Language != "" {
+		value.Locale = s.policy.Language
+	}
+	if s.policy.DefaultSaveFormat != "" {
+		value.DefaultSaveFormat = s.policy.DefaultSaveFormat
+	}
+	return value
 }
+
+func (s *Store) Policy() policy.Rules { return s.policy }
 
 func (v Settings) valid() bool {
 	return v.HistoryLimitMB >= 0 && v.HistoryLimitMB <= 100000 &&
@@ -122,6 +138,12 @@ func (s *Store) SaveSettings(v Settings) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.policy.Language != "" {
+		v.Locale = s.settings.Locale
+	}
+	if s.policy.DefaultSaveFormat != "" {
+		v.DefaultSaveFormat = s.settings.DefaultSaveFormat
+	}
 	s.settings = v // Appearance changes in memory even when storage is unavailable.
 	return s.save("settings.json", v)
 }

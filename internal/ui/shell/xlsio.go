@@ -121,6 +121,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		if extension(path) == ".ods" {
 			defaultExt = ".ods"
 		}
+		defaultExt = s.managedSaveExtension(kind.XLS, defaultExt)
 		out, err := s.xlsOutput(base + defaultExt)
 		if err != nil {
 			if !errors.Is(err, dialog.ErrCanceled) {

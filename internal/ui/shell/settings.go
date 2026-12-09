@@ -28,12 +28,16 @@ func (s *Shell) drawLanguageSetting(c *ui.Context) {
 	name := i18n.T("settings.language.label")
 	s.settingRow(c, name, "", func() {
 		settings := s.st.Settings()
+		locked := s.st.Policy().Language != ""
 		options := append([]ui.Option{{Value: "system", Label: i18n.T("settings.language.system")}}, languageOptions...)
 		value := settings.Locale
 		if value == "" {
 			value = "system"
 		}
-		if !ui.Select(c, &value, options).Width(180).A11yLabel(name).Changed() {
+		if locked {
+			s.drawPolicyLock(c)
+		}
+		if !ui.Select(c, &value, options).Width(180).A11yLabel(name).Disabled(locked).Changed() {
 			return
 		}
 		if value == "system" {
@@ -129,8 +133,11 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 	switch s.settingsTab {
 	case 0:
 		s.stagedSetting(c, i18n.T("settings.openOnStartup"), "", i18n.T("settings.home"), "M5")
-		s.stagedSetting(c, i18n.T("settings.defaultFileFormat"), i18n.T("settings.chooseAnOfficeFormatToShareFilesWith"), i18n.T("settings.officeFormatsDocxXlsxPptx"), "M5")
+		if !s.drawManagedSaveFormat(c) {
+			s.stagedSetting(c, i18n.T("settings.defaultFileFormat"), i18n.T("settings.chooseAnOfficeFormatToShareFilesWith"), i18n.T("settings.officeFormatsDocxXlsxPptx"), "M5")
+		}
 		s.drawLanguageSetting(c)
+		s.drawManagedFeatures(c)
 		s.stagedSetting(c, i18n.T("settings.defaultPdfApp"), i18n.T("settings.makeGoofficeYourDefaultAppForOpeningPdfs"), i18n.T("settings.setAsDefault"), "M5")
 	case 1:
 		s.settingRow(c, i18n.T("pdf.right.theme"), "", func() {

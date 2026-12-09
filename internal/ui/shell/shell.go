@@ -62,6 +62,7 @@ type Shell struct {
 	closeOpen       bool
 	pdf             pdfShell
 	capture         captureView
+	plugins         pluginState
 	docOpen         map[string]bool
 	docSave         wordSaveState
 	xlsOutput       func(string) (string, error)
