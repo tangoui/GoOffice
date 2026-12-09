@@ -161,7 +161,7 @@ func (s *Shell) loadPDFToolFiles() {
 			t.passwordPaths = t.passwordPaths[1:]
 			continue
 		}
-		eng, err := sharedPDFEngine()
+		eng, err := compiledPDFEngine()
 		if err != nil {
 			widget.Toast(err.Error())
 			return
