@@ -122,13 +122,22 @@ func (s *Shell) SetChrome(p keys.Platform) { s.chrome = p }
 func (s *Shell) SetTheme(name string)      { s.themeName = name }
 
 func (s *Shell) palette() theme.Palette {
-	if s.themeName == "highContrast" || s.themeContrast {
+	switch s.themeName {
+	case "highContrast":
 		return theme.HighContrast()
-	}
-	if s.themeName == "dark" || (s.themeName == "system" && s.themeDark) {
+	case "dark":
 		return theme.Dark()
+	case "light":
+		return theme.Light()
+	default:
+		if s.themeContrast {
+			return theme.HighContrast()
+		}
+		if s.themeDark {
+			return theme.Dark()
+		}
+		return theme.Light()
 	}
-	return theme.Light()
 }
 
 func (s *Shell) accent() color.NRGBA {
@@ -144,11 +153,24 @@ func (s *Shell) Draw(c *ui.Context) {
 		}
 	}
 	s.themeDark, s.themeContrast = c.Theme.Dark, c.Theme.HighContrast
-	if s.themeName == "highContrast" {
-		ui.ConfigProvider(c).Theme(highContrastTangoTheme()).Body(func() { s.draw(c) })
+	var appearance *uitheme.Theme
+	switch s.themeName {
+	case "light":
+		appearance = lightTangoTheme()
+	case "dark":
+		appearance = darkTangoTheme()
+	case "highContrast":
+		appearance = highContrastTangoTheme()
+	}
+	if appearance == nil {
+		s.draw(c)
 		return
 	}
-	s.draw(c)
+	// A root override replaces the system theme on the runner. Scope the
+	// app appearance to its controls so the system theme remains available.
+	ui.ConfigProvider(c).Body(func() {
+		ui.ConfigProvider(c).Theme(appearance).Body(func() { s.draw(c) })
+	})
 }
 
 func (s *Shell) draw(c *ui.Context) {
@@ -273,9 +295,11 @@ func (s *Shell) draw(c *ui.Context) {
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
 
-var highContrastTangoTheme = sync.OnceValue(func() *uitheme.Theme {
-	return uitheme.HighContrast(NewTangoTheme(true, nil))
-})
+var (
+	lightTangoTheme        = sync.OnceValue(func() *uitheme.Theme { return NewTangoTheme(false, nil) })
+	darkTangoTheme         = sync.OnceValue(func() *uitheme.Theme { return NewTangoTheme(true, nil) })
+	highContrastTangoTheme = sync.OnceValue(func() *uitheme.Theme { return uitheme.HighContrast(darkTangoTheme()) })
+)
 
 func NewTangoTheme(dark bool, _ *uitheme.Color) *uitheme.Theme {
 	p := theme.Light()
