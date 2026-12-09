@@ -179,7 +179,6 @@ func (s *Shell) drawAbout(c *ui.Context) {
 	p := s.palette()
 	a := &s.about
 	if a.showLicenses {
-		s.drawThirdPartyLicenses(c)
 		return
 	}
 	ui.Column(c, func() {
@@ -229,24 +228,33 @@ func (s *Shell) drawAbout(c *ui.Context) {
 
 func (s *Shell) drawThirdPartyLicenses(c *ui.Context) {
 	a := &s.about
+	p := s.palette()
+	label(c, i18n.T("settings.about"), 15, p.Ink).Weight(text.Weight(700)).
+		Layout(layout.Margin(geom.Insets{Bottom: 6}))
 	s.settingRow(c, i18n.T("about.thirdPartyComponents"), i18n.T("about.openSourceLicenses"), func() {
 		if s.aboutButton(c, i18n.T("about.backToAbout"), false) {
 			a.showLicenses = false
 			c.Invalidate()
 		}
 	})
-	for _, entry := range a.licenses {
+	ui.VirtualList(c, len(a.licenses), 61, func(i int) {
+		entry := a.licenses[i]
 		description := entry.Component
 		if entry.Source != "" {
 			description += " · " + entry.Source
 		}
-		s.settingRow(c, entry.Name, description, func() {
+		ui.Row(c, func() {
+			ui.Column(c, func() {
+				label(c, entry.Name, 13, p.Ink).Ellipsis().Layout(layout.MinW(0))
+				label(c, description, 12, p.Ink3).LineHeight(18).Ellipsis().Layout(layout.MinW(0))
+			}, layout.Grow(1), layout.MinW(0), layout.Gap(2))
 			if s.aboutButton(c, i18n.T("about.fullLicenseText"), a.openURL == nil) {
 				a.openLink(entry.URL)
 				c.Invalidate()
 			}
-		})
-	}
+		}, layout.H(60), layout.Gap(16), layout.Middle(), layout.PadVH(11, 0))
+		ui.Div(c, layout.H(1)).Bg(p.Hair)
+	}, layout.Grow(1), layout.MinH(0))
 }
 
 func (a *aboutState) openLink(url string) {

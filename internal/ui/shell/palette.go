@@ -28,6 +28,7 @@ type paletteItem struct {
 
 func (s *Shell) openPalette() {
 	s.paletteOpen, s.paletteNew, s.paletteQuery, s.paletteIndex = true, true, "", 0
+	s.paletteScroll = 0
 }
 
 func (s *Shell) paletteItems() []paletteItem {
@@ -89,6 +90,7 @@ func (s *Shell) drawPalette(c *ui.Context) {
 			}, layout.H(52), layout.Middle(), layout.PadVH(0, 8), layout.Shrink(0))
 			if changed {
 				s.paletteIndex = 0
+				s.paletteScroll = 0
 			}
 			items := s.paletteItems()
 			s.paletteIndex = min(max(0, s.paletteIndex), max(0, len(items)-1))
@@ -105,12 +107,19 @@ func (s *Shell) drawPalette(c *ui.Context) {
 			ui.Div(c, layout.H(1)).Bg(p.Line)
 			scroll := ui.Scroll(c, func() {
 				group := ""
+				top := float64(0)
 				for i, item := range items {
 					if item.group != group {
 						group = item.group
 						label(c, group, 10.9, p.Ink3).Layout(layout.Margin(geom.Insets{Top: 9, Bottom: 3, Left: 16}))
+						top += 27
 					}
+					visible := top+33 >= s.paletteScroll-165 && top < s.paletteScroll+380+165
+					top += 33
 					box := ui.Row(c, func() {
+						if !visible {
+							return
+						}
 						if item.kind == kind.Home {
 							if item.icon != "" {
 								s.symbol(c, item.icon, 16, p.Ink2)
@@ -145,7 +154,14 @@ func (s *Shell) drawPalette(c *ui.Context) {
 						layout.H(55), layout.Center(), layout.Middle())
 				}
 			}, layout.MaxH(380), layout.Padding(geom.Insets{Bottom: 6}))
-			_ = scroll
+			if changed {
+				scroll.ScrollTo(0, 0)
+			}
+			_, offset := scroll.Offset()
+			if offset != s.paletteScroll {
+				s.paletteScroll = offset
+				c.Invalidate()
+			}
 		}, layout.W(min(580, c.Size().W*.92)), layout.Self(layout.AlignCenter)).
 			Bg(p.Panel).Border(1, p.Line).Radius(12).Clip().Semantics(a11y.RoleDialog, i18n.T("shell.commands.findACommand")).
 			Shadow([]paint.Shadow{{Y: 24, Blur: 60, Spread: -20, Color: color.NRGBA{A: 115}}})

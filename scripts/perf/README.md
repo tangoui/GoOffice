@@ -25,3 +25,23 @@ XTEST_HOST=192.168.3.209 xtest --gui -- . \
 XTEST_HOST=192.168.3.209 xtest --linux -- . \
     -run '^TestPerfNative$' -count=1 -timeout=5m -v -args -perf-native-runs=7
 ```
+
+## Paired DOCX regression checks
+
+From separate source directories, build a test executable for each revision
+with the same Go toolchain and target settings. Use
+`CGO_ENABLED=0 go test -c -o PATH ./internal/ui/shell`. Run the executables on
+the target OS with the same generated DOCX fixture and arguments.
+
+```sh
+PATH_TO_TEST -test.run '^TestPerfBatch$' -test.count=1 -perf-format=docx \
+    -perf-stress=FIXTURE_DIR -perf-opens=5 -perf-frames=100 \
+    -perf-output=UNIQUE_ROUND_OUTPUT
+```
+
+After building both executables, run at least five sequential A/B pairs on
+each platform. Use a new process and result directory per run. Record the
+fixture hash, per-run P50 and P95, each revision's median across runs, and the
+median of the per-pair differences. Keep compiler and profiler workloads off
+the target during measurement. Collect wall-clock phase probes in a separate
+run because their overhead is part of the timed frame.

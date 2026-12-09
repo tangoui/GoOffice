@@ -129,6 +129,11 @@ func (s *Shell) drawSettings(c *ui.Context) {
 				}
 			}, layout.W(149), layout.Shrink(0), layout.PadVH(10, 8)).Bg(p.Panel2)
 			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
+			if s.settingsTab == aboutSettingsTab && s.about.showLicenses {
+				ui.Column(c, func() { s.drawThirdPartyLicenses(c) },
+					layout.H(400), layout.Grow(1), layout.MinW(0), layout.PadVH(16, 20))
+				return
+			}
 			ui.Scroll(c, func() {
 				label(c, settingSections()[s.settingsTab][0], 15, p.Ink).Weight(text.Weight(700)).
 					Layout(layout.Margin(geom.Insets{Bottom: 6}))

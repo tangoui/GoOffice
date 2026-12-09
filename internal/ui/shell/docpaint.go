@@ -30,45 +30,36 @@ import (
 	"gooffice/internal/ui/widget"
 )
 
-func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.Page, g wordPageGeometry, box *ui.Box) {
+func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.Page, g wordPageGeometry, box *ui.Box, caret layout.Rect) {
 	r := box.Rect()
-	focused := c.Focused() == v.focus && v.focus != 0
-	var caret layout.Rect
-	if focused && v.editor != nil {
-		if pageIndex, cr, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && pageIndex == i {
-			elapsed := max(time.Duration(0), c.Now().Sub(v.blinkStart))
-			if elapsed%(time.Second) < time.Second/2 {
-				caret = cr
-			}
-			c.WakeAt(c.Now().Add(time.Second/2 - elapsed%(time.Second/2)))
-		}
-	}
 	box.Paint(func(list *paint.List, r geom.Rect) {
-		list.Clip(r, geom.Rad(0))
-		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale, showGrid: s.flags["docGrid"]}
-		painter.pageAppearance(page, r)
-		painter.pageWatermark(page, r)
-		painter.boxes(page.Header, r.X, r.Y)
-		if len(page.Header) > 0 {
-			header := page.Header[len(page.Header)-1].Bounds()
-			if gap := header.Y + header.H + 2; gap < page.Margins.Top {
-				y := r.Y + g.scale*float32(gap)
-				list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
+		s.measureDraw("word_page_paint", func() {
+			list.Clip(r, geom.Rad(0))
+			painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale, showGrid: s.flags["docGrid"]}
+			painter.pageAppearance(page, r)
+			painter.pageWatermark(page, r)
+			painter.boxes(page.Header, r.X, r.Y)
+			if len(page.Header) > 0 {
+				header := page.Header[len(page.Header)-1].Bounds()
+				if gap := header.Y + header.H + 2; gap < page.Margins.Top {
+					y := r.Y + g.scale*float32(gap)
+					list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
+				}
 			}
-		}
-		painter.boxes(page.Body, r.X, r.Y)
-		if len(page.Footnotes) > 0 {
-			first := painter.rect(page.Footnotes[0].Bounds(), r.X, r.Y)
-			list.Line(geom.Pt(first.X, first.Y-4), geom.Pt(first.X+r.W*.29, first.Y-4), 1, wordColor("9ca3af", painter.ink))
-		}
-		painter.boxes(page.Footnotes, r.X, r.Y)
-		painter.boxes(page.Footer, r.X, r.Y)
-		if caret.H > 0 {
-			cr := painter.rect(caret, r.X, r.Y)
-			cr.W = max(cr.W, 1)
-			list.Fill(cr, geom.Rad(0), s.accent())
-		}
-		list.Pop()
+			painter.boxes(page.Body, r.X, r.Y)
+			if len(page.Footnotes) > 0 {
+				first := painter.rect(page.Footnotes[0].Bounds(), r.X, r.Y)
+				list.Line(geom.Pt(first.X, first.Y-4), geom.Pt(first.X+r.W*.29, first.Y-4), 1, wordColor("9ca3af", painter.ink))
+			}
+			painter.boxes(page.Footnotes, r.X, r.Y)
+			painter.boxes(page.Footer, r.X, r.Y)
+			if caret.H > 0 {
+				cr := painter.rect(caret, r.X, r.Y)
+				cr.W = max(cr.W, 1)
+				list.Fill(cr, geom.Rad(0), s.accent())
+			}
+			list.Pop()
+		})
 	})
 	if v.editor == nil || v.smartArt.editor.open {
 		return
