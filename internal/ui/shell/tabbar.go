@@ -2,6 +2,7 @@ package shell
 
 import (
 	"image/color"
+	"math"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -145,7 +146,14 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 	return active || hit.Hovered
 }
 
+// drawBadge draws the file-type chip. w is a minimum width: like the
+// prototype's .ft (min-width plus 2px side padding), the chip grows to fit
+// its bold label so "DOC"/"PDF" never spill over the neighbouring text.
 func (s *Shell) drawBadge(c *ui.Context, k kind.Kind, w, h, size float32) {
+	style, options := c.TextStyle(size, text.Weight(700)), c.TextOpts(text.Options{NoWrap: true})
+	if need := float32(math.Ceil(float64(text.Measure(k.Badge(), style, options).W))) + 4; need > w {
+		w = need
+	}
 	ui.Row(c, func() {
 		label(c, k.Badge(), size, color.NRGBA{R: 255, G: 255, B: 255, A: 255}).Weight(text.Weight(700))
 	}, layout.Size(w, h), layout.Center(), layout.Middle(), layout.Shrink(0)).
