@@ -33,6 +33,7 @@ type Shell struct {
 	macros           macroShell
 	commandLocale    string
 	ofdOutput        func(string) (string, error)
+	shareFile        func(string) error
 	pptDisplays      func() []screen.Display
 	pptSave          pptSaveState
 	pptLaunch        func(*pptDocument, *pptShowState)

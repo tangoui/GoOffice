@@ -32,6 +32,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindXLSExternalData(app, surface)
 	s.bindPDFCertificatePicker(app, surface)
 	s.bindCapture(app)
+	s.bindShare(app)
 	s.bindPPTScreen(app, surface)
 	surface.OnClosed(func() {
 		for path, task := range s.legacy.tasks {

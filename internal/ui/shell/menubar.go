@@ -95,8 +95,10 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 				s.symbol(c, "share", 14, accent)
 				label(c, i18n.T("shell.commands.share"), 12.5, accent).Weight(text.Weight(600))
 			}, layout.H(26), layout.PadVH(0, 10), layout.Gap(5), layout.Middle()).Radius(6).Bg(p.KindSoft(d.Kind))
-			hit := buttonHit(c, share, i18n.T("shell.commands.share"), true, p.Hover)
-			s.controlTip(c, share, hit, i18n.T("shell.commands.share"), "", "M5")
+			hit := buttonHit(c, share, i18n.T("shell.commands.share"), !s.canShare(), p.Hover)
+			if hit.Clicked {
+				s.shareActive()
+			}
 		}, layout.Gap(6), layout.PadSE(0, 8, 0), layout.Middle(), layout.Shrink(0))
 	}, layout.H(theme.MenuBarHeight), layout.PadVH(0, 8), layout.Gap(2), layout.Middle(), layout.Shrink(0)).Bg(p.Panel)
 }

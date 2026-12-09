@@ -23,7 +23,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "undo", Label: i18n.T("shell.commands.undo"), Shortcut: "⌘Z", Enabled: func() bool { return s.canTravelDocument(false) }, Run: func(string) { s.travelDocument(false) }})
 	add(command.Command{ID: "redo", Label: i18n.T("shell.commands.redo"), Shortcut: "⌘⇧Z", Enabled: func() bool { return s.canTravelDocument(true) }, Run: func(string) { s.travelDocument(true) }})
 	add(command.Command{ID: "ai", Label: i18n.T("ribbon.toolbar.markdownForAi"), Keywords: "Markdown", Run: func(string) { s.openAI() }})
-	add(command.Command{ID: "share", Label: i18n.T("shell.commands.share"), Stage: "M5"})
+	add(command.Command{ID: "share", Label: i18n.T("shell.commands.share"), Enabled: s.canShare, Run: func(string) { s.shareActive() }})
 	add(command.Command{ID: "open", Label: i18n.T("shell.commands.open"), Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
 	add(command.Command{ID: "settings", Label: i18n.T("shell.commands.settings"), Shortcut: "⌘,", Keywords: i18n.T("shell.commands.preferencesAppearance"), Run: func(string) { s.openSettings(0) }})
 	add(command.Command{ID: "close", Label: i18n.T("shell.commands.close"), Shortcut: "⌘W", Run: func(string) { s.close(s.ws.Active().ID) }})
