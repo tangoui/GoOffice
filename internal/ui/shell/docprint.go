@@ -12,9 +12,7 @@ import (
 	"io"
 	"math"
 	"os"
-	"path/filepath"
 	"strconv"
-	"strings"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"
@@ -24,7 +22,6 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/pdf/atomicfile"
 	"gooffice/internal/ui/widget"
 )
 
@@ -223,35 +220,4 @@ func convertWordSnapshot(ctx context.Context, view *wordDocument, convert func(c
 		return "", err
 	}
 	return convert(ctx, path)
-}
-
-func (s *Shell) exportWordPDF() {
-	v := s.activeDocument()
-	if v == nil || v.editor == nil || s.pdf.output == nil {
-		return
-	}
-	name := s.ws.Active().Title
-	name = strings.TrimSuffix(name, filepath.Ext(name)) + ".pdf"
-	path, err := s.pdf.output("导出为 PDF", name, false)
-	if err != nil {
-		s.pdfDialogError(err)
-		return
-	}
-	if filepath.Ext(path) == "" {
-		path += ".pdf"
-	}
-	pages := make([]int, len(v.editor.Layout.Pages))
-	for i := range pages {
-		pages[i] = i + 1
-	}
-	ctx := context.Background()
-	data, err := buildWordPrintPDF(ctx, wordPrintFrames(v, pages, false), false)
-	if err == nil {
-		err = atomicfile.Write(ctx, path, func(w io.Writer) error { _, err := w.Write(data); return err })
-	}
-	if err != nil {
-		widget.Toast("导出失败：" + err.Error())
-		return
-	}
-	widget.Toast("已导出 PDF")
 }

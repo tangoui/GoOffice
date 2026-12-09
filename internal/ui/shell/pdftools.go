@@ -14,7 +14,7 @@ import (
 var defaultPDFInk = color.NRGBA{R: 229, G: 72, B: 77, A: 255}
 var pdfTools = map[string]string{
 	"select": "选择", "hand": "抓手", "hl": "高亮", "ul": "下划线", "st": "删除线", "note": "便签", "pen": "画笔",
-	"rect": "矩形", "ellipse": "椭圆", "line": "直线", "arrow": "箭头", "text": "文本框", "img": "添加图片", "link": "添加链接",
+	"rect": "矩形", "ellipse": "椭圆", "line": "直线", "arrow": "箭头", "text": "文本框", "img": "添加图片", "link": "添加链接", "redact": "密文",
 }
 
 func pdfTool(v *pdfDocument) string {
@@ -25,10 +25,14 @@ func pdfTool(v *pdfDocument) string {
 }
 
 func (s *Shell) registerPDFTools(add func(command.Command)) {
-	for _, tool := range []string{"select", "hand", "hl", "ul", "st", "note", "pen", "rect", "ellipse", "line", "arrow", "text", "img", "link"} {
+	for _, tool := range []string{"select", "hand", "hl", "ul", "st", "note", "pen", "rect", "ellipse", "line", "arrow", "text", "img", "link", "redact"} {
 		add(command.Command{ID: "tool:" + tool, Label: pdfTools[tool], Enabled: func() bool { return s.pdfToolAllowed(tool) },
 			Run: func(string) { s.setPDFTool(s.activePDF(), tool) }, Checked: func() bool { return s.activePDF() != nil && pdfTool(s.activePDF()) == tool }})
 	}
+	s.registerPDFRedaction(add)
+	s.registerPDFAdvanced(add)
+	s.registerPDFAppearance(add)
+	s.registerPDFConversions(add)
 	add(command.Command{ID: "pd:showann", Label: "显示批注", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		v := s.activePDF()
 		v.HideAnnots = !v.HideAnnots
@@ -104,7 +108,7 @@ func buildPDFAnnot(tool string, start, end engine.Point, path []engine.Point, se
 	case "note":
 		a.Type, a.Color = "note", color.NRGBA{R: 255, G: 184, A: 255}
 		a.Rect = pdfRect(start, engine.Point{X: start.X + 18, Y: start.Y + 18})
-	case "rect", "ellipse", "link":
+	case "rect", "ellipse", "link", "redact":
 		a.Type = tool
 		if math.Hypot(end.X-start.X, end.Y-start.Y) < 3 {
 			end = engine.Point{X: start.X + 90, Y: start.Y + 45}
@@ -113,6 +117,9 @@ func buildPDFAnnot(tool string, start, end engine.Point, path []engine.Point, se
 		if tool == "link" {
 			a.Color = color.NRGBA{R: 43, G: 108, B: 240, A: 255}
 			a.Width = 1
+		}
+		if tool == "redact" {
+			a.Color, a.Width = defaultPDFInk, 2
 		}
 	case "text", "img":
 		a.Type = tool

@@ -58,6 +58,12 @@ func (p *annotPage) setAppearance(dict types.Dict, a Annot, bounds Rect) error {
 				fmt.Fprintf(&content, "%.5f %.5f m %.5f %.5f l S\n", x, y+height/2, x+width, y+height/2)
 			}
 		}
+	case "redact":
+		fmt.Fprintf(&content, "q 0 0 %.5f %.5f re W n 2 w 0.97 0.82 0.83 RG\n", w, h)
+		for x := -h; x < w; x += 9 {
+			fmt.Fprintf(&content, "%.5f 0 m %.5f %.5f l S\n", x, x+h, h)
+		}
+		fmt.Fprintf(&content, "Q 1.5 w 0.75 0.75 %.5f %.5f re S\n", max(0, w-1.5), max(0, h-1.5))
 	case "rect", "link":
 		inset := min(a.Width/2, w/2, h/2)
 		if a.Width > 0 || a.Fill.A > 0 {

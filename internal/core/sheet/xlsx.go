@@ -337,6 +337,9 @@ func (c cellXML) typedValue(shared []string) (Value, error) {
 	v := c.Value
 	switch c.Kind {
 	case "s":
+		if v == "" {
+			return Value{}, nil
+		}
 		i, err := strconv.Atoi(v)
 		if err != nil || i < 0 || i >= len(shared) {
 			return Value{}, fmt.Errorf("invalid shared string ID %q", v)

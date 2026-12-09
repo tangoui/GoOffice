@@ -42,6 +42,7 @@ type change struct {
 	undo, redo    func() error
 	discard       func()
 	before, after int
+	eraseOnSave   bool
 }
 
 func Open(ctx context.Context, eng engine.Engine, path, password string) (*Session, error) {
@@ -76,6 +77,9 @@ func Open(ctx context.Context, eng engine.Engine, path, password string) (*Sessi
 	}
 	s.doc, err = eng.Open(ctx, work, password)
 	if err != nil {
+		return nil, errors.Join(err, s.Close())
+	}
+	if err := os.Remove(work); err != nil {
 		return nil, errors.Join(err, s.Close())
 	}
 	return s, nil
@@ -258,6 +262,7 @@ func setModified(a *engine.Annot) {
 }
 
 func cloneAnnot(a engine.Annot) engine.Annot {
+	a.Replies = slices.Clone(a.Replies)
 	a.QuadRects = slices.Clone(a.QuadRects)
 	a.Image = slices.Clone(a.Image)
 	a.Ink = slices.Clone(a.Ink)
@@ -358,7 +363,7 @@ func (s *Session) Extract(pages []int, out string, eachFile bool) error {
 			return err
 		}
 		defer cleanup()
-		ctx := context.Background()
+		ctx := ops.WithPassword(context.Background(), s.password)
 		if err := doc.Save(ctx, files[0]); err != nil {
 			return err
 		}
@@ -393,6 +398,31 @@ func validatePages(pages []int, count int) error {
 var errUnchanged = errors.New("pdfview: page order is unchanged")
 
 func (s *Session) editPages(transform func(context.Context, string, string) error) error {
+	return s.editDocument(context.Background(), false, func(ctx context.Context, _ engine.Doc, in, out string) error {
+		return transform(ops.WithPassword(ctx, s.password), in, out)
+	})
+}
+
+func (s *Session) ApplyRedactions(ctx context.Context, regions map[int][]engine.Rect) error {
+	return s.Rewrite(ctx, true, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+		return engine.ApplyRedactions(ctx, doc, regions)
+	})
+}
+
+func (s *Session) Rewrite(ctx context.Context, eraseOnSave bool, rewrite func(context.Context, engine.Doc) ([]byte, error)) error {
+	return s.editDocument(ctx, eraseOnSave, func(ctx context.Context, doc engine.Doc, _, out string) error {
+		data, err := rewrite(ctx, doc)
+		if err != nil {
+			return err
+		}
+		return atomicfile.Write(ctx, out, func(w io.Writer) error {
+			_, err := w.Write(data)
+			return err
+		})
+	})
+}
+
+func (s *Session) editDocument(ctx context.Context, eraseOnSave bool, transform func(context.Context, engine.Doc, string, string) error) error {
 	return s.WithDoc(func(doc engine.Doc) error {
 		if s.readOnly {
 			return errReadOnly
@@ -410,11 +440,10 @@ func (s *Session) editPages(transform func(context.Context, string, string) erro
 				cleanup()
 			}
 		}()
-		ctx := context.Background()
 		if err := doc.Save(ctx, files[0]); err != nil {
 			return err
 		}
-		if err := transform(ctx, files[0], files[1]); err != nil {
+		if err := transform(ctx, doc, files[0], files[1]); err != nil {
 			if errors.Is(err, errUnchanged) {
 				return nil
 			}
@@ -423,10 +452,12 @@ func (s *Session) editPages(transform func(context.Context, string, string) erro
 		if err := s.restore(ctx, files[1]); err != nil {
 			return err
 		}
+		bg := context.Background()
 		s.remember(change{
-			undo:    func() error { return s.restore(ctx, files[0]) },
-			redo:    func() error { return s.restore(ctx, files[1]) },
-			discard: cleanup,
+			undo:        func() error { return s.restore(bg, files[0]) },
+			redo:        func() error { return s.restore(bg, files[1]) },
+			discard:     cleanup,
+			eraseOnSave: eraseOnSave,
 		})
 		keep = true
 		return nil
@@ -495,6 +526,18 @@ func (s *Session) save(ctx context.Context, doc engine.Doc, path string) error {
 		return err
 	}
 	s.path, s.saved, s.original = path, s.state, info
+	for i := len(s.past) - 1; i >= 0; i-- {
+		if !s.past[i].eraseOnSave {
+			continue
+		}
+		for _, edit := range s.past[:i+1] {
+			if edit.discard != nil {
+				edit.discard()
+			}
+		}
+		s.past = slices.Delete(s.past, 0, i+1)
+		break
+	}
 	return nil
 }
 

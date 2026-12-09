@@ -13,6 +13,7 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/fontfallback"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/layout"
@@ -565,7 +566,7 @@ func (s *Shell) drawWordFormatDialogs(c *ui.Context, v *wordDocument) {
 				if sample == "" {
 					sample = "中文字体 AaBbCc"
 				}
-				preview := docTextStyle(docFontSpec(p.font), float64(max(14, wordHalfPoints(p.fontSize)))/2, true)
+				preview, _ := docTextStyle(docFontSpec(p.font), float64(max(14, wordHalfPoints(p.fontSize)))/2, fontfallback.Chinese)
 				ui.Row(c, func() {
 					label(c, sample, max(12, preview.Size), wordColor(p.font.Color, s.palette().Ink)).FontFamily(preview.FontFamily).
 						Weight(preview.Weight).Ellipsis()

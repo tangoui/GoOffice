@@ -25,6 +25,7 @@ func TestSniffMislabeledDoc(t *testing.T) {
 	}{
 		{`{\rtf1\ansi Hello}`, RTF},
 		{"\xef\xbb\xbf \n<HTmL><body><p>网页</p></body></HTmL>", HTML},
+		{"Plain text in a DOC file", TXT},
 		{"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1word", Unknown},
 	} {
 		if got := Sniff("mislabeled.doc", []byte(item.sample)); got != item.want {

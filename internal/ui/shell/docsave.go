@@ -32,6 +32,7 @@ func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 				{Name: "RTF 文档", Patterns: []string{"*.rtf"}},
 				{Name: "纯文本", Patterns: []string{"*.txt"}},
 				{Name: "HTML 网页", Patterns: []string{"*.html", "*.htm"}},
+				{Name: "PDF", Patterns: []string{"*.pdf"}},
 			}})
 	}
 }
@@ -47,7 +48,7 @@ func (s *Shell) canSaveAsDocument() bool {
 func (s *Shell) saveActiveDocument(saveAs bool) {
 	if v := s.activePDF(); v != nil && v.fixed != nil {
 		if saveAs {
-			s.exportOFDAsPDF(v)
+			s.exportOfficePDF()
 		}
 		return
 	}
@@ -89,6 +90,9 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
+		}
+		if saveAs && !closeAfter && strings.EqualFold(filepath.Ext(path), ".pdf") {
+			return s.saveOfficePDFPath(doc, path)
 		}
 		if !writableWordExtension(extension(path)) {
 			path += extension(defaultName)

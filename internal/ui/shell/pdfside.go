@@ -27,6 +27,7 @@ type pdfAnnotation struct {
 }
 
 var pdfAnnotLabels = map[string]string{
+	"redact":    "密文",
 	"highlight": "高亮", "underline": "下划线", "strike": "删除线", "note": "便签", "ink": "画笔", "rect": "矩形", "ellipse": "椭圆",
 	"line": "直线", "arrow": "箭头", "text": "文本框", "image": "图片", "stamp": "印章", "link": "链接",
 }
@@ -458,6 +459,9 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 					ui.Row(c, func() {
 						pdfDeskTitle(c, title, p)
 						label(c, fmt.Sprintf("第 %d 页 · %s", a.page+1, a.Author), 10.5, p.Ink3).Ellipsis()
+						if a.Resolved {
+							label(c, "完成", 10, p.OK)
+						}
 					}, layout.Gap(6), layout.Middle())
 					body := a.Comment
 					if body == "" {

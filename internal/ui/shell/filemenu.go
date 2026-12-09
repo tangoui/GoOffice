@@ -33,6 +33,9 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 				{Label: "导出为图片", Stage: stage},
 				{Label: "导出为 Markdown（给 AI）", Stage: "M1"},
 			}
+			if s.xlsReady() || s.activePPT() != nil {
+				items[0].Run, items[0].Stage = s.exportOfficePDF, ""
+			}
 			if doc.Kind == kind.PPT {
 				items = append(items, s.pptVideoMenu())
 			}
@@ -67,7 +70,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[14].Disabled = false
 			items[14].Run = func() { view.infoOpen = true }
 			items[6].Sub = func() []widget.MenuItem {
-				return []widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportOFDAsPDF(view) }}}
+				return []widget.MenuItem{{Label: "导出为 PDF", Run: s.exportOfficePDF}}
 			}
 		}
 		items[5].Run = func() { s.saveActiveDocument(true) }
@@ -82,7 +85,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[5].Run = func() { s.saveActiveDocument(true) }
 		items[6].Sub = func() []widget.MenuItem {
 			return []widget.MenuItem{
-				{Label: "导出为 PDF", Run: s.exportWordPDF},
+				{Label: "导出为 PDF", Run: s.exportOfficePDF},
 				{Label: "导出为 Markdown（给 AI）", Run: s.openAI},
 			}
 		}
@@ -96,19 +99,13 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[index].Run = func() { _ = s.reg.Run(action) }
 		}
 		items[6].Stage = ""
-		items[6].Sub = func() []widget.MenuItem {
-			return []widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportSheetPDF(x) }}}
-		}
 	}
-	if v := s.activePPT(); v != nil {
+	if s.activePPT() != nil {
 		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
 			items[index].Stage = ""
 			items[index].Run = func() { _ = s.reg.Run(action) }
 		}
 		items[6].Stage = ""
-		items[6].Sub = func() []widget.MenuItem {
-			return append([]widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportSlidesPDF(v) }}}, s.pptVideoMenu())
-		}
 	}
 	return items
 }

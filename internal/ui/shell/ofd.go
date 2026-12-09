@@ -58,25 +58,6 @@ func (s *Shell) pdfEditable() bool {
 	return view != nil && view.fixed == nil
 }
 
-func (s *Shell) exportOFDAsPDF(v *pdfDocument) {
-	if v.fixed == nil || s.pdf.output == nil {
-		return
-	}
-	title := s.ws.Active().Title
-	name := strings.TrimSuffix(title, filepath.Ext(title)) + ".pdf"
-	target, err := s.pdf.output("导出为 PDF", name, false)
-	if err != nil {
-		s.pdfDialogError(err)
-		return
-	}
-	if extension(target) != ".pdf" {
-		target += ".pdf"
-	}
-	s.exportFixedLayout(v, target, "PDF", func(doc engine.Doc, path string) error {
-		return doc.Save(context.Background(), path)
-	})
-}
-
 func (s *Shell) exportPDFAsOFD(v *pdfDocument) {
 	if v.fixed != nil || s.ofdOutput == nil {
 		return

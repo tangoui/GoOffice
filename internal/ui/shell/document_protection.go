@@ -16,8 +16,6 @@ import (
 	"gooffice/internal/core/pdf/ops"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/docview"
-	wordlayout "gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
 )
 
@@ -67,7 +65,8 @@ func (s *Shell) openProtectedOffice(path, password string) error {
 			return err
 		}
 		attach = func(tab *workspace.Doc) {
-			tab.Payload = &wordDocument{origin: info, editor: docview.New(d, docShaper{}, wordlayout.Options{Revisions: wordlayout.Markup}), review: wordReviewState{mode: wordlayout.Markup}}
+			v := newWordDocumentFor(d)
+			v.origin, tab.Payload = info, v
 		}
 	case kind.PPT:
 		p, err := pptx.OpenWithPassword(ctx, path, password)

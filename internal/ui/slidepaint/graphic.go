@@ -91,7 +91,8 @@ func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 		},
 		Label: func(value string, pos geom.Point, size float32, ink color.NRGBA) {
 			if model.Kind != chart.Bar {
-				shaped := text.Shape(value, textStyle(layout.FontSpec{}, float64(size)), text.Options{NoWrap: true})
+				style, _ := textStyle(layout.FontSpec{}, float64(size), []rune(value))
+				shaped := text.Shape(value, style, text.Options{NoWrap: true})
 				pos.X -= shaped.Width / 2
 			}
 			span := TextSpan{Text: value, Origin: pos, Size: size, Color: ink}

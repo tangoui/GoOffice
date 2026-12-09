@@ -5,13 +5,16 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/odf"
+	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/sheet"
+	"gooffice/internal/core/textformat"
 )
 
 func TestOpenDocumentFormats(t *testing.T) {
@@ -19,21 +22,24 @@ func TestOpenDocumentFormats(t *testing.T) {
 	dir := t.TempDir()
 	ctx := context.Background()
 	word := docx.New()
-	word.ReplaceBlocks(0, len(word.Body), []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{&docx.Run{Text: "原文"}}}})
+	word.ReplaceBlocks(0, len(word.Body), []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{&docx.Run{Text: "ODT export text"}}}})
 	book := sheet.NewWorkbook()
 	defer book.Close()
 	if err := book.ImportCell(book.ActiveSheet(), 0, 0, sheet.Cell{Value: sheet.Value{Kind: sheet.Number, Num: 42}}); err != nil {
 		t.Fatal(err)
 	}
 	deck := pptx.New()
+	deck.Slides[0].AddShape(&pptx.SpShape{Geom: "rect", Xfrm: dml.Xfrm{ExtCX: 4500000, ExtCY: 900000},
+		Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: "ODP export text", SizeHundredthPt: 1800}}}}}})
 	for _, format := range []struct {
-		name string
-		kind kind.Kind
-		save func(string) error
+		name     string
+		kind     kind.Kind
+		wantText string
+		save     func(string) error
 	}{
-		{"letter.odt", kind.DOC, func(p string) error { return odf.SaveText(ctx, p, word) }},
-		{"book.ods", kind.XLS, func(p string) error { return odf.SaveSheet(ctx, p, book) }},
-		{"slides.odp", kind.PPT, func(p string) error { return odf.SavePresentation(ctx, p, deck) }},
+		{"letter.odt", kind.DOC, "ODT export text", func(p string) error { return odf.SaveText(ctx, p, word) }},
+		{"book.ods", kind.XLS, "42", func(p string) error { return odf.SaveSheet(ctx, p, book) }},
+		{"slides.odp", kind.PPT, "ODP export text", func(p string) error { return odf.SavePresentation(ctx, p, deck) }},
 	} {
 		t.Run(format.name, func(t *testing.T) {
 			path := filepath.Join(dir, format.name)
@@ -61,6 +67,28 @@ func TestOpenDocumentFormats(t *testing.T) {
 			if err != nil || !bytes.HasPrefix(data, []byte("%PDF-")) {
 				t.Fatalf("PDF export: %v, %d bytes", err, len(data))
 			}
+			saveAsPDF := filepath.Join(dir, "saveas-"+format.name+".pdf")
+			pick := func(string) (string, error) { return saveAsPDF, nil }
+			s.docSave.pick, s.xlsOutput, s.pptSave.pick = pick, pick, pick
+			s.saveActiveDocument(true)
+			if active.Path != path {
+				t.Fatalf("PDF export changed the active document path to %q", active.Path)
+			}
+			for _, output := range []string{pdf, saveAsPDF} {
+				eng, err := sharedPDFEngine()
+				if err != nil {
+					t.Fatal(err)
+				}
+				exported, err := eng.Open(ctx, output, "")
+				if err != nil {
+					t.Fatal(err)
+				}
+				page, err := exported.Text(ctx, 0)
+				exported.Close()
+				if err != nil || !strings.Contains(strings.ReplaceAll(string(page.Runes), "\u00a0", " "), format.wantText) {
+					t.Fatalf("exported text in %s = %q, %v", output, string(page.Runes), err)
+				}
+			}
 			switch format.kind {
 			case kind.DOC:
 				if _, err := odf.OpenText(ctx, path); err != nil {
@@ -87,6 +115,7 @@ func TestSniffMislabeledDoc(t *testing.T) {
 	for _, fixture := range []struct{ filename, source, text, ext string }{
 		{"rich.doc", `{\rtf1\ansi Rich text}`, "Rich text", ".rtf"},
 		{"web.doc", `<html><body><p>Web text</p></body></html>`, "Web text", ".html"},
+		{"plain.doc", "Plain text", "Plain text", ".txt"},
 	} {
 		path := filepath.Join(dir, fixture.filename)
 		if err := os.WriteFile(path, []byte(fixture.source), 0600); err != nil {
@@ -107,6 +136,16 @@ func TestSniffMislabeledDoc(t *testing.T) {
 			return filepath.Join(dir, name), nil
 		}
 		s.saveActiveDocument(false)
+		if fixture.ext == ".txt" {
+			state := s.docSave.text
+			if !state.open || state.doc != s.ws.Active() || state.encoding != string(textformat.UTF8) {
+				t.Fatalf("TXT save did not offer encoding selection: %+v", state)
+			}
+			if !s.finishWordSave(state.doc, view, state.path, textformat.Encoding(state.encoding), false) {
+				t.Fatal("saving as TXT failed")
+			}
+			s.docSave.text = wordTextSave{}
+		}
 		if s.ws.Active().Path == path || filepath.Ext(s.ws.Active().Path) != fixture.ext {
 			t.Fatalf("save replaced mislabeled source: %q", s.ws.Active().Path)
 		}

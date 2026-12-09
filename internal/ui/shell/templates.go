@@ -20,8 +20,6 @@ import (
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/templates"
 	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/docview"
-	wordlayout "gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
 )
 
@@ -59,8 +57,7 @@ func (s *Shell) newFromTemplate(tpl templates.Template) error {
 			return err
 		}
 		attach = func(tab *workspace.Doc) {
-			v := &wordDocument{editor: docview.New(d, docShaper{}, wordlayout.Options{Revisions: wordlayout.Markup}), review: wordReviewState{mode: wordlayout.Markup}}
-			tab.Payload = v
+			tab.Payload = newWordDocumentFor(d)
 		}
 	case kind.PPT:
 		d, err := pptx.Open(ctx, path)

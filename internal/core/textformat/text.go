@@ -101,6 +101,14 @@ func Sniff(name string, data []byte) Format {
 		return RTF
 	case ".txt":
 		return TXT
+	case ".doc":
+		// A .doc suffix is also used for text exports. Require printable
+		// Unicode before claiming it, leaving binary Word to its own reader.
+		if len(data) > 0 && utf8.Valid(data) && !bytes.HasPrefix(data, []byte("%PDF-")) {
+			if _, _, err := usableText(string(data), UTF8); err == nil {
+				return TXT
+			}
+		}
 	case ".html", ".htm":
 		return HTML
 	}
@@ -108,11 +116,19 @@ func Sniff(name string, data []byte) Format {
 }
 
 func Open(path string) (*docx.Document, Format, Encoding, error) {
+	return OpenAs(path, Unknown)
+}
+
+// OpenAs decodes a text document using the format identified by its caller.
+// Unknown uses the adapter's normal content and extension detection.
+func OpenAs(path string, format Format) (*docx.Document, Format, Encoding, error) {
 	data, err := formatio.ReadFile(path)
 	if err != nil {
 		return nil, Unknown, "", err
 	}
-	format := Sniff(path, data)
+	if format == Unknown {
+		format = Sniff(path, data)
+	}
 	switch format {
 	case RTF:
 		doc, err := ReadRTF(data)

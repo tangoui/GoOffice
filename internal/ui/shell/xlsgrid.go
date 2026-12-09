@@ -673,9 +673,10 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 		weight = text.Semibold
 	}
 	font := c.TextStyle(size, weight)
-	font.Italic = style.Font.Italic
-	if style.Font.Name != "" && style.Font.Name != "Calibri" {
-		font.FontFamily = style.Font.Name
+	font, replaced := xlsDocumentFont(font, style.Font, value)
+	if replaced && !x.fontsReplaced {
+		x.fontsReplaced = true
+		c.Invalidate()
 	}
 	inset := geom.Insets{Left: (6 + float32(style.Indent)*12) * scale, Right: 6 * scale}
 	xlsGridTextCached(c, l, v.textCache, value, r.Inset(inset), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
