@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/klippa-app/go-pdfium/enums"
+	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
@@ -24,15 +25,7 @@ func CleanPrivacy(ctx context.Context, doc Doc, opt PrivacyOptions) ([]byte, err
 	}
 	conf := model.NewStatelessConfiguration()
 	conf.UserPW, conf.OwnerPW = src.password, src.password
-	data := src.source
-	if opt.Hidden {
-		var err error
-		data, err = removeInvisibleText(ctx, doc)
-		if err != nil {
-			return nil, err
-		}
-	}
-	m, err := api.ReadValidateAndOptimize(ctx, bytes.NewReader(data), conf, nil)
+	m, err := api.ReadValidateAndOptimize(ctx, bytes.NewReader(src.source), conf, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -40,8 +33,23 @@ func CleanPrivacy(ctx context.Context, doc Doc, opt PrivacyOptions) ([]byte, err
 	if err != nil {
 		return nil, err
 	}
-	if opt.Hidden && catalog["OCProperties"] != nil {
-		return nil, errors.New("此 PDF 使用可选内容图层，无法确认已安全移除所有隐藏内容")
+	if opt.Hidden {
+		layers, err := optionalLayerVisibility(m, catalog["OCProperties"])
+		if err != nil {
+			return nil, err
+		}
+		data, err := removeInvisibleText(ctx, doc, layers)
+		if err != nil {
+			return nil, err
+		}
+		m, err = api.ReadValidateAndOptimize(ctx, bytes.NewReader(data), conf, nil)
+		if err != nil {
+			return nil, err
+		}
+		catalog, err = m.Catalog()
+		if err != nil {
+			return nil, err
+		}
 	}
 	names, err := m.DereferenceDict(catalog["Names"])
 	if err != nil {
@@ -84,7 +92,7 @@ func CleanPrivacy(ctx context.Context, doc Doc, opt PrivacyOptions) ([]byte, err
 	return dst.Bytes(), ctx.Err()
 }
 
-func removeInvisibleText(ctx context.Context, doc Doc) ([]byte, error) {
+func removeInvisibleText(ctx context.Context, doc Doc, layers map[string]bool) ([]byte, error) {
 	return withEditableCopy(ctx, doc, func(d *pdfDoc) error {
 		for i := range d.count {
 			if err := ctx.Err(); err != nil {
@@ -106,14 +114,18 @@ func removeInvisibleText(ctx context.Context, doc Doc) ([]byte, error) {
 				if err != nil {
 					return err
 				}
-				if kind.Type != enums.FPDF_PAGEOBJ_TEXT {
-					continue
-				}
-				mode, err := d.worker.FPDFTextObj_GetTextRenderMode(&requests.FPDFTextObj_GetTextRenderMode{PageObject: ref})
+				remove, err := d.hiddenLayerObject(ref, layers)
 				if err != nil {
 					return err
 				}
-				if mode.TextRenderMode != enums.FPDF_TEXTRENDERMODE_INVISIBLE {
+				if !remove && kind.Type == enums.FPDF_PAGEOBJ_TEXT {
+					mode, err := d.worker.FPDFTextObj_GetTextRenderMode(&requests.FPDFTextObj_GetTextRenderMode{PageObject: ref})
+					if err != nil {
+						return err
+					}
+					remove = mode.TextRenderMode == enums.FPDF_TEXTRENDERMODE_INVISIBLE
+				}
+				if !remove {
 					continue
 				}
 				if _, err := d.worker.FPDFPage_RemoveObject(&requests.FPDFPage_RemoveObject{Page: page, PageObject: ref}); err != nil {
@@ -222,4 +234,100 @@ func cleanPrivacyObject(m *model.Context, obj types.Object, options PrivacyOptio
 		}
 	}
 	return nil
+}
+
+func optionalLayerVisibility(m *model.Context, object types.Object) (map[string]bool, error) {
+	if object == nil {
+		return nil, nil
+	}
+	for _, entry := range m.Table {
+		if stream, ok := entry.Object.(types.StreamDict); ok && stream.Dict["OC"] != nil {
+			return nil, errors.New("此 PDF 的可选内容图层使用 XObject 控制，当前无法安全清理")
+		}
+	}
+	props, err := m.DereferenceDict(object)
+	if err != nil {
+		return nil, err
+	}
+	d, err := m.DereferenceDict(props["D"])
+	if err != nil {
+		return nil, err
+	}
+	if d["AS"] != nil || d["Configs"] != nil || props["Configs"] != nil {
+		return nil, errors.New("此 PDF 的可选内容图层有多种配置，当前无法安全清理")
+	}
+	base := d.NameEntry("BaseState")
+	on := base == nil || *base == "ON"
+	if base != nil && *base != "ON" && *base != "OFF" {
+		return nil, errors.New("此 PDF 的可选内容图层没有确定的默认状态")
+	}
+	groups, err := m.DereferenceArray(props["OCGs"])
+	if err != nil {
+		return nil, err
+	}
+	known := make(map[types.IndirectRef]string)
+	visible := make(map[string]bool)
+	for _, o := range groups {
+		ref, ok := o.(types.IndirectRef)
+		if !ok {
+			return nil, errors.New("PDF 可选内容图层的引用无效")
+		}
+		group, err := m.DereferenceDict(ref)
+		if err != nil {
+			return nil, err
+		}
+		name := (&annotPage{doc: m}).text(group["Name"])
+		if _, duplicate := visible[name]; name == "" || duplicate {
+			return nil, errors.New("PDF 可选内容图层的名称缺失或重复")
+		}
+		known[ref], visible[name] = name, on
+	}
+	for _, setting := range []string{"ON", "OFF"} {
+		selected, err := m.DereferenceArray(d[setting])
+		if err != nil {
+			return nil, err
+		}
+		for _, item := range selected {
+			ref, ok := item.(types.IndirectRef)
+			if name := known[ref]; ok && name != "" {
+				visible[name] = setting == "ON"
+			}
+		}
+	}
+	return visible, nil
+}
+
+func (d *pdfDoc) hiddenLayerObject(ref references.FPDF_PAGEOBJECT, layers map[string]bool) (bool, error) {
+	if len(layers) == 0 {
+		return false, nil
+	}
+	marks, err := d.worker.FPDFPageObj_CountMarks(&requests.FPDFPageObj_CountMarks{PageObject: ref})
+	if err != nil {
+		return false, err
+	}
+	for i := range marks.Count {
+		mark, err := d.worker.FPDFPageObj_GetMark(&requests.FPDFPageObj_GetMark{PageObject: ref, Index: uint64(i)})
+		if err != nil {
+			return false, err
+		}
+		name, err := d.worker.FPDFPageObjMark_GetName(&requests.FPDFPageObjMark_GetName{PageObjectMark: mark.Mark})
+		if err != nil {
+			return false, err
+		}
+		if name.Name != "OC" {
+			continue
+		}
+		group, err := d.worker.FPDFPageObjMark_GetParamStringValue(&requests.FPDFPageObjMark_GetParamStringValue{
+			PageObjectMark: mark.Mark, Key: "Name",
+		})
+		if err != nil {
+			return false, errors.New("此 PDF 的可选内容对象无法对应到图层名称")
+		}
+		if visible, ok := layers[group.Value]; !ok {
+			return false, errors.New("此 PDF 的可选内容对象属于未知图层")
+		} else if !visible {
+			return true, nil
+		}
+	}
+	return false, nil
 }

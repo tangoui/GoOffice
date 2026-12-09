@@ -104,6 +104,7 @@ func writeWord(ctx context.Context, source engine.Doc, destination string, pages
 	doc.EnsureStyle(docx.Style{ID: "Heading1", Name: "heading 1", Kind: "paragraph", Paragraph: docx.ParaProps{OutlineLevel: 0, OutlineSet: true}, Run: docx.RunProps{Bold: true, SizeHalfPt: 40}})
 	doc.EnsureStyle(docx.Style{ID: "Heading2", Name: "heading 2", Kind: "paragraph", Paragraph: docx.ParaProps{OutlineLevel: 1, OutlineSet: true}, Run: docx.RunProps{Bold: true, SizeHalfPt: 30}})
 	var blocks []docx.Block
+	bullet := 0
 	for i, page := range content {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -115,6 +116,13 @@ func writeWord(ctx context.Context, source engine.Doc, destination string, pages
 				continue
 			}
 			p := wordPara(item.text)
+			if startsBullet(item.text) {
+				if bullet == 0 {
+					bullet = doc.AddNumbering([]docx.NumberLevel{{Start: 1, Format: "bullet", Text: "•"}})
+				}
+				p = wordPara(strings.TrimSpace(strings.TrimLeft(item.text, "•–-")))
+				p.Props.NumID = bullet
+			}
 			switch item.heading {
 			case 1:
 				p.Props.StyleID = "Heading1"
@@ -122,6 +130,13 @@ func writeWord(ctx context.Context, source engine.Doc, destination string, pages
 				p.Props.StyleID = "Heading2"
 			}
 			blocks = append(blocks, p)
+		}
+		if start < len(blocks) {
+			pictures, err := wordPictures(ctx, source, pages[i], doc)
+			if err != nil {
+				return err
+			}
+			blocks = append(blocks, pictures...)
 		}
 		if start == len(blocks) && page.header == "" && page.footer == "" {
 			img, err := source.Render(ctx, pages[i], 1.4, engine.RenderOpt{})
@@ -158,6 +173,36 @@ func writeWord(ctx context.Context, source engine.Doc, destination string, pages
 	}
 	doc.ReplaceBlocks(0, 0, blocks)
 	return doc.Save(ctx, destination)
+}
+
+func wordPictures(ctx context.Context, source engine.Doc, index int, doc *docx.Document) ([]docx.Block, error) {
+	regions, err := engine.ImageRegions(ctx, source, index)
+	if err != nil || len(regions) == 0 {
+		return nil, err
+	}
+	raster, err := source.Render(ctx, index, 1.5, engine.RenderOpt{})
+	if err != nil {
+		return nil, err
+	}
+	w, h := source.PageSize(index)
+	sx, sy := float64(raster.Bounds().Dx())/w, float64(raster.Bounds().Dy())/h
+	var pictures []docx.Block
+	for _, r := range regions {
+		pixel := image.Rect(int(math.Floor(r.Min.X*sx)), int(math.Floor(r.Min.Y*sy)), int(math.Ceil(r.Max.X*sx)), int(math.Ceil(r.Max.Y*sy))).Intersect(raster.Bounds())
+		if pixel.Empty() {
+			continue
+		}
+		var bitmap bytes.Buffer
+		if err := png.Encode(&bitmap, raster.SubImage(pixel)); err != nil {
+			return nil, err
+		}
+		width, height := r.Max.X-r.Min.X, r.Max.Y-r.Min.Y
+		scale := min(1, 460/width)
+		pictures = append(pictures, &docx.Paragraph{Inlines: []docx.Inline{&docx.Image{
+			RelID: doc.AddImage(bitmap.Bytes(), "png"), WidthEMU: int64(width * scale * 12700), HeightEMU: int64(height * scale * 12700),
+		}}})
+	}
+	return pictures, nil
 }
 
 func wordPara(s string) *docx.Paragraph {

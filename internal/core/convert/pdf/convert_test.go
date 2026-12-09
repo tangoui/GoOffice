@@ -34,16 +34,17 @@ func sample(t *testing.T) engine.Doc {
 		{40, 22, 11, "Page 1"},
 	}
 	var content strings.Builder
-	content.WriteString("0 G 72 502 230 84 re S 180 502 m 180 586 l S 72 530 m 302 530 l S 72 558 m 302 558 l S\n")
+	content.WriteString("q 45 0 0 50 55 330 cm /Im1 Do Q\n0 G 72 502 230 84 re S 180 502 m 180 586 l S 72 530 m 302 530 l S 72 558 m 302 558 l S\n")
 	for _, l := range lines {
 		fmt.Fprintf(&content, "BT /F1 %d Tf %d %d Td (%s) Tj ET\n", l.size, l.x, l.y, l.value)
 	}
 	objects := []string{
 		"<< /Type /Catalog /Pages 2 0 R >>",
 		"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 620 780] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+		"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 620 780] /Resources << /Font << /F1 4 0 R >> /XObject << /Im1 6 0 R >> >> /Contents 5 0 R >>",
 		"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
 		fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", content.Len(), content.String()),
+		"<< /Type /XObject /Subtype /Image /Width 2 /Height 2 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /Length 25 >>\nstream\nFF000000FF000000FFFFFFFF>\nendstream",
 	}
 	var b bytes.Buffer
 	b.WriteString("%PDF-1.7\n")
@@ -83,12 +84,15 @@ func TestPdfToDocxStructure(t *testing.T) {
 	}
 	var texts []string
 	var table *docx.Table
+	var picture bool
 	for _, b := range out.Body {
 		switch v := b.(type) {
 		case *docx.Paragraph:
 			for _, in := range v.Inlines {
 				if r, ok := in.(*docx.Run); ok {
 					texts = append(texts, r.Text)
+				} else if img, ok := in.(*docx.Image); ok && len(out.ImageData(img)) > 0 {
+					picture = true
 				}
 			}
 		case *docx.Table:
@@ -104,6 +108,9 @@ func TestPdfToDocxStructure(t *testing.T) {
 	}
 	if table == nil || len(table.Rows) != 3 || len(table.Rows[0].Cells) != 2 {
 		t.Fatalf("table = %#v", table)
+	}
+	if !picture {
+		t.Fatal("embedded page image is missing from the Word output")
 	}
 	if len(out.Footers) == 0 {
 		t.Fatal("page footer became ordinary body text")
