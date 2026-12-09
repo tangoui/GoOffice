@@ -8,6 +8,33 @@ import (
 	"gooffice/internal/core/ooxml/docx"
 )
 
+func TestRelayoutParagraphTextReusesStablePageBreak(t *testing.T) {
+	blocks := make([]docx.Block, 8)
+	for i := range blocks {
+		p := paragraph("plain paragraph")
+		p.Props.PageBreakBefore = i > 0
+		blocks[i] = p
+	}
+	d := document(160, 150, blocks...)
+	got := LayoutDoc(d, fakeShaper{}, Options{})
+	reused := &got.Pages[1].Body[0]
+	update := func(value string) {
+		t.Helper()
+		p := d.Body[0].(*docx.Paragraph)
+		d.EditParagraph(p, p.Props, []docx.Inline{&docx.Run{Text: value}})
+		got.RelayoutParagraphText(0)
+		want := LayoutDoc(d, fakeShaper{}, Options{})
+		if !reflect.DeepEqual(got.Pages, want.Pages) || !reflect.DeepEqual(got.checkpoints, want.checkpoints) {
+			t.Fatal("text edit differs from full pagination")
+		}
+	}
+	update("changed paragraph")
+	if &got.Pages[1].Body[0] != reused {
+		t.Fatal("the page after the explicit break was rebuilt")
+	}
+	update(strings.Repeat("wrapped words ", 300))
+}
+
 func paragraph(s string) *docx.Paragraph {
 	return &docx.Paragraph{Inlines: []docx.Inline{&docx.Run{Text: s, Props: docx.RunProps{SizeHalfPt: 20}}}}
 }

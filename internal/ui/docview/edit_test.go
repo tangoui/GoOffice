@@ -21,6 +21,28 @@ func (fixedWidth) Shape(r []rune, _ layout.FontSpec, _ float64) []layout.Glyph {
 
 func at(block, offset int) Pos { return Pos{Path: []int{block}, Offset: offset} }
 
+func TestStatusWordsTracksTypingAndUndo(t *testing.T) {
+	e := editor("Alpha", "中文")
+	check := func(want int) {
+		t.Helper()
+		if cached, full := e.StatusWords(), e.WordCount().Words; cached != want || full != want {
+			t.Fatalf("cached %d, full %d, want %d", cached, full, want)
+		}
+	}
+	check(3)
+	e.SetCaret(at(0, 5), false)
+	e.Type(" Beta", time.Now())
+	check(4)
+	if !e.Undo() {
+		t.Fatal("typing could not be undone")
+	}
+	check(3)
+	if !e.Redo() {
+		t.Fatal("typing could not be redone")
+	}
+	check(4)
+}
+
 func editor(lines ...string) *Editor {
 	d := docx.New()
 	for _, line := range lines {

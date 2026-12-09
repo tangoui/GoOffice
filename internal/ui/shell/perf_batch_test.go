@@ -19,6 +19,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
@@ -211,6 +212,15 @@ func (p *perfRun) measure(sample perfSample) {
 	p.memory("open")
 	if *perfProbe && (p.s.activePDF() != nil || p.s.activeXLS() != nil) {
 		p.writeHeap()
+	}
+	if *perfFonts {
+		faces := make(map[*text.Face]bool)
+		for _, op := range p.driver.Runner().List().Ops {
+			if drawn, ok := op.(paint.Text); ok {
+				addFontFaces(faces, drawn.Glyphs)
+			}
+		}
+		p.t.Logf("rendered font faces %s", formatFontFaces(faces))
 	}
 	p.interactions()
 	p.memory("post_interaction")
@@ -525,4 +535,7 @@ func (p *perfRun) typing(k kind.Kind) {
 		p.t.Fatalf("%s did not activate text input", k.Label())
 	}
 	p.repeat("input.type", 30, func(_ int) { d.Type("字") })
+	if v := p.s.activeDocument(); v != nil && *perfProbe {
+		p.repeat("input.editor_only", 30, func(_ int) { v.editor.Type("字", d.Now()) })
+	}
 }

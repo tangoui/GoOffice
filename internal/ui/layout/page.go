@@ -107,6 +107,16 @@ func LayoutDoc(d *docx.Document, sh Shaper, opt Options) *DocLayout {
 // or deletion, changed contains the first affected body index. It returns
 // zero-based indices of pages to repaint, including removed pages.
 func (l *DocLayout) Relayout(changed []int) []int {
+	return l.relayout(changed, false)
+}
+
+// RelayoutParagraphText updates an existing body paragraph after changing its
+// inline text. The caller must keep the block sequence and section properties.
+func (l *DocLayout) RelayoutParagraphText(index int) []int {
+	return l.relayout([]int{index}, true)
+}
+
+func (l *DocLayout) relayout(changed []int, textOnly bool) []int {
 	if len(changed) == 0 {
 		return nil
 	}
@@ -149,7 +159,13 @@ func (l *DocLayout) Relayout(changed []int) []int {
 	if start > 0 && start < len(l.checkpoints) {
 		first = l.checkpoints[start].pages - 1
 	}
-	l.paginate(start, fieldContext{})
+	if textOnly && !l.toc && len(l.doc.Headers) == 0 && len(l.doc.Footers) == 0 &&
+		len(oldNotes) == 0 && len(l.notes) == 0 && len(l.doc.Sections) <= 1 &&
+		len(l.doc.Body) == len(l.checkpoints) && changed[0]+1 < len(l.doc.Body) {
+		l.paginateToBreak(start, changed[0]+1)
+	} else {
+		l.paginate(start, fieldContext{})
+	}
 	l.resolveFields()
 	if oldCount != len(l.Pages) {
 		// A total-page field can change on an earlier page.
@@ -260,6 +276,21 @@ func (l *DocLayout) resolveFields() {
 }
 
 func (l *DocLayout) paginate(start int, fields fieldContext) {
+	l.paginateFlow(start, fields, nil)
+}
+
+type previousFlow struct {
+	start       int
+	pages       []Page
+	checkpoints []checkpoint
+}
+
+func (l *DocLayout) paginateToBreak(start, reuseFrom int) {
+	old := &previousFlow{reuseFrom, slices.Clone(l.Pages), slices.Clone(l.checkpoints)}
+	l.paginateFlow(start, fieldContext{}, old)
+}
+
+func (l *DocLayout) paginateFlow(start int, fields fieldContext, old *previousFlow) {
 	p := paginator{DocLayout: l, fields: fields}
 	if start > 0 && start < len(l.checkpoints) {
 		c := l.checkpoints[start]
@@ -283,6 +314,19 @@ func (l *DocLayout) paginate(start int, fields fieldContext) {
 			pages: len(l.Pages), body: len(page.Body), notes: len(page.notes), section: p.section,
 			column: p.column, y: p.y, noteHeight: page.noteHeight,
 		})
+		if old != nil && i >= old.start {
+			before := old.checkpoints[i]
+			if before.pages == len(l.Pages) && before.pages < len(old.pages) &&
+				before.y > old.pages[before.pages-1].Margins.Top && p.y > page.Margins.Top {
+				if para, ok := l.doc.Body[i].(*docx.Paragraph); ok {
+					if props, _ := l.styles(para); props.PageBreakBefore {
+						l.Pages = append(l.Pages, old.pages[before.pages:]...)
+						l.checkpoints = append(l.checkpoints, old.checkpoints[i+1:]...)
+						break
+					}
+				}
+			}
+		}
 		p.advanceSection(i)
 		p.block(l.doc.Body[i], []int{i}, l.doc.Body[i+1:])
 	}
