@@ -39,6 +39,18 @@ func Dark() Palette {
 	}
 }
 
+func HighContrast() Palette {
+	return Palette{
+		Page: rgb(0x000000), App: rgb(0x000000), Panel: rgb(0x101010), Panel2: rgb(0x171717), Hover: rgb(0x242424),
+		Line: rgb(0xffffff), Line2: rgb(0xffffff), Hair: rgb(0xd0d0d0),
+		Ink: rgb(0xffffff), Ink2: rgb(0xf4f4f4), Ink3: rgb(0xe2e2e2), Ink4: rgb(0xc7c7c7),
+		Accent: rgb(0xffdf43), AccentH: rgb(0xffef99), AccentSoft: rgb(0x272100), OnAccent: rgb(0x000000),
+		PDF: rgb(0xffafb7), XLS: rgb(0xa1f8b6), DOC: rgb(0xabd6ff), PPT: rgb(0xffc68a), MD: rgb(0xe2ceff),
+		OK: rgb(0xa1f8b6), Warn: rgb(0xffdf43), Err: rgb(0xffafb7),
+		Desk: rgb(0x000000), Paper: rgb(0xffffff), PaperInk: rgb(0x000000),
+	}
+}
+
 func (p Palette) Kind(k kind.Kind) color.NRGBA {
 	switch k {
 	case kind.PDF:

@@ -31,9 +31,10 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Hair)
 		ui.Key(c, d.ID+"/"+d.RibbonTab, func() {
-			ui.ScrollH(c, func() { s.drawRibbonItems(c, d.Kind, items) },
+			scroll := ui.ScrollH(c, func() { s.drawRibbonItems(c, d.Kind, items) },
 				layout.H(theme.RibbonHeight-2), layout.PadVH(0, 10), layout.Gap(1), layout.Middle(), layout.Shrink(0)).
 				Label(i18n.T("ribbonview.ribbon"))
+			s.ribbonKeys.commandScroll = scroll.ID()
 		})
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 	}, layout.H(theme.RibbonHeight), layout.Shrink(0)).Bg(p.Panel)
@@ -166,7 +167,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 				arrow := ui.Row(c, func() { chevron(c, arrowInk) }, layout.Size(12, 24), layout.Center(), layout.Middle())
 				hit := xlsRibbonHit(c, arrow, i18n.T("ribbon.label.options", "label", it.Label), xls && !enabled, p.Hover, xls)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
-				if hit.Clicked {
+				if s.ribbonKeyControl(c, arrow, hit, !xls || enabled, false) {
 					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
 				}
 			}, layout.H(24), layout.Shrink(0)).Radius(5)
@@ -218,7 +219,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		box.Opacity(.45)
 	}
 	s.controlTip(c, box, hit, it.Label, "", stage)
-	if hit.Clicked {
+	if s.ribbonKeyControl(c, box, hit, enabled || it.Dropdown && !xls, false) {
 		if k == kind.DOC && enabled && it.Action == "d:table" {
 			s.run(c, it.Action)
 			return
@@ -320,14 +321,14 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			}
 			hit := buttonHit(c, box, item.Label, !enabled, p.Hover)
 			s.controlTip(c, box, hit, item.Label, "", stage)
-			if hit.Clicked && enabled {
+			if s.ribbonKeyControl(c, box, hit, enabled, false) && enabled {
 				s.run(c, action)
 			}
 		}
 		button := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.W(16), layout.Center(), layout.Middle())
 		hit := buttonHit(c, button, i18n.T("word.commands.moreStyles"), false, p.Hover)
 		s.controlTip(c, button, hit, i18n.T("word.commands.moreStyles"), "", stageForKind(k))
-		if hit.Clicked {
+		if s.ribbonKeyControl(c, button, hit, true, false) {
 			s.openRibbonDropdown(c, button.Rect(), i18n.T("word.commands.moreStyles"), stageForKind(k))
 		}
 	}, layout.H(64), layout.Gap(3), layout.Pad(3), layout.Shrink(0)).

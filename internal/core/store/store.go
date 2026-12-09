@@ -112,7 +112,7 @@ func (s *Store) Settings() Settings {
 
 func (v Settings) valid() bool {
 	return v.HistoryLimitMB >= 0 && v.HistoryLimitMB <= 100000 &&
-		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark") &&
+		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark" || v.Theme == "highContrast") &&
 		(v.Chrome == "auto" || v.Chrome == "mac" || v.Chrome == "win")
 }
 

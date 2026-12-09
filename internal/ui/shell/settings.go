@@ -95,7 +95,7 @@ func (s *Shell) drawSettings(c *ui.Context) {
 					active := i == s.settingsTab
 					box := ui.Row(c, func() {
 						s.symbol(c, section[1], 15, p.Ink2)
-						t := label(c, section[0], 13, p.Ink2)
+						t := label(c, section[0], 13, p.Ink2).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 						if active {
 							t.Color(p.Ink).Weight(text.Weight(600))
 						}
@@ -103,7 +103,11 @@ func (s *Shell) drawSettings(c *ui.Context) {
 					if active {
 						box.Bg(p.Panel).A11yState(a11y.Selected)
 					}
-					if buttonHit(c, box, section[0], false, p.Hover).Clicked {
+					hit := buttonHit(c, box, section[0], false, p.Hover)
+					if hit.Hovered {
+						widget.TipAt(c, box.Rect(), section[0], "", "")
+					}
+					if hit.Clicked {
 						s.settingsTab = i
 						c.Invalidate()
 					}
@@ -130,7 +134,7 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 		s.stagedSetting(c, i18n.T("settings.defaultPdfApp"), i18n.T("settings.makeGoofficeYourDefaultAppForOpeningPdfs"), i18n.T("settings.setAsDefault"), "M5")
 	case 1:
 		s.settingRow(c, i18n.T("pdf.right.theme"), "", func() {
-			s.segment(c, v.Theme, [][2]string{{"system", i18n.T("settings.useSystemSetting")}, {"light", i18n.T("ribbon.toolbar.light")}, {"dark", i18n.T("settings.dark")}}, s.changeTheme)
+			s.segment(c, v.Theme, [][2]string{{"system", i18n.T("settings.useSystemSetting")}, {"light", i18n.T("ribbon.toolbar.light")}, {"dark", i18n.T("settings.dark")}, {"highContrast", i18n.T("settings.highContrast")}}, s.changeTheme)
 		})
 		s.settingRow(c, i18n.T("settings.interfaceStyle"), "", func() {
 			s.segment(c, v.Chrome, [][2]string{{"auto", i18n.T("settings.automatic")}, {"mac", "Mac"}, {"win", "Windows"}}, s.changeChrome)
@@ -157,6 +161,9 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 		s.stagedSetting(c, i18n.T("settings.automaticallyUseChineseQuotationMarks"), "", i18n.T("settings.on"), "M3")
 		s.stagedSetting(c, i18n.T("settings.automaticNumberedLists"), i18n.T("settings.type1AndASpaceToStartA"), i18n.T("settings.on"), "M3")
 	case 4:
+		s.settingRow(c, i18n.T("accessibility.keyboardPointer"), "", func() {
+			label(c, "Ctrl+Shift+F8", 12, p.Ink3).Code()
+		})
 		seen := map[string]bool{}
 		for _, command := range s.reg.Search("") {
 			if command.Shortcut == "" || command.Label == "" || seen[command.Label] {

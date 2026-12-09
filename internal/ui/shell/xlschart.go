@@ -83,7 +83,7 @@ func (s *Shell) drawXLSChartDialog(c *ui.Context, x *xlsDocument) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
 					label(c, i18n.T("sheet.chart.chartType"), 13, s.palette().Ink2).Layout(layout.W(80))
-					ui.Select(c, &d.kind, ui.Opts(options...)).Layout(layout.Grow(1))
+					ui.Select(c, &d.kind, ui.Opts(options...)).A11yLabel(i18n.T("sheet.chart.chartType")).Layout(layout.Grow(1))
 				}, layout.Gap(8), layout.Middle())
 				ui.Row(c, func() {
 					label(c, i18n.T("sheet.advanced.dataRange"), 13, s.palette().Ink2).Layout(layout.W(80))

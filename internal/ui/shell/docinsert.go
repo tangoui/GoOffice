@@ -409,8 +409,12 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.insert.insertTable"), Width: 380, Centered: true, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
 			label(c, i18n.T("word.insert.tableSize"), 13, w.Ink2)
-			wordField(c, i18n.T("word.insert.numberOfColumns"), func() { ui.InputNumber(c, &p.cols).Min(1).Max(20).Step(1) })
-			wordField(c, i18n.T("word.insert.numberOfRows"), func() { ui.InputNumber(c, &p.rows).Min(1).Max(60).Step(1) })
+			wordField(c, i18n.T("word.insert.numberOfColumns"), func() {
+				ui.InputNumber(c, &p.cols).A11yLabel(i18n.T("word.insert.numberOfColumns")).Min(1).Max(20).Step(1)
+			})
+			wordField(c, i18n.T("word.insert.numberOfRows"), func() {
+				ui.InputNumber(c, &p.rows).A11yLabel(i18n.T("word.insert.numberOfRows")).Min(1).Max(60).Step(1)
+			})
 			ui.Checkbox(c, i18n.T("word.insert.useFirstRowAsHeader"), &p.tableHeader)
 		}, uilayout.Gap(9), uilayout.Pad(16))
 	}, OnOK: func() bool { e.InsertTable(int(p.rows), int(p.cols), p.tableHeader); s.wordChanged(v); return true }}, &p.tableDialog)

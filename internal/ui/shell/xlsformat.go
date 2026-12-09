@@ -264,7 +264,7 @@ func (s *Shell) xlsField(c *ui.Context, title string, value *string, choices []u
 	ui.Row(c, func() {
 		label(c, title, 12.8, s.palette().Ink2).Layout(layout.W(85), layout.Shrink(0))
 		if len(choices) > 0 {
-			ui.Select(c, value, choices).Layout(layout.Grow(1), layout.MinW(0))
+			ui.Select(c, value, choices).A11yLabel(title).Layout(layout.Grow(1), layout.MinW(0))
 		} else {
 			ui.Input(c, value).A11yLabel(title).Layout(layout.Grow(1), layout.MinW(0))
 		}

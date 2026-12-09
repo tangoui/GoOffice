@@ -107,13 +107,13 @@ func (s *Shell) drawPDFAppearanceDialogs(c *ui.Context, v *pdfDocument) {
 				ui.Column(c, func() {
 					s.pdfFormRow(c, i18n.T("word.watermark.text"), func() { ui.Input(c, &d.watermark).A11yLabel(i18n.T("word.watermark.text")).Layout(layout.Grow(1)) })
 					s.pdfFormRow(c, i18n.T("word.appearance.color"), func() {
-						ui.Select(c, &d.watermarkColor, ui.Opts(i18n.T("word.watermark.lightRed"), i18n.T("word.appearance.lightGray"), i18n.T("word.appearance.lightBlue"))).Layout(layout.Grow(1))
+						ui.Select(c, &d.watermarkColor, ui.Opts(i18n.T("word.watermark.lightRed"), i18n.T("word.appearance.lightGray"), i18n.T("word.appearance.lightBlue"))).A11yLabel(i18n.T("word.appearance.color")).Layout(layout.Grow(1))
 					})
 					s.pdfFormRow(c, i18n.T("ribbon.toolbar.layout"), func() {
 						ui.RadioGroup(c, &d.watermarkLayout, ui.Opts(i18n.T("ribbon.toolbar.italic"), i18n.T("word.watermark.horizontal")))
 					})
 					s.pdfFormRow(c, i18n.T("word.watermark.applyTo"), func() {
-						ui.Select(c, &d.watermarkRange, ui.Opts(i18n.T("word.watermark.entireDocument"), i18n.T("word.watermark.currentPage"))).Layout(layout.Grow(1))
+						ui.Select(c, &d.watermarkRange, ui.Opts(i18n.T("word.watermark.entireDocument"), i18n.T("word.watermark.currentPage"))).A11yLabel(i18n.T("word.watermark.applyTo")).Layout(layout.Grow(1))
 					})
 				}, layout.Pad(16), layout.Gap(10))
 			}, OnOK: func() bool {

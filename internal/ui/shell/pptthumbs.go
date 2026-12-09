@@ -69,7 +69,10 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 					}
 				}, layout.Gap(6), layout.H(thumbH), layout.Shrink(0)).
 					Semantics(a11y.RoleButton, name)
-				row.Interact(input.CursorPointer)
+				hit := row.Focusable(input.CursorPointer)
+				if hit.FocusVisible {
+					row.Border(2, popupFocusColor(c))
+				}
 				if selected {
 					row.A11yState(a11y.Selected)
 				}
@@ -83,9 +86,11 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 					})
 				}
 				rects = append(rects, row.Rect())
-				if row.Clicked() && !v.thumbDrag.active {
+				if hit.Clicked && !v.thumbDrag.active {
 					v.goTo(i, false)
-					c.SetFocus(v.thumbFocus)
+					if !hit.FocusVisible {
+						c.SetFocus(v.thumbFocus)
+					}
 					c.Invalidate()
 				}
 			})

@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"fmt"
+	"image/color"
 	"os"
 	"slices"
 	"strings"
@@ -12,7 +13,6 @@ import (
 	"github.com/tangoui/tango/sys/dialog"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
-	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/video"
 
@@ -193,7 +193,7 @@ func (s *Shell) drawPPTShowMedia(c *ui.Context, v *pptDocument, show *pptShowSta
 			ui.Video(c, player, box, layout.Size(r.W, r.H))
 		}
 		hit := ui.Div(c, box, layout.Size(r.W, r.H))
-		if hit.Interact(input.CursorPointer).Clicked {
+		if buttonHit(c, hit, i18n.T("slides.a11y.toggleMedia"), false, color.NRGBA{}).Clicked {
 			m.toggle(clip)
 			c.Invalidate()
 		}

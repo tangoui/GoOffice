@@ -137,7 +137,9 @@ func (s *Shell) drawPDFHeaderFooterDialog(c *ui.Context, v *pdfDocument) {
 					label(c, i18n.T("ribbon.toolbar.pageNumber"), 12, p.Ink3)
 					ui.Div(c, layout.H(1), layout.Grow(1)).Bg(p.Line)
 				}, layout.Middle(), layout.Gap(8), layout.Margin(geom.Insets{Top: 4}))
-				s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() { ui.Select(c, &d.header.Number, pdfNumberFormats()).Layout(layout.Grow(1), layout.H(30)) })
+				s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() {
+					ui.Select(c, &d.header.Number, pdfNumberFormats()).A11yLabel(i18n.T("ribbon.toolbar.format")).Layout(layout.Grow(1), layout.H(30))
+				})
 				s.pdfFormRow(c, i18n.T("pdf.advanced.startingPageNumber"), func() {
 					ui.Input(c, &d.headerStart).A11yLabel(i18n.T("pdf.advanced.startingPageNumber")).Layout(layout.Size(84, 30))
 				})

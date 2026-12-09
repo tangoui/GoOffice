@@ -104,7 +104,7 @@ func (s *Shell) drawPDFConversion(c *ui.Context, v *pdfDocument) {
 						return
 					}
 					s.pdfFormRow(c, i18n.T("pdf.convert.pageRange"), func() {
-						ui.Select(c, &d.rangeMode, ui.Opts(i18n.T("word.print.allPages"), i18n.T("word.watermark.currentPage"), i18n.T("word.print.custom"))).Layout(layout.Grow(1))
+						ui.Select(c, &d.rangeMode, ui.Opts(i18n.T("word.print.allPages"), i18n.T("word.watermark.currentPage"), i18n.T("word.print.custom"))).A11yLabel(i18n.T("pdf.convert.pageRange")).Layout(layout.Grow(1))
 					})
 					if d.rangeMode == i18n.T("word.print.custom") {
 						s.pdfFormRow(c, "", func() {
@@ -114,18 +114,20 @@ func (s *Shell) drawPDFConversion(c *ui.Context, v *pdfDocument) {
 					switch d.format {
 					case convert.Word:
 						s.pdfFormRow(c, i18n.T("pdf.convert.conversionMode"), func() {
-							ui.Select(c, &d.mode, ui.Opts(i18n.T("pdf.convert.preserveLayoutBestForPrinting"), i18n.T("pdf.convert.flowingTextEasierToEdit"))).Layout(layout.Grow(1))
+							ui.Select(c, &d.mode, ui.Opts(i18n.T("pdf.convert.preserveLayoutBestForPrinting"), i18n.T("pdf.convert.flowingTextEasierToEdit"))).A11yLabel(i18n.T("pdf.convert.conversionMode")).Layout(layout.Grow(1))
 						})
 					case convert.Excel:
 						s.pdfFormRow(c, i18n.T("pdf.convert.detectTables"), func() {
-							ui.Select(c, &d.mode, ui.Opts(i18n.T("pdf.convert.convertTablesOnly"), i18n.T("pdf.convert.fullPageOneWorksheetPerPage"))).Layout(layout.Grow(1))
+							ui.Select(c, &d.mode, ui.Opts(i18n.T("pdf.convert.convertTablesOnly"), i18n.T("pdf.convert.fullPageOneWorksheetPerPage"))).A11yLabel(i18n.T("pdf.convert.detectTables")).Layout(layout.Grow(1))
 						})
 					case convert.PowerPoint:
 						ui.Checkbox(c, i18n.T("pdf.convert.overlayEditableText"), &d.overlay)
 					case convert.Images:
-						s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() { ui.Select(c, &d.imageFormat, ui.Opts("PNG", "JPG", "TIFF")).Layout(layout.Grow(1)) })
+						s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() {
+							ui.Select(c, &d.imageFormat, ui.Opts("PNG", "JPG", "TIFF")).A11yLabel(i18n.T("ribbon.toolbar.format")).Layout(layout.Grow(1))
+						})
 						s.pdfFormRow(c, i18n.T("pdf.convert.resolution"), func() {
-							ui.Select(c, &d.dpi, []ui.Option{{Label: i18n.T("pdf.convert.standard150Dpi"), Value: "150"}, {Label: i18n.T("pdf.convert.high300Dpi"), Value: "300"}, {Label: i18n.T("pdf.convert.veryHigh600Dpi"), Value: "600"}}).Layout(layout.Grow(1))
+							ui.Select(c, &d.dpi, []ui.Option{{Label: i18n.T("pdf.convert.standard150Dpi"), Value: "150"}, {Label: i18n.T("pdf.convert.high300Dpi"), Value: "300"}, {Label: i18n.T("pdf.convert.veryHigh600Dpi"), Value: "600"}}).A11yLabel(i18n.T("pdf.convert.resolution")).Layout(layout.Grow(1))
 						})
 					}
 					ui.Checkbox(c, i18n.T("pdf.convert.automaticallyRecognizeTextInScannedPagesOcr"), &d.recognize)

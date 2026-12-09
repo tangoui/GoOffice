@@ -42,7 +42,7 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 			}
 			ui.Div(c, layout.Size(1, 26), layout.Margin(geom.Insets{Left: 5})).Bg(p.Line)
 		}, layout.PadSE(0, 6, 4), layout.Gap(1), layout.Shrink(0))
-		ui.ScrollH(c, func() {
+		tabs := ui.ScrollH(c, func() {
 			for _, tab := range s.wordTabs(d) {
 				name := i18n.T(tab.Name)
 				display := fitLabel(c, name, 110, 13.5)
@@ -67,13 +67,14 @@ func (s *Shell) drawMenuBar(c *ui.Context, d *workspace.Doc) {
 				if display != name && hit.Hovered && !widget.MenuOpen(c) {
 					widget.TipAt(c, box.Rect(), name, "", "")
 				}
-				if hit.Clicked {
+				if s.ribbonKeyControl(c, box, hit, true, true) {
 					d.RibbonTab = tab.Name
 					s.collapsed = hit.Clicks == 2
 					c.Invalidate()
 				}
 			}
 		}, layout.H(theme.MenuBarHeight), layout.Grow(1), layout.MinW(0)).Semantics(a11y.RoleTabList, i18n.T("menubar.ribbonTabs"))
+		s.ribbonKeys.tabScroll = tabs.ID()
 		ui.Row(c, func() {
 			label(c, i18n.T("menubar.autoBackup"), 11, p.Ink3).Layout(layout.Margin(geom.Insets{Right: 4})).Disabled()
 			searchWidth := float32(200)

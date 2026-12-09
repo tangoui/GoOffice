@@ -142,9 +142,9 @@ func (s *Shell) drawXLSSort(c *ui.Context, x *xlsDocument) {
 									title = i18n.T("sheet.data.sortBy")
 								}
 								label(c, title, 12, p.Ink).Layout(layout.W(80))
-								ui.Select(c, &level.column, options).Size(ui.Small).Layout(layout.Grow(1), layout.MinW(0))
-								ui.Select(c, &level.basis, ui.Opts(i18n.T("ribbon.toolbar.number"), i18n.T("sheet.data.cellColor"), i18n.T("ribbon.toolbar.fontColor"))).Size(ui.Small).Layout(layout.W(110))
-								ui.Select(c, &level.order, ui.Opts(i18n.T("sheet.data.descending"), i18n.T("sheet.data.ascending"))).Size(ui.Small).Layout(layout.W(110))
+								ui.Select(c, &level.column, options).Size(ui.Small).A11yLabel(i18n.T("sheet.data.column2")).Layout(layout.Grow(1), layout.MinW(0))
+								ui.Select(c, &level.basis, ui.Opts(i18n.T("ribbon.toolbar.number"), i18n.T("sheet.data.cellColor"), i18n.T("ribbon.toolbar.fontColor"))).Size(ui.Small).A11yLabel(i18n.T("sheet.data.sortOn")).Layout(layout.W(110))
+								ui.Select(c, &level.order, ui.Opts(i18n.T("sheet.data.descending"), i18n.T("sheet.data.ascending"))).Size(ui.Small).A11yLabel(i18n.T("sheet.data.order")).Layout(layout.W(110))
 							}, layout.Gap(8), layout.Middle(), layout.H(44), layout.PadVH(0, 10))
 						})
 					}

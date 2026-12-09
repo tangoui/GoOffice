@@ -101,7 +101,14 @@ func (s *Shell) drawWordReading(c *ui.Context, v *wordDocument) {
 							page := v.editor.Layout.Pages[i]
 							width := min(560, c.Size().W*.44)
 							scale := width / float32(page.Size.W)
-							box := ui.Div(c, uilayout.Size(width, float32(page.Size.H)*scale), uilayout.Shrink(0)).Bg(p.Paper).Shadow(paperShadow())
+							box := ui.StackBox(c, func() {
+								if c.A11yEnabled() {
+									drawAccessibleWordBoxes(c, page.Header, scale)
+									drawAccessibleWordBoxes(c, page.Body, scale)
+									drawAccessibleWordBoxes(c, page.Footnotes, scale)
+									drawAccessibleWordBoxes(c, page.Footer, scale)
+								}
+							}, uilayout.Size(width, float32(page.Size.H)*scale), uilayout.Shrink(0)).Bg(p.Paper).Shadow(paperShadow())
 							box.Paint(func(l *paint.List, r geom.Rect) {
 								painter := wordPainter{list: l, view: v, ink: p.PaperInk, scale: scale, printing: true}
 								painter.boxes(page.Header, r.X, r.Y)

@@ -245,7 +245,18 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 				for i := max(0, lo-1); i < min(len(pages), hi+1); i++ {
 					ui.Key(c, i, func() {
 						g := positions[i]
-						box := ui.Div(c, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).Bg(p.Paper)
+						page := pages[i]
+						box := ui.StackBox(c, func() {
+							if c.A11yEnabled() {
+								drawAccessibleWordBoxes(c, page.Header, g.scale)
+								drawAccessibleWordBoxes(c, page.Body, g.scale)
+								drawAccessibleWordBoxes(c, page.Footnotes, g.scale)
+								drawAccessibleWordBoxes(c, page.Footer, g.scale)
+							}
+						}, uilayout.Abs(g.x, g.y, uilayout.Unset, uilayout.Unset), uilayout.Size(g.w, g.h)).Bg(p.Paper)
+						if c.A11yEnabled() {
+							box.Semantics(a11y.RoleGroup, "")
+						}
 						if v.mode != wordWeb {
 							box.Shadow(paperShadow())
 						}
@@ -255,8 +266,10 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 					})
 				}
 			}, uilayout.Size(w, h), uilayout.Shrink(0))
-			stack.Semantics(a11y.RoleTextbox, i18n.T("word.documentEditingArea"))
-			stack.Focusable(input.CursorText)
+			stack.Semantics(a11y.RoleTextbox, i18n.T("word.documentEditingArea")).A11yState(a11y.Multiline)
+			if stack.Focusable(input.CursorText).FocusVisible {
+				stack.Border(2, popupFocusColor(c))
+			}
 			v.focus = stack.ID()
 		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Both()
 		if v.editor != nil && c.Focused() == v.focus && !v.smartArt.editor.open {

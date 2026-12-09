@@ -60,11 +60,17 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	if v.anim.pane {
 		width -= 261
 	}
-	box := ui.Div(c, layout.Size(width, max(1, h)), layout.MinW(0)).
+	box := ui.StackBox(c, func() {
+		if c.A11yEnabled() && v.current() != nil {
+			drawAccessibleSlideText(c, v.current().Shapes)
+		}
+	}, layout.Size(width, max(1, h)), layout.MinW(0)).
 		Semantics(a11y.RoleGroup, i18n.T("slides.stage.slideEditingArea")).A11yKeyboard().Clip()
 	v.focus = box.ID()
 	c.CaptureTab(v.focus)
-	box.Focusable(input.CursorDefault)
+	if box.Focusable(input.CursorDefault).FocusVisible {
+		box.Border(2, popupFocusColor(c))
+	}
 	if v.current() == nil {
 		return
 	}

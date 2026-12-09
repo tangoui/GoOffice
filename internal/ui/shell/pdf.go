@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
+
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
@@ -118,6 +119,7 @@ type pdfDocument struct {
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
 	s.pdf.post = runner.Post
+	s.keyboardPointer.send = runner.HandleEvent
 }
 
 func (s *Shell) activePDF() *pdfDocument {
@@ -382,9 +384,16 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 					pb := view.Layout.Pages[i]
 					img := s.pdfImage(view, i)
 					ui.Key(c, i, func() {
-						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper)
-						if img != nil {
-							box.Semantics(a11y.RoleImage, fmt.Sprintf(i18n.T("pdf.pdfPage"), i+1))
+						box := ui.StackBox(c, func() {
+							if c.A11yEnabled() && view.Session != nil {
+								content := strings.TrimSpace(string(s.pdfPageText(view, i).Runes))
+								if content != "" {
+									ui.Div(c, layout.Fill()).Semantics(a11y.RoleParagraph, content)
+								}
+							}
+						}, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper)
+						if c.A11yEnabled() {
+							box.Semantics(a11y.RoleGroup, fmt.Sprintf(i18n.T("pdf.pdfPage"), i+1))
 						}
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							paintPDFPaperEdge(l, r)

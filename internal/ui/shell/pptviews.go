@@ -53,7 +53,14 @@ func (s *Shell) drawPPTSorter(c *ui.Context, tab *workspace.Doc, v *pptDocument)
 							})
 							label(c, fmt.Sprint(index+1), 12, p.Ink3)
 						}, layout.W(cell), layout.Gap(6), layout.Shrink(0)).Semantics(a11y.RoleButton, name)
-						box.Interact(input.CursorPointer)
+						hit := box.Focusable(input.CursorPointer)
+						if hit.FocusVisible {
+							box.Border(2, popupFocusColor(c))
+						}
+						if hit.Clicked && !v.thumbDrag.active {
+							v.goTo(index, false)
+							c.Invalidate()
+						}
 						rects = append(rects, box.Rect())
 						if v.thumbDrag.moving && v.thumbDrag.boundary == index {
 							box.PaintOver(func(l *paint.List, r geom.Rect) { l.Fill(geom.R(r.X-8, r.Y, 3, r.H-20), geom.Rad(1), p.PPT) })

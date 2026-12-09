@@ -197,6 +197,15 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if !ok {
 		return false
 	}
+	if s.keyboardPointer.captures(key) {
+		if key.Down {
+			s.keyboardPointer.handle(key)
+		}
+		return true
+	}
+	if s.captureRibbonKey(key) {
+		return true
+	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape && (v.mode == wordReading || v.print.open) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
@@ -293,6 +302,9 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		return
 	}
 	if s.settingsOpen || s.properties.open || s.protection.open || s.lockedOffice.open || s.templates.open || s.history.restore || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.docSave.text.open || s.pptSave.open || widget.MenuOpen(c) {
+		return
+	}
+	if s.handleRibbonKey(c, key) {
 		return
 	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {

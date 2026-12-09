@@ -424,7 +424,7 @@ func (s *Shell) drawPPTShowSettings(c *ui.Context, v *pptDocument) {
 				}
 			}
 		}
-		ui.Select(c, &v.anim.display, options)
+		ui.Select(c, &v.anim.display, options).A11yLabel(i18n.T("slides.anim.monitorSelection"))
 		ui.Checkbox(c, i18n.T("slides.anim.usePresenterView"), &v.anim.showPresenter)
 	}, OnOK: func() bool { return true }}, &v.anim.settings)
 }

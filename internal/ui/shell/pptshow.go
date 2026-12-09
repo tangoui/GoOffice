@@ -128,7 +128,11 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 			s.drawPPTShowMedia(c, v, show)
 			return
 		}
-		page := ui.Div(c, layout.Fill()).Semantics(a11y.RoleGroup, i18n.T("slides.show.slideShow"))
+		page := ui.StackBox(c, func() {
+			if c.A11yEnabled() && !state.Ended && state.Index < len(state.Slides) && state.Blank == "" {
+				drawAccessibleSlideText(c, state.Slides[state.Index].Shapes)
+			}
+		}, layout.Fill()).Semantics(a11y.RoleGroup, i18n.T("slides.show.slideShow"))
 		page.Paint(func(l *paint.List, r geom.Rect) {
 			width := min(r.W*.96, 1100)
 			show.media.pageRect = geom.R(r.X+(r.W-width)/2, r.Y, width, r.H)
@@ -401,7 +405,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 				l.Shadows(bounds, geom.Rad(0), []paint.Shadow{{Y: 8, Blur: 30, Color: color.NRGBA{A: 128}}})
 				paintShowFrame(l, v, state, bounds)
 			})
-			if current.Interact(input.CursorPointer).Clicked {
+			if buttonHit(c, current, i18n.T("slides.show.nextPage"), false, showDark).Clicked {
 				state.Next()
 				c.Invalidate()
 			}
