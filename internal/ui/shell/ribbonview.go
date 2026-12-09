@@ -228,6 +228,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		box.Opacity(.45)
 	}
 	s.controlTip(c, box, hit, it.Label, "", stage)
+	s.ribbonKeys.nextBox = it.Kind == ribbon.Select
 	if s.ribbonKeyControl(c, box, hit, enabled || it.Dropdown && !xls, false) {
 		if k == kind.DOC && enabled && it.Action == "d:table" {
 			s.run(c, it.Action)
