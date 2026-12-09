@@ -45,7 +45,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	}
 	box.Paint(func(list *paint.List, r geom.Rect) {
 		list.Clip(r, geom.Rad(0))
-		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale}
+		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale, showGrid: s.flags["docGrid"]}
 		painter.pageAppearance(page, r)
 		painter.pageWatermark(page, r)
 		painter.boxes(page.Header, r.X, r.Y)
@@ -127,6 +127,7 @@ type wordPainter struct {
 	ink      color.NRGBA
 	scale    float32
 	printing bool
+	showGrid bool
 }
 
 func (p wordPainter) rect(rect layout.Rect, x, y float32) geom.Rect {
@@ -427,11 +428,6 @@ func (p wordPainter) table(table layout.TableBox, x, y float32) {
 	for _, c := range table.Cells {
 		cell := p.rect(c.Bounds, r.X, r.Y)
 		fill := wordColor(c.Cell.Shading, color.NRGBA{})
-		for _, row := range table.Rows {
-			if row.Index == c.OriginRow && row.Header {
-				fill = wordColor("f2f4f7", fill)
-			}
-		}
 		if fill.A != 0 {
 			p.list.Fill(cell, geom.Rad(0), fill)
 		}

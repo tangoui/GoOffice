@@ -93,6 +93,7 @@ type ParaProps struct {
 	OutlineLevel                                        int
 	OutlineSet                                          bool
 	WidowControl                                        *bool
+	SnapToGrid                                          *bool
 	TabStopsTwips                                       []int
 	Raw                                                 []xml.Attr
 }
@@ -233,6 +234,7 @@ type TableCell struct {
 	VMerge   string
 	Blocks   []Block
 	Shading  string
+	VAlign   string
 	Borders  map[string]Border
 	Margins  map[string]int // Twips, keyed by edge.
 	state    nodeState

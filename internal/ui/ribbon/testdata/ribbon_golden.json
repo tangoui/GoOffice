@@ -1939,6 +1939,13 @@
             },
             {
               "k": "i",
+              "l": "网格线",
+              "i": "grid",
+              "a": "flag:docGrid",
+              "p": "flag:docGrid"
+            },
+            {
+              "k": "i",
               "l": "批注",
               "i": "comment",
               "a": "flag:docCmt",

@@ -125,6 +125,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("ribbon.toolbar.navigationPane"), "side", "flag:docSide", Item{Pressed: "flag:docSide"}),
 				I(i18n.T("ribbon.toolbar.ruler"), "margin", "flag:ruler", Item{Pressed: "flag:ruler"}),
+				I(i18n.T("ribbon.toolbar.gridlines"), "grid", "flag:docGrid", Item{Pressed: "flag:docGrid"}),
 				I(i18n.T("ribbon.toolbar.comment"), "comment", "flag:docCmt", Item{Pressed: "flag:docCmt"}),
 			),
 			Sep(),

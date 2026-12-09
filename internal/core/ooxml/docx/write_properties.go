@@ -28,6 +28,9 @@ func (d *Document) writeParaProps(parent *xmlx.Node, p ParaProps) xmlx.Node {
 		num.Children = []xmlx.Node{d.val(&num, "ilvl", strconv.Itoa(p.NumLevel)), d.val(&num, "numId", strconv.Itoa(p.NumID))}
 		n.Children = append(n.Children, num)
 	}
+	if p.SnapToGrid != nil {
+		add("snapToGrid", strconv.FormatBool(*p.SnapToGrid))
+	}
 	if len(p.TabStopsTwips) > 0 {
 		tabs := d.node(&n, "tabs")
 		for _, pos := range p.TabStopsTwips {
@@ -211,5 +214,5 @@ func (d *Document) mergeParagraphXML(old *xmlx.Node, updated xmlx.Node) xmlx.Nod
 	return out
 }
 
-var paraPropNames = []string{"pStyle", "keepNext", "pageBreakBefore", "widowControl", "numPr", "tabs", "spacing", "ind", "jc", "outlineLvl"}
+var paraPropNames = []string{"pStyle", "keepNext", "pageBreakBefore", "widowControl", "numPr", "snapToGrid", "tabs", "spacing", "ind", "jc", "outlineLvl"}
 var paraKnownAttrs = []string{"val", "before", "after", "line", "lineRule", "left", "right", "firstLine", "hanging", "start", "end"}

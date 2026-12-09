@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 	"golang.org/x/image/font/gofont/goregular"
 
@@ -161,6 +163,57 @@ func TestDOCXFidelityRowHeight(t *testing.T) {
 	}
 	if last := pages[1].Body[0].(layout.TableBox).Rows[0]; last.Height != 70 || last.Index != 3 {
 		t.Errorf("row on page 2 = %+v, want row 3 at 70 points", last)
+	}
+}
+
+func TestDOCXFidelityCellLineBoundsAndAlignment(t *testing.T) {
+	path := wordFidelityFixture(t, `<w:tbl>
+		<w:tr><w:trPr><w:trHeight w:val="100" w:hRule="atLeast"/></w:trPr>
+			<w:tc><w:p><w:pPr><w:spacing w:line="120" w:lineRule="exact"/></w:pPr>
+				<w:r><w:rPr><w:sz w:val="36"/></w:rPr><w:t>Wide glyphs</w:t><w:br/><w:t>Second line</w:t></w:r>
+			</w:p></w:tc></w:tr>
+		<w:tr><w:trPr><w:trHeight w:val="1000" w:hRule="atLeast"/></w:trPr>
+			<w:tc><w:tcPr><w:vAlign w:val="center"/></w:tcPr><w:p><w:r><w:t>Centered</w:t></w:r></w:p></w:tc></w:tr>
+	</w:tbl>`, "", "", "", "")
+	doc, err := docx.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	table := layout.LayoutDoc(doc, docShaper{}, layout.Options{}).Pages[0].Body[0].(layout.TableBox)
+	lines := table.Cells[0].Content[0].(layout.ParaBox).Lines
+	if len(lines) != 2 || lines[0].Height <= 6 || lines[1].Height <= 6 || table.Rows[0].Height <= 18 {
+		t.Errorf("atLeast row retained infeasible exact line spacing: row height %g, lines %+v", table.Rows[0].Height, lines)
+	}
+	cell := table.Cells[1]
+	text := cell.Content[0].Bounds()
+	if gap := (cell.Bounds.H-text.H)/2 - text.Y; gap < -.01 || gap > .01 {
+		t.Errorf("vertical centering: paragraph=%+v cell=%+v", text, cell.Bounds)
+	}
+}
+
+func TestDOCXFidelityManuscriptGridIsViewOnly(t *testing.T) {
+	path := wordFidelityFixture(t, "", "", `<w:docGrid w:type="lines" w:linePitch="300"/>`, "", "")
+	doc, err := docx.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := newWordDocumentFor(doc)
+	page := view.editor.Layout.Pages[0]
+	rect := geom.R(0, 0, float32(page.Size.W), float32(page.Size.H))
+	var list paint.List
+	p := wordPainter{list: &list, view: view, scale: 1}
+	p.pageAppearance(page, rect)
+	if len(list.Ops) != 0 {
+		t.Error("manuscript grid was visible by default")
+	}
+	p.showGrid = true
+	p.pageAppearance(page, rect)
+	if len(list.Ops) == 0 {
+		t.Error("grid view did not paint manuscript lines")
+	}
+	print := wordPrintFrames(view, []int{1}, false)[0]
+	if len(print.list.Ops) != 0 {
+		t.Error("manuscript grid was printed")
 	}
 }
 

@@ -33,6 +33,7 @@ type CellBox struct {
 	Cell                            *docx.TableCell
 	Content                         []Box
 	merged                          []*docx.TableCell
+	contentHeight                   float64
 }
 
 type measuredTable struct {
@@ -50,6 +51,7 @@ const cellPadding = 3
 
 func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fields fieldContext) measuredTable {
 	columns := tableColumns(t, maxWidth)
+	fields.inCell = true
 	out := measuredTable{table: t, path: path, width: columns[len(columns)-1]}
 	borders, margins := tableStyle(l.doc.Styles, t)
 	mergeAbove := map[[2]int]int{}
@@ -76,11 +78,13 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 			padding := cellMargins(margins, cell.Margins)
 			contentWidth := max(1, width-padding.Left-padding.Right)
 			boxes, contentHeight := l.stack(cell.Blocks, cellPath, contentWidth, fields.shift(columns[col]+padding.Left, y+padding.Top))
+			_, contentHeight = bandExtent(boxes, contentHeight, false)
 			boxes = moveBoxes(boxes, padding.Left, padding.Top)
 			height = max(height, padding.Top+padding.Bottom+contentHeight)
 			box := CellBox{
 				Bounds:    Rect{X: columns[col], Y: y, W: width},
 				OriginRow: ri, Column: col, ColumnSpan: span, Path: cellPath, Cell: cell, Content: boxes,
+				contentHeight: padding.Top + padding.Bottom + contentHeight,
 			}
 			if cell.VMerge == "restart" {
 				nextMerged[key] = len(out.cells)
@@ -111,6 +115,16 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 		endedHeader = endedHeader || !header
 		if header {
 			out.headerHeight = y
+		}
+	}
+	for i := range out.cells {
+		cell := &out.cells[i]
+		extra := max(0, cell.Bounds.H-cell.contentHeight)
+		switch cell.Cell.VAlign {
+		case "center":
+			cell.Content = moveBoxes(cell.Content, 0, extra/2)
+		case "bottom":
+			cell.Content = moveBoxes(cell.Content, 0, extra)
 		}
 	}
 	out.edges = tableEdges(out, columns, borders)
@@ -357,7 +371,9 @@ func tableAvailableWidth(table *docx.Table, width float64) float64 {
 
 func (p *paginator) placeTable(table *docx.Table, path []int) {
 	x, width := p.columnGeometry()
-	t := p.measureTable(table, path, tableAvailableWidth(table, width), fieldText(len(p.Pages), len(p.Pages)))
+	fields := fieldText(len(p.Pages), len(p.Pages))
+	fields.grid = p.sectionProps().Grid
+	t := p.measureTable(table, path, tableAvailableWidth(table, width), fields)
 	x += t.offset(width)
 	for start := 0.0; start < t.height(); {
 		room := p.room()

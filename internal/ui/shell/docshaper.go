@@ -47,6 +47,14 @@ func docRunEnd(runes []rune, start int) int {
 }
 
 func (d docShaper) Shape(runes []rune, font layout.FontSpec, sizePt float64) []layout.Glyph {
+	return d.shape(runes, font, sizePt, false)
+}
+
+func (d docShaper) ShapeInk(runes []rune, font layout.FontSpec, sizePt float64) []layout.Glyph {
+	return d.shape(runes, font, sizePt, true)
+}
+
+func (d docShaper) shape(runes []rune, font layout.FontSpec, sizePt float64, measureInk bool) []layout.Glyph {
 	glyphs := make([]layout.Glyph, 0, len(runes))
 	for first := 0; first < len(runes); {
 		end := docRunEnd(runes, first)
@@ -56,6 +64,28 @@ func (d docShaper) Shape(runes []rune, font layout.FontSpec, sizePt float64) []l
 			d.replaced.Store(true)
 		}
 		shaped := text.Shape(string(chunk), style, text.Options{NoWrap: true})
+		var ink [][2]float64
+		if measureInk && len(shaped.Lines) != 0 {
+			ink = make([][2]float64, len(chunk))
+			for i, glyph := range shaped.Glyphs {
+				at := int(shaped.GlyphCluster[i])
+				if at < 0 || at >= len(ink) || glyph.Src == nil {
+					continue
+				}
+				offset := glyph.Y - shaped.Lines[0].Baseline
+				if outline := glyph.Src.GlyphPath(glyph.ID, glyph.Size); outline != nil {
+					r := outline.Bounds()
+					ink[at][0] = max(ink[at][0], -float64(r.Y+offset))
+					ink[at][1] = max(ink[at][1], float64(r.Bottom()+offset))
+				} else if !unicode.IsSpace(chunk[at]) {
+					if face, ok := glyph.Src.(*text.Face); ok {
+						a, b := face.Metrics(glyph.Size)
+						ink[at][0] = max(ink[at][0], float64(a-offset))
+						ink[at][1] = max(ink[at][1], float64(b+offset))
+					}
+				}
+			}
+		}
 		clusters := make([]int, 1, len(chunk)+1)
 		for _, at := range shaped.GlyphCluster {
 			if at > 0 && int(at) < len(chunk) {
@@ -71,9 +101,13 @@ func (d docShaper) Shape(runes []rune, font layout.FontSpec, sizePt float64) []l
 			}
 			startX, _, _ := shaped.Caret(at)
 			endX, _, _ := shaped.Caret(next)
-			glyphs = append(glyphs, layout.Glyph{
+			glyph := layout.Glyph{
 				Rune: chunk[at], Cluster: first + at, Advance: math.Abs(float64(endX - startX)),
-			})
+			}
+			if len(ink) != 0 {
+				glyph.InkAscent, glyph.InkDescent = ink[at][0], ink[at][1]
+			}
+			glyphs = append(glyphs, glyph)
 		}
 		first = end
 	}
