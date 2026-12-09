@@ -74,7 +74,12 @@ func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 		a.placeholder(r, "对象")
 		return
 	}
-	data, _ := a.p.ChartData(a.s, s.RelID)
+	var data []byte
+	if a.opt.Media != nil {
+		data = a.opt.Media.Charts[s.RelID]
+	} else {
+		data, _ = a.p.ChartData(a.s, s.RelID)
+	}
 	node, err := xmlx.Parse(data)
 	if err != nil {
 		a.placeholder(r, "图表")

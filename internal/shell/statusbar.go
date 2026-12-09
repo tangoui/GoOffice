@@ -18,11 +18,15 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	left, indicators, controls := statusItems(d.Kind)
 	view := s.activePDF()
 	word := s.activeDocument()
+	ppt := s.activePPT()
 	if view != nil {
 		left, indicators = pdfStatus(d, view)
 	}
 	if word != nil {
 		left, indicators = wordStatus(d, word)
+	}
+	if ppt != nil {
+		left, indicators = ppt.status(), nil
 	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Line)
@@ -42,6 +46,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 				s.controlTip(c, check, hit, "拼写检查", "", "M5")
 			}
 			ui.Div(c, layout.Grow(1))
+			if ppt != nil {
+				s.drawPPTStatus(c, ppt)
+			}
 			for _, title := range indicators {
 				label(c, title, 11.8, p.Ink3)
 			}
@@ -57,6 +64,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						selected = word.mode == wordViewTitle(i)
 						stage = ""
 					}
+					if ppt != nil {
+						selected, stage = i == ppt.viewMode, ""
+					}
 					if selected {
 						ink, stage = accent, ""
 					}
@@ -65,8 +75,12 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					if selected {
 						box.Bg(p.KindSoft(d.Kind))
 					}
-					hit := buttonHit(c, box, control.label, view == nil && (word == nil || word.editor == nil), p.Hover)
+					hit := buttonHit(c, box, control.label, ppt == nil && view == nil && (word == nil || word.editor == nil), p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
+					if ppt != nil && hit.Clicked {
+						ppt.viewMode = i
+						c.Invalidate()
+					}
 					if view != nil && hit.Clicked {
 						if i == 2 {
 							view.Reading = true

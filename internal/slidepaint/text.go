@@ -173,10 +173,8 @@ func layoutText(body *dml.TextBody, width, height float64, theme *dml.Theme, map
 	w := max(1, width-tx-inset("rIns", 7.2))
 	h := max(1, height-ty-inset("bIns", 3.6))
 	fontScale := 1.0
-	if fit := props.Child(ns, "normAutofit"); fit != nil {
-		if val := fit.Get("", "fontScale"); val != "" {
-			fontScale = max(.01, percentage(val))
-		}
+	if body.Fit == "normAutofit" && body.FontScale > 0 {
+		fontScale = max(.01, float64(body.FontScale)/100000)
 	}
 	box := TextBox{X: tx, Y: ty, Width: w}
 	for i, para := range body.Paras {
@@ -186,7 +184,7 @@ func layoutText(body *dml.TextBody, width, height float64, theme *dml.Theme, map
 		box.Height += b.Height
 		box.Paras = append(box.Paras, b)
 	}
-	switch props.Get("", "anchor") {
+	switch body.Anchor {
 	case "ctr":
 		box.Y += max(0, h-box.Height) / 2
 	case "b":

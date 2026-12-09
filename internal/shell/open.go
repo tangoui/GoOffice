@@ -97,6 +97,9 @@ func (s *Shell) OpenPaths(paths []string) {
 		case kind.DOC:
 			s.openDocument(p)
 			continue
+		case kind.PPT:
+			s.openPPT(p)
+			continue
 		}
 		d, err := s.ws.Open(p)
 		switch {

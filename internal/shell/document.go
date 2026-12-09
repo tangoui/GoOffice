@@ -183,28 +183,6 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 	}, layout.H(30), layout.Middle(), layout.Gap(6), layout.PadVH(0, 6)).Bg(p.Panel2)
 }
 
-func (s *Shell) drawSlide(c *ui.Context, d *workspace.Doc) {
-	p := s.palette()
-	ui.Row(c, func() {
-		ui.Column(c, func() {
-			ui.Row(c, func() {
-				label(c, "1", 12, p.Ink3)
-				ui.Div(c, layout.Size(137, 77)).Bg(p.Paper).Border(2, p.PPT).Radius(3)
-			}, layout.Middle(), layout.Gap(9))
-		}, layout.W(196), layout.Shrink(0), layout.Pad(12)).Bg(p.Panel)
-		ui.Column(c, func() {
-			ui.Column(c, func() {
-				w := min(c.Size().W-196-44, 800*float32(d.Zoom)/100)
-				ui.Column(c, func() { s.documentPlaceholder(c, d.Kind) },
-					layout.Size(w, w*.5625), layout.AlignItems(layout.AlignCenter), layout.Center(), layout.Shrink(0)).
-					Bg(p.Paper).Shadow(paperShadow())
-			}, layout.Grow(1), layout.MinH(0), layout.AlignItems(layout.AlignCenter), layout.Center()).Clip()
-			ui.Row(c, func() { label(c, "单击此处添加备注", 13.1, p.Ink3) },
-				layout.H(84), layout.Shrink(0), layout.PadVH(8, 16)).Bg(p.Panel)
-		}, layout.Grow(1), layout.MinW(0)).Bg(p.Desk)
-	}, layout.Grow(1), layout.MinH(0))
-}
-
 func (s *Shell) documentPlaceholder(c *ui.Context, k kind.Kind) {
 	label(c, k.Label()+"查看与编辑将在 "+stageForKind(k)+" 提供", 14, s.palette().Ink3)
 }

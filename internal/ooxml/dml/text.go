@@ -8,9 +8,12 @@ import (
 )
 
 type TextBody struct {
-	Paras  []Para
-	Raw    []xmlx.Node
-	source *xmlx.Node
+	Paras     []Para
+	Raw       []xmlx.Node
+	Fit       string // noAutofit, normAutofit or spAutoFit.
+	FontScale int    // Hundred-thousandths, used by normAutofit.
+	Anchor    string // t, ctr or b.
+	source    *xmlx.Node
 }
 
 type Para struct {
@@ -38,6 +41,9 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 		return nil
 	}
 	out := &TextBody{source: n}
+	props := n.Child(ns, "bodyPr")
+	out.Anchor = props.Get("", "anchor")
+	out.Fit, out.FontScale = readTextFit(props, ns)
 	for i := range n.Children {
 		child := &n.Children[i]
 		if child.Is(ns, "p") {
@@ -47,6 +53,15 @@ func ReadText(n *xmlx.Node, ns string) *TextBody {
 		}
 	}
 	return out
+}
+
+func readTextFit(props *xmlx.Node, ns string) (string, int) {
+	for _, mode := range []string{"noAutofit", "normAutofit", "spAutoFit"} {
+		if fit := props.Child(ns, mode); fit != nil {
+			return mode, fit.Int("", "fontScale")
+		}
+	}
+	return "", 0
 }
 
 func readPara(n *xmlx.Node, ns string) Para {
@@ -141,6 +156,23 @@ func WriteText(n *xmlx.Node, ns string, text *TextBody) xmlx.Node {
 	root := *n
 	if text.source == nil && root.Child(ns, "bodyPr") == nil {
 		root.Children = append(slices.Clone(root.Children), xmlx.NewElement(&root, ns, "a", "bodyPr"))
+	}
+	props := root.Child(ns, "bodyPr")
+	mode, scale := readTextFit(props, ns)
+	if text.Fit != mode || text.FontScale != scale || text.Anchor != props.Get("", "anchor") {
+		fresh := Element(&root, props, ns, "a", "bodyPr")
+		SetString(&fresh, "anchor", props.Get("", "anchor"), text.Anchor)
+		if mode != "" {
+			RemoveChild(&fresh, fresh.Child(ns, mode))
+		}
+		if slices.Contains([]string{"noAutofit", "normAutofit", "spAutoFit"}, text.Fit) {
+			fit := Element(&fresh, props.Child(ns, text.Fit), ns, "a", text.Fit)
+			SetInt(&fit, "fontScale", int64(fit.Int("", "fontScale")), int64(text.FontScale))
+			InsertBefore(&fresh, fit, func(n *xmlx.Node) bool {
+				return n.Is(ns, "scene3d") || n.Is(ns, "sp3d") || n.Is(ns, "flatTx") || n.Is(ns, "extLst")
+			})
+		}
+		ReplaceChild(&root, props, fresh)
 	}
 	items := make([]xmlx.Node, 0, max(1, len(text.Paras)))
 	for _, para := range text.Paras {

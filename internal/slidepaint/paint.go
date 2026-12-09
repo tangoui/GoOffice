@@ -56,6 +56,7 @@ type ObjectFrame struct {
 }
 
 type Opt struct {
+	Media            *Media
 	Origin           geom.Point
 	Shaper           layout.Shaper
 	DrawText         func(PaintTarget, TextSpan)
@@ -281,6 +282,14 @@ func fallbackPlaceholder(p *pptx.Presentation, ph *pptx.PH) dml.Xfrm {
 	return dml.Xfrm{OffX: w / 20, OffY: h / 3, ExtCX: w * 9 / 10, ExtCY: h * 3 / 5}
 }
 
+func ShapeTransform(slide *pptx.Slide, p *pptx.Presentation, s *pptx.SpShape) dml.Xfrm {
+	x := InheritPlaceholder(slide, s).Xfrm
+	if x.ExtCX == 0 && x.ExtCY == 0 && s.Placeholder != nil {
+		return fallbackPlaceholder(p, s.Placeholder)
+	}
+	return x
+}
+
 func (a painter) vector(s *pptx.SpShape, r geom.Rect) {
 	if s.Geom == "" && s.Fill.Kind == "" && s.Line.Kind == "" {
 		return
@@ -466,7 +475,12 @@ func (a painter) picture(s *pptx.Pic, r geom.Rect) {
 		img = a.opt.Assets[key]
 	}
 	if img == nil {
-		data, _ := a.p.ImageData(a.s, s.RelID)
+		var data []byte
+		if a.opt.Media != nil {
+			data = a.opt.Media.Images[s.RelID]
+		} else {
+			data, _ = a.p.ImageData(a.s, s.RelID)
+		}
 		img, _, _ = image.Decode(bytes.NewReader(data))
 		l, t, r, b := s.Crop()
 		if img != nil && (l != "" || t != "" || r != "" || b != "") {
@@ -552,4 +566,41 @@ func (a painter) placeholder(r geom.Rect, label string) {
 	a.c.Fill(r, geom.Rad(0), hexColor("f1f5f9"))
 	a.c.Stroke(r, geom.Rad(0), 1, hexColor("cbd5e1"))
 	a.text(&dml.TextBody{Paras: []dml.Para{{Align: "ctr", Runs: []dml.Run{{Text: label}}}}}, r)
+}
+
+// PaintTextBox paints a pre-laid-out body in coordinates local to its shape.
+func PaintTextBox(c PaintTarget, box TextBox, scale float32) {
+	a := painter{c: c, scale: scale}
+	for _, b := range box.Paras {
+		a.paragraph(b, float32(box.X)*scale, float32(box.Y+b.Y)*scale)
+	}
+}
+
+// Media holds independent copies of embedded slide resources for a render worker.
+type Media struct {
+	Images map[string][]byte
+	Charts map[string][]byte
+}
+
+func ReadMedia(p *pptx.Presentation, s *pptx.Slide) *Media {
+	out := &Media{Images: map[string][]byte{}, Charts: map[string][]byte{}}
+	var read func([]pptx.Shape)
+	read = func(shapes []pptx.Shape) {
+		for _, shape := range shapes {
+			switch shape := shape.(type) {
+			case *pptx.Pic:
+				if _, ok := out.Images[shape.RelID]; !ok {
+					out.Images[shape.RelID], _ = p.ImageData(s, shape.RelID)
+				}
+			case *pptx.GraphicFrame:
+				if _, ok := out.Charts[shape.RelID]; !ok && shape.RelID != "" {
+					out.Charts[shape.RelID], _ = p.ChartData(s, shape.RelID)
+				}
+			case *pptx.Group:
+				read(shape.Shapes)
+			}
+		}
+	}
+	read(s.Shapes)
+	return out
 }
