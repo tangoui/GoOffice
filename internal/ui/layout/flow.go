@@ -307,8 +307,8 @@ func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields
 			boxes = append(boxes, p)
 			y += p.Height
 		case *docx.Table:
-			table := l.measureTable(node, childPath, width, fields)
-			boxes = append(boxes, table.fragment(0, table.height(), 0, y, false))
+			table := l.measureTable(node, childPath, tableAvailableWidth(node, width), fields)
+			boxes = append(boxes, table.fragment(0, table.height(), table.offset(width), y, false))
 			y += table.height()
 		case *docx.SDT:
 			child, h := l.stack(node.Blocks, childPath, width, fields)

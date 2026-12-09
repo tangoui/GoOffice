@@ -152,3 +152,23 @@ func drawGoldenText(c PaintTarget, span TextSpan) {
 	size := min(span.Size, 13)
 	c.DrawImage(img, geom.R(span.Origin.X, span.Origin.Y-size*11/13, span.Width, size), geom.Rad(0))
 }
+
+func TestPlaceholderInheritsLayoutListStyleAndAnchor(t *testing.T) {
+	source, err := xmlx.Parse([]byte(`<txBody xmlns:a="` + dml.Namespace + `">
+		<a:bodyPr anchor="b"/>
+		<a:lstStyle><a:lvl1pPr algn="ctr" marL="0"><a:defRPr sz="3600"/></a:lvl1pPr></a:lstStyle>
+		<a:p><a:r><a:t>Layout prompt</a:t></a:r></a:p>
+	</txBody>`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ph := &pptx.PH{Type: "ctrTitle"}
+	template := &pptx.SpShape{Placeholder: ph, Text: dml.ReadText(source, dml.Namespace)}
+	shape := &pptx.SpShape{Placeholder: ph, Text: testBody("Launch", 0)}
+	slide := &pptx.Slide{Layout: &pptx.Layout{Shapes: []pptx.Shape{template}}}
+	body := InheritPlaceholder(slide, shape).Text
+	box := LayoutText(body, 300, 180, nil, fixedShaper{})
+	if box.Paras[0].Runs[0].SizePt != 36 || box.Paras[0].Lines[0].X <= 0 || box.Y < 100 {
+		t.Fatalf("inherited layout = %+v, want centered 36-point text at the bottom", box)
+	}
+}

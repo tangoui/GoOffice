@@ -82,9 +82,7 @@ func inspectSheetFidelity(ctx context.Context, path string) (FidelityDocument, e
 	if err != nil {
 		return FidelityDocument{}, err
 	}
-	view := newXLSDocument(nil, book)
-	view.printView = xlsPrintView{rangeMode: xlsPrintBook, scaling: xlsNoFit, paper: xlsA4}
-	view.refreshPrint()
+	pages := xlsFidelityPages(book)
 	var extracted strings.Builder
 	for _, ws := range book.Sheets() {
 		rows, cols := ws.Bounds()
@@ -100,12 +98,12 @@ func inspectSheetFidelity(ctx context.Context, path string) (FidelityDocument, e
 		})
 	}
 	return FidelityDocument{
-		Pages: len(view.printView.pages), Text: extracted.String(),
+		Pages: len(pages), Text: extracted.String(),
 		Render: func(i int) (image.Image, error) {
-			page := view.printView.pages[i]
+			page := pages[i]
 			driver := ui.NewDriver(func(c *ui.Context) {
 				ui.Div(c, uiLayout.Fill()).Bg(color.NRGBA{R: 255, G: 255, B: 255, A: 255}).
-					Paint(func(l *paint.List, r geom.Rect) { paintXLSPrintPage(c, l, r, page, false, false, false) })
+					Paint(func(l *paint.List, r geom.Rect) { paintXLSPrintPage(c, l, r, page, page.grid, page.headers, page.gray) })
 			}, ui.DriverOptions{Width: page.width, Height: page.height, Theme: NewTangoTheme(false, nil)})
 			defer driver.Runner().Close()
 			return driver.Settle(), nil
