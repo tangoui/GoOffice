@@ -3,7 +3,6 @@ package shell
 import (
 	"context"
 	"errors"
-	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/cfb"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/legacycrypto"
 	"gooffice/internal/core/legacydoc"
@@ -130,7 +130,7 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 		return legacyFile{}, err
 	}
 	if !info.Mode().IsRegular() {
-		return legacyFile{}, fmt.Errorf("文件不是普通文档")
+		return legacyFile{}, i18n.Error("legacy.document.notRegularFile")
 	}
 	f, err := os.Open(path)
 	if err != nil {
@@ -187,7 +187,7 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 	case kind.FormatPDF:
 		// Use the ordinary PDF open path, including password handling.
 	case kind.FormatCFB:
-		err = fmt.Errorf("复合文档中没有可读取的文字、表格或演示内容")
+		err = i18n.Error("legacy.document.noSupportedStream")
 	case kind.FormatRTF, kind.FormatHTML, kind.FormatText:
 		got.word, got.textFormat, got.textEncoding, err = textformat.OpenAs(path, legacyTextFormat(format))
 	default:
@@ -299,7 +299,7 @@ func (s *Shell) finishLegacyOpen(path, password string, file legacyFile, word *w
 	switch {
 	case errors.Is(err, legacycrypto.ErrPasswordRequired), errors.Is(err, legacycrypto.ErrWrongPassword), errors.Is(err, agile.ErrPassword):
 		if retry {
-			s.lockedOffice.message = "密码不正确，请重试"
+			s.lockedOffice.message = i18n.T("legacy.document.invalidPassword")
 		} else {
 			if s.legacy.locked == nil {
 				s.legacy.locked = make(map[string]bool)
@@ -313,7 +313,7 @@ func (s *Shell) finishLegacyOpen(path, password string, file legacyFile, word *w
 	}
 
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("legacy.document.openError", "error", err))
 		return
 	}
 	if file.format == kind.FormatPDF {
@@ -325,7 +325,7 @@ func (s *Shell) finishLegacyOpen(path, password string, file legacyFile, word *w
 		if file.book != nil {
 			_ = file.book.Close()
 		}
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("legacy.document.openError", "error", err))
 		return
 	}
 	tab.ConvertOnSave, tab.PartialContent = file.textFormat == textformat.Unknown, file.partial
@@ -351,7 +351,7 @@ func (s *Shell) drawLegacyProgress(c *ui.Context) {
 	for path, task := range s.legacy.tasks {
 		p := s.palette()
 		ui.Row(c, func() {
-			label(c, fmt.Sprintf("正在打开 %s（%d%%）", filepath.Base(path), task.progress), 12, p.Ink2)
+			label(c, i18n.T("legacy.document.openProgress", "file", filepath.Base(path), "percent", i18n.FormatNumber(task.progress)), 12, p.Ink2)
 		}, layout.H(26), layout.Middle(), layout.Pad(6)).Bg(p.Panel)
 		break
 	}
@@ -363,7 +363,7 @@ func legacySaveName(tab *workspace.Doc, ext string) string {
 
 func promptLegacySave(tab *workspace.Doc, saveAs bool, ext string) bool {
 	if tab.ConvertOnSave && !saveAs {
-		widget.Toast("请另存为 " + ext + " 格式")
+		widget.Toast(i18n.T("legacy.document.saveAsFormat", "extension", ext))
 	}
 	return saveAs || tab.ConvertOnSave
 }

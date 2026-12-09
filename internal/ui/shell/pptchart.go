@@ -9,6 +9,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/chart"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
@@ -16,7 +17,7 @@ import (
 
 func (v *pptDocument) insertChart() error {
 	model := chart.Model{Kind: chart.Column, Series: []chart.Series{{
-		Name: "系列 1", Categories: []string{"一季度", "二季度", "三季度", "四季度"}, Values: []float64{32, 45, 38, 56},
+		Name: i18n.T("slides.chart.series1"), Categories: []string{i18n.T("slides.chart.q1"), i18n.T("slides.chart.q2"), i18n.T("slides.chart.q3"), i18n.T("slides.chart.q4")}, Values: []float64{32, 45, 38, 56},
 	}}}
 	slide := v.current()
 	id, err := slide.LinkChart(model)
@@ -25,7 +26,7 @@ func (v *pptDocument) insertChart() error {
 	}
 	o := v.view()
 	o.Checkpoint()
-	o.Add(&pptx.GraphicFrame{Name: "图表", Xfrm: v.fraction(.15, .22, .70, .62), URI: v.p.ChartNamespace(), RelID: id})
+	o.Add(&pptx.GraphicFrame{Name: i18n.T("ribbon.toolbar.chart"), Xfrm: v.fraction(.15, .22, .70, .62), URI: v.p.ChartNamespace(), RelID: id})
 	return nil
 }
 
@@ -40,7 +41,7 @@ func (v *pptDocument) chartFrame(id int) *pptx.GraphicFrame {
 func (v *pptDocument) chartModel(id int) (chart.Model, error) {
 	frame := v.chartFrame(id)
 	if frame == nil {
-		return chart.Model{}, fmt.Errorf("请选择图表")
+		return chart.Model{}, i18n.Error("slides.chart.selectAChart")
 	}
 	data, err := v.p.ChartData(v.current(), frame.RelID)
 	if err != nil {
@@ -52,7 +53,7 @@ func (v *pptDocument) chartModel(id int) (chart.Model, error) {
 func (v *pptDocument) setChartModel(id int, model chart.Model) error {
 	frame := v.chartFrame(id)
 	if frame == nil {
-		return fmt.Errorf("图表已不存在")
+		return i18n.Error("slides.chart.theChartNoLongerExists")
 	}
 	relID, err := v.current().LinkChart(model)
 	if err != nil {
@@ -136,7 +137,7 @@ func (d *chartEditor) model() (chart.Model, error) {
 			}
 			value, err := strconv.ParseFloat(strings.TrimSpace(row.value), 64)
 			if err != nil {
-				return chart.Model{}, fmt.Errorf("系列 %d 的第 %d 行需要数值", j+1, i+1)
+				return chart.Model{}, fmt.Errorf(i18n.T("slides.chart.enterANumberInSeriesRow"), j+1, i+1)
 			}
 			result.Categories = append(result.Categories, row.category)
 			result.Values = append(result.Values, value)
@@ -147,34 +148,34 @@ func (d *chartEditor) model() (chart.Model, error) {
 }
 
 func (s *Shell) drawChartEditor(c *ui.Context, d *chartEditor, apply func(chart.Model) error) {
-	widget.Dialog(c, &widget.DialogSpec{Title: "编辑图表数据", Width: 496, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("slides.chart.editChartData"), Width: 496, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
 		ui.Column(c, func() {
 			ui.Scroll(c, func() {
 				for i := range d.series {
 					series := &d.series[i]
-					field := fmt.Sprintf("系列 %d", i+1)
+					field := fmt.Sprintf(i18n.T("slides.chart.series"), i+1)
 					ui.Row(c, func() {
 						label(c, field, 12, p.Ink2).Layout(layout.W(68))
 						ui.Input(c, &series.name).A11yLabel(field).Size(ui.Small).Layout(layout.Grow(1))
 					}, layout.Gap(8), layout.Middle())
 					ui.Row(c, func() {
-						label(c, "类别", 12, p.Ink2).Layout(layout.Grow(2))
-						label(c, "数值", 12, p.Ink2).Layout(layout.Grow(1))
+						label(c, i18n.T("slides.chart.category"), 12, p.Ink2).Layout(layout.Grow(2))
+						label(c, i18n.T("ribbon.toolbar.number"), 12, p.Ink2).Layout(layout.Grow(1))
 					}, layout.Gap(8))
 					for j := range series.rows {
 						row := &series.rows[j]
 						ui.Row(c, func() {
-							ui.Input(c, &row.category).A11yLabel(fmt.Sprintf("类别 %d", j+1)).Size(ui.Small).Layout(layout.Grow(2))
-							ui.Input(c, &row.value).A11yLabel(fmt.Sprintf("数值 %d", j+1)).Size(ui.Small).Layout(layout.Grow(1))
+							ui.Input(c, &row.category).A11yLabel(fmt.Sprintf(i18n.T("slides.chart.category2"), j+1)).Size(ui.Small).Layout(layout.Grow(2))
+							ui.Input(c, &row.value).A11yLabel(fmt.Sprintf(i18n.T("slides.chart.value"), j+1)).Size(ui.Small).Layout(layout.Grow(1))
 						}, layout.Gap(8))
 					}
-					if ui.Button(c, "添加行").Small().Clicked() {
+					if ui.Button(c, i18n.T("slides.chart.addRow")).Small().Clicked() {
 						series.rows = append(series.rows, chartDataRow{})
 					}
 				}
 			}, layout.Gap(5), layout.H(300))
-			if d.kind != chart.Pie && ui.Button(c, "添加系列").Small().Clicked() {
+			if d.kind != chart.Pie && ui.Button(c, i18n.T("slides.chart.addSeries")).Small().Clicked() {
 				d.series = append(d.series, chartDataSeries{rows: []chartDataRow{{}}})
 			}
 			if d.err != "" {

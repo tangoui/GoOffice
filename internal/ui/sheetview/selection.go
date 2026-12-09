@@ -1,12 +1,12 @@
 package sheetview
 
 import (
-	"fmt"
 	"strings"
 
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 )
 
@@ -113,13 +113,13 @@ func visibleMergeStart(ws *sheet.Sheet, ref sheet.Ref) sheet.Ref {
 func (s *Selection) GoTo(ws *sheet.Sheet, address string) error {
 	rng, err := sheet.ParseRange(strings.TrimSpace(address))
 	if err != nil || rng.Start.Sheet != "" && !strings.EqualFold(rng.Start.Sheet, ws.Name()) {
-		return fmt.Errorf("无效的单元格地址")
+		return i18n.Error("sheetview.invalidCellReference")
 	}
 	top, left, bottom, right := rng.Limits()
 	t := nextVisible(ws, top, 1, true, bottom)
 	l := nextVisible(ws, left, 1, false, right)
 	if t < 0 || l < 0 {
-		return fmt.Errorf("选定的单元格已隐藏")
+		return i18n.Error("sheetview.theSelectedCellIsHidden")
 	}
 	s.Select(ws, t, l, Cell, false, false)
 	s.anchor, s.end = sheet.Ref{Row: top, Col: left}, sheet.Ref{Row: bottom, Col: right}
@@ -341,11 +341,11 @@ func (a Aggregate) Status() string {
 	if a.Count < 2 {
 		return ""
 	}
-	count := spreadsheetNumbers.Sprintf("计数=%d", a.Count)
+	count := spreadsheetNumbers.Sprintf(i18n.T("sheetview.count"), a.Count)
 	if a.Numbers == 0 {
 		return count
 	}
 	sum := strings.TrimRight(strings.TrimRight(spreadsheetNumbers.Sprintf("%.2f", a.Sum), "0"), ".")
 	avg := strings.TrimRight(strings.TrimRight(spreadsheetNumbers.Sprintf("%.2f", a.Sum/float64(a.Numbers)), "0"), ".")
-	return "求和=" + sum + "　平均值=" + avg + "　" + count
+	return i18n.T("sheetview.sum") + sum + i18n.T("sheetview.average") + avg + "　" + count
 }

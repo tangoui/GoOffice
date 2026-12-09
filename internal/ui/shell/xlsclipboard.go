@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"fmt"
 	"html"
 	"strconv"
 	"strings"
@@ -14,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	xhtml "golang.org/x/net/html"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/sheetview"
 	"gooffice/internal/ui/widget"
@@ -54,7 +54,7 @@ func (x *xlsDocument) buildClip(cut bool) (*xlsClipboard, error) {
 		rows, cols := ws.Bounds()
 		bottom, right = max(top, min(bottom, rows-1)), max(left, min(right, cols-1))
 		if int64(right-left+1)*int64(bottom-top+1) > 2_000_000 {
-			return nil, fmt.Errorf("复制范围过大")
+			return nil, i18n.Error("sheet.clipboard.theCopyRangeIsTooLarge")
 		}
 	}
 	rng := xlsRange(top, left, bottom, right)
@@ -178,7 +178,7 @@ func clipToBounds(clip sheet.Clip, at sheet.Ref, transpose bool) (sheet.Clip, bo
 
 func (x *xlsDocument) pasteCells(clip *xlsClipboard, mode sheet.PasteMode) error {
 	if clip == nil || len(clip.data.Cells) == 0 {
-		return fmt.Errorf("剪贴板没有可粘贴的数据")
+		return i18n.Error("sheet.clipboard.theClipboardContainsNoDataToPaste")
 	}
 	ws, view := x.current()
 	at := view.Primary().Start
@@ -207,9 +207,9 @@ func (x *xlsDocument) pasteCells(clip *xlsClipboard, mode sheet.PasteMode) error
 	}
 	x.recalc(nil)
 	if truncated {
-		widget.Toast("粘贴区域超出了表格范围，已截断")
+		widget.Toast(i18n.T("sheet.clipboard.thePasteRangeWentBeyondTheWorksheetAnd"))
 	} else {
-		widget.Toast("已粘贴")
+		widget.Toast(i18n.T("sheet.clipboard.pasted"))
 	}
 	return nil
 }
@@ -225,7 +225,7 @@ func (x *xlsDocument) deleteValues() error {
 
 func (x *xlsDocument) travel(redo bool) {
 	if x.calculating {
-		widget.Toast("正在重新计算，请稍后重试")
+		widget.Toast(i18n.T("sheet.recalculatingTryAgainInAMoment"))
 		return
 	}
 	var changed bool
@@ -258,7 +258,7 @@ func (s *Shell) copyXLS(c *ui.Context, x *xlsDocument, cut bool) {
 	}
 	x.clip = clip
 	if !cut {
-		widget.Toast("已复制 " + x.views[clip.sheetName].Address())
+		widget.Toast(i18n.T("sheet.clipboard.copied") + x.views[clip.sheetName].Address())
 	}
 	c.Invalidate()
 }
@@ -278,11 +278,11 @@ func (s *Shell) pasteXLS(c *ui.Context, x *xlsDocument, special bool) {
 		clip = &xlsClipboard{data: data}
 	}
 	if len(clip.data.Cells) == 0 {
-		widget.Toast("剪贴板没有可粘贴的数据")
+		widget.Toast(i18n.T("sheet.clipboard.theClipboardContainsNoDataToPaste"))
 		return
 	}
 	if special {
-		x.pasteDialog = xlsPasteDialog{open: true, content: "全部", arithmetic: "无", clip: clip}
+		x.pasteDialog = xlsPasteDialog{open: true, content: i18n.T("home.all"), arithmetic: i18n.T("ribbon.toolbar.none"), clip: clip}
 	} else {
 		xlsToast(x.pasteCells(clip, 0))
 	}
@@ -296,8 +296,8 @@ func (s *Shell) drawXLSPaste(c *ui.Context, x *xlsDocument) {
 	}
 	p := s.palette()
 	paste := func() bool {
-		mode := map[string]sheet.PasteMode{"公式": sheet.PasteFormulas, "数值": sheet.PasteValues, "格式": sheet.PasteFormats}[d.content]
-		mode |= map[string]sheet.PasteMode{"加": sheet.PasteAdd, "减": sheet.PasteSubtract, "乘": sheet.PasteMultiply, "除": sheet.PasteDivide}[d.arithmetic]
+		mode := map[string]sheet.PasteMode{i18n.T("ribbon.toolbar.equation"): sheet.PasteFormulas, i18n.T("ribbon.toolbar.number"): sheet.PasteValues, i18n.T("ribbon.toolbar.format"): sheet.PasteFormats}[d.content]
+		mode |= map[string]sheet.PasteMode{i18n.T("sheet.clipboard.add"): sheet.PasteAdd, i18n.T("sheet.clipboard.subtract"): sheet.PasteSubtract, i18n.T("sheet.clipboard.multiply"): sheet.PasteMultiply, i18n.T("sheet.clipboard.divide"): sheet.PasteDivide}[d.arithmetic]
 		if d.skip {
 			mode |= sheet.PasteSkipEmpty
 		}
@@ -309,31 +309,35 @@ func (s *Shell) drawXLSPaste(c *ui.Context, x *xlsDocument) {
 		return err == nil
 	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "选择性粘贴", Width: 440, Centered: true, NoFooter: true,
+		Title: i18n.T("sheet.clipboard.pasteSpecial"), Width: 440, Centered: true, NoFooter: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				s.xlsDialogSection(c, "粘贴")
-				ui.Column(c, func() { s.xlsRadioGrid(c, &d.content, "全部", "公式", "数值", "格式") })
-				s.xlsDialogSection(c, "运算")
-				ui.Column(c, func() { s.xlsRadioGrid(c, &d.arithmetic, "无", "加", "减", "乘", "除") })
+				s.xlsDialogSection(c, i18n.T("ribbon.toolbar.paste"))
+				ui.Column(c, func() {
+					s.xlsRadioGrid(c, &d.content, i18n.T("home.all"), i18n.T("ribbon.toolbar.equation"), i18n.T("ribbon.toolbar.number"), i18n.T("ribbon.toolbar.format"))
+				})
+				s.xlsDialogSection(c, i18n.T("sheet.clipboard.operation"))
+				ui.Column(c, func() {
+					s.xlsRadioGrid(c, &d.arithmetic, i18n.T("ribbon.toolbar.none"), i18n.T("sheet.clipboard.add"), i18n.T("sheet.clipboard.subtract"), i18n.T("sheet.clipboard.multiply"), i18n.T("sheet.clipboard.divide"))
+				})
 				s.xlsDialogSection(c, "")
 				ui.Row(c, func() {
-					ui.Row(c, func() { ui.Checkbox(c, "跳过空单元", &d.skip) }, layout.Grow(1), layout.Basis(0))
-					ui.Row(c, func() { ui.Checkbox(c, "转置", &d.transpose) }, layout.Grow(1), layout.Basis(0))
+					ui.Row(c, func() { ui.Checkbox(c, i18n.T("sheet.clipboard.skipBlanks"), &d.skip) }, layout.Grow(1), layout.Basis(0))
+					ui.Row(c, func() { ui.Checkbox(c, i18n.T("sheet.clipboard.transpose"), &d.transpose) }, layout.Grow(1), layout.Basis(0))
 				}, layout.Gap(16))
 			}, layout.PadVH(13, 16), layout.Gap(4))
 			ui.Div(c, layout.H(1)).Bg(p.Line)
 			ui.Row(c, func() {
-				if s.xlsDialogButton(c, "粘贴链接", false, d.clip.data.Origin == nil) {
+				if s.xlsDialogButton(c, i18n.T("sheet.clipboard.pasteLink"), false, d.clip.data.Origin == nil) {
 					err := x.pasteLinks(d.clip)
 					xlsToast(err)
 					d.open = err != nil
 				}
 				ui.Div(c, layout.Grow(1))
-				if s.xlsDialogButton(c, "取消", false, false) {
+				if s.xlsDialogButton(c, i18n.T("pdf.print.cancel"), false, false) {
 					d.open = false
 				}
-				if s.xlsDialogButton(c, "确定", true, false) && paste() {
+				if s.xlsDialogButton(c, i18n.T("sheet.advanced.ok"), true, false) && paste() {
 					d.open = false
 				}
 			}, layout.PadVH(12, 16), layout.Gap(8)).Bg(p.Panel2)

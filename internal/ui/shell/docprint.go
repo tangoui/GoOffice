@@ -22,6 +22,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/widget"
 )
 
@@ -36,7 +37,7 @@ func (s *Shell) printActiveDocument() {
 		return
 	}
 	if v := s.activeDocument(); v != nil && v.editor != nil {
-		v.print = pdfPrintView{open: true, rangeMode: "全部页面", copies: "1", images: map[int]*image.RGBA{}, pending: map[int]bool{}}
+		v.print = pdfPrintView{open: true, rangeMode: i18n.T("word.print.allPages"), copies: "1", images: map[int]*image.RGBA{}, pending: map[int]bool{}}
 	} else if s.xlsReady() {
 		x := s.activeXLS()
 		if x.commitBeforeSave() {
@@ -55,9 +56,9 @@ func (s *Shell) drawWordPrint(c *ui.Context, v *wordDocument) {
 		pages[i] = i + 1
 	}
 	switch state.rangeMode {
-	case "自定义":
+	case i18n.T("word.print.custom"):
 		pages = parsePDFRange(state.custom, count)
-	case "当前页":
+	case i18n.T("word.watermark.currentPage"):
 		pages = []int{min(v.page, count-1) + 1}
 	}
 	sizes := make([][2]float64, count)
@@ -112,7 +113,7 @@ func wordPrintFrames(v *wordDocument, pages []int, landscape bool) []wordPrintFr
 func renderWordPrintPage(page wordPrintFrame, scale float32, gray bool) (*image.RGBA, error) {
 	pixels := float64(page.size.W) * float64(page.size.H)
 	if pixels <= 0 || math.IsNaN(pixels) || math.IsInf(pixels, 0) {
-		return nil, errors.New("无效的打印纸张")
+		return nil, errors.New(i18n.T("word.print.invalidPaperSize"))
 	}
 	scale = min(scale, float32(math.Sqrt(16_000_000/pixels)))
 	cpu := paint.NewCPU()
@@ -130,7 +131,7 @@ func renderWordPrintPage(page wordPrintFrame, scale float32, gray bool) (*image.
 
 func buildWordPrintPDF(ctx context.Context, pages []wordPrintFrame, gray bool) ([]byte, error) {
 	if len(pages) == 0 {
-		return nil, errors.New("没有要打印的页面")
+		return nil, errors.New(i18n.T("word.print.thereAreNoPagesToPrint"))
 	}
 	var pdfs []io.ReadSeeker
 	for i, page := range pages {
@@ -150,7 +151,7 @@ func buildWordPrintPDF(ctx context.Context, pages []wordPrintFrame, gray bool) (
 		options.UserDim, options.Pos = true, types.Center
 		options.Scale, options.ScaleAbs = 1, false
 		if err = api.ImportImages(ctx, nil, &raw, []io.Reader{&bitmap}, options, nil); err != nil {
-			return nil, fmt.Errorf("页面 %d：%w", i+1, err)
+			return nil, fmt.Errorf(i18n.T("word.print.page"), i+1, err)
 		}
 		pdfs = append(pdfs, bytes.NewReader(raw.Bytes()))
 	}
@@ -168,7 +169,7 @@ func (s *Shell) dispatchWordPrint(v *wordDocument, pages []int) {
 	state := &v.print
 	copies, err := strconv.Atoi(state.copies)
 	if err != nil || copies < 1 || copies > 999 {
-		widget.Toast("请输入 1 到 999 份")
+		widget.Toast(i18n.T("word.print.enterAValueFrom1To999Copies"))
 		return
 	}
 	state.busy = true
@@ -190,7 +191,7 @@ func (s *Shell) dispatchWordPrint(v *wordDocument, pages []int) {
 			if err == nil {
 				state.open = false
 			} else if !errors.Is(err, sysprint.ErrCanceled) {
-				widget.Toast("打印失败：" + err.Error())
+				widget.Toast(i18n.T("word.print.couldnTPrint") + err.Error())
 			}
 		}
 		if s.pdf.post != nil {

@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
@@ -60,7 +61,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		width -= 261
 	}
 	box := ui.Div(c, layout.Size(width, max(1, h)), layout.MinW(0)).
-		Semantics(a11y.RoleGroup, "幻灯片编辑区").A11yKeyboard().Clip()
+		Semantics(a11y.RoleGroup, i18n.T("slides.stage.slideEditingArea")).A11yKeyboard().Clip()
 	v.focus = box.ID()
 	c.CaptureTab(v.focus)
 	box.Focusable(input.CursorDefault)
@@ -168,7 +169,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 				l.Line(geom.Pt(area.X, y), geom.Pt(area.X+area.W, y), 1, grid)
 			}
 		}
-		if v.anim.pane || tab.RibbonTab == "动画" {
+		if v.anim.pane || tab.RibbonTab == "ribbon.tab.animations" {
 			drawAnimationBadges(l, area, scale, v)
 		}
 		drawPPTOverlays(l, area, scale, v)
@@ -423,9 +424,9 @@ func (s *Shell) pptInput(c *ui.Context, tab *workspace.Doc, v *pptDocument, scal
 					changed = view.Paste(view.Copy(), true)
 				case input.KeyC, input.KeyX:
 					if v.edit == nil {
-						action := "复制"
+						action := i18n.T("ribbon.toolbar.copy")
 						if event.Key == input.KeyX {
-							action = "剪切"
+							action = i18n.T("ribbon.toolbar.cut")
 						}
 						s.usePPTClipboard(c, v, action)
 					} else {
@@ -452,7 +453,7 @@ func (s *Shell) pptInput(c *ui.Context, tab *workspace.Doc, v *pptDocument, scal
 					}
 				case input.KeyV:
 					if v.edit == nil {
-						s.usePPTClipboard(c, v, "粘贴")
+						s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.paste"))
 					} else {
 						if value := c.Window().ReadClipboard(); value != "" {
 							changed = v.writeText(value)
@@ -518,7 +519,7 @@ func (s *Shell) drawPPTNotes(c *ui.Context, tab *workspace.Doc, v *pptDocument) 
 		value := slide.Notes
 		ui.Key(c, slide, func() {
 			ui.ConfigProvider(c).Components(uitheme.Components{Input: uitheme.InputToken{HoverBorderColor: p.Panel, ActiveBorderColor: p.Panel}}).Body(func() {
-				if ui.TextArea(c, &value).Variant("borderless").Placeholder("单击此处添加备注").A11yLabel("幻灯片备注").
+				if ui.TextArea(c, &value).Variant("borderless").Placeholder(i18n.T("slides.stage.clickToAddNotes")).A11yLabel(i18n.T("slides.stage.slideNotes")).
 					Layout(layout.Grow(1), layout.H(v.notesHeight-8), layout.Margin(geom.Insets{Left: 8, Right: 8, Top: 4, Bottom: 4})).Changed() &&
 					v.setNotes(value) {
 					v.changed(tab)

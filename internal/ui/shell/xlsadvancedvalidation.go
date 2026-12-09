@@ -6,6 +6,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
@@ -40,34 +41,34 @@ func (s *Shell) drawXLSValidation(c *ui.Context, x *xlsDocument) {
 		return
 	}
 	r := &d.rule
-	xlsAdvancedModal(c, &d.open, "数据验证", 460, func() {
+	xlsAdvancedModal(c, &d.open, i18n.T("ribbon.toolbar.dataValidation"), 460, func() {
 		ui.Column(c, func() {
 			label(c, xlsAdvancedRange(d.region), 12, s.palette().Ink3)
-			s.xlsAdvancedField(c, "允许", &r.Type, xlsOptions(
-				[]string{"任何值", "整数", "小数", "序列", "日期", "时间", "文本长度"},
+			s.xlsAdvancedField(c, i18n.T("sheet.advancedvalidation.allow"), &r.Type, xlsOptions(
+				[]string{i18n.T("sheet.advancedvalidation.anyValue"), i18n.T("sheet.advancedvalidation.wholeNumber"), i18n.T("sheet.advancedvalidation.decimal"), i18n.T("sheet.advancedvalidation.list"), i18n.T("ribbon.toolbar.date"), i18n.T("sheet.advancedvalidation.time"), i18n.T("sheet.advancedvalidation.textLength")},
 				[]string{"none", "whole", "decimal", "list", "date", "time", "textLength"},
 			))
 			switch r.Type {
 			case "none", "":
 			case "list":
-				s.xlsAdvancedField(c, "列表值", &d.list, nil)
-				s.xlsAdvancedField(c, "源区域", &r.First, nil)
+				s.xlsAdvancedField(c, i18n.T("sheet.advancedvalidation.listValues"), &d.list, nil)
+				s.xlsAdvancedField(c, i18n.T("sheet.advancedvalidation.sourceRange"), &r.First, nil)
 			default:
-				s.xlsAdvancedField(c, "比较条件", &r.Operator, xlsOptions(
-					[]string{"介于", "不介于", "等于", "不等于", "大于", "大于或等于", "小于", "小于或等于"},
+				s.xlsAdvancedField(c, i18n.T("sheet.advancedvalidation.comparison"), &r.Operator, xlsOptions(
+					[]string{i18n.T("sheet.advancedvalidation.between"), i18n.T("sheet.advancedvalidation.notBetween"), i18n.T("sheet.advancedvalidation.equalTo"), i18n.T("sheet.advancedvalidation.notEqualTo"), i18n.T("sheet.advancedvalidation.greaterThan"), i18n.T("sheet.advancedvalidation.greaterThanOrEqualTo"), i18n.T("sheet.advancedvalidation.lessThan"), i18n.T("sheet.advancedvalidation.lessThanOrEqualTo")},
 					[]string{"between", "notBetween", "equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"},
 				))
-				first := "值"
+				first := i18n.T("sheet.advanced.values")
 				if r.Operator == "between" || r.Operator == "notBetween" {
-					first = "最小值"
+					first = i18n.T("word.commands.atLeast")
 				}
 				s.xlsAdvancedField(c, first, &r.First, nil)
-				if first == "最小值" {
-					s.xlsAdvancedField(c, "最大值", &r.Second, nil)
+				if first == i18n.T("word.commands.atLeast") {
+					s.xlsAdvancedField(c, i18n.T("sheet.advancedvalidation.maximum"), &r.Second, nil)
 				}
 			}
 			if r.Type != "none" {
-				ui.Checkbox(c, "忽略空值", &r.AllowBlank)
+				ui.Checkbox(c, i18n.T("sheet.advancedvalidation.ignoreBlank"), &r.AllowBlank)
 			}
 		}, layout.Pad(16), layout.Gap(9))
 	}, x.applyXLSValidation)
@@ -96,7 +97,7 @@ func (x *xlsDocument) xlsValidationChoicesMenu(items []widget.MenuItem) []widget
 	if len(choices) == 0 {
 		return items
 	}
-	entry := widget.MenuItem{Label: "从验证列表选择", Icon: "valid", Sub: func() []widget.MenuItem {
+	entry := widget.MenuItem{Label: i18n.T("sheet.advancedvalidation.pickFromDropDownList"), Icon: "valid", Sub: func() []widget.MenuItem {
 		var options []widget.MenuItem
 		seen := make(map[string]bool)
 		for _, choice := range choices {
@@ -106,7 +107,7 @@ func (x *xlsDocument) xlsValidationChoicesMenu(items []widget.MenuItem) []widget
 			seen[choice] = true
 			label := choice
 			if label == "" {
-				label = "（空白）"
+				label = i18n.T("sheet.advanced.blank")
 			}
 			options = append(options, widget.MenuItem{Label: label, Run: func() {
 				xlsToast(x.setCellInput(name, at, choice))

@@ -6,6 +6,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 )
 
@@ -256,7 +257,7 @@ func reverseMatches(matches []Selection) []Selection {
 }
 
 func (e *Editor) ReplyToComment(id int, text string) {
-	e.apply([]action{e.documentReview(func() { e.Document.ReplyToComment(id, "我", text) })}, e.Selection, timeZero)
+	e.apply([]action{e.documentReview(func() { e.Document.ReplyToComment(id, i18n.T("docview.me"), text) })}, e.Selection, timeZero)
 }
 
 func (e *Editor) ResolveComment(id int, resolved bool) {

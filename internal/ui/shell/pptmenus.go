@@ -9,6 +9,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/ui/command"
@@ -26,14 +27,14 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 		return enabled, stage
 	}
 	switch it.Label {
-	case "形状", "版式", "排列", "符号", "配色方案", "背景", "幻灯片大小", "对齐", "旋转", "形状效果",
-		"文本对齐", "文字方向", "艺术字样式", "表格", "底纹", "插入", "删除", "复制", "剪切", "粘贴", "页眉页脚":
+	case i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.layout"), i18n.T("ribbon.toolbar.arrange"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.colorScheme"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.slideSize"), i18n.T("ribbon.toolbar.align"), i18n.T("ribbon.toolbar.rotate"), i18n.T("ribbon.toolbar.shapeEffects"),
+		i18n.T("ribbon.toolbar.textAlignment"), i18n.T("ribbon.toolbar.textDirection"), i18n.T("ribbon.toolbar.wordartStyles"), i18n.T("ribbon.toolbar.table"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.headerFooter"):
 		return true, ""
-	case "效果选项", "速度 0.7 秒":
+	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("ribbon.toolbar.duration07S"):
 		return true, ""
-	case "声音":
+	case i18n.T("ribbon.toolbar.sound"):
 		return false, "M5"
-	case "音频", "视频", "比较", "拼写检查", "新建批注", "节":
+	case i18n.T("ribbon.toolbar.audio"), i18n.T("ribbon.toolbar.video"), i18n.T("ribbon.toolbar.compare"), i18n.T("ribbon.toolbar.spelling"), i18n.T("ribbon.toolbar.newComment2"), i18n.T("ribbon.toolbar.section"):
 		return false, "M5"
 	}
 	return enabled, stage
@@ -53,8 +54,8 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 		}
 		return true
 	}
-	if it.Label == "粘贴" {
-		s.usePPTClipboard(c, v, "粘贴")
+	if it.Label == i18n.T("ribbon.toolbar.paste") {
+		s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.paste"))
 		return true
 	}
 	if it.Kind == ribbon.Select || (it.Action == "" && it.Dropdown) {
@@ -62,12 +63,12 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 	}
 	if it.Action == "" {
 		switch it.Label {
-		case "速度 0.7 秒":
+		case i18n.T("ribbon.toolbar.duration07S"):
 			return s.openPPTAnimationMenu(c, r, it.Label)
-		case "复制", "剪切", "粘贴":
+		case i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"):
 			s.usePPTClipboard(c, v, it.Label)
 			return true
-		case "页眉页脚":
+		case i18n.T("ribbon.toolbar.headerFooter"):
 			v.dialog.fieldOpen = true
 			return true
 		}
@@ -95,46 +96,46 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 	}
 	var items []widget.MenuItem
 	switch title {
-	case "形状", "版式", "新建幻灯片", "表格":
+	case i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.layout"), i18n.T("ribbon.toolbar.newSlide"), i18n.T("ribbon.toolbar.table"):
 		v.dialog.gallery, v.dialog.anchor = title, r
 		c.Invalidate()
 		return true
-	case "字体", "字号":
+	case i18n.T("ribbon.toolbar.font"), i18n.T("ribbon.toolbar.fontSize"):
 		values := []string{"微软雅黑", "黑体", "宋体", "楷体", "Arial"}
 		id := "font"
-		if title == "字号" {
+		if title == i18n.T("ribbon.toolbar.fontSize") {
 			values = []string{"8", "10", "12", "14", "16", "18", "20", "24", "28", "32", "36", "40", "48", "60", "72"}
 			id = "size"
 		}
 		for _, v := range values {
 			items = append(items, act(v, "", id, v))
 		}
-	case "文本框":
+	case i18n.T("ribbon.toolbar.textBox"):
 		items = []widget.MenuItem{
-			act("横排文本框", "textbox", "ins:text", ""),
-			run("竖排文本框", "textbox", func() bool {
+			act(i18n.T("word.insert.horizontalTextBox"), "textbox", "ins:text", ""),
+			run(i18n.T("word.insert.verticalTextBox"), "textbox", func() bool {
 				if !v.insertText("", false) {
 					return false
 				}
 				return v.format("vertical", "vert")
 			}),
 		}
-	case "图片":
-		items = []widget.MenuItem{act("本机图片…", "image", "ins:img", "")}
-	case "字体颜色", "形状填充", "形状轮廓", "背景", "底纹", "艺术字样式":
-		id := map[string]string{"字体颜色": "color", "形状填充": "fill", "形状轮廓": "line", "背景": "background", "底纹": "table-fill", "艺术字样式": "color"}[title]
-		for _, col := range []struct{ label, value string }{{"黑色", "0F172A"}, {"白色", "FFFFFF"}, {"蓝色", "1E4FD8"}, {"浅蓝", "DBEAFE"}, {"红色", "E5484D"}, {"橙色", "EA580C"}, {"绿色", "1F9D55"}, {"紫色", "7C5CFF"}} {
+	case i18n.T("ribbon.toolbar.pictures"):
+		items = []widget.MenuItem{act(i18n.T("word.insert.thisDevice"), "image", "ins:img", "")}
+	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.shapeFill"), i18n.T("ribbon.toolbar.shapeOutline"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.wordartStyles"):
+		id := map[string]string{i18n.T("ribbon.toolbar.fontColor"): "color", i18n.T("ribbon.toolbar.shapeFill"): "fill", i18n.T("ribbon.toolbar.shapeOutline"): "line", i18n.T("ribbon.toolbar.background"): "background", i18n.T("ribbon.toolbar.shading"): "table-fill", i18n.T("ribbon.toolbar.wordartStyles"): "color"}[title]
+		for _, col := range []struct{ label, value string }{{i18n.T("word.commands.black"), "0F172A"}, {i18n.T("word.appearance.white"), "FFFFFF"}, {i18n.T("ribbon.toolbar.blue"), "1E4FD8"}, {i18n.T("word.appearance.lightBlue"), "DBEAFE"}, {i18n.T("word.commands.red"), "E5484D"}, {i18n.T("slides.menus.orange"), "EA580C"}, {i18n.T("ribbon.toolbar.green"), "1F9D55"}, {i18n.T("word.commands.purple"), "7C5CFF"}} {
 			pick := run(col.label, "", func() bool { return v.applyPPTColor(id, col.value) })
 			swatch := slidepaint.ResolveColor(pptRGB(col.value), nil, nil)
 			pick.Swatch = &swatch
 			items = append(items, pick)
 		}
-		items = append(items, run("跟随主题", "", func() bool { return v.applyPPTColor(id, "theme") }))
+		items = append(items, run(i18n.T("slides.menus.useTheme"), "", func() bool { return v.applyPPTColor(id, "theme") }))
 		if id == "fill" || id == "line" {
-			items = append(items, run(map[string]string{"fill": "无填充", "line": "无线条"}[id], "", func() bool { return v.applyPPTColor(id, "none") }))
+			items = append(items, run(map[string]string{"fill": i18n.T("pdf.right.noFill"), "line": i18n.T("slides.menus.noLine")}[id], "", func() bool { return v.applyPPTColor(id, "none") }))
 		}
 		if id == "background" {
-			items = append(items, run("应用到全部", "check", func() bool {
+			items = append(items, run(i18n.T("ribbon.toolbar.applyToAll"), "check", func() bool {
 				v.recordDeck()
 				bg := v.current().Background
 				for _, s := range v.p.Slides {
@@ -146,25 +147,25 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return true
 			}))
 		}
-	case "效果选项":
+	case i18n.T("ribbon.toolbar.effectOptions"):
 		return s.openPPTAnimationMenu(c, r, title)
-	case "配色方案", "更多样式":
-		if title == "更多样式" && tab.RibbonTab == "动画" {
+	case i18n.T("ribbon.toolbar.colorScheme"), i18n.T("word.commands.moreStyles"):
+		if title == i18n.T("word.commands.moreStyles") && tab.RibbonTab == "ribbon.tab.animations" {
 			return s.openPPTAnimationMenu(c, r, title)
 		}
-		for _, name := range []string{"品牌蓝", "简白", "深夜", "暖橙"} {
+		for _, name := range []string{i18n.T("ribbon.toolbar.brandBlue"), i18n.T("ribbon.toolbar.minimalWhite"), i18n.T("ribbon.toolbar.midnight"), i18n.T("ribbon.toolbar.warmOrange")} {
 			items = append(items, act(name, "", "theme", name))
 		}
-	case "幻灯片大小":
+	case i18n.T("ribbon.toolbar.slideSize"):
 		items = []widget.MenuItem{
-			run("宽屏（16:9）", "paper", func() bool { return v.resizeSlides(12192000, 6858000) }),
-			run("标准（4:3）", "paper", func() bool { return v.resizeSlides(9144000, 6858000) }),
-			{Separator: true}, {Label: "自定义大小…", Run: func() { v.openPPTSize(true); c.Invalidate() }},
+			run(i18n.T("slides.menus.widescreen169"), "paper", func() bool { return v.resizeSlides(12192000, 6858000) }),
+			run(i18n.T("slides.menus.standard43"), "paper", func() bool { return v.resizeSlides(9144000, 6858000) }),
+			{Separator: true}, {Label: i18n.T("slides.menus.customSize"), Run: func() { v.openPPTSize(true); c.Invalidate() }},
 		}
-	case "排列", "对齐", "旋转":
+	case i18n.T("ribbon.toolbar.arrange"), i18n.T("ribbon.toolbar.align"), i18n.T("ribbon.toolbar.rotate"):
 		align := func() []widget.MenuItem {
 			var options []widget.MenuItem
-			for _, op := range []struct{ name, id string }{{"左对齐", "left"}, {"水平居中", "center"}, {"右对齐", "right"}, {"顶端对齐", "top"}, {"垂直居中", "middle"}, {"底端对齐", "bottom"}, {"横向分布", "distH"}, {"纵向分布", "distV"}} {
+			for _, op := range []struct{ name, id string }{{i18n.T("ribbon.toolbar.alignLeft"), "left"}, {i18n.T("slides.menus.alignCenter"), "center"}, {i18n.T("ribbon.toolbar.alignRight"), "right"}, {i18n.T("slides.menus.alignTop"), "top"}, {i18n.T("slides.menus.alignMiddle"), "middle"}, {i18n.T("slides.menus.alignBottom"), "bottom"}, {i18n.T("slides.menus.distributeHorizontally"), "distH"}, {i18n.T("slides.menus.distributeVertically"), "distV"}} {
 				options = append(options, run(op.name, "", func() bool { return view.Align(op.id) }))
 			}
 			return options
@@ -175,7 +176,7 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				name  string
 				delta int
 				h, v  bool
-			}{{"向右旋转 90°", 90, false, false}, {"向左旋转 90°", 270, false, false}, {"水平翻转", 0, true, false}, {"垂直翻转", 0, false, true}} {
+			}{{i18n.T("pdf.pages.rotateRight90"), 90, false, false}, {i18n.T("pdf.pages.rotateLeft90"), 270, false, false}, {i18n.T("slides.menus.flipHorizontal"), 0, true, false}, {i18n.T("slides.menus.flipVertical"), 0, false, true}} {
 				options = append(options, run(op.name, "rotate", func() bool {
 					if len(view.Selected) == 0 {
 						return false
@@ -194,17 +195,17 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 			return options
 		}
 		switch title {
-		case "对齐":
+		case i18n.T("ribbon.toolbar.align"):
 			items = align()
-		case "旋转":
+		case i18n.T("ribbon.toolbar.rotate"):
 			items = rotate()
 		default:
-			items = []widget.MenuItem{act("置于顶层", "up", "z:top", ""), act("置于底层", "down", "z:bottom", ""),
-				act("上移一层", "up", "z:1", ""), act("下移一层", "down", "z:-1", ""),
-				{Label: "对齐", Icon: "layout", Sub: align}, {Label: "旋转", Icon: "rotate", Sub: rotate},
-				act("组合", "", "group", ""), act("取消组合", "", "ungroup", "")}
+			items = []widget.MenuItem{act(i18n.T("ribbon.toolbar.bringToFront"), "up", "z:top", ""), act(i18n.T("ribbon.toolbar.sendToBack"), "down", "z:bottom", ""),
+				act(i18n.T("ribbon.toolbar.bringForward"), "up", "z:1", ""), act(i18n.T("ribbon.toolbar.sendBackward"), "down", "z:-1", ""),
+				{Label: i18n.T("ribbon.toolbar.align"), Icon: "layout", Sub: align}, {Label: i18n.T("ribbon.toolbar.rotate"), Icon: "rotate", Sub: rotate},
+				act(i18n.T("slides.anim.group"), "", "group", ""), act(i18n.T("slides.commands.ungroup"), "", "ungroup", "")}
 		}
-	case "符号":
+	case i18n.T("ribbon.toolbar.symbol"):
 		for _, value := range []string{"©", "®", "™", "✓", "★", "∞", "±", "×", "μ", "Ω", "€", "¥", "→"} {
 			items = append(items, run(value, "", func() bool {
 				if v.edit != nil {
@@ -213,28 +214,28 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return v.insertText(value, false)
 			}))
 		}
-		items = append(items, act("日期", "calendar", "date", ""))
-	case "文本对齐":
-		for _, op := range []struct{ name, anchor string }{{"顶端对齐", "t"}, {"中部对齐", "ctr"}, {"底端对齐", "b"}} {
+		items = append(items, act(i18n.T("ribbon.toolbar.date"), "calendar", "date", ""))
+	case i18n.T("ribbon.toolbar.textAlignment"):
+		for _, op := range []struct{ name, anchor string }{{i18n.T("slides.menus.alignTop"), "t"}, {i18n.T("slides.menus.alignMiddle2"), "ctr"}, {i18n.T("slides.menus.alignBottom"), "b"}} {
 			items = append(items, run(op.name, "", func() bool { return v.format("anchor", op.anchor) }))
 		}
-	case "文字方向":
-		items = []widget.MenuItem{run("横排", "", func() bool { return v.format("vertical", "horz") }), run("竖排", "", func() bool { return v.format("vertical", "vert") })}
-	case "插入", "删除":
-		if tab.RibbonTab != "表格工具" {
+	case i18n.T("ribbon.toolbar.textDirection"):
+		items = []widget.MenuItem{run(i18n.T("slides.menus.horizontal"), "", func() bool { return v.format("vertical", "horz") }), run(i18n.T("slides.menus.vertical"), "", func() bool { return v.format("vertical", "vert") })}
+	case i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"):
+		if tab.RibbonTab != "ribbon.tab.tableTools" {
 			return false
 		}
 		for _, op := range []struct {
 			name     string
 			row, add bool
-		}{{title + "行", true, title == "插入"}, {title + "列", false, title == "插入"}} {
+		}{{title + i18n.T("slides.menus.rows"), true, title == i18n.T("ribbon.toolbar.insert")}, {title + i18n.T("slides.menus.columns"), false, title == i18n.T("ribbon.toolbar.insert")}} {
 			items = append(items, run(op.name, "table", func() bool { return v.changePPTTable(op.row, op.add) }))
 		}
-		if title == "删除" {
-			items = append(items, act("删除表格", "trash", "del", ""))
+		if title == i18n.T("ribbon.toolbar.delete") {
+			items = append(items, act(i18n.T("word.insert.deleteTable"), "trash", "del", ""))
 		}
-	case "形状效果":
-		items = []widget.MenuItem{run("无效果", "", func() bool { return v.setPPTShadow(false) }), run("外部阴影", "", func() bool { return v.setPPTShadow(true) })}
+	case i18n.T("ribbon.toolbar.shapeEffects"):
+		items = []widget.MenuItem{run(i18n.T("slides.menus.noEffects"), "", func() bool { return v.setPPTShadow(false) }), run(i18n.T("slides.menus.outerShadow"), "", func() bool { return v.setPPTShadow(true) })}
 	default:
 		return false
 	}
@@ -333,13 +334,13 @@ func (v *pptDocument) setPPTShadow(shadow bool) bool {
 
 func (s *Shell) usePPTClipboard(c *ui.Context, v *pptDocument, action string) {
 	switch action {
-	case "复制", "剪切":
+	case i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"):
 		s.pptClipboard.shapes = v.view().Copy()
 		s.pptClipboard.slide = v.current()
-		if action == "剪切" && v.view().Delete() {
+		if action == i18n.T("ribbon.toolbar.cut") && v.view().Delete() {
 			v.changed(s.ws.Active())
 		}
-	case "粘贴":
+	case i18n.T("ribbon.toolbar.paste"):
 		if v.pasteObjects(s.pptClipboard.slide, s.pptClipboard.shapes) {
 			v.changed(s.ws.Active())
 		}
@@ -348,7 +349,7 @@ func (s *Shell) usePPTClipboard(c *ui.Context, v *pptDocument, action string) {
 }
 
 func (s *Shell) registerPPTContext(add func(command.Command)) {
-	for id, label := range map[string]string{"p:photo:replace": "更换图片", "p:photo:crop": "裁剪"} {
+	for id, label := range map[string]string{"p:photo:replace": i18n.T("slides.commands.changePicture"), "p:photo:crop": i18n.T("ribbon.toolbar.crop")} {
 		add(command.Command{ID: id, Label: label, Enabled: func() bool { return s.activePPT() != nil }, Run: func(string) {
 			v := s.activePPT()
 			if len(v.view().Selected) != 1 {
@@ -420,7 +421,7 @@ func (v *pptDocument) pasteObjects(source *pptx.Slide, objects []pptx.Shape) boo
 		return false
 	}
 	if err := v.current().ImportShapeLinks(source, shapes); err != nil {
-		widget.Toast("粘贴失败：" + err.Error())
+		widget.Toast(i18n.T("slides.menus.couldnTPaste") + err.Error())
 		return false
 	}
 	return v.view().Paste(shapes, false)
@@ -437,29 +438,29 @@ func (s *Shell) pptStageMenu(c *ui.Context, v *pptDocument, point slideview.Poin
 	command := func(title, icon, shortcut, id string) widget.MenuItem {
 		return action(title, icon, shortcut, func() { s.run(c, id) })
 	}
-	paste := action("粘贴", "paste", "⌘V", func() { s.usePPTClipboard(c, v, "粘贴") })
+	paste := action(i18n.T("ribbon.toolbar.paste"), "paste", "⌘V", func() { s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.paste")) })
 	paste.Disabled = len(s.pptClipboard.shapes) == 0
 	if id != 0 {
 		if !slices.Contains(view.Selected, id) {
 			view.Selected = []int{id}
 		}
 		items = []widget.MenuItem{
-			action("剪切", "cut", "⌘X", func() { s.usePPTClipboard(c, v, "剪切") }),
-			action("复制", "copy", "⌘C", func() { s.usePPTClipboard(c, v, "复制") }),
-			paste, command("删除", "trash", "⌫", "p:del"), {Separator: true},
+			action(i18n.T("ribbon.toolbar.cut"), "cut", "⌘X", func() { s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.cut")) }),
+			action(i18n.T("ribbon.toolbar.copy"), "copy", "⌘C", func() { s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.copy")) }),
+			paste, command(i18n.T("ribbon.toolbar.delete"), "trash", "⌫", "p:del"), {Separator: true},
 		}
 		if _, ok := view.Shape(id).(*pptx.SpShape); ok {
-			items = append(items, action("编辑文字", "text", "↵", func() { v.startText(id, point, true); c.SetFocus(v.focus) }))
+			items = append(items, action(i18n.T("ribbon.toolbar.editText"), "text", "↵", func() { v.startText(id, point, true); c.SetFocus(v.focus) }))
 		} else if v.chartFrame(id) != nil {
-			items = append(items, action("编辑图表数据", "chart", "", func() { v.openChartEditor(id) }))
+			items = append(items, action(i18n.T("slides.chart.editChartData"), "chart", "", func() { v.openChartEditor(id) }))
 		} else if v.smartArtFrame(id) != nil {
-			items = append(items, action("编辑 SmartArt 文字", "text", "", func() { v.openSmartArtEditor(id) }))
+			items = append(items, action(i18n.T("word.smartart.editSmartartText"), "text", "", func() { v.openSmartArtEditor(id) }))
 		}
-		items = append(items, command("置于顶层", "up", "", "p:z:top"), command("置于底层", "down", "", "p:z:bottom"),
-			command("组合", "layout", "", "p:group"), command("取消组合", "layout", "", "p:ungroup"),
-			action("对齐", "layout", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), "对齐") }),
-			command("大小和位置…", "crop", "", "p:size2"),
-			action("设置对象格式", "fill", "", func() {
+		items = append(items, command(i18n.T("ribbon.toolbar.bringToFront"), "up", "", "p:z:top"), command(i18n.T("ribbon.toolbar.sendToBack"), "down", "", "p:z:bottom"),
+			command(i18n.T("slides.anim.group"), "layout", "", "p:group"), command(i18n.T("slides.commands.ungroup"), "layout", "", "p:ungroup"),
+			action(i18n.T("ribbon.toolbar.align"), "layout", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), i18n.T("ribbon.toolbar.align")) }),
+			command(i18n.T("slides.menus.sizeAndPosition"), "crop", "", "p:size2"),
+			action(i18n.T("slides.menus.formatObject"), "fill", "", func() {
 				if tabs := v.contextTabs(); len(tabs) > 0 {
 					tab.RibbonTab = tabs[0]
 				}
@@ -467,10 +468,10 @@ func (s *Shell) pptStageMenu(c *ui.Context, v *pptDocument, point slideview.Poin
 	} else {
 		view.Selected = nil
 		items = []widget.MenuItem{paste, {Separator: true},
-			action("版式", "layout", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), "版式") }),
-			action("设置背景格式", "fill", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), "背景") }),
-			command("新建幻灯片", "newslide", "", "p:new"),
+			action(i18n.T("ribbon.toolbar.layout"), "layout", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), i18n.T("ribbon.toolbar.layout")) }),
+			action(i18n.T("slides.menus.formatBackground"), "fill", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), i18n.T("ribbon.toolbar.background")) }),
+			command(i18n.T("ribbon.toolbar.newSlide"), "newslide", "", "p:new"),
 		}
 	}
-	widget.OpenMenu(c, "幻灯片", items, at)
+	widget.OpenMenu(c, i18n.T("slides.menus.slide"), items, at)
 }

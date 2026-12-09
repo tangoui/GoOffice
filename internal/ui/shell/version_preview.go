@@ -14,6 +14,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 
 	"gooffice/internal/core/history"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
@@ -35,7 +36,7 @@ type versionPreview struct {
 func (s *Shell) openHistoryPreview(doc *workspace.Doc, v history.Version) {
 	dir, err := os.MkdirTemp("", "gooffice-preview-*")
 	if err != nil {
-		widget.Toast("预览失败：" + err.Error())
+		widget.Toast(i18n.T("shell.version_preview.couldnTPreview") + err.Error())
 		return
 	}
 	path := filepath.Join(dir, filepath.Base(doc.Path))
@@ -51,7 +52,7 @@ func (s *Shell) openHistoryPreview(doc *workspace.Doc, v history.Version) {
 	}
 	if err != nil {
 		os.RemoveAll(dir)
-		widget.Toast("预览失败：" + err.Error())
+		widget.Toast(i18n.T("shell.version_preview.couldnTPreview") + err.Error())
 		return
 	}
 	closeSource := preview.close
@@ -147,7 +148,7 @@ func imagePreview(load func(int) (image.Image, error)) func(*ui.Context, int) {
 			im, err = load(index)
 		}
 		if err != nil {
-			ui.Text(c, "预览失败："+err.Error())
+			ui.Text(c, i18n.T("shell.version_preview.couldnTPreview")+err.Error())
 			return
 		}
 		width := min(c.Size().W-48, float32(im.Bounds().Dx()))
@@ -159,17 +160,17 @@ func imagePreview(load func(int) (image.Image, error)) func(*ui.Context, int) {
 func (s *Shell) drawVersionPreview(c *ui.Context, v *versionPreview) {
 	p := s.palette()
 	ui.Row(c, func() {
-		label(c, "历史版本 · 只读", 13, p.Ink2).Layout(layout.Grow(1))
-		if ui.Button(c, "上一页").Disabled(v.index == 0).Clicked() {
+		label(c, i18n.T("shell.version_preview.versionHistoryReadOnly"), 13, p.Ink2).Layout(layout.Grow(1))
+		if ui.Button(c, i18n.T("slides.show.previousPage")).Disabled(v.index == 0).Clicked() {
 			v.index--
 		}
-		if ui.Button(c, "下一页").Disabled(v.index+1 >= v.count).Clicked() {
+		if ui.Button(c, i18n.T("slides.show.nextPage")).Disabled(v.index+1 >= v.count).Clicked() {
 			v.index++
 		}
 	}, layout.H(42), layout.PadVH(0, 16), layout.Gap(8), layout.Middle()).Bg(p.Panel)
 	ui.Scroll(c, func() {
 		if v.count == 0 {
-			label(c, "没有可预览的内容", 13, p.Ink3)
+			label(c, i18n.T("shell.version_preview.noContentToPreview"), 13, p.Ink3)
 			return
 		}
 		ui.Key(c, v.index, func() { v.page(c, v.index) })

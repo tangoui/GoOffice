@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/chart"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	chartview "gooffice/internal/ui/chart"
 	"gooffice/internal/ui/sheetview"
@@ -28,13 +29,18 @@ type xlsChartDrag struct {
 	start, delta geom.Point
 }
 
-var xlsChartNames = []struct {
+var xlsChartNames = i18n.ByLocale(func() []struct {
 	label string
 	kind  chart.Kind
-}{
-	{"柱形图", chart.Column}, {"折线图", chart.Line}, {"条形图", chart.Bar},
-	{"饼图", chart.Pie}, {"圆环图", chart.Doughnut},
-}
+} {
+	return []struct {
+		label string
+		kind  chart.Kind
+	}{
+		{i18n.T("ribbon.toolbar.columnChart"), chart.Column}, {i18n.T("sheet.chart.lineChart"), chart.Line}, {i18n.T("sheet.chart.barChart"), chart.Bar},
+		{i18n.T("ribbon.toolbar.pieChart"), chart.Pie}, {i18n.T("sheet.chart.doughnutChart"), chart.Doughnut},
+	}
+})
 
 func (x *xlsDocument) insertChart(kind chart.Kind) error {
 	ws, v := x.current()
@@ -58,7 +64,7 @@ func (x *xlsDocument) openChart(ch sheet.WorksheetChart) {
 	if ch.Source.Start != ch.Source.End {
 		source += ":" + sheet.FormatRef(ch.Source.End)
 	}
-	for _, item := range xlsChartNames {
+	for _, item := range xlsChartNames() {
 		if item.kind == ch.Model.Kind {
 			x.chartDialog = xlsChartDialog{open: true, id: ch.ID, kind: item.label, source: source}
 			return
@@ -68,20 +74,20 @@ func (x *xlsDocument) openChart(ch sheet.WorksheetChart) {
 
 func (s *Shell) drawXLSChartDialog(c *ui.Context, x *xlsDocument) {
 	d := &x.chartDialog
-	widget.Dialog(c, &widget.DialogSpec{Title: "编辑图表", Width: 420,
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("sheet.chart.editChart"), Width: 420,
 		Body: func(c *ui.Context, _ int) {
-			options := make([]string, len(xlsChartNames))
-			for i, choice := range xlsChartNames {
+			options := make([]string, len(xlsChartNames()))
+			for i, choice := range xlsChartNames() {
 				options[i] = choice.label
 			}
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					label(c, "图表类型", 13, s.palette().Ink2).Layout(layout.W(80))
+					label(c, i18n.T("sheet.chart.chartType"), 13, s.palette().Ink2).Layout(layout.W(80))
 					ui.Select(c, &d.kind, ui.Opts(options...)).Layout(layout.Grow(1))
 				}, layout.Gap(8), layout.Middle())
 				ui.Row(c, func() {
-					label(c, "数据区域", 13, s.palette().Ink2).Layout(layout.W(80))
-					ui.Input(c, &d.source).A11yLabel("数据区域").Layout(layout.Grow(1))
+					label(c, i18n.T("sheet.advanced.dataRange"), 13, s.palette().Ink2).Layout(layout.W(80))
+					ui.Input(c, &d.source).A11yLabel(i18n.T("sheet.advanced.dataRange")).Layout(layout.Grow(1))
 				}, layout.Gap(8), layout.Middle())
 				if d.err != "" {
 					label(c, d.err, 12, s.palette().Err)
@@ -92,7 +98,7 @@ func (s *Shell) drawXLSChartDialog(c *ui.Context, x *xlsDocument) {
 			source, err := sheet.ParseRange(d.source)
 			if err == nil {
 				ws, _ := x.current()
-				for _, item := range xlsChartNames {
+				for _, item := range xlsChartNames() {
 					if item.label == d.kind {
 						err = x.mutate(sheet.EditChart{Sheet: ws.Name(), ID: d.id, Source: source, Kind: item.kind})
 						break
@@ -250,12 +256,12 @@ func (s *Shell) xlsChartPointer(c *ui.Context, x *xlsDocument, ws *sheet.Sheet, 
 }
 
 func xlsChartKind(key string) (chart.Kind, error) {
-	for _, item := range xlsChartNames {
+	for _, item := range xlsChartNames() {
 		if string(item.kind) == key {
 			return item.kind, nil
 		}
 	}
-	return "", fmt.Errorf("未知图表类型 %q", key)
+	return "", fmt.Errorf(i18n.T("sheet.chart.unknownChartType"), key)
 }
 
 func (s *Shell) xlsChartContextMenu(c *ui.Context, x *xlsDocument, ws *sheet.Sheet, view *xlsSheetView, bounds geom.Rect, pos geom.Point, charts []sheet.WorksheetChart) bool {
@@ -264,7 +270,7 @@ func (s *Shell) xlsChartContextMenu(c *ui.Context, x *xlsDocument, ws *sheet.She
 		if xlsChartRect(ws, view, item, bounds).Contains(pos) {
 			view.chartID = item.ID
 			widget.OpenMenu(c, "xls-chart", []widget.MenuItem{
-				{Label: "编辑图表", Icon: "chart", Run: func() { x.openChart(item) }},
+				{Label: i18n.T("sheet.chart.editChart"), Icon: "chart", Run: func() { x.openChart(item) }},
 			}, pos)
 			return true
 		}

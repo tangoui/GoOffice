@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/pdfview"
@@ -38,12 +39,12 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	})
 	s.xlsOutput = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{
-			Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
+			Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
-				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
-				{Name: "Excel 97–2003 工作簿", Patterns: []string{"*.xls"}},
-				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
-				{Name: "OpenDocument 表格", Patterns: []string{"*.ods"}},
+				{Name: i18n.T("shell.open.excelWorkbook"), Patterns: []string{"*.xlsx"}},
+				{Name: i18n.T("legacy.filter.excel"), Patterns: []string{"*.xls"}},
+				{Name: i18n.T("shell.open.csvCommaDelimited"), Patterns: []string{"*.csv"}},
+				{Name: i18n.T("shell.open.opendocumentSpreadsheet"), Patterns: []string{"*.ods"}},
 				{Name: "PDF", Patterns: []string{"*.pdf"}},
 			},
 		})
@@ -52,10 +53,10 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
 	}
 	s.pdf.exportOutput = func(name, ext string) (string, error) {
-		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "导出批注", Filename: name, Filters: []dialog.FileFilter{{Name: strings.ToUpper(ext[1:]), Patterns: []string{"*" + ext}}}})
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("ribbon.toolbar.exportComments"), Filename: name, Filters: []dialog.FileFilter{{Name: strings.ToUpper(ext[1:]), Patterns: []string{"*" + ext}}}})
 	}
 	s.pdf.markdownOutput = func(name string) (string, error) {
-		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为 .md", Filename: name, Filters: []dialog.FileFilter{{Name: "Markdown", Patterns: []string{"*.md"}}}})
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("shell.ai.saveAsMd"), Filename: name, Filters: []dialog.FileFilter{{Name: "Markdown", Patterns: []string{"*.md"}}}})
 	}
 	s.pdf.output = func(title, name string, folder bool) (string, error) {
 		opts := dialog.FileOptions{Parent: surface, Title: title, Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}}
@@ -75,7 +76,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.pdf.openURL = func(url string) error { return systemshell.OpenURL(app, url) }
 	s.pdf.pickImage = func() ([]byte, error) {
-		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: "添加图片", Filters: []dialog.FileFilter{{Name: "图片", Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
+		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("ribbon.toolbar.addPicture"), Filters: []dialog.FileFilter{{Name: i18n.T("ribbon.toolbar.pictures"), Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
 		if err != nil {
 			return nil, err
 		}
@@ -87,17 +88,17 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 			return nil, err
 		}
 		if st.Size() > 32<<20 {
-			return nil, errors.New("图片不能超过 32 MB")
+			return nil, errors.New(i18n.T("shell.open.thePictureMustBe32MbOrSmaller"))
 		}
 		return os.ReadFile(files[0])
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.xls", "*.ppt", "*.wps", "*.et", "*.dps", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd"}}}
+		filters := []dialog.FileFilter{{Name: i18n.T("shell.open.supportedDocuments"), Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.xls", "*.ppt", "*.wps", "*.et", "*.dps", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}
-		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: "打开", Multiple: true, Filters: filters})
+		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("shell.protection.open"), Multiple: true, Filters: filters})
 	}
 }
 
@@ -110,7 +111,7 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 		return
 	}
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
 	s.OpenPaths(paths)
@@ -134,7 +135,7 @@ func (s *Shell) OpenPaths(paths []string) {
 			continue
 		case kind.XLS:
 			if err := s.openXLS(p); err != nil {
-				widget.Toast("打开失败：" + err.Error())
+				widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 			}
 			continue
 		case kind.DOC:
@@ -149,19 +150,19 @@ func (s *Shell) OpenPaths(paths []string) {
 		case errors.Is(err, workspace.ErrUnsupported):
 			unsupported = append(unsupported, filepath.Base(p))
 		case err != nil:
-			widget.Toast("打开失败：" + err.Error())
+			widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		default:
 			s.addRecent(d.Path)
 		}
 	}
 	if len(unsupported) > 0 {
-		widget.Toast("暂不支持此格式：" + strings.Join(unsupported, "、"))
+		widget.Toast(i18n.T("shell.open.thisFormatIsnTSupportedYet") + strings.Join(unsupported, "、"))
 	}
 }
 
 func (s *Shell) addRecent(path string) {
 	if err := s.st.AddRecent(path); err != nil {
-		widget.Toast("无法保存最近文件：" + err.Error())
+		widget.Toast(i18n.T("shell.open.couldnTSaveRecentFiles") + err.Error())
 	}
 }
 
@@ -175,7 +176,7 @@ func (s *Shell) openRecent(path string, missing bool) {
 
 func (s *Shell) drawMissing(c *ui.Context) {
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "文件已移动或删除", OK: "从列表中移除",
+		Title: i18n.T("home.theFileWasMovedOrDeleted"), OK: i18n.T("home.removeFromList"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() { ui.Text(c, s.missingPath).Color(s.palette().Ink).Size(13) }, layout.Pad(16))
 		},
@@ -185,10 +186,10 @@ func (s *Shell) drawMissing(c *ui.Context) {
 
 func (s *Shell) removeRecent(path string) {
 	if err := s.st.RemoveRecent(path); err != nil {
-		widget.Toast("无法更新最近文件：" + err.Error())
+		widget.Toast(i18n.T("shell.open.couldnTUpdateRecentFiles") + err.Error())
 		return
 	}
-	widget.Toast("已从最近列表移除，文件本身不受影响")
+	widget.Toast(i18n.T("shell.open.removedFromTheRecentListTheFileIs"))
 }
 
 func (s *Shell) captureKey(event input.Event) bool {

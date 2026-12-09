@@ -7,6 +7,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/widget"
 )
@@ -22,10 +23,10 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 	d := &x.advanced.names
 	if x.namesOpen && !d.open && !d.deleting {
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "名称管理器", Width: 600, Centered: true, NoCancel: true, OK: "关闭",
+			Title: i18n.T("ribbon.toolbar.nameManager"), Width: 600, Centered: true, NoCancel: true, OK: i18n.T("shell.commands.close"),
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					if s.xlsDialogButton(c, "＋ 新建名称", false, false) {
+					if s.xlsDialogButton(c, i18n.T("sheet.advancednames.newName"), false, false) {
 						ws, v := x.current()
 						start, end := v.Primary().Start, v.Primary().End
 						start.Sheet, start.AbsCol, start.AbsRow = ws.Name(), true, true
@@ -35,7 +36,7 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 					}
 					names := x.book.DefinedNames()
 					if len(names) == 0 {
-						label(c, "此工作簿没有定义的名称", 13, s.palette().Ink3)
+						label(c, i18n.T("sheet.advancednames.thisWorkbookHasNoDefinedNames"), 13, s.palette().Ink3)
 						return
 					}
 					ui.Scroll(c, func() {
@@ -46,10 +47,10 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 										label(c, item.Name, 13, s.palette().Ink).Ellipsis().Layout(layout.W(130))
 										label(c, item.Ref, 12, s.palette().Ink2).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 										label(c, xlsNameScope(item.Scope), 12, s.palette().Ink3).Ellipsis().Layout(layout.W(80))
-										if s.xlsDialogButton(c, "编辑", false, false) {
+										if s.xlsDialogButton(c, i18n.T("word.review.edit"), false, false) {
 											*d = xlsNameEditor{open: true, before: &item, value: item}
 										}
-										if s.xlsDialogButton(c, "删除", false, false) {
+										if s.xlsDialogButton(c, i18n.T("ribbon.toolbar.delete"), false, false) {
 											*d = xlsNameEditor{deleting: true, before: &item}
 										}
 									}, layout.Gap(8), layout.H(32), layout.Middle())
@@ -62,19 +63,19 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 		}, &x.namesOpen)
 	}
 	if d.open {
-		title := "新建名称"
+		title := i18n.T("sheet.advancednames.newName2")
 		if d.before != nil {
-			title = "编辑名称"
+			title = i18n.T("sheet.advancednames.editName")
 		}
 		xlsAdvancedModal(c, &d.open, title, 440, func() {
 			ui.Column(c, func() {
-				s.xlsAdvancedField(c, "名称", &d.value.Name, nil)
-				s.xlsAdvancedField(c, "引用位置", &d.value.Ref, nil)
-				scopes := []ui.Option{{Label: "工作簿", Value: "Workbook"}}
+				s.xlsAdvancedField(c, i18n.T("shell.properties.name"), &d.value.Name, nil)
+				s.xlsAdvancedField(c, i18n.T("sheet.advancednames.refersTo"), &d.value.Ref, nil)
+				scopes := []ui.Option{{Label: i18n.T("sheet.advancednames.workbook"), Value: "Workbook"}}
 				for _, name := range x.sheetNames() {
 					scopes = append(scopes, ui.Option{Label: name, Value: name})
 				}
-				s.xlsAdvancedField(c, "作用域", &d.value.Scope, scopes)
+				s.xlsAdvancedField(c, i18n.T("sheet.advancednames.scope"), &d.value.Scope, scopes)
 			}, layout.Pad(16), layout.Gap(8))
 		}, func() error {
 			err := x.mutate(sheet.EditDefinedName{Before: d.before, After: &d.value})
@@ -86,10 +87,10 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 	}
 	if d.deleting && d.before != nil {
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "删除名称", Width: 420, Centered: true, OK: "删除",
+			Title: i18n.T("sheet.advancednames.deleteName"), Width: 420, Centered: true, OK: i18n.T("ribbon.toolbar.delete"),
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					label(c, fmt.Sprintf("删除 %s 中的名称“%s”？", xlsNameScope(d.before.Scope), d.before.Name), 13, s.palette().Ink)
+					label(c, fmt.Sprintf(i18n.T("sheet.advancednames.inDeleteTheName"), xlsNameScope(d.before.Scope), d.before.Name), 13, s.palette().Ink)
 				}, layout.Pad(16))
 			},
 			OnOK: func() bool {
@@ -106,7 +107,7 @@ func (s *Shell) drawXLSAdvancedNames(c *ui.Context, x *xlsDocument) {
 
 func xlsNameScope(scope string) string {
 	if scope == "" || scope == "Workbook" {
-		return "工作簿"
+		return i18n.T("sheet.advancednames.workbook")
 	}
 	return scope
 }

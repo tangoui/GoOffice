@@ -4,6 +4,7 @@ import (
 	"math"
 	"time"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 )
 
@@ -11,15 +12,17 @@ type Effect struct {
 	Label, Kind, Preset string
 }
 
-var Effects = []Effect{
-	{"出现", "entr", "1"}, {"淡入", "entr", "10"}, {"飞入", "entr", "2"},
-	{"缩放", "entr", "23"}, {"浮入", "entr", "42"}, {"擦除", "entr", "22"},
-	{"脉冲", "emph", "6"}, {"旋转", "emph", "8"}, {"变大／缩小", "emph", "1"},
-	{"消失", "exit", "1"}, {"淡出", "exit", "10"}, {"飞出", "exit", "2"}, {"缩小", "exit", "23"}, {"擦出", "exit", "22"},
-}
+var Effects = i18n.ByLocale(func() []Effect {
+	return []Effect{
+		{i18n.T("ribbon.toolbar.appear"), "entr", "1"}, {i18n.T("ribbon.toolbar.fadeIn"), "entr", "10"}, {i18n.T("ribbon.toolbar.flyIn"), "entr", "2"},
+		{i18n.T("ribbon.toolbar.zoom2"), "entr", "23"}, {i18n.T("ribbon.toolbar.floatIn"), "entr", "42"}, {i18n.T("ribbon.toolbar.wipe"), "entr", "22"},
+		{i18n.T("slideview.pulse"), "emph", "6"}, {i18n.T("ribbon.toolbar.rotate"), "emph", "8"}, {i18n.T("slideview.growShrink"), "emph", "1"},
+		{i18n.T("slideview.disappear"), "exit", "1"}, {i18n.T("ribbon.toolbar.fade"), "exit", "10"}, {i18n.T("slideview.flyOut"), "exit", "2"}, {i18n.T("statusbar.zoomOut"), "exit", "23"}, {i18n.T("slideview.wipe"), "exit", "22"},
+	}
+})
 
 func EffectLabel(effect pptx.Effect) string {
-	for _, e := range Effects {
+	for _, e := range Effects() {
 		if e.Kind == effect.Kind && e.Preset == effect.Preset {
 			return e.Label
 		}

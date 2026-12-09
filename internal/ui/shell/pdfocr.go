@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/appinfo"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/atomicfile"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/pdf/ocr"
@@ -39,9 +40,9 @@ func ocrPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 	if err := rec.Models.Fetch(ctx, job.language, func(code string, received, total int64) {
 		if job.progress != nil {
 			if total > 0 {
-				job.progress(fmt.Sprintf("正在下载 OCR 语言包 %s · %d%%", code, received*100/total))
+				job.progress(fmt.Sprintf(i18n.T("pdf.ocr.downloadingOcrLanguagePack"), code, received*100/total))
 			} else {
-				job.progress(fmt.Sprintf("正在下载 OCR 语言包 %s · %s", code, formatPDFBytes(received)))
+				job.progress(fmt.Sprintf(i18n.T("pdf.ocr.downloadingOcrLanguagePack2"), code, formatPDFBytes(received)))
 			}
 		}
 	}); err != nil {
@@ -60,7 +61,7 @@ func ocrPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 	data, err := ocr.RecognizePDF(ctx, doc, rec, ocr.Options{
 		Language: job.language, SkipText: true, Progress: func(page, total int) {
 			if job.progress != nil {
-				job.progress(fmt.Sprintf("正在识别第 %d / %d 页…", page, total))
+				job.progress(fmt.Sprintf(i18n.T("pdf.ocr.recognizingPage"), page, total))
 			}
 		},
 	})
@@ -80,9 +81,9 @@ func (s *Shell) drawPDFOCRLanguages(c *ui.Context, t *pdfToolView) {
 	p := s.palette()
 	ui.Row(c, func() {
 		for _, model := range []struct{ code, name, note string }{
-			{"chi_sim+eng", "简体中文 + 英文", "识别中英文混排"},
-			{"chi_tra+eng", "繁体中文 + 英文", "适合港台文件"},
-			{"eng", "只识别英文", "速度最快"},
+			{"chi_sim+eng", i18n.T("pdf.ocr.simplifiedChineseEnglish"), i18n.T("pdf.ocr.recognizeMixedChineseAndEnglishText")},
+			{"chi_tra+eng", i18n.T("pdf.ocr.traditionalChineseEnglish"), i18n.T("pdf.ocr.forDocumentsFromHongKongAndTaiwan")},
+			{"eng", i18n.T("pdf.ocr.englishOnly"), i18n.T("pdf.ocr.fastest")},
 		} {
 			card := ui.Column(c, func() {
 				label(c, model.name, 13, p.Ink).Strong()
@@ -133,14 +134,14 @@ func (s *Shell) scanPDFForConversion(ctx context.Context, doc engine.Doc, pages 
 	const language = "chi_sim+eng"
 	if err := models.Fetch(ctx, language, func(code string, received, total int64) {
 		if total > 0 {
-			progress(fmt.Sprintf("正在下载 OCR 语言包 %s · %d%%", code, received*100/total))
+			progress(fmt.Sprintf(i18n.T("pdf.ocr.downloadingOcrLanguagePack"), code, received*100/total))
 		}
 	}); err != nil {
 		return nil, err
 	}
 	data, err := ocr.RecognizePDF(ctx, doc, ocr.Tesseract{Models: models}, ocr.Options{
 		Language: language, Pages: scans,
-		Progress: func(page, total int) { progress(fmt.Sprintf("正在识别扫描页 %d / %d…", page, total)) },
+		Progress: func(page, total int) { progress(fmt.Sprintf(i18n.T("pdf.ocr.recognizingScannedPage"), page, total)) },
 	})
 	if err != nil {
 		return nil, err

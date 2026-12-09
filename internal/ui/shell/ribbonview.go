@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/ribbon"
@@ -32,7 +33,7 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 		ui.Key(c, d.ID+"/"+d.RibbonTab, func() {
 			ui.ScrollH(c, func() { s.drawRibbonItems(c, d.Kind, items) },
 				layout.H(theme.RibbonHeight-2), layout.PadVH(0, 10), layout.Gap(1), layout.Middle(), layout.Shrink(0)).
-				Label("功能区")
+				Label(i18n.T("ribbonview.ribbon"))
 		})
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 	}, layout.H(theme.RibbonHeight), layout.Shrink(0)).Bg(p.Panel)
@@ -89,21 +90,21 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	}
 	if k == kind.DOC && s.wordReady() {
 		switch it.Label {
-		case "分栏", "符号", "大小", "底纹", "页边距", "纸张方向", "纸张大小":
+		case i18n.T("ribbon.toolbar.columns"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.size"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"):
 			if it.Action == "" && it.Dropdown {
 				enabled, stage = true, ""
 			}
-		case "删除":
-			if s.ws.Active().RibbonTab == "表格工具" {
+		case i18n.T("ribbon.toolbar.delete"):
+			if s.ws.Active().RibbonTab == "ribbon.tab.tableTools" {
 				enabled, stage = true, ""
 			}
-		case "图表", "限制编辑":
+		case i18n.T("ribbon.toolbar.chart"), i18n.T("ribbon.toolbar.restrictEditing"):
 			stage = "M5"
 		}
 	}
 	if stage == "" && it.Action == "" && !((xls || ppt) && enabled) {
 		stage = stageForKind(k)
-		if k == kind.PDF && (it.Label == "加密" || it.Label == "水印" || it.Label == "背景" || it.Label == "更多转换") {
+		if k == kind.PDF && (it.Label == i18n.T("ribbon.toolbar.encrypt") || it.Label == i18n.T("ribbon.toolbar.watermark") || it.Label == i18n.T("ribbon.toolbar.background") || it.Label == i18n.T("ribbon.toolbar.moreConversions")) {
 			stage = "M5"
 		}
 	}
@@ -127,25 +128,31 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	var box *ui.Box
 	switch it.Kind {
 	case ribbon.Big:
-		w := text.Measure(it.Label, c.TextStyle(12, text.Regular), c.TextOpts(text.Options{})).W + 14
+		padding := float32(14)
 		if it.Dropdown {
-			w += 10
+			padding += 10
 		}
+		w := min(132, max(theme.RibbonBigWidth, text.Measure(it.Label, c.TextStyle(12, text.Regular), c.TextOpts(text.Options{})).W+padding))
+		title := fitLabel(c, it.Label, w-padding, 12)
 		box = ui.Column(c, func() {
 			s.symbol(c, it.Icon, 26, ink)
 			ui.Div(c, layout.Grow(1))
 			ui.Row(c, func() {
-				label(c, it.Label, 12, labelInk).LineHeight(16)
+				label(c, title, 12, labelInk).LineHeight(16)
 				if it.Dropdown {
 					chevron(c, arrowInk)
 				}
 			}, layout.Middle(), layout.Gap(2))
-		}, layout.Size(max(theme.RibbonBigWidth, w), theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
+		}, layout.Size(w, theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
 			layout.AlignItems(layout.AlignCenter), layout.Shrink(0))
 	case ribbon.Small:
+		available := float32(98)
+		if it.Dropdown {
+			available -= 13
+		}
 		box = ui.Row(c, func() {
 			s.symbol(c, it.Icon, 16, ink)
-			label(c, it.Label, 12, labelInk)
+			label(c, fitLabel(c, it.Label, available, 12), 12, labelInk)
 			if it.Dropdown {
 				chevron(c, arrowInk)
 			}
@@ -157,7 +164,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 				split.Dropdown = false
 				s.drawRibbonButtonPart(c, k, split)
 				arrow := ui.Row(c, func() { chevron(c, arrowInk) }, layout.Size(12, 24), layout.Center(), layout.Middle())
-				hit := xlsRibbonHit(c, arrow, it.Label+"选项", xls && !enabled, p.Hover, xls)
+				hit := xlsRibbonHit(c, arrow, i18n.T("ribbon.label.options", "label", it.Label), xls && !enabled, p.Hover, xls)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
 				if hit.Clicked {
 					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
@@ -236,7 +243,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
-	if title == "加密" && s.activePDF() != nil {
+	if title == i18n.T("ribbon.toolbar.encrypt") && s.activePDF() != nil {
 		widget.OpenMenu(c, title, s.pdfProtectionMenu(), geom.Pt(r.X, r.Bottom()+3))
 		return
 	}
@@ -244,7 +251,7 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 		return
 	}
 	if x := s.activeXLS(); x != nil && x.book != nil {
-		if title == "形状" {
+		if title == i18n.T("ribbon.toolbar.shapes") {
 			x.shapeInsert = xlsShapeInsert{open: !x.shapeInsert.open, anchor: r}
 			c.Invalidate()
 			return
@@ -260,15 +267,15 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 	if s.pdfEditable() && (s.openPDFRedactionMenu(c, r, title) || s.openPDFAdvancedMenu(c, r, title) || s.openPDFAppearanceMenu(c, r, title) || s.openPDFConversionMenu(c, r, title)) {
 		return
 	}
-	if v := s.activePDF(); v != nil && v.fixed == nil && (title == "旋转" || title == "插入页面") {
+	if v := s.activePDF(); v != nil && v.fixed == nil && (title == i18n.T("ribbon.toolbar.rotate") || title == i18n.T("ribbon.toolbar.insertPages")) {
 		widget.OpenMenu(c, title, s.pdfPageRibbonMenu(v, title), geom.Pt(r.X, r.Y+r.H+3))
 		return
 	}
-	if view := s.activePDF(); view != nil && view.fixed == nil && title == "盖章" {
+	if view := s.activePDF(); view != nil && view.fixed == nil && title == i18n.T("ribbon.toolbar.stamp") {
 		widget.OpenMenu(c, title, s.pdfStampMenu(view), geom.Pt(r.X, r.Y+r.H+3))
 		return
 	}
-	if s.pdfEditable() && title == "形状" {
+	if s.pdfEditable() && title == i18n.T("ribbon.toolbar.shapes") {
 		widget.OpenMenu(c, title, s.pdfShapeMenu(), geom.Pt(r.X, r.Y+r.H+3))
 		return
 	}
@@ -303,7 +310,7 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 						ui.Div(c, layout.Size(44, 26)).Bg(p.DOC).Radius(3)
 					}
 				}
-				label(c, item.Label, 10.6, p.Ink3)
+				label(c, fitLabel(c, item.Label, 64, 10.6), 10.6, p.Ink3)
 			}, layout.W(68), layout.AlignItems(layout.AlignCenter), layout.Center(), layout.Gap(1), layout.Shrink(0)).Radius(4)
 			action := it.Action + ":" + item.Value
 			enabled, _, stage := s.reg.State(action)
@@ -318,10 +325,10 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			}
 		}
 		button := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.W(16), layout.Center(), layout.Middle())
-		hit := buttonHit(c, button, "更多样式", false, p.Hover)
-		s.controlTip(c, button, hit, "更多样式", "", stageForKind(k))
+		hit := buttonHit(c, button, i18n.T("word.commands.moreStyles"), false, p.Hover)
+		s.controlTip(c, button, hit, i18n.T("word.commands.moreStyles"), "", stageForKind(k))
 		if hit.Clicked {
-			s.openRibbonDropdown(c, button.Rect(), "更多样式", stageForKind(k))
+			s.openRibbonDropdown(c, button.Rect(), i18n.T("word.commands.moreStyles"), stageForKind(k))
 		}
 	}, layout.H(64), layout.Gap(3), layout.Pad(3), layout.Shrink(0)).
 		Bg(p.Panel).Radius(6).Border(1, p.Line)
@@ -332,7 +339,7 @@ func selectValue(it ribbon.Item) string {
 		return "11"
 	}
 	if strings.HasPrefix(it.ID, "d-size") {
-		return "小四"
+		return i18n.T("ribbon.toolbar.12Pt")
 	}
 	if len(it.Options) > 0 {
 		return it.Options[0]

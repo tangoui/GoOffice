@@ -14,6 +14,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
@@ -25,30 +26,32 @@ import (
 	"gooffice/internal/ui/widget"
 )
 
-var pptActions = map[string]string{
-	"new": "新建幻灯片", "reset": "重置", "ins:text": "文本框", "ins:table": "表格", "ins:img": "图片", "ins:art": "艺术字",
-	"ins:shape": "形状", "ins:chart": "图表", "b": "加粗", "i": "倾斜", "u": "下划线", "s": "删除线", "font": "字体", "size": "字号",
-	"grow": "增大字号", "shrink": "减小字号", "color": "字体颜色", "fill": "形状填充", "line": "形状轮廓",
-	"list": "项目符号", "olist": "编号", "indent": "增加缩进", "outdent": "减少缩进",
-	"al:left": "左对齐", "al:center": "居中", "al:right": "右对齐", "al:justify": "两端对齐",
-	"z:1": "上移一层", "z:-1": "下移一层", "z:top": "置于顶层", "z:bottom": "置于底层", "dup": "复制", "del": "删除",
-	"size2": "大小和位置", "theme": "主题", "hide": "隐藏幻灯片", "view:normal": "普通", "view:sorter": "幻灯片浏览", "view:read": "阅读视图", "view:notes": "备注页",
-	"clear": "清除格式", "group": "组合", "ungroup": "取消组合", "date": "日期", "style": "快速样式",
-}
+var pptActions = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"new": i18n.T("ribbon.toolbar.newSlide"), "reset": i18n.T("ribbon.toolbar.reset"), "ins:text": i18n.T("ribbon.toolbar.textBox"), "ins:table": i18n.T("ribbon.toolbar.table"), "ins:img": i18n.T("ribbon.toolbar.pictures"), "ins:art": i18n.T("ribbon.toolbar.wordart"),
+		"ins:shape": i18n.T("ribbon.toolbar.shapes"), "ins:chart": i18n.T("ribbon.toolbar.chart"), "b": i18n.T("ribbon.toolbar.bold"), "i": i18n.T("ribbon.toolbar.italic"), "u": i18n.T("ribbon.toolbar.underline"), "s": i18n.T("ribbon.toolbar.strikethrough"), "font": i18n.T("ribbon.toolbar.font"), "size": i18n.T("ribbon.toolbar.fontSize"),
+		"grow": i18n.T("ribbon.toolbar.increaseFontSize"), "shrink": i18n.T("ribbon.toolbar.decreaseFontSize"), "color": i18n.T("ribbon.toolbar.fontColor"), "fill": i18n.T("ribbon.toolbar.shapeFill"), "line": i18n.T("ribbon.toolbar.shapeOutline"),
+		"list": i18n.T("ribbon.toolbar.bullets"), "olist": i18n.T("ribbon.toolbar.numbering"), "indent": i18n.T("ribbon.toolbar.increaseIndent"), "outdent": i18n.T("ribbon.toolbar.decreaseIndent"),
+		"al:left": i18n.T("ribbon.toolbar.alignLeft"), "al:center": i18n.T("ribbon.toolbar.center"), "al:right": i18n.T("ribbon.toolbar.alignRight"), "al:justify": i18n.T("ribbon.toolbar.justify"),
+		"z:1": i18n.T("ribbon.toolbar.bringForward"), "z:-1": i18n.T("ribbon.toolbar.sendBackward"), "z:top": i18n.T("ribbon.toolbar.bringToFront"), "z:bottom": i18n.T("ribbon.toolbar.sendToBack"), "dup": i18n.T("ribbon.toolbar.copy"), "del": i18n.T("ribbon.toolbar.delete"),
+		"size2": i18n.T("ribbon.toolbar.sizeAndPosition"), "theme": i18n.T("pdf.right.theme"), "hide": i18n.T("ribbon.toolbar.hideSlide"), "view:normal": i18n.T("ribbon.toolbar.normal"), "view:sorter": i18n.T("ribbon.toolbar.slideSorter"), "view:read": i18n.T("ribbon.toolbar.readingView"), "view:notes": i18n.T("slides.commands.notesPage"),
+		"clear": i18n.T("ribbon.toolbar.clearFormatting"), "group": i18n.T("slides.anim.group"), "ungroup": i18n.T("slides.commands.ungroup"), "date": i18n.T("ribbon.toolbar.date"), "style": i18n.T("slides.commands.quickStyles"),
+	}
+})
 
 func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	s.registerPPTContext(add)
 	s.registerPPTReview(add)
 	s.registerPPTAnimation(add)
-	for id, label := range pptActions {
+	for id, label := range pptActions() {
 		add(command.Command{ID: "p:" + id, Label: label, Enabled: func() bool { return s.activePPT() != nil },
 			Run: func(arg string) { s.pptCommand(id, arg) }, Checked: func() bool { return s.pptChecked(id) }})
 	}
-	for _, name := range []string{"品牌蓝", "简白", "深夜", "暖橙"} {
+	for _, name := range []string{i18n.T("ribbon.toolbar.brandBlue"), i18n.T("ribbon.toolbar.minimalWhite"), i18n.T("ribbon.toolbar.midnight"), i18n.T("ribbon.toolbar.warmOrange")} {
 		add(command.Command{ID: "p:theme:" + name, Label: name, Enabled: func() bool { return s.activePPT() != nil }, Run: func(string) { s.pptCommand("theme", name) }})
 	}
-	add(command.Command{ID: "brush", Label: "格式刷", Stage: "M5"})
-	for _, item := range []struct{ id, label string }{{"pgrid", "网格线"}, {"pguide", "智能参考线"}, {"ploop", "循环放映"}} {
+	add(command.Command{ID: "brush", Label: i18n.T("ribbon.toolbar.formatPainter"), Stage: "M5"})
+	for _, item := range []struct{ id, label string }{{"pgrid", i18n.T("ribbon.toolbar.gridlines")}, {"pguide", i18n.T("ribbon.toolbar.smartGuides")}, {"ploop", i18n.T("ribbon.toolbar.loopSlideShow")}} {
 		add(command.Command{ID: "flag:" + item.id, Label: item.label, Enabled: func() bool { return s.activePPT() != nil },
 			Run: func(string) { v := s.activePPT(); v.flags[item.id] = !v.flags[item.id] }, Checked: func() bool {
 				v := s.activePPT()
@@ -112,7 +115,7 @@ func (s *Shell) pptCommand(action, arg string) {
 	case "ins:text":
 		did = v.insertText("", false)
 	case "ins:art":
-		did = v.insertText("艺术字", true)
+		did = v.insertText(i18n.T("ribbon.toolbar.wordart"), true)
 	case "ins:table":
 		did = v.insertTable(3, 4)
 	case "ins:shape":
@@ -129,7 +132,7 @@ func (s *Shell) pptCommand(action, arg string) {
 			if err != nil {
 				s.pdfDialogError(err)
 			} else if !v.insertImage(data) {
-				widget.Toast("无法读取图片")
+				widget.Toast(i18n.T("word.insert.couldnTReadThePicture"))
 			} else {
 				did = true
 			}
@@ -155,7 +158,7 @@ func (s *Shell) pptCommand(action, arg string) {
 	case "view:notes":
 		v.viewMode = 3
 	case "date":
-		did = v.insertText(time.Now().Format("2006 年 1 月 2 日"), false)
+		did = v.insertText(time.Now().Format(i18n.T("slides.commands.january22006")), false)
 	case "hide":
 		o.Checkpoint()
 		v.current().Hidden = !v.current().Hidden
@@ -186,40 +189,40 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 	if v := s.activePPT(); v != nil {
 		tabs = slices.Clone(tabs)
 		for i := range tabs {
-			if tabs[i].Name == "视图" {
+			if tabs[i].Name == "ribbon.tab.view" {
 				tabs[i].Items = slices.Clone(tabs[i].Items)
 				for j := range tabs[i].Items {
-					if tabs[i].Items[j].Label == "阅读视图" {
+					if tabs[i].Items[j].Label == i18n.T("ribbon.toolbar.readingView") {
 						tabs[i].Items[j].Action = "p:view:read"
 					}
 				}
-				tabs[i].Items = append(tabs[i].Items, ribbon.B("备注页", "notes", "p:view:notes"))
+				tabs[i].Items = append(tabs[i].Items, ribbon.B(i18n.T("slides.commands.notesPage"), "notes", "p:view:notes"))
 			}
 		}
 		for _, name := range v.contextTabs() {
 			items := ribbon.Contextual(kind.PPT, name)
 			switch name {
-			case "图片工具":
+			case "ribbon.tab.pictureTools":
 				items = []ribbon.Item{
-					ribbon.B("更换图片", "image", "p:photo:replace"),
-					ribbon.B("裁剪", "crop", "p:photo:crop"),
-					ribbon.B("旋转", "rotate", "", ribbon.Item{Dropdown: true}),
-					ribbon.B("大小和位置", "crop", "p:size2"),
-					ribbon.B("删除", "trash", "p:del"),
+					ribbon.B(i18n.T("slides.commands.changePicture"), "image", "p:photo:replace"),
+					ribbon.B(i18n.T("ribbon.toolbar.crop"), "crop", "p:photo:crop"),
+					ribbon.B(i18n.T("ribbon.toolbar.rotate"), "rotate", "", ribbon.Item{Dropdown: true}),
+					ribbon.B(i18n.T("ribbon.toolbar.sizeAndPosition"), "crop", "p:size2"),
+					ribbon.B(i18n.T("ribbon.toolbar.delete"), "trash", "p:del"),
 				}
-			case "表格工具":
+			case "ribbon.tab.tableTools":
 				items = []ribbon.Item{
-					ribbon.B("底纹", "fill", "", ribbon.Item{Dropdown: true}),
-					ribbon.B("插入", "table", "", ribbon.Item{Dropdown: true}),
-					ribbon.B("删除", "trash", "", ribbon.Item{Dropdown: true}),
-					ribbon.B("大小和位置", "crop", "p:size2"),
+					ribbon.B(i18n.T("ribbon.toolbar.shading"), "fill", "", ribbon.Item{Dropdown: true}),
+					ribbon.B(i18n.T("ribbon.toolbar.insert"), "table", "", ribbon.Item{Dropdown: true}),
+					ribbon.B(i18n.T("ribbon.toolbar.delete"), "trash", "", ribbon.Item{Dropdown: true}),
+					ribbon.B(i18n.T("ribbon.toolbar.sizeAndPosition"), "crop", "p:size2"),
 				}
 			}
 			tabs = append(tabs, ribbon.Tab{Name: name, Items: items})
 		}
 	}
 	if !slices.ContainsFunc(tabs, func(it ribbon.Tab) bool { return it.Name == tab.RibbonTab }) {
-		tab.RibbonTab = "开始"
+		tab.RibbonTab = "ribbon.tab.home"
 	}
 	return tabs
 }
@@ -234,10 +237,10 @@ func (s *Shell) pptRibbonSelect(it ribbon.Item) string {
 		return ""
 	}
 	r := shape.Text.Paras[0].Runs[0]
-	if it.Label == "字体" {
+	if it.Label == i18n.T("ribbon.toolbar.font") {
 		return r.Font
 	}
-	if it.Label == "字号" && r.SizeHundredthPt > 0 {
+	if it.Label == i18n.T("ribbon.toolbar.fontSize") && r.SizeHundredthPt > 0 {
 		return strconv.Itoa(r.SizeHundredthPt / 100)
 	}
 	return ""
@@ -280,11 +283,11 @@ func (s *Shell) drawPPTDialogs(c *ui.Context, v *pptDocument, tab *workspace.Doc
 		return
 	}
 	d := &v.dialog
-	names := []string{"宽度 %", "高度 %", "旋转", "水平 %", "垂直 %"}
-	title := "大小和位置"
+	names := []string{i18n.T("slides.commands.width"), i18n.T("slides.commands.height"), i18n.T("ribbon.toolbar.rotate"), i18n.T("slides.commands.horizontal"), i18n.T("slides.commands.vertical")}
+	title := i18n.T("ribbon.toolbar.sizeAndPosition")
 	if d.deck {
-		names = []string{"宽度（厘米）", "高度（厘米）"}
-		title = "自定义幻灯片大小"
+		names = []string{i18n.T("word.view.widthCm"), i18n.T("word.view.heightCm")}
+		title = i18n.T("slides.commands.customSlideSize")
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 400, Body: func(c *ui.Context, _ int) {
 		for i, name := range names {
@@ -319,21 +322,26 @@ func (s *Shell) drawPPTDialogs(c *ui.Context, v *pptDocument, tab *workspace.Doc
 	}}, &d.open)
 }
 
-var pptShapeGroups = []struct {
+var pptShapeGroups = i18n.ByLocale(func() []struct {
 	title         string
 	labels, names []string
-}{
-	{"基本形状", []string{"矩形", "圆角矩形", "椭圆", "三角形", "直角三角形", "菱形", "五边形", "六边形", "五角星", "心形", "云形", "图文框"},
-		[]string{"rect", "roundRect", "ellipse", "triangle", "rtTriangle", "diamond", "pentagon", "hexagon", "star5", "heart", "cloud", "frame"}},
-	{"线条与箭头", []string{"直线", "箭头", "右箭头", "双向箭头", "上箭头", "燕尾形"},
-		[]string{"line", "straightConnector1", "rightArrow", "leftRightArrow", "upArrow", "chevron"}},
-	{"标注", []string{"对话气泡", "椭圆标注", "大括号"}, []string{"wedgeRectCallout", "wedgeEllipseCallout", "bracePair"}},
-}
+} {
+	return []struct {
+		title         string
+		labels, names []string
+	}{
+		{i18n.T("slides.commands.basicShapes"), []string{i18n.T("ribbon.toolbar.rectangle"), i18n.T("word.shape.roundedRectangle"), i18n.T("ribbon.toolbar.oval"), i18n.T("word.shape.triangle"), i18n.T("slides.commands.rightTriangle"), i18n.T("word.shape.diamond"), i18n.T("slides.commands.pentagon"), i18n.T("slides.commands.hexagon"), i18n.T("slides.commands.5PointStar"), i18n.T("slides.commands.heart"), i18n.T("slides.commands.cloud"), i18n.T("slides.commands.frame")},
+			[]string{"rect", "roundRect", "ellipse", "triangle", "rtTriangle", "diamond", "pentagon", "hexagon", "star5", "heart", "cloud", "frame"}},
+		{i18n.T("slides.commands.linesAndArrows"), []string{i18n.T("pdf.side.line"), i18n.T("ribbon.toolbar.arrow"), i18n.T("slides.commands.rightArrow"), i18n.T("slides.commands.leftRightArrow"), i18n.T("slides.commands.upArrow"), i18n.T("slides.commands.chevron")},
+			[]string{"line", "straightConnector1", "rightArrow", "leftRightArrow", "upArrow", "chevron"}},
+		{i18n.T("slides.commands.callouts"), []string{i18n.T("slides.commands.speechBubble"), i18n.T("slides.commands.ovalCallout"), i18n.T("slides.commands.brace")}, []string{"wedgeRectCallout", "wedgeEllipseCallout", "bracePair"}},
+	}
+})
 
 func (s *Shell) drawShapeGrid(c *ui.Context, k kind.Kind, pick func(string)) {
 	p := s.palette()
 	ui.Column(c, func() {
-		for _, group := range pptShapeGroups {
+		for _, group := range pptShapeGroups() {
 			label(c, group.title, 11, p.Ink3)
 			for start := 0; start < len(group.names); start += 8 {
 				ui.Row(c, func() {
@@ -366,7 +374,7 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 	close := func() { d.gallery = ""; c.Invalidate() }
 	popup = ui.Overlay(c, ui.OverlayOptions{Place: ui.BottomStart, AnchorRect: d.anchor, Offset: 2}, func() {
 		switch mode {
-		case "形状":
+		case i18n.T("ribbon.toolbar.shapes"):
 			s.drawShapeGrid(c, kind.PPT, func(name string) {
 				if v.insertShape(name) {
 					v.changed(tab)
@@ -374,7 +382,7 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 				close()
 			})
 
-		case "版式", "新建幻灯片":
+		case i18n.T("ribbon.toolbar.layout"), i18n.T("ribbon.toolbar.newSlide"):
 			for start := 0; start < len(v.p.Layouts); start += 3 {
 				ui.Row(c, func() {
 					for _, template := range v.p.Layouts[start:min(start+3, len(v.p.Layouts))] {
@@ -393,7 +401,7 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 						}, layout.Size(120, 89), layout.AlignItems(layout.AlignCenter), layout.Center(), layout.Gap(5)).Radius(6)
 						if buttonHit(c, box, title, false, p.Hover).Clicked {
 							changed := false
-							if mode == "版式" {
+							if mode == i18n.T("ribbon.toolbar.layout") {
 								changed = v.applyLayout(template)
 							} else {
 								changed = v.addSlide(template)
@@ -406,13 +414,13 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 					}
 				}, layout.Gap(8))
 			}
-		case "表格":
-			label(c, "插入表格", 12, p.Ink2)
+		case i18n.T("ribbon.toolbar.table"):
+			label(c, i18n.T("word.insert.insertTable"), 12, p.Ink2)
 			for rows := 1; rows <= 8; rows++ {
 				ui.Row(c, func() {
 					for cols := 1; cols <= 10; cols++ {
 						box := ui.Div(c, layout.Size(20, 20)).Bg(p.Panel).Border(1, p.Line2)
-						hit := buttonHit(c, box, fmt.Sprintf("%d 行 %d 列", rows, cols), false, p.KindSoft(kind.PPT))
+						hit := buttonHit(c, box, fmt.Sprintf(i18n.T("slides.commands.rowsColumns"), rows, cols), false, p.KindSoft(kind.PPT))
 						if hit.Clicked {
 							if v.insertTable(rows, cols) {
 								v.changed(tab)
@@ -433,16 +441,16 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 }
 
 func pptLayoutName(l *pptx.Layout) string {
-	if title := map[string]string{"title": "标题幻灯片", "obj": "标题和内容", "twoObj": "两栏内容", "titleOnly": "仅标题", "blank": "空白", "twoTxTwoObj": "比较"}[l.Kind]; title != "" {
+	if title := map[string]string{"title": i18n.T("slides.commands.titleSlide"), "obj": i18n.T("slides.commands.titleAndContent"), "twoObj": i18n.T("slides.commands.twoContent"), "titleOnly": i18n.T("slides.commands.titleOnly"), "blank": i18n.T("slides.commands.blank"), "twoTxTwoObj": i18n.T("ribbon.toolbar.compare")}[l.Kind]; title != "" {
 		return title
 	}
 	return l.Name
 }
 
 func (s *Shell) pptGallerySwatch(l *paint.List, r geom.Rect, name string) {
-	style := pptThemes[name]
+	style := pptThemes()[name]
 	ink := slidepaint.ResolveColor(pptRGB(style.cover), nil, nil)
-	if name == "品牌蓝" || name == "暖橙" {
+	if name == i18n.T("ribbon.toolbar.brandBlue") || name == i18n.T("ribbon.toolbar.warmOrange") {
 		edge := slidepaint.ResolveColor(pptRGB(style.accent), nil, nil)
 		l.LinearStops(r, geom.Rad(3), geom.Pt(r.X, r.Y), geom.Pt(r.X+r.W, r.Y+r.H), paint.Stop{Offset: 0, Color: ink}, paint.Stop{Offset: 1, Color: edge})
 	} else {
@@ -453,8 +461,8 @@ func (s *Shell) pptGallerySwatch(l *paint.List, r geom.Rect, name string) {
 
 func (s *Shell) drawPPTExtraDialogs(c *ui.Context, v *pptDocument, tab *workspace.Doc) {
 	d := &v.dialog
-	widget.Dialog(c, &widget.DialogSpec{Title: "裁剪", Width: 380, Body: func(c *ui.Context, _ int) {
-		for i, name := range []string{"左侧 %", "顶部 %", "右侧 %", "底部 %"} {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.crop"), Width: 380, Body: func(c *ui.Context, _ int) {
+		for i, name := range []string{i18n.T("slides.commands.left"), i18n.T("slides.commands.top"), i18n.T("slides.commands.right"), i18n.T("slides.commands.bottom")} {
 			ui.Row(c, func() {
 				label(c, name, 13, s.palette().Ink2).Layout(layout.W(100))
 				ui.Input(c, &d.params[i]).A11yLabel(name).Layout(layout.Grow(1))
@@ -467,9 +475,9 @@ func (s *Shell) drawPPTExtraDialogs(c *ui.Context, v *pptDocument, tab *workspac
 		v.changed(tab)
 		return true
 	}}, &d.cropOpen)
-	widget.Dialog(c, &widget.DialogSpec{Title: "页眉页脚", Width: 420, Body: func(c *ui.Context, _ int) {
-		label(c, "页脚", 13, s.palette().Ink2)
-		ui.Input(c, &d.footer).A11yLabel("页脚").Layout(layout.Grow(1))
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.headerFooter"), Width: 420, Body: func(c *ui.Context, _ int) {
+		label(c, i18n.T("word.insert.footer"), 13, s.palette().Ink2)
+		ui.Input(c, &d.footer).A11yLabel(i18n.T("word.insert.footer")).Layout(layout.Grow(1))
 	}, OnOK: func() bool {
 		if d.footer == "" {
 			return true
@@ -477,7 +485,7 @@ func (s *Shell) drawPPTExtraDialogs(c *ui.Context, v *pptDocument, tab *workspac
 		view := v.view()
 		view.Checkpoint()
 		x := v.fraction(.05, .91, .9, .08)
-		view.Add(&pptx.SpShape{Name: "页脚", Xfrm: x, Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: d.footer, SizeHundredthPt: 1000}}}}}})
+		view.Add(&pptx.SpShape{Name: i18n.T("word.insert.footer"), Xfrm: x, Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: d.footer, SizeHundredthPt: 1000}}}}}})
 		v.changed(tab)
 		return true
 	}}, &d.fieldOpen)

@@ -1,9 +1,9 @@
 package docview
 
 import (
-	"fmt"
 	"slices"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 )
 
@@ -21,7 +21,7 @@ func (e *Editor) EditSmartArt(old *docx.Image, values []string) error {
 			return nil
 		}
 	}
-	return fmt.Errorf("SmartArt 已不存在")
+	return i18n.Error("docview.theSmartartNoLongerExists")
 }
 
 func (e *Editor) smartArtInlines(inlines []docx.Inline, old *docx.Image, values []string) ([]docx.Inline, bool, error) {

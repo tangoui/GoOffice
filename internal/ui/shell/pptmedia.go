@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/pptmedia"
@@ -29,21 +30,21 @@ type pptMediaWindow struct {
 }
 
 func (s *Shell) pptVideoMenu() widget.MenuItem {
-	id, caption := "p:export:video", "导出为视频"
+	id, caption := "p:export:video", i18n.T("slides.media.exportAsVideo")
 	if s.pptSave.media.exportCancel != nil {
-		id, caption = "p:export:video:cancel", "取消视频导出"
+		id, caption = "p:export:video:cancel", i18n.T("slides.media.cancelVideoExport")
 	}
 	return widget.MenuItem{Label: caption, Run: func() { _ = s.reg.Run(id) }}
 }
 
 func (s *Shell) registerPPTMedia(register func(string, string, func(*pptDocument))) {
-	register("ins:audio", "音频", func(v *pptDocument) { s.insertPPTMedia(v, pptx.AudioMedia) })
-	register("ins:video", "视频", func(v *pptDocument) { s.insertPPTMedia(v, pptx.VideoMedia) })
-	register("transsound", "声音", s.pptTransitionSound)
-	register("record", "录制旁白", func(v *pptDocument) { s.startPPTShowMode(v, v.index, true, pptShowNarration) })
-	register("rehearse:start", "排练计时", func(v *pptDocument) { s.startPPTShowMode(v, 0, true, pptShowRehearsal) })
-	register("export:video", "导出为视频", s.exportPPTVideo)
-	register("export:video:cancel", "取消视频导出", func(*pptDocument) {
+	register("ins:audio", i18n.T("ribbon.toolbar.audio"), func(v *pptDocument) { s.insertPPTMedia(v, pptx.AudioMedia) })
+	register("ins:video", i18n.T("ribbon.toolbar.video"), func(v *pptDocument) { s.insertPPTMedia(v, pptx.VideoMedia) })
+	register("transsound", i18n.T("ribbon.toolbar.sound"), s.pptTransitionSound)
+	register("record", i18n.T("ribbon.toolbar.recordNarration"), func(v *pptDocument) { s.startPPTShowMode(v, v.index, true, pptShowNarration) })
+	register("rehearse:start", i18n.T("ribbon.toolbar.rehearseTimings"), func(v *pptDocument) { s.startPPTShowMode(v, 0, true, pptShowRehearsal) })
+	register("export:video", i18n.T("slides.media.exportAsVideo"), s.exportPPTVideo)
+	register("export:video:cancel", i18n.T("slides.media.cancelVideoExport"), func(*pptDocument) {
 		if cancel := s.pptSave.media.exportCancel; cancel != nil {
 			cancel()
 		}
@@ -70,16 +71,16 @@ func (w *pptMediaWindow) pick(title string, patterns []string) (string, []byte, 
 		return "", nil, err
 	}
 	if info.Size() > 240<<20 {
-		return "", nil, errors.New("媒体文件不能超过 240 MB")
+		return "", nil, errors.New(i18n.T("slides.media.mediaFilesMustBe240MbOrSmaller"))
 	}
 	data, err := os.ReadFile(paths[0])
 	return filepath.Base(paths[0]), data, err
 }
 
 func (s *Shell) insertPPTMedia(v *pptDocument, kind pptx.MediaKind) {
-	title, patterns := "插入音频", pptAudioFiles
+	title, patterns := i18n.T("slides.media.insertAudio"), pptAudioFiles
 	if kind == pptx.VideoMedia {
-		title, patterns = "插入视频", pptVideoFiles
+		title, patterns = i18n.T("slides.media.insertVideo"), pptVideoFiles
 	}
 	name, data, err := s.pptSave.media.pick(title, patterns)
 	if err != nil {
@@ -94,7 +95,7 @@ func (s *Shell) insertPPTMedia(v *pptDocument, kind pptx.MediaKind) {
 	v.view().Checkpoint()
 	pic, err := v.current().AddMedia(kind, name, data, nil, x)
 	if err != nil {
-		widget.Toast(title + "失败：" + err.Error())
+		widget.Toast(title + i18n.T("slides.media.failed") + err.Error())
 		return
 	}
 	v.view().Selected = []int{pic.ID}
@@ -106,8 +107,8 @@ func (s *Shell) pptTransitionSound(v *pptDocument) {
 	if w.app == nil {
 		return
 	}
-	button, err := dialog.Message(w.app, dialog.MessageOptions{Parent: w.surface, Title: "切换声音",
-		Message: "选择切换到这张幻灯片时播放的声音。", Buttons: []string{"选择音频…", "移除声音", "取消"}})
+	button, err := dialog.Message(w.app, dialog.MessageOptions{Parent: w.surface, Title: i18n.T("slides.media.transitionSound"),
+		Message: i18n.T("slides.media.chooseASoundToPlayWhenThisSlide"), Buttons: []string{i18n.T("slides.media.chooseAudio"), i18n.T("slides.media.removeSound"), i18n.T("pdf.print.cancel")}})
 	if err != nil || button < 0 || button > 1 {
 		s.pdfDialogError(err)
 		return
@@ -115,7 +116,7 @@ func (s *Shell) pptTransitionSound(v *pptDocument) {
 	var name string
 	var data []byte
 	if button == 0 {
-		name, data, err = w.pick("选取切换声音", []string{"*.wav"})
+		name, data, err = w.pick(i18n.T("slides.media.chooseTransitionSound"), []string{"*.wav"})
 		if err != nil {
 			s.pdfDialogError(err)
 			return
@@ -123,7 +124,7 @@ func (s *Shell) pptTransitionSound(v *pptDocument) {
 	}
 	v.view().Checkpoint()
 	if err := v.current().SetTransitionSound(name, data); err != nil {
-		widget.Toast("设置切换声音失败：" + err.Error())
+		widget.Toast(i18n.T("slides.media.couldnTSetTheTransitionSound") + err.Error())
 		return
 	}
 	v.changed(s.ws.Active())
@@ -136,7 +137,7 @@ func (s *Shell) exportPPTVideo(v *pptDocument) {
 	}
 	tab := s.ws.Active()
 	name := strings.TrimSuffix(tab.Title, filepath.Ext(tab.Title)) + ".mp4"
-	path, err := dialog.Save(w.app, dialog.FileOptions{Parent: w.surface, Title: "导出为视频",
+	path, err := dialog.Save(w.app, dialog.FileOptions{Parent: w.surface, Title: i18n.T("slides.media.exportAsVideo"),
 		Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "MP4", Patterns: []string{"*.mp4"}}}})
 	if err != nil {
 		s.pdfDialogError(err)
@@ -147,24 +148,24 @@ func (s *Shell) exportPPTVideo(v *pptDocument) {
 	}
 	dir, err := os.MkdirTemp("", "gooffice-ppt-export-")
 	if err != nil {
-		widget.Toast("导出视频失败：" + err.Error())
+		widget.Toast(i18n.T("slides.media.couldnTExportTheVideo") + err.Error())
 		return
 	}
 	snapshot := filepath.Join(dir, "snapshot.pptx")
 	if err := v.p.Save(context.Background(), snapshot); err != nil {
 		os.RemoveAll(dir)
-		widget.Toast("导出视频失败：" + err.Error())
+		widget.Toast(i18n.T("slides.media.couldnTExportTheVideo") + err.Error())
 		return
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	w.exportCancel = cancel
-	widget.Toast("正在导出 MP4，可用“取消视频导出”停止。")
+	widget.Toast(i18n.T("slides.media.exportingMp4SelectCancelVideoExportToStop"))
 	go func() {
 		defer os.RemoveAll(dir)
 		bundle, err := pptMediaBundle()
 		if err == nil {
 			err = exportPPTSnapshot(ctx, bundle, snapshot, path, dir, func(done int) {
-				w.app.Post(func() { widget.Toast(fmt.Sprintf("正在导出视频，已完成 %d 张", done)) })
+				w.app.Post(func() { widget.Toast(fmt.Sprintf(i18n.T("slides.media.exportingVideoSlidesComplete"), done)) })
 			})
 		}
 		w.app.Post(func() {
@@ -172,11 +173,11 @@ func (s *Shell) exportPPTVideo(v *pptDocument) {
 			w.exportCancel = nil
 			switch {
 			case errors.Is(err, context.Canceled):
-				widget.Toast("已取消视频导出")
+				widget.Toast(i18n.T("slides.media.videoExportCanceled"))
 			case err != nil:
-				widget.Toast("导出视频失败：" + err.Error())
+				widget.Toast(i18n.T("slides.media.couldnTExportTheVideo") + err.Error())
 			default:
-				widget.Toast("MP4 已导出")
+				widget.Toast(i18n.T("slides.media.mp4Exported"))
 			}
 		})
 	}()
@@ -260,7 +261,7 @@ func exportPPTSnapshot(ctx context.Context, bundle pptmedia.Bundle, snapshot, ta
 func stagePPTMedia(dir, file string, asset pptx.MediaAsset) (string, error) {
 	ext := asset.Extension
 	if len(ext) > 8 || len(ext) < 2 || ext[0] != '.' || strings.ContainsAny(ext, "/\\:") {
-		return "", errors.New("无法识别媒体文件类型")
+		return "", errors.New(i18n.T("slides.media.unrecognizedMediaFileType"))
 	}
 	path := filepath.Join(dir, file+ext)
 	return path, os.WriteFile(path, asset.Data(), 0600)

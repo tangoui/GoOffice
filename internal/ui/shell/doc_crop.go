@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/widget"
 )
@@ -29,11 +30,11 @@ func wordCropBounds(src image.Rectangle, edges [4]int) image.Rectangle {
 func (s *Shell) drawWordCrop(c *ui.Context, v *wordDocument) {
 	p := &v.insert
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "裁剪", Width: 420, Centered: true,
+		Title: i18n.T("ribbon.toolbar.crop"), Width: 420, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				s.drawCropPreview(c, p)
-				for index, label := range []string{"左（%）", "上（%）", "右（%）", "下（%）"} {
+				for index, label := range []string{i18n.T("word.crop.left"), i18n.T("word.crop.top"), i18n.T("word.crop.right"), i18n.T("word.crop.bottom")} {
 					wordTextField(c, label, &p.cropValues[index])
 				}
 			}, layout.Pad(16), layout.Gap(8))
@@ -46,13 +47,13 @@ func (s *Shell) drawWordCrop(c *ui.Context, v *wordDocument) {
 			for i, value := range p.cropValues {
 				f, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
 				if err != nil || math.IsNaN(f) || f < 0 || f >= 100 {
-					widget.Toast("请输入 0 到 100 之间的裁剪比例")
+					widget.Toast(i18n.T("word.crop.enterACropPercentageFrom0To100"))
 					return false
 				}
 				crop[i] = int(math.Round(f * 1000))
 			}
 			if crop[0]+crop[2] >= 100000 || crop[1]+crop[3] >= 100000 {
-				widget.Toast("每个方向必须保留一部分图片")
+				widget.Toast(i18n.T("word.crop.leavePartOfThePictureVisibleInEach"))
 				return false
 			}
 			p.image = v.editor.UpdateImage(p.image, func(im *docx.Image) { im.Crop = crop })

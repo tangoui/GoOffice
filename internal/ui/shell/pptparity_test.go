@@ -65,10 +65,10 @@ func TestCapturePPTParity(t *testing.T) {
 				case "photo-context":
 					v.goTo(2, false)
 					v.view().Selected = []int{4}
-					tab.RibbonTab = "图片工具"
+					tab.RibbonTab = "ribbon.tab.pictureTools"
 				case "table-context":
 					v.insertTable(3, 4)
-					tab.RibbonTab = "表格工具"
+					tab.RibbonTab = "ribbon.tab.tableTools"
 				}
 				driver := ui.NewDriver(draw, ui.DriverOptions{Width: float32(size[0]), Height: float32(size[1]), Accessibility: true})
 				driver.Settle()

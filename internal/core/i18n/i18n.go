@@ -4,6 +4,7 @@ package i18n
 import (
 	"embed"
 	"math"
+	"sync"
 	"time"
 
 	tango "github.com/tangoui/tango/i18n"
@@ -37,6 +38,33 @@ func Locale() string { return tango.Locale() }
 
 // T interpolates name/value pairs into the message for key.
 func T(key string, args ...any) string { return tango.T(key, args...) }
+
+type messageError string
+
+func (e *messageError) Error() string { return T(string(*e)) }
+
+// Error creates a localized error. Each call returns a distinct value suitable for a sentinel.
+func Error(key string) error {
+	e := messageError(key)
+	return &e
+}
+
+// ByLocale builds read-only UI lookup data lazily and shares it across frames.
+func ByLocale[V any](build func() V) func() V {
+	var values sync.Map
+	return func() V {
+		tag := Locale()
+		if value, ok := values.Load(tag); ok {
+			return value.(V)
+		}
+		value := build()
+		if tag == Locale() {
+			cached, _ := values.LoadOrStore(tag, value)
+			return cached.(V)
+		}
+		return value
+	}
+}
 
 // N localizes the count and selects the message's CLDR plural form.
 func N(key string, count int, args ...any) string {

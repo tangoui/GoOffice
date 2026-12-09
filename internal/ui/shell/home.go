@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/appinfo"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/store"
 	"gooffice/internal/ui/widget"
@@ -33,7 +34,7 @@ func (s *Shell) drawHome(c *ui.Context) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
 					s.symbol(c, "find", 16, p.Ink3)
-					ui.Input(c, &s.homeQuery).Placeholder("搜索最近文件").Borderless().Bg(p.Panel).
+					ui.Input(c, &s.homeQuery).Placeholder(i18n.T("home.searchRecentFiles")).Borderless().Bg(p.Panel).
 						Layout(layout.H(38), layout.Grow(1), layout.MinW(0)).Changed()
 				}, layout.Size(min(560, width), 40), layout.Middle(), layout.Gap(8), layout.PadVH(0, 12)).
 					Bg(p.Panel).Border(1, p.Line).Radius(10)
@@ -61,20 +62,20 @@ func (s *Shell) homeRail(c *ui.Context) {
 				layout.Size(26, 26), layout.Center(), layout.Middle()).Bg(p.Accent).Radius(7)
 			label(c, appinfo.Name, 15.2, p.Ink).Weight(text.Weight(700))
 		}, layout.Padding(geom.Insets{Top: 2, Left: 8, Right: 8, Bottom: 12}), layout.Middle(), layout.Gap(9))
-		newButton := ui.Row(c, func() { label(c, "＋ 新建", 14, p.OnAccent).Weight(text.Weight(600)) },
+		newButton := ui.Row(c, func() { label(c, i18n.T("home.new"), 14, p.OnAccent).Weight(text.Weight(600)) },
 			layout.H(38), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Bottom: 8})).Bg(p.Accent).Radius(8)
-		if buttonHit(c, newButton, "新建", false, p.AccentH).Clicked {
+		if buttonHit(c, newButton, i18n.T("shell.commands.new"), false, p.AccentH).Clicked {
 			s.openTemplates()
 			c.Invalidate()
 		}
-		s.homeNav(c, "最近", "clock", !s.homeStars, "", fmt.Sprint(len(s.st.Recents(kind.Home))), func() { s.homeStars = false })
-		s.homeNav(c, "星标", "star", s.homeStars, "", "", func() { s.homeStars = true })
-		s.homeNav(c, "本机文件", "folder", false, "", "", func() { s.chooseFiles(kind.Home) })
-		s.homeNav(c, "PDF 工具", "box", false, "", "", func() { s.openPDFTools("merge") })
-		s.homeNav(c, "转给 AI", "ai", false, "", "", s.openAI)
+		s.homeNav(c, i18n.T("home.recent"), "clock", !s.homeStars, "", fmt.Sprint(len(s.st.Recents(kind.Home))), func() { s.homeStars = false })
+		s.homeNav(c, i18n.T("home.starred"), "star", s.homeStars, "", "", func() { s.homeStars = true })
+		s.homeNav(c, i18n.T("home.localFiles"), "folder", false, "", "", func() { s.chooseFiles(kind.Home) })
+		s.homeNav(c, i18n.T("home.pdfTools"), "box", false, "", "", func() { s.openPDFTools("merge") })
+		s.homeNav(c, i18n.T("ribbon.toolbar.markdownForAi"), "ai", false, "", "", s.openAI)
 		ui.Div(c, layout.Grow(1))
-		s.homeNav(c, "深浅色", "moon", false, "", "", s.toggleTheme)
-		s.homeNav(c, "设置", "gear", false, "", "", func() { s.openSettings(0) })
+		s.homeNav(c, i18n.T("home.lightDarkMode"), "moon", false, "", "", s.toggleTheme)
+		s.homeNav(c, i18n.T("shell.commands.settings"), "gear", false, "", "", func() { s.openSettings(0) })
 	}, layout.W(199), layout.Shrink(0), layout.PadVH(14, 10), layout.Gap(2)).Bg(p.Panel)
 }
 
@@ -109,11 +110,11 @@ func (s *Shell) homeNew(c *ui.Context, width float32) {
 	p := s.palette()
 	ui.Column(c, func() {
 		ui.Row(c, func() {
-			label(c, "新建", 14.7, p.Ink).Weight(text.Weight(700))
-			label(c, "空白文档或从模板开始，模板都在本机", 12.2, p.Ink3)
+			label(c, i18n.T("shell.commands.new"), 14.7, p.Ink).Weight(text.Weight(700))
+			label(c, i18n.T("home.startWithABlankDocumentOrATemplate"), 12.2, p.Ink3)
 			ui.Div(c, layout.Grow(1))
-			more := ui.Row(c, func() { label(c, "更多模板 ›", 12.5, p.Accent) })
-			if buttonHit(c, more, "更多模板 ›", false, p.Hover).Clicked {
+			more := ui.Row(c, func() { label(c, i18n.T("home.moreTemplates"), 12.5, p.Accent) })
+			if buttonHit(c, more, i18n.T("home.moreTemplates"), false, p.Hover).Clicked {
 				s.openTemplates()
 				c.Invalidate()
 			}
@@ -123,8 +124,8 @@ func (s *Shell) homeNew(c *ui.Context, width float32) {
 			title    string
 			template bool
 		}{
-			{kind.DOC, "文字文档", false}, {kind.XLS, "表格", false}, {kind.PPT, "演示", false},
-			{kind.PDF, "打开 PDF", false}, {kind.DOC, "会议纪要", true}, {kind.XLS, "销售报表", true},
+			{kind.DOC, i18n.T("shell.commands.wordDocument"), false}, {kind.XLS, i18n.T("ribbon.toolbar.table"), false}, {kind.PPT, i18n.T("shell.filemenu.presentation"), false},
+			{kind.PDF, i18n.T("home.openPdf"), false}, {kind.DOC, i18n.T("home.meetingMinutes"), true}, {kind.XLS, i18n.T("home.salesReport"), true},
 		}
 		if c.Size().W <= 1100 {
 			for row := range 2 {
@@ -183,7 +184,7 @@ func (s *Shell) homeCard(c *ui.Context, k kind.Kind, title string, template bool
 			}
 			label(c, title, 13.4, p.Ink).Weight(text.Weight(600)).Layout(layout.Grow(1))
 			if template {
-				label(c, "模板", 11, p.Ink3)
+				label(c, i18n.T("home.templates"), 11, p.Ink3)
 			}
 		}, layout.H(20), layout.Gap(7), layout.Middle())
 	}, layout.W(width), layout.Pad(10), layout.Gap(8), layout.Shrink(0)).Bg(p.Panel).Border(1, p.Line).Radius(10)
@@ -215,11 +216,11 @@ func (s *Shell) recentSection(c *ui.Context, width float32) {
 	p := s.palette()
 	ui.Column(c, func() {
 		ui.Row(c, func() {
-			label(c, "最近打开", 14.7, p.Ink).Weight(text.Weight(700)).Layout(layout.Margin(geom.Insets{Right: 6}))
+			label(c, i18n.T("home.recentlyOpened"), 14.7, p.Ink).Weight(text.Weight(700)).Layout(layout.Margin(geom.Insets{Right: 6}))
 			for _, k := range []kind.Kind{kind.Home, kind.DOC, kind.XLS, kind.PPT, kind.PDF} {
-				title := k.Label()
+				title := k.DisplayLabel()
 				if k == kind.Home {
-					title = "全部"
+					title = i18n.T("home.all")
 				}
 				ink, bg, border := p.Ink2, p.Panel, p.Line
 				if s.homeFilter == k {
@@ -237,9 +238,9 @@ func (s *Shell) recentSection(c *ui.Context, width float32) {
 			s.recentRow(c, nil)
 			rows := s.homeRecents()
 			if len(rows) == 0 {
-				msg := "没有找到匹配的文件"
+				msg := i18n.T("shell.filemenu.noMatchingFiles")
 				if s.homeStars {
-					msg = "还没有星标文件，点文件右侧的星星就能加上"
+					msg = i18n.T("home.noStarredFilesYetClickTheStarNext")
 				}
 				ui.Row(c, func() { label(c, msg, 12.8, p.Ink3) }, layout.H(55), layout.Center(), layout.Middle())
 			}
@@ -252,14 +253,14 @@ func (s *Shell) recentSection(c *ui.Context, width float32) {
 
 func (s *Shell) recentRow(c *ui.Context, recent *store.Recent) {
 	p := s.palette()
-	name, location, opened, size := "名称", "位置", "打开时间", "大小"
+	name, location, opened, size := i18n.T("shell.properties.name"), i18n.T("word.commands.position"), i18n.T("home.dateOpened"), i18n.T("ribbon.toolbar.size")
 	ink := p.Ink3
 	if recent != nil {
 		name, location = filepath.Base(recent.Path), displayDirectory(recent.Path)
 		opened, size = recentDate(recent.Opened), recentSize(recent.Path)
 		ink = p.Ink
 		if recent.Missing {
-			ink, location = p.Ink3, "文件已移动或删除"
+			ink, location = p.Ink3, i18n.T("home.theFileWasMovedOrDeleted")
 		}
 	}
 	row := ui.Row(c, func() {
@@ -288,7 +289,7 @@ func (s *Shell) recentRow(c *ui.Context, recent *store.Recent) {
 				s.symbol(c, icon, 16, tint)
 			}
 		}, layout.Size(24, 24), layout.Center(), layout.Middle(), layout.Shrink(0)).Radius(5)
-		if recent != nil && buttonHit(c, star, "星标 "+name, false, p.Line).Clicked {
+		if recent != nil && buttonHit(c, star, i18n.T("home.starred2")+name, false, p.Line).Clicked {
 			s.starRecent(*recent)
 			c.Invalidate()
 		}
@@ -309,42 +310,42 @@ func (s *Shell) recentRow(c *ui.Context, recent *store.Recent) {
 		widget.TipAt(c, row.Rect(), name, "", recent.Path)
 	}
 	if pos, ok := c.ContextMenuFor(row.ID()); ok {
-		widget.OpenMenu(c, "最近文件", s.recentContext(c, *recent), pos)
+		widget.OpenMenu(c, i18n.T("home.recentFiles"), s.recentContext(c, *recent), pos)
 	}
 }
 
 func (s *Shell) starRecent(r store.Recent) {
 	if err := s.st.SetStarred(r.Path, !r.Starred); err != nil {
-		widget.Toast("无法更新星标：" + err.Error())
+		widget.Toast(i18n.T("home.couldnTUpdateStarredStatus") + err.Error())
 	}
 }
 
 func (s *Shell) recentContext(c *ui.Context, r store.Recent) []widget.MenuItem {
-	star, icon := "加星标", "star"
+	star, icon := i18n.T("home.addStar"), "star"
 	if r.Starred {
-		star, icon = "取消星标", "starf"
+		star, icon = i18n.T("home.removeStar"), "starf"
 	}
 	return []widget.MenuItem{
-		{Label: "打开", Icon: "open", Run: func() { s.openRecent(r.Path, r.Missing) }},
-		{Label: "在新窗口中打开", Stage: stageForKind(r.Kind)},
+		{Label: i18n.T("shell.protection.open"), Icon: "open", Run: func() { s.openRecent(r.Path, r.Missing) }},
+		{Label: i18n.T("home.openInNewWindow"), Stage: stageForKind(r.Kind)},
 		{Separator: true},
 		{Label: star, Icon: icon, Run: func() { s.starRecent(r) }},
-		{Label: "复制文件路径", Icon: "copy", Run: func() { c.Window().WriteClipboard(r.Path) }},
+		{Label: i18n.T("home.copyFilePath"), Icon: "copy", Run: func() { c.Window().WriteClipboard(r.Path) }},
 		{Label: s.finderLabel(), Icon: "folder", Disabled: r.Missing, Run: func() { s.reveal(r.Path) }},
 		{Separator: true},
-		{Label: "从列表中移除", Icon: "trash", Run: func() { s.removeRecent(r.Path) }},
+		{Label: i18n.T("home.removeFromList"), Icon: "trash", Run: func() { s.removeRecent(r.Path) }},
 	}
 }
 
 func recentDate(date time.Time) string {
 	now := time.Now()
 	if now.Format("2006-01-02") == date.Format("2006-01-02") {
-		return "今天 " + date.Format("15:04")
+		return i18n.T("home.todayAt", "time", date.Format("15:04"))
 	}
 	if now.AddDate(0, 0, -1).Format("2006-01-02") == date.Format("2006-01-02") {
-		return "昨天 " + date.Format("15:04")
+		return i18n.T("home.yesterdayAt", "time", date.Format("15:04"))
 	}
-	return date.Format("1 月 2 日")
+	return i18n.FormatDate(date)
 }
 
 func displayDirectory(path string) string {
@@ -375,25 +376,30 @@ func recentSize(path string) string {
 	return fmt.Sprintf("%d B", fi.Size())
 }
 
-var homeTools = []struct {
+var homeTools = i18n.ByLocale(func() []struct {
 	title, description, icon, stage string
 	k                               kind.Kind
-}{
-	{"合并 PDF", "多个文件拼成一个", "merge", "", kind.PDF},
-	{"拆分 PDF", "按页码拆成多个", "split", "", kind.PDF},
-	{"压缩 PDF", "图片多的能小一大半", "zip", "", kind.PDF},
-	{"PDF 转 Word", "保留排版，可继续编辑", "conv", "M5", kind.DOC},
-	{"扫描件识别", "让扫描件能搜索、复制", "ocr", "", kind.XLS},
-	{"签名", "手写签名放到任意页", "sign", "", kind.Home},
-	{"转给 AI", "任何文档转成 Markdown", "ai", "", kind.AI},
-}
+} {
+	return []struct {
+		title, description, icon, stage string
+		k                               kind.Kind
+	}{
+		{i18n.T("home.mergePdf"), i18n.T("home.combineMultipleFilesIntoOne"), "merge", "", kind.PDF},
+		{i18n.T("home.splitPdf"), i18n.T("home.splitAPdfByPageNumber"), "split", "", kind.PDF},
+		{i18n.T("home.compressPdf"), i18n.T("home.canCutImageHeavyFilesToLessThan"), "zip", "", kind.PDF},
+		{i18n.T("home.pdfToWord"), i18n.T("home.keepTheLayoutAndContinueEditing"), "conv", "M5", kind.DOC},
+		{i18n.T("ribbon.toolbar.recognizeScans"), i18n.T("home.makeScannedPagesSearchableAndCopyable"), "ocr", "", kind.XLS},
+		{i18n.T("ribbon.toolbar.signature"), i18n.T("home.placeAHandwrittenSignatureOnAnyPage"), "sign", "", kind.Home},
+		{i18n.T("ribbon.toolbar.markdownForAi"), i18n.T("home.convertAnyDocumentToMarkdown"), "ai", "", kind.AI},
+	}
+})
 
 func (s *Shell) homeTools(c *ui.Context, width float32) {
 	p := s.palette()
 	ui.Column(c, func() {
-		label(c, "常用工具", 14.7, p.Ink).Weight(text.Weight(700))
+		label(c, i18n.T("home.commonTools"), 14.7, p.Ink).Weight(text.Weight(700))
 		ui.Column(c, func() {
-			for _, tool := range homeTools {
+			for _, tool := range homeTools() {
 				box := ui.Row(c, func() {
 					ui.Row(c, func() { s.symbol(c, tool.icon, 16, p.Kind(tool.k)) },
 						layout.Size(28, 28), layout.Center(), layout.Middle()).Bg(p.KindSoft(tool.k)).Radius(7)
@@ -410,8 +416,8 @@ func (s *Shell) homeTools(c *ui.Context, width float32) {
 			}
 		}, layout.Pad(8)).Bg(p.Panel).Border(1, p.Line).Radius(10)
 		ui.Column(c, func() {
-			label(c, "把文件拖到这里打开", 12.5, p.Ink3)
-			label(c, "PDF · Word · Excel · PPT · Markdown · 图片", 12.5, p.Ink3)
+			label(c, i18n.T("shell.ai.dropAFileHereToOpenIt"), 12.5, p.Ink3)
+			label(c, i18n.T("home.pdfWordExcelPptMarkdownImages"), 12.5, p.Ink3)
 		}, layout.Pad(14), layout.AlignItems(layout.AlignCenter)).
 			Radius(10).DashedBorder(1.5, p.Line2)
 	}, layout.W(width), layout.Gap(8), layout.Shrink(0))

@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
@@ -45,7 +46,7 @@ func (s *Shell) wordSmartArtPress(c *ui.Context, v *wordDocument, page layout.Pa
 	}
 	switch {
 	case event.Button == input.ButtonRight && len(art.SmartArt.Text()) != 0:
-		widget.OpenMenu(c, "SmartArt", []widget.MenuItem{{Label: "编辑 SmartArt 文字", Icon: "text", Run: open}}, event.Pos)
+		widget.OpenMenu(c, "SmartArt", []widget.MenuItem{{Label: i18n.T("word.smartart.editSmartartText"), Icon: "text", Run: open}}, event.Pos)
 	case event.Button == input.ButtonLeft && event.Clicks >= 2:
 		open()
 	}

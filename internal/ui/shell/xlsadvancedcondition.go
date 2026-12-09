@@ -6,6 +6,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/theme"
 	"gooffice/internal/ui/widget"
@@ -19,40 +20,40 @@ func (s *Shell) xlsAdvancedConditionMenu(x *xlsDocument, items []widget.MenuItem
 	}
 	for i, item := range items {
 		switch item.Label {
-		case "项目选取规则":
+		case i18n.T("sheet.advancedcondition.topBottomRules"):
 			items[i].Sub = func() []widget.MenuItem {
 				return append(item.Sub(),
-					widget.MenuItem{Label: "后 10 项…", Run: func() { x.openCondition(sheet.CondBottom, "后 10 项") }},
+					widget.MenuItem{Label: i18n.T("sheet.advancedcondition.bottom10Items"), Run: func() { x.openCondition(sheet.CondBottom, i18n.T("sheet.advancedcondition.bottom10Items2")) }},
 					widget.MenuItem{Separator: true},
-					add("高于平均值", sheet.CondRule{Kind: sheet.CondAboveAverage, Style: sheet.StylePatch{Fill: xlsPtr("C6EFCE"), FontColor: xlsPtr("006100")}}),
-					add("低于平均值", sheet.CondRule{Kind: sheet.CondBelowAverage, Style: sheet.StylePatch{Fill: xlsPtr("FFC7CE"), FontColor: xlsPtr("9C0006")}}),
+					add(i18n.T("sheet.advancedcondition.aboveAverage"), sheet.CondRule{Kind: sheet.CondAboveAverage, Style: sheet.StylePatch{Fill: xlsPtr("C6EFCE"), FontColor: xlsPtr("006100")}}),
+					add(i18n.T("sheet.advancedcondition.belowAverage"), sheet.CondRule{Kind: sheet.CondBelowAverage, Style: sheet.StylePatch{Fill: xlsPtr("FFC7CE"), FontColor: xlsPtr("9C0006")}}),
 				)
 			}
-		case "数据条":
+		case i18n.T("sheet.advancedcondition.dataBars"):
 			items[i].Sub = func() []widget.MenuItem {
 				var bars []widget.MenuItem
-				for _, bar := range [][2]string{{"蓝色", "5B9BD5"}, {"绿色", "63BE7B"}, {"红色", "F8696B"}, {"橙色", "FFB628"}, {"浅蓝", "008AEF"}, {"紫色", "D6007B"}} {
+				for _, bar := range [][2]string{{i18n.T("ribbon.toolbar.blue"), "5B9BD5"}, {i18n.T("ribbon.toolbar.green"), "63BE7B"}, {i18n.T("word.commands.red"), "F8696B"}, {i18n.T("slides.menus.orange"), "FFB628"}, {i18n.T("word.appearance.lightBlue"), "008AEF"}, {i18n.T("word.commands.purple"), "D6007B"}} {
 					entry := add(bar[0], sheet.CondRule{Kind: sheet.CondDataBar, MinColor: bar[1]})
 					entry.Swatch = xlsPtr(xlsColor(bar[1], s.palette().XLS))
 					bars = append(bars, entry)
 				}
 				return bars
 			}
-		case "色阶":
+		case i18n.T("sheet.advancedcondition.colorScales"):
 			items[i].Sub = func() []widget.MenuItem {
 				return append(item.Sub(),
-					add("绿-白", sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "FFFFFF", MaxColor: "63BE7B"}),
-					add("红-白", sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "FFFFFF", MaxColor: "F8696B"}),
-					add("蓝-白-红", sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "5A8AC6", MidColor: "FCFCFF", MaxColor: "E8590C"}),
+					add(i18n.T("sheet.advancedcondition.greenWhite"), sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "FFFFFF", MaxColor: "63BE7B"}),
+					add(i18n.T("sheet.advancedcondition.redWhite"), sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "FFFFFF", MaxColor: "F8696B"}),
+					add(i18n.T("sheet.advancedcondition.blueWhiteRed"), sheet.CondRule{Kind: sheet.CondColorScale, MinColor: "5A8AC6", MidColor: "FCFCFF", MaxColor: "E8590C"}),
 				)
 			}
 		}
-		if item.Label == "色阶" {
-			icons := widget.MenuItem{Label: "图标集", Icon: "star", Sub: func() []widget.MenuItem {
+		if item.Label == i18n.T("sheet.advancedcondition.colorScales") {
+			icons := widget.MenuItem{Label: i18n.T("sheet.advancedcondition.iconSets"), Icon: "star", Sub: func() []widget.MenuItem {
 				return []widget.MenuItem{
-					add("▲ ► ▼　 三向箭头", sheet.CondRule{Kind: sheet.CondIconSet, IconSet: sheet.IconArrows}),
-					add("● ● ●　 三色交通灯", sheet.CondRule{Kind: sheet.CondIconSet, IconSet: sheet.IconTrafficLights}),
-					add("★ ★ ☆　 三星形", sheet.CondRule{Kind: sheet.CondIconSet, IconSet: sheet.IconStars}),
+					add(i18n.T("sheet.advancedcondition.3Arrows"), sheet.CondRule{Kind: sheet.CondIconSet, IconSet: sheet.IconArrows}),
+					add(i18n.T("sheet.advancedcondition.3TrafficLights"), sheet.CondRule{Kind: sheet.CondIconSet, IconSet: sheet.IconTrafficLights}),
+					add(i18n.T("sheet.advancedcondition.3Stars"), sheet.CondRule{Kind: sheet.CondIconSet, IconSet: sheet.IconStars}),
 				}
 			}}
 			items = append(items[:i+1:i+1], append([]widget.MenuItem{icons}, items[i+1:]...)...)

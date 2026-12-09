@@ -14,6 +14,7 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/layout"
@@ -38,19 +39,21 @@ type wordReviewState struct {
 	mode                       layout.RevisionView
 }
 
-var wordReviewCommands = map[string]string{
-	"d:compare": "比较",
-	"d:spell":   "拼写检查",
-	"fr:find":   "查找替换", "fr:replace": "替换", "fr:goto": "定位",
-	"d:restrict": "限制编辑",
-	"d:comment":  "插入批注", "d:cmt:prev": "上一条", "d:cmt:next": "下一条", "d:cmt:del": "删除批注",
-	"flag:dtrack": "修订", "d:trk:acc": "接受", "d:trk:rej": "拒绝",
-	"d:trk:prev": "上一处", "d:trk:next": "下一处",
-}
+var wordReviewCommands = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"d:compare": i18n.T("ribbon.toolbar.compare"),
+		"d:spell":   i18n.T("ribbon.toolbar.spelling"),
+		"fr:find":   i18n.T("ribbon.toolbar.findAndReplace"), "fr:replace": i18n.T("word.review.replace"), "fr:goto": i18n.T("word.review.goTo"),
+		"d:restrict": i18n.T("ribbon.toolbar.restrictEditing"),
+		"d:comment":  i18n.T("ribbon.toolbar.newComment"), "d:cmt:prev": i18n.T("ribbon.toolbar.previous"), "d:cmt:next": i18n.T("ribbon.toolbar.next"), "d:cmt:del": i18n.T("ribbon.toolbar.deleteComment"),
+		"flag:dtrack": i18n.T("ribbon.toolbar.trackChanges"), "d:trk:acc": i18n.T("ribbon.toolbar.accept"), "d:trk:rej": i18n.T("ribbon.toolbar.reject"),
+		"d:trk:prev": i18n.T("ribbon.toolbar.previous2"), "d:trk:next": i18n.T("ribbon.toolbar.next2"),
+	}
+})
 
 func (s *Shell) registerWordReview(add func(command.Command)) {
-	for _, key := range sortedWordKeys(wordReviewCommands) {
-		add(command.Command{ID: key, Label: wordReviewCommands[key], Enabled: s.wordReady,
+	for _, key := range sortedWordKeys(wordReviewCommands()) {
+		add(command.Command{ID: key, Label: wordReviewCommands()[key], Enabled: s.wordReady,
 			Checked: func() bool {
 				return key == "flag:dtrack" && s.wordReady() && s.activeDocument().editor.Document.Settings.TrackChanges
 			},
@@ -176,37 +179,37 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 		items = append(items, widget.MenuItem{Label: label, Run: func() { run(); s.wordChanged(v); c.Invalidate() }})
 	}
 	switch title {
-	case "查找替换":
-		for _, op := range []struct{ label, key string }{{"查找…", "fr:find"}, {"替换…", "fr:replace"}, {"定位…", "fr:goto"}} {
+	case i18n.T("ribbon.toolbar.findAndReplace"):
+		for _, op := range []struct{ label, key string }{{i18n.T("word.review.find"), "fr:find"}, {i18n.T("word.review.replace2"), "fr:replace"}, {i18n.T("word.review.goTo2"), "fr:goto"}} {
 			add(op.label, func() { s.wordReviewCommand(op.key) })
 		}
-	case "修订":
-		toggle := "开启修订"
+	case i18n.T("ribbon.toolbar.trackChanges"):
+		toggle := i18n.T("word.review.turnOnTrackChanges")
 		if e.Document.Settings.TrackChanges {
-			toggle = "关闭修订"
+			toggle = i18n.T("word.review.turnOffTrackChanges")
 		}
 		add(toggle, func() { s.wordReviewCommand("flag:dtrack") })
 		for _, option := range []struct {
 			label string
 			mode  layout.RevisionView
-		}{{"最终状态", layout.Final}, {"最终状态（显示标记）", layout.Markup}, {"原始状态", layout.Original}} {
+		}{{i18n.T("word.review.noMarkup"), layout.Final}, {i18n.T("word.review.allMarkup"), layout.Markup}, {i18n.T("word.review.original"), layout.Original}} {
 			items = append(items, widget.MenuItem{Label: option.label, Checked: r.mode == option.mode, Run: func() {
 				r.mode = option.mode
 				e.SetRevisionDisplay(option.mode)
 				c.Invalidate()
 			}})
 		}
-	case "接受", "拒绝":
-		accept := title == "接受"
+	case i18n.T("ribbon.toolbar.accept"), i18n.T("ribbon.toolbar.reject"):
+		accept := title == i18n.T("ribbon.toolbar.accept")
 		key := "d:trk:rej"
 		if accept {
 			key = "d:trk:acc"
 		}
-		add(title+"此修订", func() { s.wordReviewCommand(key) })
-		add(title+"所有修订", func() { e.ResolveRevision(0, true, accept); r.hasRevision = false })
-	case "删除批注":
-		add("删除当前批注", func() { s.wordReviewCommand("d:cmt:del") })
-		add("删除全部批注", func() {
+		add(title+i18n.T("word.review.thisChange"), func() { s.wordReviewCommand(key) })
+		add(title+i18n.T("word.review.allChanges"), func() { e.ResolveRevision(0, true, accept); r.hasRevision = false })
+	case i18n.T("ribbon.toolbar.deleteComment"):
+		add(i18n.T("word.review.deleteCurrentComment"), func() { s.wordReviewCommand("d:cmt:del") })
+		add(i18n.T("word.review.deleteAllComments"), func() {
 			for _, c := range e.Document.Comments {
 				e.DeleteComment(c.ID)
 			}
@@ -225,18 +228,18 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordSpelling(c, v)
 	s.drawWordCompare(c, v)
 	p := s.palette()
-	title := "新建批注"
+	title := i18n.T("ribbon.toolbar.newComment2")
 	if r.commentReply {
-		title = "答复"
+		title = i18n.T("word.review.reply")
 	} else if r.commentEdit {
-		title = "编辑批注"
+		title = i18n.T("word.review.editComment")
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 440, Centered: true,
 		Body: func(c *ui.Context, _ int) {
-			ui.Column(c, func() { wordTextField(c, "批注内容", &r.commentText) }, uilayout.Pad(16))
+			ui.Column(c, func() { wordTextField(c, i18n.T("word.review.commentText"), &r.commentText) }, uilayout.Pad(16))
 		}, OnOK: func() bool {
 			if strings.TrimSpace(r.commentText) == "" {
-				widget.Toast("请输入批注内容")
+				widget.Toast(i18n.T("word.review.enterAComment"))
 				return false
 			}
 			if r.commentReply {
@@ -244,9 +247,9 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 			} else if r.commentEdit {
 				e.EditComment(r.commentID, r.commentText)
 			} else {
-				id := e.AddComment("我", r.commentText)
+				id := e.AddComment(i18n.T("docview.me"), r.commentText)
 				if id < 0 {
-					widget.Toast("请选择正文中的文字")
+					widget.Toast(i18n.T("word.review.selectTextInTheBodyOfTheDocument"))
 					return false
 				}
 				s.selectWordComment(v, id)
@@ -262,25 +265,25 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordFindPanel(c, v, func(tab int) {
 		ui.Column(c, func() {
 			if tab == 2 {
-				wordTextField(c, "页码", &r.page)
+				wordTextField(c, i18n.T("ribbon.toolbar.pageNumber"), &r.page)
 				ui.Row(c, func() {
 					label(c, r.message, 12, p.Ink3)
 					ui.Div(c, uilayout.Grow(1))
-					if ui.Button(c, "定位").Primary().Clicked() {
+					if ui.Button(c, i18n.T("word.review.goTo")).Primary().Clicked() {
 						page, _ := strconv.Atoi(strings.TrimSpace(r.page))
 						if page > 0 && page <= len(e.Layout.Pages) {
 							v.jump, v.jumpPage, v.jumpOffset = true, page-1, 0
-							r.message = fmt.Sprintf("已到第 %d 页", page)
+							r.message = fmt.Sprintf(i18n.T("word.review.reachedPage"), page)
 						} else {
-							r.message = "没有这一页"
+							r.message = i18n.T("word.review.thisPageDoesNotExist")
 						}
 						c.Invalidate()
 					}
 				}, uilayout.Middle())
 				return
 			}
-			wordField(c, "查找内容", func() {
-				field := ui.Input(c, &r.find.Query).A11yLabel("查找内容").Layout(uilayout.Stretch())
+			wordField(c, i18n.T("word.review.findWhat"), func() {
+				field := ui.Input(c, &r.find.Query).A11yLabel(i18n.T("word.review.findWhat")).Layout(uilayout.Stretch())
 				if r.findFocus {
 					field.Focus()
 					r.findFocus = false
@@ -291,42 +294,42 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 				}
 			})
 			if tab == 1 {
-				wordTextField(c, "替换为", &r.replacement)
+				wordTextField(c, i18n.T("word.spelling.replaceWith"), &r.replacement)
 			}
 			ui.Row(c, func() {
-				ui.Checkbox(c, "区分大小写", &r.find.CaseSensitive)
-				ui.Checkbox(c, "全字匹配", &r.find.WholeWord)
-				ui.Checkbox(c, "使用通配符", &r.find.Wildcard)
+				ui.Checkbox(c, i18n.T("word.review.matchCase"), &r.find.CaseSensitive)
+				ui.Checkbox(c, i18n.T("word.review.findWholeWordsOnly"), &r.find.WholeWord)
+				ui.Checkbox(c, i18n.T("word.review.useWildcards"), &r.find.Wildcard)
 			}, uilayout.Gap(8))
 			r.matches = e.Find(r.find)
 			status := r.message
 			if status == "" && r.find.Query != "" {
-				status = "没有找到"
+				status = i18n.T("word.review.noMatchesFound")
 				if len(r.matches) > 0 {
-					status = fmt.Sprintf("共 %d 处", len(r.matches))
+					status = fmt.Sprintf(i18n.T("word.review.matches"), len(r.matches))
 				}
 			}
 			ui.Row(c, func() {
 				label(c, status, 12, p.Ink3)
 				ui.Div(c, uilayout.Grow(1))
 				if tab == 1 {
-					if ui.Button(c, "替换").Clicked() && r.matchIndex >= 0 && r.matchIndex < len(r.matches) {
+					if ui.Button(c, i18n.T("word.review.replace")).Clicked() && r.matchIndex >= 0 && r.matchIndex < len(r.matches) {
 						e.ReplaceMatch(r.matches[r.matchIndex], r.replacement)
 						r.matches = e.Find(r.find)
 						r.matchIndex--
 						s.wordChanged(v)
 					}
-					if ui.Button(c, "全部替换").Clicked() {
+					if ui.Button(c, i18n.T("word.review.replaceAll")).Clicked() {
 						n := e.ReplaceAll(r.find, r.replacement)
 						r.matches = e.Find(r.find)
 						r.matchIndex = -1
-						r.message = fmt.Sprintf("已替换 %d 处", n)
+						r.message = fmt.Sprintf(i18n.T("word.review.replacedMatches"), n)
 						s.wordChanged(v)
 					}
-				} else if ui.Button(c, "上一处").Clicked() {
+				} else if ui.Button(c, i18n.T("ribbon.toolbar.previous2")).Clicked() {
 					s.wordFindTravel(v, -1)
 				}
-				if ui.Button(c, "查找下一处").Primary().Clicked() {
+				if ui.Button(c, i18n.T("word.review.findNext")).Primary().Clicked() {
 					s.wordFindTravel(v, 1)
 				}
 			}, uilayout.Middle(), uilayout.Gap(7))
@@ -343,7 +346,7 @@ func (s *Shell) drawWordFindPanel(c *ui.Context, v *wordDocument, fields func(ta
 	panel := ui.Overlay(c, ui.OverlayOptions{Place: ui.ScreenTopRight, Margin: 16, ShiftY: y}, func() {
 		ui.Column(c, func() {
 			ui.Row(c, func() {
-				for i, name := range []string{"查找", "替换", "定位"} {
+				for i, name := range []string{i18n.T("ribbon.toolbar.find"), i18n.T("word.review.replace"), i18n.T("word.review.goTo")} {
 					ink := p.Ink2
 					if i == r.findTab {
 						ink = s.accent()
@@ -361,7 +364,7 @@ func (s *Shell) drawWordFindPanel(c *ui.Context, v *wordDocument, fields func(ta
 					}
 				}
 				ui.Div(c, uilayout.Grow(1))
-				if ui.Button(c, "关闭").Text().Size(ui.Small).Clicked() {
+				if ui.Button(c, i18n.T("shell.commands.close")).Text().Size(ui.Small).Clicked() {
 					r.findOpen = false
 					c.Invalidate()
 				}
@@ -369,7 +372,7 @@ func (s *Shell) drawWordFindPanel(c *ui.Context, v *wordDocument, fields func(ta
 			ui.Div(c, uilayout.H(1)).Bg(p.Line)
 			fields(r.findTab)
 		}, uilayout.W(350)).Bg(p.Panel).Border(1, p.Line).Radius(10).Clip().Shadow(paperShadow()).
-			Semantics(a11y.RoleDialog, "查找替换")
+			Semantics(a11y.RoleDialog, i18n.T("ribbon.toolbar.findAndReplace"))
 	})
 	if c.EscapeAt(panel.ID()) {
 		r.findOpen = false
@@ -386,7 +389,7 @@ func (s *Shell) wordFindTravel(v *wordDocument, delta int) {
 		r.matchIndex = 0
 	}
 	r.matchIndex = (r.matchIndex + len(r.matches) + delta) % len(r.matches)
-	r.message = fmt.Sprintf("第 %d / %d 处", r.matchIndex+1, len(r.matches))
+	r.message = fmt.Sprintf(i18n.T("word.review.match"), r.matchIndex+1, len(r.matches))
 	s.revealWordSelection(v, r.matches[r.matchIndex])
 }
 
@@ -396,7 +399,7 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 	revisions := e.Document.Revisions()
 	ui.Scroll(c, func() {
 		if len(revisions) > 0 {
-			label(c, "修订", 11, p.Ink3)
+			label(c, i18n.T("ribbon.toolbar.trackChanges"), 11, p.Ink3)
 			for i, rev := range revisions {
 				ui.Key(c, "rev-"+strconv.Itoa(i), func() {
 					selectRev := func() {
@@ -405,13 +408,13 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 							s.revealWordSelection(v, selection)
 						}
 					}
-					tag := map[string]string{"ins": "插入", "del": "删除", "format": "格式"}[string(rev.Kind)]
+					tag := map[string]string{"ins": i18n.T("ribbon.toolbar.insert"), "del": i18n.T("ribbon.toolbar.delete"), "format": i18n.T("ribbon.toolbar.format")}[string(rev.Kind)]
 					wordReviewCard(c, s, rev.Author, wordReviewDate(rev.Date), tag+"  "+strings.ReplaceAll(rev.Text, "\n", " "), r.hasRevision && r.revisionID == rev.ID, wordAuthorColor(rev.Author), selectRev, func() {
-						if ui.Button(c, "接受").A11yLabel("接受修订").Text().Size(ui.Small).Clicked() {
+						if ui.Button(c, i18n.T("ribbon.toolbar.accept")).A11yLabel(i18n.T("word.review.acceptChange")).Text().Size(ui.Small).Clicked() {
 							e.ResolveRevision(rev.ID, false, true)
 							s.wordChanged(v)
 						}
-						if ui.Button(c, "拒绝").A11yLabel("拒绝修订").Text().Size(ui.Small).Clicked() {
+						if ui.Button(c, i18n.T("ribbon.toolbar.reject")).A11yLabel(i18n.T("word.review.rejectChange")).Text().Size(ui.Small).Clicked() {
 							e.ResolveRevision(rev.ID, false, false)
 							s.wordChanged(v)
 						}
@@ -420,10 +423,10 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 			}
 		}
 		if len(e.Document.Comments) > 0 && len(revisions) > 0 {
-			label(c, "批注", 11, p.Ink3)
+			label(c, i18n.T("ribbon.toolbar.comment"), 11, p.Ink3)
 		}
 		if len(revisions) == 0 && len(e.Document.Comments) == 0 {
-			label(c, "没有批注和修订", 12, p.Ink3)
+			label(c, i18n.T("word.review.noCommentsOrTrackedChanges"), 12, p.Ink3)
 		}
 		for _, comment := range e.Document.Comments {
 			if comment.Reply {
@@ -433,21 +436,21 @@ func (s *Shell) drawWordCommentCards(c *ui.Context, v *wordDocument) {
 				selected := r.hasComment && r.commentID == comment.ID
 				wordReviewCard(c, s, comment.Author, wordReviewDate(comment.Date), comment.Text, selected, wordAuthorColor(comment.Author),
 					func() { s.selectWordComment(v, comment.ID) }, func() {
-						if ui.Button(c, "答复").Text().Size(ui.Small).Clicked() {
+						if ui.Button(c, i18n.T("word.review.reply")).Text().Size(ui.Small).Clicked() {
 							r.commentID, r.commentReply, r.commentEdit, r.commentOpen, r.commentText = comment.ID, true, false, true, ""
 						}
-						resolve := "解决"
+						resolve := i18n.T("word.review.resolve")
 						if comment.Resolved {
-							resolve = "重新打开"
+							resolve = i18n.T("word.review.reopen")
 						}
 						if ui.Button(c, resolve).Text().Size(ui.Small).Clicked() {
 							e.ResolveComment(comment.ID, !comment.Resolved)
 							s.wordChanged(v)
 						}
-						if ui.Button(c, "编辑").Text().Size(ui.Small).Clicked() {
+						if ui.Button(c, i18n.T("word.review.edit")).Text().Size(ui.Small).Clicked() {
 							r.hasComment, r.commentID, r.commentReply, r.commentEdit, r.commentOpen, r.commentText = true, comment.ID, false, true, true, comment.Text
 						}
-						if ui.Button(c, "删除").Text().Size(ui.Small).Clicked() {
+						if ui.Button(c, i18n.T("ribbon.toolbar.delete")).Text().Size(ui.Small).Clicked() {
 							e.DeleteComment(comment.ID)
 							r.hasComment = false
 							s.wordChanged(v)
@@ -494,5 +497,5 @@ func wordReviewDate(value time.Time) string {
 	if value.IsZero() {
 		return ""
 	}
-	return value.Format("1月2日")
+	return value.Format(i18n.T("word.review.january2"))
 }

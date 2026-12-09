@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/pdfview"
 	"gooffice/internal/ui/widget"
@@ -41,7 +42,7 @@ func (s *Shell) findPDF(v *pdfDocument, query string) {
 				return
 			}
 			if err != nil {
-				widget.Toast("查找失败：" + err.Error())
+				widget.Toast(i18n.T("pdf.find.couldnTSearch") + err.Error())
 				return
 			}
 			v.Hits, v.Hit, v.findResultsQuery = hits, 0, query
@@ -71,7 +72,7 @@ func (s *Shell) drawPDFFind(c *ui.Context, v *pdfDocument, width float32) {
 		ui.Row(c, func() {
 			s.symbol(c, "find", 14, p.Ink3)
 			query := v.Query
-			field := ui.Input(c, &query).A11yLabel("在文档中查找").Placeholder("在文档中查找").Borderless().Width(min(150, width/3))
+			field := ui.Input(c, &query).A11yLabel(i18n.T("pdf.find.findInDocument")).Placeholder(i18n.T("pdf.find.findInDocument")).Borderless().Width(min(150, width/3))
 			if v.findFocus {
 				field.Focus().SelectAll()
 				v.findFocus = false
@@ -91,12 +92,12 @@ func (s *Shell) drawPDFFind(c *ui.Context, v *pdfDocument, width float32) {
 			}
 			status := ""
 			if len(v.Hits) > 0 {
-				status = fmt.Sprintf("第 %d / %d 处", v.Hit+1, len(v.Hits))
+				status = fmt.Sprintf(i18n.T("word.review.match"), v.Hit+1, len(v.Hits))
 			} else if v.findResultsQuery != "" {
-				status = "没有结果"
+				status = i18n.T("pdf.find.noResults")
 			}
 			label(c, status, 11.8, p.Ink3).NoWrap().Layout(layout.MinW(52))
-			for i, item := range [][2]string{{"上一个", "up"}, {"下一个", "down"}, {"关闭查找", "x"}} {
+			for i, item := range [][2]string{{i18n.T("pdf.find.previous"), "up"}, {i18n.T("pdf.find.next"), "down"}, {i18n.T("pdf.find.closeFind"), "x"}} {
 				box := ui.Row(c, func() { s.symbol(c, item[1], 14, p.Ink2) }, layout.Size(24, 26), layout.Center(), layout.Middle()).Radius(5)
 				if buttonHit(c, box, item[0], i < 2 && len(v.Hits) == 0, p.Hover).Clicked {
 					if i == 2 {
@@ -155,11 +156,11 @@ func (s *Shell) paintPDFText(l *paint.List, v *pdfDocument, pb pdfview.PageBox, 
 
 func copyPDFSelection(v *pdfDocument, write func(string)) {
 	if v.Session != nil && !v.Session.Security().Copy {
-		widget.Toast("此文档禁止复制")
+		widget.Toast(i18n.T("pdf.find.thisDocumentDoesNotAllowCopying"))
 		return
 	}
 	if v.Selection.Text != "" {
 		write(v.Selection.Text)
-		widget.Toast("已复制")
+		widget.Toast(i18n.T("pdf.find.copied"))
 	}
 }

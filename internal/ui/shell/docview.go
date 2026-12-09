@@ -13,6 +13,7 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/docview"
@@ -39,14 +40,16 @@ type wordPageSettings struct {
 	firstPage          bool
 }
 
-var wordViewCommands = map[string]string{
-	"d:view:page": "页面视图", "d:view:outline": "大纲", "d:view:read": "阅读模式", "d:view:web": "Web 版式",
-	"d:pagesetup": "页面设置…",
-}
+var wordViewCommands = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"d:view:page": i18n.T("ribbon.toolbar.printLayout"), "d:view:outline": i18n.T("ribbon.toolbar.outline"), "d:view:read": i18n.T("ribbon.toolbar.readMode"), "d:view:web": i18n.T("ribbon.toolbar.webLayout"),
+		"d:pagesetup": i18n.T("word.view.pageSetup"),
+	}
+})
 
 func (s *Shell) registerWordViews(add func(command.Command)) {
-	for _, key := range sortedWordKeys(wordViewCommands) {
-		add(command.Command{ID: key, Label: wordViewCommands[key], Enabled: s.wordReady, Checked: func() bool {
+	for _, key := range sortedWordKeys(wordViewCommands()) {
+		add(command.Command{ID: key, Label: wordViewCommands()[key], Enabled: s.wordReady, Checked: func() bool {
 			v := s.activeDocument()
 			return v != nil && key != "d:pagesetup" && v.mode == wordViewFor(key)
 		}, Run: func(string) {
@@ -112,7 +115,7 @@ func (s *Shell) drawWordReading(c *ui.Context, v *wordDocument) {
 			}
 		}, uilayout.Fill(), uilayout.Padding(geom.Insets{Top: 34, Bottom: 52, Left: 16, Right: 16}), uilayout.Gap(28)).Bg(bg)
 		ui.Row(c, func() {
-			if ui.Button(c, "阅读模式 · Esc 退出").Text().Clicked() {
+			if ui.Button(c, i18n.T("word.view.readModeEscToExit")).Text().Clicked() {
 				s.setWordView(v, wordPage)
 				c.Invalidate()
 			}
@@ -132,7 +135,7 @@ func (s *Shell) drawWordOutlineMode(c *ui.Context, v *wordDocument) {
 			for _, action := range []struct {
 				title string
 				delta int
-			}{{"提升级别", -1}, {"降低级别", 1}} {
+			}{{i18n.T("word.view.promote"), -1}, {i18n.T("word.view.demote"), 1}} {
 				if ui.Button(c, action.title).Size(ui.Small).Clicked() {
 					level := 1
 					found := false
@@ -153,11 +156,11 @@ func (s *Shell) drawWordOutlineMode(c *ui.Context, v *wordDocument) {
 					c.Invalidate()
 				}
 			}
-			if ui.Button(c, "展开全部").Size(ui.Small).Clicked() {
+			if ui.Button(c, i18n.T("word.view.expandAll")).Size(ui.Small).Clicked() {
 				clear(v.folded)
 				c.Invalidate()
 			}
-			if ui.Button(c, "折叠全部").Size(ui.Small).Clicked() {
+			if ui.Button(c, i18n.T("word.view.collapseAll")).Size(ui.Small).Clicked() {
 				for _, h := range e.Layout.Headings {
 					v.folded[minimal(h)] = true
 				}
@@ -186,7 +189,7 @@ func (s *Shell) drawWordOutlineMode(c *ui.Context, v *wordDocument) {
 						if v.folded[key] {
 							fold = "⊕"
 						}
-						if ui.Button(c, fold).Text().A11yLabel("折叠或展开 " + h.Text).Clicked() {
+						if ui.Button(c, fold).Text().A11yLabel(i18n.T("word.view.collapseOrExpand") + h.Text).Clicked() {
 							v.folded[key] = !v.folded[key]
 							c.Invalidate()
 						}
@@ -202,12 +205,17 @@ func (s *Shell) drawWordOutlineMode(c *ui.Context, v *wordDocument) {
 	}, uilayout.Grow(1), uilayout.MinH(0), uilayout.Pad(12)).Bg(p.Desk)
 }
 
-var wordPapers = []struct {
+var wordPapers = i18n.ByLocale(func() []struct {
 	name string
 	w, h float64
-}{
-	{"A4", 21, 29.7}, {"A3", 29.7, 42}, {"A5", 14.8, 21}, {"B5", 17.6, 25}, {"16 开", 18.4, 26}, {"Letter", 21.59, 27.94},
-}
+} {
+	return []struct {
+		name string
+		w, h float64
+	}{
+		{"A4", 21, 29.7}, {"A3", 29.7, 42}, {"A5", 14.8, 21}, {"B5", 17.6, 25}, {i18n.T("word.view.16K"), 18.4, 26}, {"Letter", 21.59, 27.94},
+	}
+})
 
 const twipsPerCM = 1440.0 / 2.54
 
@@ -227,16 +235,16 @@ func (s *Shell) changeWordPage(v *wordDocument, apply func(*docx.Section)) {
 
 func (s *Shell) openWordPageSettings(v *wordDocument, tab int) {
 	sec := v.editor.Document.Sections[v.editor.SectionIndex()]
-	out := wordPageSettings{open: true, tab: tab, paper: "自定义大小", orientation: "纵向",
+	out := wordPageSettings{open: true, tab: tab, paper: i18n.T("word.view.customSize"), orientation: i18n.T("word.view.portrait"),
 		width: wordCentimeters(sec.PageWTwips), height: wordCentimeters(sec.PageHTwips),
 		header: wordCentimeters(sec.HeaderTwips), footer: wordCentimeters(sec.FooterTwips), firstPage: sec.TitlePg}
 	if sec.Landscape {
-		out.orientation = "横向"
+		out.orientation = i18n.T("word.view.landscape")
 	}
 	for i, n := range sec.Margins {
 		out.margins[i] = wordCentimeters(n)
 	}
-	for _, paper := range wordPapers {
+	for _, paper := range wordPapers() {
 		if math.Abs(float64(sec.PageWTwips)/twipsPerCM-paper.w) < .05 && math.Abs(float64(sec.PageHTwips)/twipsPerCM-paper.h) < .05 {
 			out.paper = paper.name
 			break
@@ -250,19 +258,19 @@ func (s *Shell) drawWordPageSettings(c *ui.Context, v *wordDocument) {
 	if !p.open {
 		return
 	}
-	widget.DialogWithTab(c, &widget.DialogSpec{Title: "页面设置", Width: 520, Centered: true, Tabs: []string{"页边距", "纸张", "版式"},
+	widget.DialogWithTab(c, &widget.DialogSpec{Title: i18n.T("word.view.pageSetup2"), Width: 520, Centered: true, Tabs: []string{i18n.T("ribbon.toolbar.margins"), i18n.T("word.view.paper"), i18n.T("ribbon.toolbar.layout")},
 		Body: func(c *ui.Context, tab int) {
 			ui.Column(c, func() {
 				switch tab {
 				case 1:
 					var papers []string
-					for _, paper := range wordPapers {
+					for _, paper := range wordPapers() {
 						papers = append(papers, paper.name)
 					}
-					papers = append(papers, "自定义大小")
-					wordField(c, "纸张大小", func() {
-						if ui.Select(c, &p.paper, wordOptions(papers, nil)).A11yLabel("纸张大小").Layout(uilayout.Stretch()).Changed() {
-							for _, paper := range wordPapers {
+					papers = append(papers, i18n.T("word.view.customSize"))
+					wordField(c, i18n.T("ribbon.toolbar.size2"), func() {
+						if ui.Select(c, &p.paper, wordOptions(papers, nil)).A11yLabel(i18n.T("ribbon.toolbar.size2")).Layout(uilayout.Stretch()).Changed() {
+							for _, paper := range wordPapers() {
 								if paper.name == p.paper {
 									p.width, p.height = fmt.Sprint(paper.w), fmt.Sprint(paper.h)
 									break
@@ -271,17 +279,26 @@ func (s *Shell) drawWordPageSettings(c *ui.Context, v *wordDocument) {
 						}
 					})
 					ui.Row(c, func() {
-						wordTextField(c, "宽度（厘米）", &p.width)
-						wordTextField(c, "高度（厘米）", &p.height)
+						wordTextField(c, i18n.T("word.view.widthCm"), &p.width)
+						wordTextField(c, i18n.T("word.view.heightCm"), &p.height)
 					}, uilayout.Gap(12))
 				case 2:
-					ui.Checkbox(c, "首页不同", &p.firstPage)
-					ui.Row(c, func() { wordTextField(c, "页眉距边界", &p.header); wordTextField(c, "页脚距边界", &p.footer) }, uilayout.Gap(12))
+					ui.Checkbox(c, i18n.T("word.insert.differentFirstPage"), &p.firstPage)
+					ui.Row(c, func() {
+						wordTextField(c, i18n.T("word.view.headerFromEdge"), &p.header)
+						wordTextField(c, i18n.T("word.view.footerFromEdge"), &p.footer)
+					}, uilayout.Gap(12))
 				default:
-					label(c, "页边距（厘米）", 13, s.palette().Ink2)
-					ui.Row(c, func() { wordTextField(c, "上", &p.margins[0]); wordTextField(c, "下", &p.margins[2]) }, uilayout.Gap(12))
-					ui.Row(c, func() { wordTextField(c, "左", &p.margins[3]); wordTextField(c, "右", &p.margins[1]) }, uilayout.Gap(12))
-					wordSelectField(c, "方向", &p.orientation, ui.Opts("纵向", "横向"))
+					label(c, i18n.T("word.view.marginsCm"), 13, s.palette().Ink2)
+					ui.Row(c, func() {
+						wordTextField(c, i18n.T("word.view.top"), &p.margins[0])
+						wordTextField(c, i18n.T("word.view.bottom"), &p.margins[2])
+					}, uilayout.Gap(12))
+					ui.Row(c, func() {
+						wordTextField(c, i18n.T("word.view.left"), &p.margins[3])
+						wordTextField(c, i18n.T("word.view.right"), &p.margins[1])
+					}, uilayout.Gap(12))
+					wordSelectField(c, i18n.T("word.view.orientation"), &p.orientation, ui.Opts(i18n.T("word.view.portrait"), i18n.T("word.view.landscape")))
 				}
 			}, uilayout.Pad(16), uilayout.Gap(10))
 		}, OnOK: func() bool {
@@ -290,13 +307,13 @@ func (s *Shell) drawWordPageSettings(c *ui.Context, v *wordDocument) {
 			for i, n := range p.margins {
 				m[i] = max(0, wordTwips(n))
 			}
-			landscape := p.orientation == "横向"
+			landscape := p.orientation == i18n.T("word.view.landscape")
 			pw, ph := w, h
 			if landscape && pw < ph {
 				pw, ph = ph, pw
 			}
 			if pw-m[1]-m[3] < 400 || ph-m[0]-m[2] < 400 || w > 100000 || h > 100000 {
-				widget.Toast("纸张尺寸须大于页边距")
+				widget.Toast(i18n.T("word.view.theMarginsMustFitWithinThePaperSize"))
 				return false
 			}
 			s.changeWordPage(v, func(sec *docx.Section) {
@@ -320,28 +337,28 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 	}
 	tab := 0
 	switch title {
-	case "水印":
+	case i18n.T("ribbon.toolbar.watermark"):
 		s.wordWatermarkMenu(c, v, bounds)
 		return true
-	case "背景":
+	case i18n.T("ribbon.toolbar.background"):
 		s.wordBackgroundMenu(c, v, bounds)
 		return true
-	case "页边距":
+	case i18n.T("ribbon.toolbar.margins"):
 		for _, margin := range []struct {
 			label                string
 			vertical, horizontal float64
-		}{{"普通", 2.54, 3.18}, {"窄", 1.27, 1.27}, {"适中", 2.54, 1.91}, {"宽", 2.54, 5.08}} {
+		}{{i18n.T("ribbon.toolbar.normal"), 2.54, 3.18}, {i18n.T("word.view.narrow"), 1.27, 1.27}, {i18n.T("word.view.moderate"), 2.54, 1.91}, {i18n.T("word.view.wide"), 2.54, 5.08}} {
 			add(margin.label, func(sec *docx.Section) {
 				v, h := int(math.Round(margin.vertical*twipsPerCM)), int(math.Round(margin.horizontal*twipsPerCM))
 				sec.Margins = [4]int{v, h, v, h}
 			})
 		}
-	case "纸张方向":
-		add("纵向", func(sec *docx.Section) { sec.Landscape = false })
-		add("横向", func(sec *docx.Section) { sec.Landscape = true })
-	case "纸张大小":
+	case i18n.T("ribbon.toolbar.orientation"):
+		add(i18n.T("word.view.portrait"), func(sec *docx.Section) { sec.Landscape = false })
+		add(i18n.T("word.view.landscape"), func(sec *docx.Section) { sec.Landscape = true })
+	case i18n.T("ribbon.toolbar.size2"):
 		tab = 1
-		for _, paper := range wordPapers {
+		for _, paper := range wordPapers() {
 			add(paper.name, func(sec *docx.Section) {
 				sec.PageWTwips, sec.PageHTwips = int(math.Round(paper.w*twipsPerCM)), int(math.Round(paper.h*twipsPerCM))
 			})
@@ -349,7 +366,7 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 	default:
 		return false
 	}
-	items = append(items, widget.MenuItem{Label: "自定义设置…", Run: func() { s.openWordPageSettings(v, tab); c.Invalidate() }})
+	items = append(items, widget.MenuItem{Label: i18n.T("word.view.customSettings"), Run: func() { s.openWordPageSettings(v, tab); c.Invalidate() }})
 	widget.OpenMenu(c, title, items, geom.Pt(bounds.X, bounds.Y+bounds.H+3))
 	return true
 }
@@ -370,7 +387,7 @@ func wordViewTitle(i int) wordViewMode {
 func wordDocumentDefaultName(title string) string {
 	name := strings.TrimSpace(title)
 	if name == "" {
-		name = "未命名文字文档"
+		name = i18n.T("word.view.untitledDocument")
 	}
 	if !strings.HasSuffix(strings.ToLower(name), ".docx") {
 		name += ".docx"

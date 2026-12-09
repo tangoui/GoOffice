@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/video"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/pptmedia"
 	"gooffice/internal/core/workspace"
@@ -87,7 +88,7 @@ func (m *pptShowMedia) play(asset pptx.MediaAsset, id string, draw, loop bool) (
 		if m.post != nil {
 			m.post(func() {
 				if event.Err != nil {
-					m.clipError = "媒体播放失败：" + event.Err.Error()
+					m.clipError = i18n.T("slides.media_show.couldnTPlayMedia") + event.Err.Error()
 				}
 			})
 		}
@@ -123,7 +124,7 @@ func (m *pptShowMedia) toggle(clip pptx.SlideMedia) {
 	}
 	player, err := m.play(clip.Asset, fmt.Sprintf("visit-%d-clip-%d", m.visit, id), clip.Kind == pptx.VideoMedia, false)
 	if err != nil {
-		m.clipError = "媒体播放失败：" + err.Error()
+		m.clipError = i18n.T("slides.media_show.couldnTPlayMedia") + err.Error()
 		return
 	}
 	if m.players == nil {
@@ -156,7 +157,7 @@ func (m *pptShowMedia) sync(s *Shell, v *pptDocument, show *pptShowState) {
 		if asset := page.TransitionAudio(); asset.Extension != "" {
 			player, err := m.play(asset, fmt.Sprintf("visit-%d-transition", m.visit), false, t.Sound.Loop)
 			if err != nil {
-				m.clipError = "切换声音播放失败：" + err.Error()
+				m.clipError = i18n.T("slides.media_show.couldnTPlayTheTransitionSound") + err.Error()
 			} else {
 				m.transition, m.transitionLoop = player, t.Sound.Loop
 			}
@@ -207,12 +208,12 @@ func (s *Shell) drawPPTShowMedia(c *ui.Context, v *pptDocument, show *pptShowSta
 	ui.Row(c, func() {
 		for _, clip := range buttons {
 			player := m.players[clip.Picture.ID]
-			action := "播放"
+			action := i18n.T("slides.anim.play")
 			var position string
 			if player != nil {
 				state := player.State()
 				if !state.Paused && state.Phase != video.Ended && state.Phase != video.Failed {
-					action = "暂停"
+					action = i18n.T("slides.media_show.pause")
 				}
 				if state.Phase == video.Ready {
 					at := int(state.Position.Seconds())
@@ -261,7 +262,7 @@ func (s *Shell) togglePPTNarration(v *pptDocument, m *pptShowMedia, page *pptx.S
 				return
 			}
 			if err != nil {
-				m.clipError = "无法录制旁白：" + err.Error()
+				m.clipError = i18n.T("slides.media_show.couldnTRecordNarration") + err.Error()
 			} else {
 				m.record, m.recordAt, m.recordPage = rec, time.Now(), page
 				m.clipError = ""
@@ -285,17 +286,17 @@ func (s *Shell) finishPPTNarration(v *pptDocument, m *pptShowMedia) {
 		m.app.Post(func() {
 			m.recordingBusy = false
 			if err != nil {
-				m.clipError = "保存旁白失败：" + strings.TrimSpace(err.Error())
+				m.clipError = i18n.T("slides.media_show.couldnTSaveNarration") + strings.TrimSpace(err.Error())
 				widget.Toast(m.clipError)
 			} else if slices.Contains(v.p.Slides, page) && slices.Contains(s.ws.Docs(), m.tab) {
 				v.viewFor(page).Checkpoint()
-				if err := page.SetNarration("录制旁白.wav", data); err != nil {
-					widget.Toast("保存旁白失败：" + err.Error())
+				if err := page.SetNarration(i18n.T("slides.media_show.recordedNarrationWav"), data); err != nil {
+					widget.Toast(i18n.T("slides.media_show.couldnTSaveNarration") + err.Error())
 				} else {
 					m.tab.Dirty = true
 					v.versions[page]++
 					delete(v.thumbs, page)
-					widget.Toast("旁白已加入幻灯片")
+					widget.Toast(i18n.T("slides.media_show.narrationAddedToTheSlide"))
 				}
 			}
 			if m.post != nil {
@@ -324,8 +325,8 @@ func (s *Shell) finishPPTShowMedia(v *pptDocument, show *pptShowState) {
 			return
 		}
 		choice, err := dialog.Message(m.app, dialog.MessageOptions{Parent: s.pptSave.media.surface,
-			Title: "保存排练计时", Message: fmt.Sprintf("将这次记录的 %d 张幻灯片时长用于自动放映和视频导出？", len(times)),
-			Buttons: []string{"保存计时", "舍弃"}})
+			Title: i18n.T("slides.media_show.saveRehearsedTimings"), Message: fmt.Sprintf(i18n.T("slides.media_show.useTheRecordedTimingsForSlidesInAutomatic"), len(times)),
+			Buttons: []string{i18n.T("slides.media_show.saveTimings"), i18n.T("slides.media_show.discard")}})
 		if err != nil || choice != 0 {
 			return
 		}
@@ -337,6 +338,6 @@ func (s *Shell) finishPPTShowMedia(v *pptDocument, show *pptShowState) {
 			}
 		}
 		v.changed(m.tab)
-		widget.Toast("排练计时已保存到演示文稿")
+		widget.Toast(i18n.T("slides.media_show.rehearsedTimingsSavedToThePresentation"))
 	})
 }

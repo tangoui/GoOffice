@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/command"
@@ -23,7 +24,9 @@ import (
 	"gooffice/internal/ui/widget"
 )
 
-var pptTransitions = map[string]string{"无": "", "淡出": "fade", "推入": "push", "擦除": "wipe", "缩放": "zoom"}
+var pptTransitions = i18n.ByLocale(func() map[string]string {
+	return map[string]string{i18n.T("ribbon.toolbar.none"): "", i18n.T("ribbon.toolbar.fade"): "fade", i18n.T("ribbon.toolbar.push"): "push", i18n.T("ribbon.toolbar.wipe"): "wipe", i18n.T("ribbon.toolbar.zoom2"): "zoom"}
+})
 
 type pptAnimationState struct {
 	showPresenter     bool
@@ -48,32 +51,32 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 			},
 			Checked: func() bool { v := s.activePPT(); return v != nil && id == "apane" && v.anim.pane }})
 	}
-	register("apane", "动画窗格", func(v *pptDocument) { v.anim.pane = !v.anim.pane })
-	register("aprev", "预览效果", func(v *pptDocument) { v.previewAnimation() })
-	register("tprev", "预览切换", func(v *pptDocument) { v.anim.transition = time.Now() })
-	register("anim", "动画效果", func(v *pptDocument) { v.anim.pane = true })
-	register("trans", "切换效果", func(v *pptDocument) { v.anim.transition = time.Now() })
-	register("adel", "删除动画", func(v *pptDocument) {
+	register("apane", i18n.T("ribbon.toolbar.animationPane"), func(v *pptDocument) { v.anim.pane = !v.anim.pane })
+	register("aprev", i18n.T("ribbon.toolbar.previewEffect"), func(v *pptDocument) { v.previewAnimation() })
+	register("tprev", i18n.T("slides.anim.previewTransition"), func(v *pptDocument) { v.anim.transition = time.Now() })
+	register("anim", i18n.T("slides.anim.animationEffect"), func(v *pptDocument) { v.anim.pane = true })
+	register("trans", i18n.T("slides.anim.transitionEffect"), func(v *pptDocument) { v.anim.transition = time.Now() })
+	register("adel", i18n.T("ribbon.toolbar.removeAnimation"), func(v *pptDocument) {
 		if v.removeAnimation() {
 			v.changed(s.ws.Active())
 		}
 	})
-	register("transall", "应用到全部", func(v *pptDocument) {
+	register("transall", i18n.T("ribbon.toolbar.applyToAll"), func(v *pptDocument) {
 		v.recordDeck()
 		for _, slide := range v.p.Slides {
 			if err := slide.CopyTransitionEffect(v.current()); err != nil {
-				widget.Toast("无法应用切换设置：" + err.Error())
+				widget.Toast(i18n.T("slides.anim.couldnTApplyTransitionSettings") + err.Error())
 				break
 			}
 		}
 		v.changed(s.ws.Active())
 	})
-	register("play", "从头开始", func(v *pptDocument) { s.startPPTShow(v, 0, false) })
-	register("playcur", "当页开始", func(v *pptDocument) { s.startPPTShow(v, v.index, false) })
-	register("speaker", "演讲者视图", func(v *pptDocument) { s.startPPTShow(v, v.index, true) })
-	register("showset", "放映设置", func(v *pptDocument) { v.anim.settings = true })
+	register("play", i18n.T("ribbon.toolbar.fromBeginning"), func(v *pptDocument) { s.startPPTShow(v, 0, false) })
+	register("playcur", i18n.T("ribbon.toolbar.fromCurrentSlide"), func(v *pptDocument) { s.startPPTShow(v, v.index, false) })
+	register("speaker", i18n.T("ribbon.toolbar.presenterView"), func(v *pptDocument) { s.startPPTShow(v, v.index, true) })
+	register("showset", i18n.T("ribbon.toolbar.setUpSlideShow"), func(v *pptDocument) { v.anim.settings = true })
 	s.registerPPTMedia(register)
-	for title, value := range pptTransitions {
+	for title, value := range pptTransitions() {
 		register("trans:"+title, title, func(v *pptDocument) {
 			v.view().Checkpoint()
 			if value == "" {
@@ -93,7 +96,7 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 			v.anim.transition = time.Now()
 		})
 	}
-	for _, item := range slideview.Effects {
+	for _, item := range slideview.Effects() {
 		register("anim:"+item.Label, item.Label, func(v *pptDocument) {
 			if v.setAnimation(item) {
 				v.changed(s.ws.Active())
@@ -113,7 +116,7 @@ func (v *pptDocument) animation() []pptx.Effect {
 func (v *pptDocument) setAnimation(item slideview.Effect) bool {
 	view := v.view()
 	if len(view.Selected) == 0 {
-		widget.Toast("先选中幻灯片上的对象，再选动画效果")
+		widget.Toast(i18n.T("slides.anim.selectAnObjectOnTheSlideThenChoose"))
 		return false
 	}
 	view.Checkpoint()
@@ -152,7 +155,7 @@ func (v *pptDocument) removeAnimation() bool {
 }
 func (v *pptDocument) previewAnimation() {
 	if len(v.animation()) == 0 {
-		widget.Toast("本页没有动画")
+		widget.Toast(i18n.T("slides.anim.noAnimationsOnThisSlide"))
 		return
 	}
 	v.anim.preview = slideview.NewPreview(v.current(), time.Now().Add(120*time.Millisecond))
@@ -202,18 +205,18 @@ func (s *Shell) drawPPTAnimation(c *ui.Context, tab *workspace.Doc, v *pptDocume
 	mark := func() { v.changed(tab); c.Invalidate() }
 	ui.Column(c, func() {
 		ui.Row(c, func() {
-			label(c, "动画窗格", 13, p.Ink).Layout(layout.Grow(1))
-			button("关闭", "x", true, func(geom.Rect) { v.anim.pane = false })
+			label(c, i18n.T("ribbon.toolbar.animationPane"), 13, p.Ink).Layout(layout.Grow(1))
+			button(i18n.T("shell.commands.close"), "x", true, func(geom.Rect) { v.anim.pane = false })
 		}, layout.H(43), layout.Middle(), layout.PadVH(0, 10))
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {
-			button("播放", "play", true, func(geom.Rect) { v.previewAnimation() })
-			button("＋ 添加效果", "", len(v.view().Selected) > 0, func(r geom.Rect) { s.openPPTAnimationMenu(c, r, "添加效果") })
+			button(i18n.T("slides.anim.play"), "play", true, func(geom.Rect) { v.previewAnimation() })
+			button(i18n.T("slides.anim.addEffect"), "", len(v.view().Selected) > 0, func(r geom.Rect) { s.openPPTAnimationMenu(c, r, i18n.T("slides.anim.addEffect2")) })
 		}, layout.H(42), layout.Gap(6), layout.PadVH(0, 10), layout.Middle())
 		ui.Div(c, layout.H(1)).Bg(p.Hair)
 		ui.Scroll(c, func() {
 			if len(effects) == 0 {
-				label(c, "本页还没有动画。选中对象后在“动画”选项卡里选一种效果。", 12, p.Ink3)
+				label(c, i18n.T("slides.anim.noAnimationsOnThisSlideYetSelectAn"), 12, p.Ink3)
 			}
 			for i, e := range effects {
 				name := pptShapeName(v.view().Shape(e.Shape))
@@ -256,36 +259,36 @@ func (s *Shell) drawPPTAnimation(c *ui.Context, tab *workspace.Doc, v *pptDocume
 			}
 			ui.Column(c, func() {
 				var effectsMenu []widget.MenuItem
-				for _, option := range slideview.Effects {
+				for _, option := range slideview.Effects() {
 					effectsMenu = append(effectsMenu, widget.MenuItem{Label: option.Label, Run: func() {
 						v.changeEffect(i, func(e *pptx.Effect) { e.Kind, e.Preset = option.Kind, option.Preset })
 						mark()
 					}})
 				}
-				opts("效果", slideview.EffectLabel(effect), effectsMenu)
+				opts(i18n.T("word.commands.effects"), slideview.EffectLabel(effect), effectsMenu)
 				var trigger []widget.MenuItem
 				for _, id := range []string{"onClick", "withPrev", "afterPrev"} {
 					trigger = append(trigger, widget.MenuItem{Label: pptTriggerName(id),
 						Run: func() { v.changeEffect(i, func(e *pptx.Effect) { e.Trigger = id }); mark() }})
 				}
-				opts("开始", pptTriggerName(effect.Trigger), trigger)
+				opts(i18n.T("slides.anim.home"), pptTriggerName(effect.Trigger), trigger)
 				var duration []widget.MenuItem
 				for _, ms := range []int{300, 500, 800, 1200} {
-					duration = append(duration, widget.MenuItem{Label: fmt.Sprintf("%.1f 秒", float64(ms)/1000), Run: func() { v.changeEffect(i, func(e *pptx.Effect) { e.DurMs = ms }); mark() }})
+					duration = append(duration, widget.MenuItem{Label: fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000), Run: func() { v.changeEffect(i, func(e *pptx.Effect) { e.DurMs = ms }); mark() }})
 				}
-				opts("速度", fmt.Sprintf("%.1f 秒", float64(effect.DurMs)/1000), duration)
+				opts(i18n.T("slides.anim.speed"), fmt.Sprintf(i18n.T("slides.anim.s"), float64(effect.DurMs)/1000), duration)
 				ui.Row(c, func() {
-					button("上移", "up", i > 0, func(geom.Rect) {
+					button(i18n.T("ribbon.toolbar.moveUp"), "up", i > 0, func(geom.Rect) {
 						if v.moveAnimation(i, i-1) {
 							mark()
 						}
 					})
-					button("下移", "down", i < len(effects)-1, func(geom.Rect) {
+					button(i18n.T("ribbon.toolbar.moveDown"), "down", i < len(effects)-1, func(geom.Rect) {
 						if v.moveAnimation(i, i+1) {
 							mark()
 						}
 					})
-					button("删除", "trash", true, func(geom.Rect) {
+					button(i18n.T("ribbon.toolbar.delete"), "trash", true, func(geom.Rect) {
 						v.view().Checkpoint()
 						v.current().Timing.Effects = slices.Delete(v.animation(), i, i+1)
 						v.current().Touch()
@@ -319,47 +322,47 @@ func (s *Shell) drawPPTAnimation(c *ui.Context, tab *workspace.Doc, v *pptDocume
 func pptTriggerName(id string) string {
 	switch id {
 	case "withPrev":
-		return "与上一动画同时"
+		return i18n.T("slides.anim.withPrevious")
 	case "afterPrev":
-		return "在上一动画之后"
+		return i18n.T("slides.anim.afterPrevious")
 	}
-	return "单击时"
+	return i18n.T("slides.anim.onClick")
 }
 func pptShapeName(s pptx.Shape) string {
 	switch s := s.(type) {
 	case *pptx.SpShape:
 		chars := []rune(strings.ReplaceAll(s.Text.PlainText(), "\n", " "))
 		if len(chars) > 0 {
-			return "文本框：" + string(chars[:min(12, len(chars))])
+			return i18n.T("slides.anim.textBox") + string(chars[:min(12, len(chars))])
 		}
 		return s.Name
 	case *pptx.Pic:
-		return "图片"
+		return i18n.T("ribbon.toolbar.pictures")
 	case *pptx.GraphicFrame:
 		if s.Table != nil {
-			return "表格"
+			return i18n.T("ribbon.toolbar.table")
 		}
-		return "图表"
+		return i18n.T("ribbon.toolbar.chart")
 	case *pptx.Group:
-		return "组合"
+		return i18n.T("slides.anim.group")
 	}
-	return "对象"
+	return i18n.T("slides.anim.object")
 }
 
 func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePPT()
 	var items []widget.MenuItem
 	switch title {
-	case "添加效果", "更多样式":
-		for _, category := range []struct{ id, label string }{{"entr", "进入"}, {"emph", "强调"}, {"exit", "退出"}} {
+	case i18n.T("slides.anim.addEffect2"), i18n.T("word.commands.moreStyles"):
+		for _, category := range []struct{ id, label string }{{"entr", i18n.T("slides.anim.entrance")}, {"emph", i18n.T("slides.anim.emphasis")}, {"exit", i18n.T("slides.anim.exit")}} {
 			items = append(items, widget.MenuItem{Label: category.label, Header: true})
-			for _, e := range slideview.Effects {
+			for _, e := range slideview.Effects() {
 				if e.Kind == category.id {
 					items = append(items, widget.MenuItem{Label: e.Label, Run: func() { s.run(c, "p:anim:"+e.Label) }})
 				}
 			}
 		}
-	case "效果选项", "速度 0.7 秒":
+	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("ribbon.toolbar.duration07S"):
 		if v.current().Transition == nil {
 			return true
 		}
@@ -373,13 +376,13 @@ func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) b
 				c.Invalidate()
 			}
 		}
-		if title == "效果选项" {
-			for _, item := range []struct{ label, id string }{{"自右侧", "l"}, {"自左侧", "r"}, {"自底部", "u"}, {"自顶部", "d"}} {
+		if title == i18n.T("ribbon.toolbar.effectOptions") {
+			for _, item := range []struct{ label, id string }{{i18n.T("slides.anim.fromRight"), "l"}, {i18n.T("slides.anim.fromLeft"), "r"}, {i18n.T("slides.anim.fromBottom"), "u"}, {i18n.T("slides.anim.fromTop"), "d"}} {
 				items = append(items, widget.MenuItem{Label: item.label, Run: update(func(t *pptx.Transition) { t.Direction = item.id })})
 			}
 		} else {
 			for _, ms := range []int{300, 500, 700, 1200, 2000} {
-				items = append(items, widget.MenuItem{Label: fmt.Sprintf("%.1f 秒", float64(ms)/1000), Run: update(func(t *pptx.Transition) { t.DurMs = ms })})
+				items = append(items, widget.MenuItem{Label: fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000), Run: update(func(t *pptx.Transition) { t.DurMs = ms })})
 			}
 		}
 	default:
@@ -393,36 +396,36 @@ func (s *Shell) drawPPTShowSettings(c *ui.Context, v *pptDocument) {
 	if !v.anim.settings {
 		return
 	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "设置放映方式", Width: 440, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("slides.anim.setUpSlideShow"), Width: 440, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
-		label(c, "放映类型", 13, p.Ink)
+		label(c, i18n.T("slides.anim.showType"), 13, p.Ink)
 		if v.anim.showMode == "" {
 			v.anim.showMode = "speaker"
 		}
 		ui.RadioGroup(c, &v.anim.showMode, []ui.Option{
-			{Label: "演讲者放映（全屏幕）", Value: "speaker"},
-			{Label: "展台自动循环放映", Value: "kiosk"},
+			{Label: i18n.T("slides.anim.presentedByASpeakerFullScreen"), Value: "speaker"},
+			{Label: i18n.T("slides.anim.browsedAtAKioskLoopContinuously"), Value: "kiosk"},
 		})
-		label(c, "放映选项", 13, p.Ink)
+		label(c, i18n.T("slides.anim.showOptions"), 13, p.Ink)
 		loop := v.flags["ploop"]
-		if ui.Checkbox(c, "循环放映，按 Esc 键终止", &loop).Changed() {
+		if ui.Checkbox(c, i18n.T("slides.anim.loopContinuouslyUntilEsc"), &loop).Changed() {
 			v.flags["ploop"] = loop
 		}
-		label(c, "多显示器", 13, p.Ink)
-		options := []ui.Option{{Label: "主显示器", Value: ""}}
+		label(c, i18n.T("slides.anim.multipleMonitors"), 13, p.Ink)
+		options := []ui.Option{{Label: i18n.T("slides.anim.primaryMonitor"), Value: ""}}
 		if s.pptDisplays != nil {
 			for i, display := range s.pptDisplays() {
 				if i > 0 {
 					name := display.Name
 					if name == "" {
-						name = fmt.Sprintf("显示器 %d", i+1)
+						name = fmt.Sprintf(i18n.T("slides.anim.monitor"), i+1)
 					}
 					options = append(options, ui.Option{Label: name, Value: display.ID})
 				}
 			}
 		}
 		ui.Select(c, &v.anim.display, options)
-		ui.Checkbox(c, "显示演讲者视图", &v.anim.showPresenter)
+		ui.Checkbox(c, i18n.T("slides.anim.usePresenterView"), &v.anim.showPresenter)
 	}, OnOK: func() bool { return true }}, &v.anim.settings)
 }
 

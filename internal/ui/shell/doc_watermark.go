@@ -8,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	wordlayout "gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
@@ -20,22 +21,22 @@ type wordWatermark struct {
 
 func (s *Shell) wordWatermarkMenu(c *ui.Context, v *wordDocument, bounds geom.Rect) {
 	current := v.editor.Document.Watermark(v.editor.SectionIndex(), -1)
-	items := []widget.MenuItem{{Label: "预设水印", Disabled: true}}
-	for _, text := range []string{"机密", "严禁复制", "草稿", "样本", "内部资料"} {
+	items := []widget.MenuItem{{Label: i18n.T("word.watermark.presetWatermarks"), Disabled: true}}
+	for _, text := range []string{i18n.T("word.watermark.confidential"), i18n.T("word.watermark.doNotCopy"), i18n.T("word.watermark.draft"), i18n.T("word.watermark.sample"), i18n.T("word.watermark.internalUseOnly")} {
 		items = append(items, widget.MenuItem{Label: text, Icon: "water", Checked: current.Text == text, Run: func() {
 			s.applyWordWatermark(v, -1, docx.Watermark{Text: text, Color: "1F2328", Diagonal: true})
 		}})
 	}
 	items = append(items, widget.MenuItem{Separator: true},
-		widget.MenuItem{Label: "自定义水印…", Run: func() {
+		widget.MenuItem{Label: i18n.T("word.watermark.customWatermark"), Run: func() {
 			text := current.Text
 			if text == "" {
-				text = "内部资料 请勿外传"
+				text = i18n.T("word.watermark.internalUseOnlyDoNotDistribute")
 			}
-			v.watermark = wordWatermark{open: true, text: text, color: "1F2328", orientation: "倾斜", scope: "整篇文档"}
+			v.watermark = wordWatermark{open: true, text: text, color: "1F2328", orientation: i18n.T("ribbon.toolbar.italic"), scope: i18n.T("word.watermark.entireDocument")}
 		}},
-		widget.MenuItem{Label: "删除水印", Icon: "trash", Run: func() { s.applyWordWatermark(v, -1, docx.Watermark{}) }})
-	widget.OpenMenu(c, "水印", items, geom.Pt(bounds.X, bounds.Bottom()+3))
+		widget.MenuItem{Label: i18n.T("word.watermark.removeWatermark"), Icon: "trash", Run: func() { s.applyWordWatermark(v, -1, docx.Watermark{}) }})
+	widget.OpenMenu(c, i18n.T("ribbon.toolbar.watermark"), items, geom.Pt(bounds.X, bounds.Bottom()+3))
 }
 
 func (s *Shell) applyWordWatermark(v *wordDocument, block int, value docx.Watermark) bool {
@@ -52,32 +53,32 @@ func (s *Shell) applyWordWatermark(v *wordDocument, block int, value docx.Waterm
 
 func (s *Shell) drawWordWatermark(c *ui.Context, v *wordDocument) {
 	w := &v.watermark
-	widget.Dialog(c, &widget.DialogSpec{Title: "自定义水印", Width: 420, Centered: true,
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.watermark.customWatermark2"), Width: 420, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				wordTextField(c, "文字", &w.text)
-				wordSelectField(c, "颜色", &w.color, wordOptions([]string{"E5484D", "1F2328", "2B6CF0"}, []string{"浅红", "浅灰", "浅蓝"}))
-				wordSelectField(c, "版式", &w.orientation, wordOptions([]string{"倾斜", "水平"}, nil))
-				wordSelectField(c, "应用于", &w.scope, wordOptions([]string{"整篇文档", "当前页"}, nil))
+				wordTextField(c, i18n.T("word.watermark.text"), &w.text)
+				wordSelectField(c, i18n.T("word.appearance.color"), &w.color, wordOptions([]string{"E5484D", "1F2328", "2B6CF0"}, []string{i18n.T("word.watermark.lightRed"), i18n.T("word.appearance.lightGray"), i18n.T("word.appearance.lightBlue")}))
+				wordSelectField(c, i18n.T("ribbon.toolbar.layout"), &w.orientation, wordOptions([]string{i18n.T("ribbon.toolbar.italic"), i18n.T("word.watermark.horizontal")}, nil))
+				wordSelectField(c, i18n.T("word.watermark.applyTo"), &w.scope, wordOptions([]string{i18n.T("word.watermark.entireDocument"), i18n.T("word.watermark.currentPage")}, nil))
 			}, layout.Pad(16), layout.Gap(8))
 		},
 		OnOK: func() bool {
 			text := strings.TrimSpace(w.text)
 			if text == "" {
-				widget.Toast("请输入水印文字")
+				widget.Toast(i18n.T("word.watermark.enterWatermarkText"))
 				return false
 			}
 			block := -1
-			if w.scope == "当前页" {
+			if w.scope == i18n.T("word.watermark.currentPage") {
 				if pages := v.pages(); len(pages) > 0 {
 					block = watermarkBlock(pages[min(v.page, len(pages)-1)])
 				}
 				if block < 0 {
-					widget.Toast("未找到当前页的正文段落")
+					widget.Toast(i18n.T("word.watermark.noBodyParagraphsFoundOnTheCurrentPage"))
 					return false
 				}
 			}
-			return s.applyWordWatermark(v, block, docx.Watermark{Text: text, Color: w.color, Diagonal: w.orientation == "倾斜"})
+			return s.applyWordWatermark(v, block, docx.Watermark{Text: text, Color: w.color, Diagonal: w.orientation == i18n.T("ribbon.toolbar.italic")})
 		},
 	}, &w.open)
 }

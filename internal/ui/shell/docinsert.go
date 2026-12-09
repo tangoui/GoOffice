@@ -16,6 +16,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	uilayout "github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/workspace"
@@ -68,35 +69,37 @@ func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
 	}
 	v := s.activeDocument()
 	if table, _, _ := v.editor.TableAtCaret(); table != nil {
-		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "表格工具", Items: ribbon.Contextual(kind.DOC, "表格工具")})
+		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "ribbon.tab.tableTools", Items: ribbon.Contextual(kind.DOC, "ribbon.tab.tableTools")})
 	}
 	if v.insert.image != nil {
-		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "图片工具", Items: ribbon.Contextual(kind.DOC, "图片工具")})
+		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "ribbon.tab.pictureTools", Items: ribbon.Contextual(kind.DOC, "ribbon.tab.pictureTools")})
 	}
 	if !slices.ContainsFunc(tabs, func(t ribbon.Tab) bool { return t.Name == tab.RibbonTab }) {
-		tab.RibbonTab = "开始"
+		tab.RibbonTab = "ribbon.tab.home"
 	}
 	return tabs
 }
 
-var wordInsertCommands = map[string]string{
-	"d:ref":       "交叉引用",
-	"d:caption":   "题注",
-	"d:pagebreak": "分页", "d:table": "表格", "d:img": "图片", "d:tb": "文本框",
-	"d:hdr": "页眉页脚", "d:num": "页码", "dlg:link": "超链接", "d:eq": "公式",
-	"d:toc": "目录", "d:fn": "插入脚注", "d:en": "插入尾注",
-	"dt:hdr": "标题行", "dt:band": "镶边行", "dt:above": "在上方插入行", "dt:below": "在下方插入行",
-	"dt:left": "在左侧插入列", "dt:right": "在右侧插入列", "dt:merge": "合并单元格", "dt:split": "拆分单元格",
-	"dt:even": "平均分布各列", "dt:fit": "根据内容调整", "dt:st-plain": "普通", "dt:st-grid": "网格",
-	"dt:st-light": "浅色", "dt:st-blue": "蓝色", "dt:st-green": "绿色",
-	"dimg:wrap:inline": "嵌入型", "dimg:wrap:left": "四周型", "dimg:wrap:block": "上下型",
-	"dimg:al:left": "左对齐", "dimg:al:center": "居中", "dimg:al:right": "右对齐",
-	"dimg:border": "边框", "dimg:replace": "替换图片", "dimg:del": "删除",
-}
+var wordInsertCommands = i18n.ByLocale(func() map[string]string {
+	return map[string]string{
+		"d:ref":       i18n.T("ribbon.toolbar.crossReference"),
+		"d:caption":   i18n.T("ribbon.toolbar.caption"),
+		"d:pagebreak": i18n.T("ribbon.toolbar.pageBreak"), "d:table": i18n.T("ribbon.toolbar.table"), "d:img": i18n.T("ribbon.toolbar.pictures"), "d:tb": i18n.T("ribbon.toolbar.textBox"),
+		"d:hdr": i18n.T("ribbon.toolbar.headerFooter"), "d:num": i18n.T("ribbon.toolbar.pageNumber"), "dlg:link": i18n.T("ribbon.toolbar.link"), "d:eq": i18n.T("ribbon.toolbar.equation"),
+		"d:toc": i18n.T("ribbon.toolbar.tableOfContents"), "d:fn": i18n.T("ribbon.toolbar.insertFootnote"), "d:en": i18n.T("ribbon.toolbar.insertEndnote"),
+		"dt:hdr": i18n.T("ribbon.toolbar.headerRow"), "dt:band": i18n.T("ribbon.toolbar.bandedRows"), "dt:above": i18n.T("ribbon.toolbar.insertAbove"), "dt:below": i18n.T("ribbon.toolbar.insertBelow"),
+		"dt:left": i18n.T("ribbon.toolbar.insertLeft"), "dt:right": i18n.T("ribbon.toolbar.insertRight"), "dt:merge": i18n.T("ribbon.toolbar.mergeCells"), "dt:split": i18n.T("ribbon.toolbar.splitCells"),
+		"dt:even": i18n.T("ribbon.toolbar.distributeColumns"), "dt:fit": i18n.T("ribbon.toolbar.autofitContents"), "dt:st-plain": i18n.T("ribbon.toolbar.normal"), "dt:st-grid": i18n.T("ribbon.toolbar.grid"),
+		"dt:st-light": i18n.T("ribbon.toolbar.light"), "dt:st-blue": i18n.T("ribbon.toolbar.blue"), "dt:st-green": i18n.T("ribbon.toolbar.green"),
+		"dimg:wrap:inline": i18n.T("ribbon.toolbar.inLineWithText"), "dimg:wrap:left": i18n.T("ribbon.toolbar.square"), "dimg:wrap:block": i18n.T("ribbon.toolbar.topAndBottom"),
+		"dimg:al:left": i18n.T("ribbon.toolbar.alignLeft"), "dimg:al:center": i18n.T("ribbon.toolbar.center"), "dimg:al:right": i18n.T("ribbon.toolbar.alignRight"),
+		"dimg:border": i18n.T("ribbon.toolbar.border"), "dimg:replace": i18n.T("ribbon.toolbar.changePicture"), "dimg:del": i18n.T("ribbon.toolbar.delete"),
+	}
+})
 
 func (s *Shell) registerWordInsert(add func(command.Command)) {
-	for _, key := range sortedWordKeys(wordInsertCommands) {
-		add(command.Command{ID: key, Label: wordInsertCommands[key], Enabled: func() bool {
+	for _, key := range sortedWordKeys(wordInsertCommands()) {
+		add(command.Command{ID: key, Label: wordInsertCommands()[key], Enabled: func() bool {
 			if !s.wordReady() {
 				return false
 			}
@@ -111,7 +114,7 @@ func (s *Shell) registerWordInsert(add func(command.Command)) {
 			return true
 		}, Run: func(string) { s.wordInsertCommand(key) }})
 	}
-	add(command.Command{ID: "dimg:crop", Label: "裁剪", Enabled: func() bool { return s.wordReady() && s.activeDocument().insert.image != nil }, Run: func(string) { s.wordInsertCommand("dimg:crop") }})
+	add(command.Command{ID: "dimg:crop", Label: i18n.T("ribbon.toolbar.crop"), Enabled: func() bool { return s.wordReady() && s.activeDocument().insert.image != nil }, Run: func(string) { s.wordInsertCommand("dimg:crop") }})
 }
 
 func sortedWordKeys(m map[string]string) []string {
@@ -136,7 +139,7 @@ func (s *Shell) wordInsertCommand(key string) {
 			p.reference.text = options[0].Bookmark
 		}
 	case "d:caption":
-		p.caption = wordCaption{open: true, label: "图"}
+		p.caption = wordCaption{open: true, label: i18n.T("word.caption.figure")}
 	case "d:pagebreak":
 		e.InsertBreak("page")
 	case "d:table":
@@ -144,7 +147,7 @@ func (s *Shell) wordInsertCommand(key string) {
 	case "d:img":
 		s.pickWordImage(v, false)
 	case "d:tb":
-		p.textMode, p.textValue, p.textDialog = "文本框", "", true
+		p.textMode, p.textValue, p.textDialog = i18n.T("ribbon.toolbar.textBox"), "", true
 	case "d:hdr":
 		s.openWordHeader(v, e.SectionIndex(), false, false)
 	case "d:num":
@@ -220,12 +223,12 @@ func (s *Shell) pickWordImage(v *wordDocument, replace bool) {
 	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(bytesData))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 80_000_000 {
-		widget.Toast("无法读取图片")
+		widget.Toast(i18n.T("word.insert.couldnTReadThePicture"))
 		return
 	}
 	id := v.editor.Document.AddImage(bytesData, format)
 	if id == "" {
-		widget.Toast("无法插入图片")
+		widget.Toast(i18n.T("word.insert.couldnTInsertThePicture"))
 		return
 	}
 	if replace {
@@ -255,7 +258,7 @@ func (s *Shell) openWordHeader(v *wordDocument, section int, footer, pageNumber 
 	}
 	p.headerText = strings.Join(content, "\n")
 	if pageNumber && p.headerText == "" {
-		p.headerText = "第 "
+		p.headerText = i18n.T("word.insert.page")
 	}
 }
 
@@ -270,13 +273,13 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 		items = append(items, widget.MenuItem{Label: label, Run: func() { run(); s.wordChanged(v); c.Invalidate() }})
 	}
 	switch title {
-	case "分页":
-		add("分页符", func() { e.InsertBreak("page") })
-		add("分栏符", func() { e.InsertBreak("column") })
-		add("分节符 · 下一页", func() { e.InsertSection(e.Document.Sections[e.SectionIndex()].Landscape) })
-		add("分节符 · 横向", func() { e.InsertSection(true) })
-	case "分栏":
-		for n, label := range []string{"一栏", "两栏", "三栏"} {
+	case i18n.T("ribbon.toolbar.pageBreak"):
+		add(i18n.T("word.insert.pageBreak"), func() { e.InsertBreak("page") })
+		add(i18n.T("word.insert.columnBreak"), func() { e.InsertBreak("column") })
+		add(i18n.T("word.insert.sectionBreakNextPage"), func() { e.InsertSection(e.Document.Sections[e.SectionIndex()].Landscape) })
+		add(i18n.T("word.insert.sectionBreakLandscape"), func() { e.InsertSection(true) })
+	case i18n.T("ribbon.toolbar.columns"):
+		for n, label := range []string{i18n.T("word.insert.oneColumn"), i18n.T("word.insert.twoColumns"), i18n.T("word.insert.threeColumns")} {
 			add(label, func() {
 				e.EditSections(func(sections []docx.Section) []docx.Section {
 					sections[e.SectionIndex()].Cols = n + 1
@@ -284,18 +287,18 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 				})
 			})
 		}
-	case "目录":
-		add("自动目录（2 级）", func() { e.InsertTOC(2) })
-		add("自动目录（3 级）", func() { e.InsertTOC(3) })
-		add("更新目录", e.UpdateTOC)
-	case "图片":
-		add("本机图片…", func() { s.pickWordImage(v, false) })
-	case "大小":
+	case i18n.T("ribbon.toolbar.tableOfContents"):
+		add(i18n.T("word.insert.automaticTableOfContents2Levels"), func() { e.InsertTOC(2) })
+		add(i18n.T("word.insert.automaticTableOfContents3Levels"), func() { e.InsertTOC(3) })
+		add(i18n.T("word.insert.updateTable"), e.UpdateTOC)
+	case i18n.T("ribbon.toolbar.pictures"):
+		add(i18n.T("word.insert.thisDevice"), func() { s.pickWordImage(v, false) })
+	case i18n.T("ribbon.toolbar.size"):
 		if p.image == nil {
 			return false
 		}
 		for _, percent := range []int{25, 50, 75, 100} {
-			add(fmt.Sprintf("%d%% 页面宽度", percent), func() {
+			add(fmt.Sprintf(i18n.T("word.insert.ofPageWidth"), percent), func() {
 				page := v.pages()[min(v.page, len(v.pages())-1)]
 				w := (page.Size.W - page.Margins.Left - page.Margins.Right) * float64(percent) / 100
 				p.image = e.UpdateImage(p.image, func(im *docx.Image) {
@@ -304,52 +307,52 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 				})
 			})
 		}
-		add("紧密型环绕", func() { s.setWordImageWrap(v, "tight") })
-		add("衬于文字下方", func() { s.setWordImageWrap(v, "behind") })
-		add("浮于文字上方", func() { s.setWordImageWrap(v, "front") })
-	case "页码":
-		add("页脚", func() { s.openWordHeader(v, e.SectionIndex(), true, true) })
-		add("页眉", func() { s.openWordHeader(v, e.SectionIndex(), false, true) })
-	case "形状":
-		for _, shape := range wordShapes {
+		add(i18n.T("word.insert.tight"), func() { s.setWordImageWrap(v, "tight") })
+		add(i18n.T("word.insert.behindText"), func() { s.setWordImageWrap(v, "behind") })
+		add(i18n.T("word.insert.inFrontOfText"), func() { s.setWordImageWrap(v, "front") })
+	case i18n.T("ribbon.toolbar.pageNumber"):
+		add(i18n.T("word.insert.footer"), func() { s.openWordHeader(v, e.SectionIndex(), true, true) })
+		add(i18n.T("word.insert.header"), func() { s.openWordHeader(v, e.SectionIndex(), false, true) })
+	case i18n.T("ribbon.toolbar.shapes"):
+		for _, shape := range wordShapes() {
 			add(shape.name, func() {
 				e.InsertInline(&docx.TextBox{Geometry: shape.geometry, WidthEMU: 120 * 12700, HeightEMU: 80 * 12700,
 					Blocks: []docx.Block{&docx.Paragraph{}}})
 			})
 		}
-	case "文本框":
-		add("横排文本框", func() { p.textMode, p.textValue, p.textDialog = "文本框", "", true })
-		add("竖排文本框", func() { p.textMode, p.textValue, p.textDialog = "竖排文本框", "", true })
-	case "公式":
-		for _, formula := range wordEquations {
+	case i18n.T("ribbon.toolbar.textBox"):
+		add(i18n.T("word.insert.horizontalTextBox"), func() { p.textMode, p.textValue, p.textDialog = i18n.T("ribbon.toolbar.textBox"), "", true })
+		add(i18n.T("word.insert.verticalTextBox"), func() { p.textMode, p.textValue, p.textDialog = i18n.T("word.insert.verticalTextBox"), "", true })
+	case i18n.T("ribbon.toolbar.equation"):
+		for _, formula := range wordEquations() {
 			add(formula.name, func() {
 				if eq, err := docx.ParseEquation(formula.input); err == nil {
 					e.InsertInline(eq)
 				}
 			})
 		}
-		add("插入新公式", func() { s.wordInsertCommand("d:eq") })
-	case "符号":
+		add(i18n.T("word.insert.insertNewEquation"), func() { s.wordInsertCommand("d:eq") })
+	case i18n.T("ribbon.toolbar.symbol"):
 		for _, symbol := range []string{"©", "®", "™", "§", "°", "±", "×", "÷", "≤", "≥", "→", "★", "✓", "…"} {
 			add(symbol, func() { e.Paste(symbol) })
 		}
-		add("日期", func() { e.Paste(time.Now().Format("2006年1月2日")) })
-	case "删除":
-		if s.ws.Active().RibbonTab != "表格工具" {
+		add(i18n.T("ribbon.toolbar.date"), func() { e.Paste(time.Now().Format(i18n.T("word.insert.january22006"))) })
+	case i18n.T("ribbon.toolbar.delete"):
+		if s.ws.Active().RibbonTab != "ribbon.tab.tableTools" {
 			return false
 		}
-		for _, command := range []struct{ label, key string }{{"删除行", "row"}, {"删除列", "column"}, {"删除表格", "table"}} {
+		for _, command := range []struct{ label, key string }{{i18n.T("word.insert.deleteRows"), "row"}, {i18n.T("word.insert.deleteColumns"), "column"}, {i18n.T("word.insert.deleteTable"), "table"}} {
 			add(command.label, func() { e.TableCommand(command.key) })
 		}
-	case "底纹":
-		for _, shade := range []struct{ name, color string }{{"无底纹", ""}, {"浅蓝", "dbeafe"}, {"浅绿", "dcfce7"}, {"浅黄", "fef3c7"}, {"浅灰", "f3f4f6"}} {
+	case i18n.T("ribbon.toolbar.shading"):
+		for _, shade := range []struct{ name, color string }{{i18n.T("word.insert.noShading"), ""}, {i18n.T("word.appearance.lightBlue"), "dbeafe"}, {i18n.T("word.appearance.lightGreen"), "dcfce7"}, {i18n.T("word.appearance.lightYellow"), "fef3c7"}, {i18n.T("word.appearance.lightGray"), "f3f4f6"}} {
 			add(shade.name, func() { e.EditTable(func(t *docx.Table, r, c int) { t.Rows[r].Cells[c].Shading = shade.color }) })
 		}
-		for i, alignment := range wordAlignLabels {
+		for i, alignment := range wordAlignLabels() {
 			add(alignment, func() { e.FormatParagraphs(func(p *docx.ParaProps) { p.Align = docx.Align(wordAlign[i]) }) })
 		}
-		add("所有边框", func() { e.TableCommand("st-grid") })
-		add("无边框", func() {
+		add(i18n.T("word.insert.allBorders"), func() { e.TableCommand("st-grid") })
+		add(i18n.T("word.insert.noBorder"), func() {
 			e.EditTable(func(t *docx.Table, _, _ int) {
 				t.Props.Borders = map[string]docx.Border{"top": {Style: "nil"}, "right": {Style: "nil"}, "bottom": {Style: "nil"}, "left": {Style: "nil"}, "insideH": {Style: "nil"}, "insideV": {Style: "nil"}}
 			})
@@ -368,17 +371,17 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordReference(c, v)
 	e, p := v.editor, &v.insert
 	w := s.palette()
-	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.insert.insertTable"), Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
-			caption := "选择行列数"
+			caption := i18n.T("word.insert.selectTheNumberOfRowsAndColumns")
 			if p.hoverRows > 0 {
-				caption = fmt.Sprintf("%d 行 × %d 列", p.hoverRows, p.hoverCols)
+				caption = fmt.Sprintf(i18n.T("word.insert.rowsColumns"), p.hoverRows, p.hoverCols)
 			}
 			label(c, caption, 12, w.Ink2)
 			for y := 1; y <= 7; y++ {
 				ui.Row(c, func() {
 					for x := 1; x <= 9; x++ {
-						name := fmt.Sprintf("%d 行 × %d 列", y, x)
+						name := fmt.Sprintf(i18n.T("word.insert.rowsColumns"), y, x)
 						box := ui.Div(c, uilayout.Size(24, 22)).Border(1, w.Line2).Radius(3)
 						if y <= p.hoverRows && x <= p.hoverCols {
 							box.Bg(w.AccentSoft)
@@ -397,26 +400,26 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 					}
 				}, uilayout.Gap(3))
 			}
-			if ui.Button(c, "插入表格…").Clicked() {
+			if ui.Button(c, i18n.T("word.insert.insertTable2")).Clicked() {
 				p.tablePicker, p.tableDialog = false, true
 				p.cols, p.rows, p.tableHeader = 4, 3, true
 			}
 		}, uilayout.Gap(3), uilayout.Pad(14))
 	}}, &p.tablePicker)
-	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 380, Centered: true, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.insert.insertTable"), Width: 380, Centered: true, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
-			label(c, "表格尺寸", 13, w.Ink2)
-			wordField(c, "列数", func() { ui.InputNumber(c, &p.cols).Min(1).Max(20).Step(1) })
-			wordField(c, "行数", func() { ui.InputNumber(c, &p.rows).Min(1).Max(60).Step(1) })
-			ui.Checkbox(c, "第一行作为标题行", &p.tableHeader)
+			label(c, i18n.T("word.insert.tableSize"), 13, w.Ink2)
+			wordField(c, i18n.T("word.insert.numberOfColumns"), func() { ui.InputNumber(c, &p.cols).Min(1).Max(20).Step(1) })
+			wordField(c, i18n.T("word.insert.numberOfRows"), func() { ui.InputNumber(c, &p.rows).Min(1).Max(60).Step(1) })
+			ui.Checkbox(c, i18n.T("word.insert.useFirstRowAsHeader"), &p.tableHeader)
 		}, uilayout.Gap(9), uilayout.Pad(16))
 	}, OnOK: func() bool { e.InsertTable(int(p.rows), int(p.cols), p.tableHeader); s.wordChanged(v); return true }}, &p.tableDialog)
-	widget.Dialog(c, &widget.DialogSpec{Title: "页眉页脚", Width: 440, Centered: true, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.headerFooter"), Width: 440, Centered: true, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
-			wordTextField(c, "内容", &p.headerText)
-			ui.Checkbox(c, "编辑页脚", &p.footer)
-			ui.Checkbox(c, "首页不同", &p.firstPage)
-			ui.Checkbox(c, "插入页码", &p.pageNumber)
+			wordTextField(c, i18n.T("word.insert.content"), &p.headerText)
+			ui.Checkbox(c, i18n.T("word.insert.editFooter"), &p.footer)
+			ui.Checkbox(c, i18n.T("word.insert.differentFirstPage"), &p.firstPage)
+			ui.Checkbox(c, i18n.T("word.insert.insertPageNumber"), &p.pageNumber)
 		}, uilayout.Gap(9), uilayout.Pad(16))
 	}, OnOK: func() bool {
 		where := "default"
@@ -431,20 +434,23 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 		s.wordChanged(v)
 		return true
 	}}, &p.headerDialog)
-	noteLabel := "插入脚注"
+	noteLabel := i18n.T("ribbon.toolbar.insertFootnote")
 	if p.endnote {
-		noteLabel = "插入尾注"
+		noteLabel = i18n.T("ribbon.toolbar.insertEndnote")
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: noteLabel, Width: 440, Centered: true, Body: func(c *ui.Context, _ int) {
-		ui.Column(c, func() { wordTextField(c, "内容", &p.noteText) }, uilayout.Pad(16))
+		ui.Column(c, func() { wordTextField(c, i18n.T("word.insert.content"), &p.noteText) }, uilayout.Pad(16))
 	}, OnOK: func() bool { e.InsertNote(p.endnote, p.noteText); s.wordChanged(v); return true }}, &p.noteDialog)
-	widget.Dialog(c, &widget.DialogSpec{Title: "插入超链接", Width: 450, Centered: true, Body: func(c *ui.Context, _ int) {
-		ui.Column(c, func() { wordTextField(c, "显示文字", &p.linkText); wordTextField(c, "地址", &p.link) }, uilayout.Gap(9), uilayout.Pad(16))
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.insert.insertLink"), Width: 450, Centered: true, Body: func(c *ui.Context, _ int) {
+		ui.Column(c, func() {
+			wordTextField(c, i18n.T("word.insert.textToDisplay"), &p.linkText)
+			wordTextField(c, i18n.T("word.insert.address"), &p.link)
+		}, uilayout.Gap(9), uilayout.Pad(16))
 	}, OnOK: func() bool {
 		target := strings.TrimSpace(p.link)
 		u, err := url.Parse(target)
 		if err != nil || target == "" || (u.Scheme != "http" && u.Scheme != "https" && u.Scheme != "mailto" && !strings.HasPrefix(target, "#")) {
-			widget.Toast("请输入网页、邮箱或书签地址")
+			widget.Toast(i18n.T("word.insert.enterAWebEmailOrBookmarkAddress"))
 			return false
 		}
 		title := p.linkText
@@ -458,12 +464,12 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 		return true
 	}}, &p.linkDialog)
 	widget.Dialog(c, &widget.DialogSpec{Title: p.textMode, Width: 420, Centered: true, Body: func(c *ui.Context, _ int) {
-		ui.Column(c, func() { wordTextField(c, "内容", &p.textValue) }, uilayout.Pad(16))
+		ui.Column(c, func() { wordTextField(c, i18n.T("word.insert.content"), &p.textValue) }, uilayout.Pad(16))
 	}, OnOK: func() bool {
 		r := &docx.Run{Text: p.textValue, Props: e.CurrentFont()}
 		e.InsertInline(&docx.TextBox{
 			WidthEMU: 210 * 12700, HeightEMU: 55 * 12700, OffsetXEMU: 170 * 12700,
-			Vertical: p.textMode == "竖排文本框", Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
+			Vertical: p.textMode == i18n.T("word.insert.verticalTextBox"), Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
 		})
 		s.wordChanged(v)
 		return true
@@ -571,11 +577,11 @@ func (s *Shell) drawWordInlineHeader(c *ui.Context, v *wordDocument, i int, page
 	if !state.inlineHeader || state.inlinePage != i {
 		return
 	}
-	title := "编辑页眉"
+	title := i18n.T("word.insert.editHeader")
 	lines := page.Header
 	y := page.Margins.Top / 2
 	if state.footer {
-		title = "编辑页脚"
+		title = i18n.T("word.insert.editFooter")
 		lines = page.Footer
 		y = page.Size.H - page.Margins.Bottom/2 - 23
 	}
@@ -631,9 +637,9 @@ func (s *Shell) drawWordNoteLinks(c *ui.Context, v *wordDocument, page layout.Pa
 		if !found || current != i {
 			continue
 		}
-		title := "转到脚注"
+		title := i18n.T("word.insert.goToFootnote")
 		if anchor.Endnote {
-			title = "转到尾注"
+			title = i18n.T("word.insert.goToEndnote")
 		}
 		name := fmt.Sprintf("%s %d", title, anchor.ID)
 		link := ui.Div(c, uilayout.Size(14, 14),
@@ -650,7 +656,7 @@ func (s *Shell) drawWordNoteLinks(c *ui.Context, v *wordDocument, page layout.Pa
 		frame := note.Frame
 		link := ui.Div(c, uilayout.Size(18, 16),
 			uilayout.Abs(g.x+float32(frame.X)*g.scale, g.y+float32(frame.Y)*g.scale, uilayout.Unset, uilayout.Unset))
-		if hit := buttonHit(c, link, "返回正文", false, s.palette().AccentSoft); hit.Clicked {
+		if hit := buttonHit(c, link, i18n.T("word.insert.backToBodyText"), false, s.palette().AccentSoft); hit.Clicked {
 			at := *v.insert.returnNote
 			v.insert.returnNote = nil
 			s.revealWordSelection(v, docview.Selection{Anchor: at, Focus: at})

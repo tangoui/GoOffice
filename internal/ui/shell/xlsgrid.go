@@ -17,6 +17,7 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/ui/sheetview"
 	"gooffice/internal/ui/theme"
@@ -39,7 +40,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	}
 	zoom := x.doc.Zoom
 	box := ui.Div(c, layout.Fill()).Bg(p.Panel).Clip()
-	box.Semantics(a11y.RoleGrid, "工作表网格").A11y(func(node *a11y.Node) {
+	box.Semantics(a11y.RoleGrid, i18n.T("sheet.grid.worksheetGrid")).A11y(func(node *a11y.Node) {
 		node.Value = view.Address()
 		node.RowCount, node.ColCount = sheet.MaxRows, sheet.MaxCols
 	})
@@ -343,7 +344,7 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 			return
 		case input.KeyF, input.KeyH, input.KeyG:
 			if mod {
-				x.openFind(map[input.Key]string{input.KeyF: "查找", input.KeyH: "替换", input.KeyG: "定位"}[key.Key])
+				x.openFind(map[input.Key]string{input.KeyF: i18n.T("ribbon.toolbar.find"), input.KeyH: i18n.T("word.review.replace"), input.KeyG: i18n.T("word.review.goTo")}[key.Key])
 				c.Invalidate()
 			}
 			continue

@@ -10,6 +10,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/keys"
 )
 
@@ -25,7 +26,7 @@ func StageHint(stage string) string {
 	if stage == "" {
 		return ""
 	}
-	return "将在 " + stage + " 提供"
+	return i18n.T("tooltip.availableIn", "stage", stage)
 }
 
 func Tip(c *ui.Context, title, shortcut, desc string) {

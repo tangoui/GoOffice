@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/ooxml/xmlx"
@@ -253,9 +254,9 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 		}
 		body := s.Text
 		if !template && a.opt.PlaceholderHints && s.Placeholder != nil && strings.TrimSpace(s.Text.PlainText()) == "" {
-			hint := map[string]string{"title": "单击此处添加标题", "ctrTitle": "单击此处添加标题", "subTitle": "单击此处添加副标题"}[s.Placeholder.Type]
+			hint := map[string]string{"title": i18n.T("slidepaint.clickToAddTitle"), "ctrTitle": i18n.T("slidepaint.clickToAddTitle"), "subTitle": i18n.T("slidepaint.clickToAddSubtitle")}[s.Placeholder.Type]
 			if hint == "" {
-				hint = "单击此处添加文本"
+				hint = i18n.T("slidepaint.clickToAddText")
 			}
 			body = &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: hint, Color: dml.Color{Kind: "srgbClr", Value: "9aa3af"}}}}}}
 			a.c.Stroke(r, geom.Rad(0), 1, hexColor("b6bcc6"))
@@ -501,7 +502,7 @@ func (a painter) picture(s *pptx.Pic, r geom.Rect) {
 	if img != nil {
 		a.c.DrawImage(img, r, geom.Rad(0))
 	} else {
-		a.placeholder(r, "图片")
+		a.placeholder(r, i18n.T("ribbon.toolbar.pictures"))
 	}
 }
 

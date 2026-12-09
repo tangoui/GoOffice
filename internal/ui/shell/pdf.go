@@ -20,6 +20,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
@@ -127,7 +128,7 @@ func (s *Shell) activePDF() *pdfDocument {
 func (s *Shell) openPDF(filename string) {
 	path, err := filepath.Abs(filename)
 	if err != nil {
-		widget.Toast("打开失败：" + err.Error())
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 		return
 	}
 	if d := s.ws.FindPath(path); d != nil && d.Payload != nil {
@@ -180,14 +181,14 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 				s.finishPDFPassword()
 			}
 			if err != nil {
-				widget.Toast("打开失败：" + err.Error())
+				widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 				return
 			}
 			doc, err := s.ws.OpenAs(path, kind.PDF)
 			if err != nil {
 				s.pdf.sessions.Delete(view.Session)
 				_ = view.Session.Close()
-				widget.Toast("打开失败：" + err.Error())
+				widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 				return
 			}
 			view.id = doc.ID
@@ -257,16 +258,16 @@ func (s *Shell) drawPDFPassword(c *ui.Context) {
 		return false
 	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "输入密码", Width: 420, OK: "打开",
+		Title: i18n.T("pdf.enterPassword"), Width: 420, OK: i18n.T("shell.protection.open"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				label(c, filepath.Base(path), 13, s.palette().Ink2)
-				entry := ui.Input(c, &s.pdf.password).Password().A11yLabel("打开密码").Placeholder("打开密码").Layout(layout.Self(layout.AlignStretch))
+				entry := ui.Input(c, &s.pdf.password).Password().A11yLabel(i18n.T("shell.protection.passwordToOpen")).Placeholder(i18n.T("shell.protection.passwordToOpen")).Layout(layout.Self(layout.AlignStretch))
 				if entry.Submitted() {
 					submit()
 				}
 				if s.pdf.passwordRetry {
-					label(c, "密码不正确，请重试", 12, s.palette().Err)
+					label(c, i18n.T("shell.protection.incorrectPasswordTryAgain"), 12, s.palette().Err)
 				}
 			}, layout.Pad(16), layout.Gap(10))
 		}, OnOK: submit,
@@ -356,7 +357,7 @@ func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocum
 		zoom := int(math.Round(float64(min(820, c.Size().W*.92)) / 6))
 		s.drawPDFDesk(c, view, c.Size().W, c.Size().H, zoom, false)
 		ui.Row(c, func() {
-			label(c, "阅读模式 · 滚动翻页 · Esc 退出", 12, s.palette().Panel)
+			label(c, i18n.T("pdf.readModeScrollToTurnPagesEscTo"), 12, s.palette().Panel)
 		}, layout.Abs(layout.Unset, layout.Unset, 18, 18), layout.Pad(8)).Bg(s.palette().Ink).Radius(6)
 	}, layout.Fill())
 }
@@ -383,7 +384,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 					ui.Key(c, i, func() {
 						box := ui.Div(c, layout.Abs(pb.X, pb.Y, layout.Unset, layout.Unset), layout.Size(pb.W, pb.H)).Bg(p.Paper)
 						if img != nil {
-							box.Semantics(a11y.RoleImage, fmt.Sprintf("PDF 第 %d 页", i+1))
+							box.Semantics(a11y.RoleImage, fmt.Sprintf(i18n.T("pdf.pdfPage"), i+1))
 						}
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							paintPDFPaperEdge(l, r)
@@ -428,11 +429,11 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 	ui.Column(c, func() {
 		s.drawPDFToolOptions(c, view)
-		label(c, "文档信息", 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
+		label(c, i18n.T("pdf.documentInformation"), 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
 		ui.Column(c, func() {
-			fields := [][2]string{{"标题", view.Metadata.Title}, {"作者", view.Metadata.Author}, {"页数", fmt.Sprintf("%d 页", len(view.Sizes))}, {"生成工具", view.Metadata.Producer}}
+			fields := [][2]string{{i18n.T("shell.properties.title"), view.Metadata.Title}, {i18n.T("shell.properties.author"), view.Metadata.Author}, {i18n.T("word.commands.pages"), fmt.Sprintf(i18n.T("pdf.pages"), len(view.Sizes))}, {i18n.T("pdf.createdWith"), view.Metadata.Producer}}
 			if !view.Metadata.Created.IsZero() {
-				fields = append(fields, [2]string{"创建于", view.Metadata.Created.Local().Format("2006-01-02 15:04")})
+				fields = append(fields, [2]string{i18n.T("pdf.createdOn"), view.Metadata.Created.Local().Format("2006-01-02 15:04")})
 			}
 			for _, f := range fields {
 				ui.Row(c, func() {
@@ -446,10 +447,10 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 			return
 		}
 		ui.Column(c, func() {
-			ui.Text(c, "点页面上的高亮、下划线或便签，这里会显示颜色和评论。选“高亮”后拖选文字即可加高亮。").Size(12.5).Color(p.Ink2).LineHeight(18).
+			ui.Text(c, i18n.T("pdf.clickAHighlightUnderlineOrStickyNoteTo")).Size(12.5).Color(p.Ink2).LineHeight(18).
 				Layout(layout.W(width - 45))
 			ui.Row(c, func() {
-				for _, shortcut := range [][2]string{{"V", "选择"}, {"H", "抓手"}, {"N", "便签"}} {
+				for _, shortcut := range [][2]string{{"V", i18n.T("ribbon.toolbar.select")}, {"H", i18n.T("ribbon.toolbar.handTool")}, {"N", i18n.T("ribbon.toolbar.stickyNote")}} {
 					ui.Row(c, func() { label(c, shortcut[0], 11, p.Ink2).Code() }, layout.PadVH(2, 4)).Bg(p.Panel).Border(1, p.Line).Radius(4)
 					label(c, shortcut[1], 12, p.Ink2)
 				}
@@ -459,11 +460,11 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 }
 
 func pdfStatus(doc *workspace.Doc, view *pdfDocument) (left, indicators []string) {
-	state := "所有修改已保存"
+	state := i18n.T("word.save.allChangesSaved")
 	if view.fixed != nil {
 		state = ofdStatus(view.fixed)
 	} else if doc.Dirty {
-		state = "有未保存的修改"
+		state = i18n.T("pdf.unsavedChanges")
 	}
 	size := ""
 	if view.Current < len(view.Sizes) {
@@ -479,14 +480,14 @@ func pdfStatus(doc *workspace.Doc, view *pdfDocument) (left, indicators []string
 	} else {
 		size += fmt.Sprintf(" · %.0f KB", float64(view.bytes)/1024)
 	}
-	selection := "未选中"
+	selection := i18n.T("pdf.nothingSelected")
 	for _, a := range view.annotations {
 		if a.ID == view.SelectedAnnot {
-			selection = fmt.Sprintf("已选中：%s（第 %d 页）", pdfAnnotLabels[a.Type], a.page+1)
+			selection = fmt.Sprintf(i18n.T("pdf.selectedPage"), pdfAnnotLabels()[a.Type], a.page+1)
 			break
 		}
 	}
-	return []string{fmt.Sprintf("页面 %d / %d", view.Current+1, len(view.Sizes)), selection}, []string{state, size}
+	return []string{fmt.Sprintf(i18n.T("pdf.page"), view.Current+1, len(view.Sizes)), selection}, []string{state, size}
 }
 
 func pdfDeskTitle(c *ui.Context, title string, p theme.Palette) {

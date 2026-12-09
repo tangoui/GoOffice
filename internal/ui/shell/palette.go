@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/ui/widget"
 )
@@ -33,30 +34,30 @@ func (s *Shell) paletteItems() []paletteItem {
 		if d.Path != "" {
 			openPaths[d.Path] = true
 		}
-		if d.Kind != kind.Home && strings.Contains(strings.ToLower(d.Title), query) {
-			items = append(items, paletteItem{group: "打开的文件", title: d.Title, kind: d.Kind, run: func() { s.ws.Activate(d.ID) }})
+		if d.Kind != kind.Home && strings.Contains(strings.ToLower(d.DisplayTitle()), query) {
+			items = append(items, paletteItem{group: i18n.T("palette.openFiles"), title: d.DisplayTitle(), kind: d.Kind, run: func() { s.ws.Activate(d.ID) }})
 		}
 	}
 	for _, r := range s.st.Recents(kind.Home) {
 		title := filepath.Base(r.Path)
 		if !openPaths[r.Path] && strings.Contains(strings.ToLower(title), query) {
-			items = append(items, paletteItem{group: "最近文件", title: title, detail: displayDirectory(r.Path), kind: r.Kind,
+			items = append(items, paletteItem{group: i18n.T("home.recentFiles"), title: title, detail: displayDirectory(r.Path), kind: r.Kind,
 				run: func() { s.openRecent(r.Path, r.Missing) }})
 		}
 	}
 	if query == "" {
-		for _, tool := range homeTools {
-			if tool.title == "拆分 PDF" || tool.title == "PDF 转 Word" {
+		for _, tool := range homeTools() {
+			if tool.title == i18n.T("home.splitPdf") || tool.title == i18n.T("home.pdfToWord") {
 				continue
 			}
-			items = append(items, paletteItem{group: "常用", title: tool.title, stage: tool.stage})
+			items = append(items, paletteItem{group: i18n.T("palette.common"), title: tool.title, stage: tool.stage})
 		}
 	}
 	for _, cmd := range s.reg.Search(query) {
 		if cmd.Label == "" || query == "" && (cmd.Stage != "" || cmd.ID == "palette") {
 			continue
 		}
-		items = append(items, paletteItem{group: "常用", title: cmd.Label, detail: widget.StageHint(cmd.Stage), stage: cmd.Stage,
+		items = append(items, paletteItem{group: i18n.T("palette.common"), title: cmd.Label, detail: widget.StageHint(cmd.Stage), stage: cmd.Stage,
 			run: func() { _ = s.reg.Run(cmd.ID) }})
 	}
 	return items
@@ -73,7 +74,7 @@ func (s *Shell) drawPalette(c *ui.Context) {
 			var changed, submitted bool
 			ui.Row(c, func() {
 				entry := ui.Input(c, &s.paletteQuery).Borderless().Bg(p.Panel).
-					Placeholder("查找命令或文件，比如 合并、签名、求和、加粗").A11yLabel("查找命令或文件").
+					Placeholder(i18n.T("palette.findACommandOrFileTryMergeSignature")).A11yLabel(i18n.T("palette.findACommandOrFile")).
 					Layout(layout.Grow(1))
 				if s.paletteNew {
 					entry.Focus()
@@ -126,14 +127,14 @@ func (s *Shell) drawPalette(c *ui.Context) {
 				}
 				if len(items) == 0 {
 					ui.Row(c, func() {
-						label(c, "没有找到。试试“合并”“签名”“求和”“加粗”", 12.8, p.Ink3)
+						label(c, i18n.T("palette.noResultsTryMergeSignatureSumOrBold"), 12.8, p.Ink3)
 					},
 						layout.H(55), layout.Center(), layout.Middle())
 				}
 			}, layout.MaxH(380), layout.Padding(geom.Insets{Bottom: 6}))
 			_ = scroll
 		}, layout.W(min(580, c.Size().W*.92)), layout.Self(layout.AlignCenter)).
-			Bg(p.Panel).Border(1, p.Line).Radius(12).Clip().Semantics(a11y.RoleDialog, "查找命令").
+			Bg(p.Panel).Border(1, p.Line).Radius(12).Clip().Semantics(a11y.RoleDialog, i18n.T("shell.commands.findACommand")).
 			Shadow([]paint.Shadow{{Y: 24, Blur: 60, Spread: -20, Color: color.NRGBA{A: 115}}})
 	}, layout.PadVH(80, 0)).Bg(color.NRGBA{R: 15, G: 20, B: 30, A: 82})
 	c.TrapFocus(mask.ID())

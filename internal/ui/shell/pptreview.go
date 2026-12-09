@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
@@ -40,10 +41,10 @@ func (s *Shell) registerPPTReview(add func(command.Command)) {
 			},
 		})
 	}
-	register("comment", "新建批注", func(v *pptDocument) {
+	register("comment", i18n.T("ribbon.toolbar.newComment2"), func(v *pptDocument) {
 		v.review.comments, v.review.commentText = true, ""
 	})
-	register("section", "节", func(v *pptDocument) {
+	register("section", i18n.T("ribbon.toolbar.section"), func(v *pptDocument) {
 		v.review.sections, v.review.sectionName, v.review.index = true, "", v.index
 		for _, group := range v.p.Sections() {
 			if group.First == v.index {
@@ -51,7 +52,7 @@ func (s *Shell) registerPPTReview(add func(command.Command)) {
 			}
 		}
 	})
-	register("compare", "比较", func(v *pptDocument) {
+	register("compare", i18n.T("ribbon.toolbar.compare"), func(v *pptDocument) {
 		if s.opener == nil {
 			return
 		}
@@ -62,7 +63,7 @@ func (s *Shell) registerPPTReview(add func(command.Command)) {
 		}
 		if len(files) > 0 {
 			if err := v.compareWith(files[0]); err != nil {
-				widget.Toast("比较失败：" + err.Error())
+				widget.Toast(i18n.T("word.compare.couldnTCompareDocuments") + err.Error())
 			}
 		}
 	})
@@ -99,7 +100,7 @@ func (v *pptDocument) selectComparison(index int) {
 func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc) {
 	d, p := &v.review, s.palette()
 	if d.comments {
-		widget.Dialog(c, &widget.DialogSpec{Title: "新建批注", Width: 430, Body: func(c *ui.Context, _ int) {
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.newComment2"), Width: 430, Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				comments, err := v.current().Comments()
 				if err == nil && len(comments) > 0 {
@@ -112,10 +113,10 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 						}
 					}, layout.H(float32(min(len(comments)*56, 160))))
 				}
-				ui.TextArea(c, &d.commentText).Placeholder("写点什么…").A11yLabel("批注内容").Rows(3)
+				ui.TextArea(c, &d.commentText).Placeholder(i18n.T("pdf.right.writeSomething")).A11yLabel(i18n.T("word.review.commentText")).Rows(3)
 			}, layout.Pad(16), layout.Gap(10))
 		}, OnOK: func() bool {
-			if err := v.current().AddComment("编辑者", d.commentText, 300, 300, time.Now()); err != nil {
+			if err := v.current().AddComment(i18n.T("slides.review.editor"), d.commentText, 300, 300, time.Now()); err != nil {
 				widget.Toast(err.Error())
 				return false
 			}
@@ -124,18 +125,18 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 		}}, &d.comments)
 	}
 	if d.sections {
-		widget.Dialog(c, &widget.DialogSpec{Title: "节", Width: 420, Body: func(c *ui.Context, _ int) {
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.section"), Width: 420, Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				for _, section := range v.p.Sections() {
-					button := fmt.Sprintf("第 %d 张 · %s", section.First+1, section.Name)
+					button := fmt.Sprintf(i18n.T("slides.review.slide"), section.First+1, section.Name)
 					if ui.Button(c, button).Small().Clicked() {
 						d.index, d.sectionName = section.First, section.Name
 					}
 				}
-				label(c, fmt.Sprintf("从第 %d 张幻灯片开始", d.index+1), 13, p.Ink2)
-				ui.Input(c, &d.sectionName).Placeholder("节名称").A11yLabel("节名称")
+				label(c, fmt.Sprintf(i18n.T("slides.review.startFromSlide"), d.index+1), 13, p.Ink2)
+				ui.Input(c, &d.sectionName).Placeholder(i18n.T("slides.review.sectionName")).A11yLabel(i18n.T("slides.review.sectionName"))
 			}, layout.Pad(16), layout.Gap(8))
-		}, Alternate: "删除节", OnAlternate: func() bool {
+		}, Alternate: i18n.T("slides.review.deleteSection"), OnAlternate: func() bool {
 			if v.p.RemoveSection(d.index) {
 				v.changed(tab)
 			}
@@ -150,22 +151,22 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 		}}, &d.sections)
 	}
 	if d.compare {
-		widget.Dialog(c, &widget.DialogSpec{Title: "比较演示", Width: 780, NoCancel: true, OK: "关闭", Body: func(c *ui.Context, _ int) {
+		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("slides.review.comparePresentations"), Width: 780, NoCancel: true, OK: i18n.T("shell.commands.close"), Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				if len(d.changes) == 0 {
-					label(c, "两份演示的幻灯片一致", 13, p.Ink2)
+					label(c, i18n.T("slides.review.theSlidesInBothPresentationsMatch"), 13, p.Ink2)
 					return
 				}
 				ui.Scroll(c, func() {
 					for i, change := range d.changes {
-						page, action := change.After+1, "已修改"
+						page, action := change.After+1, i18n.T("slides.review.modified")
 						switch change.Kind {
 						case pptx.AddedSlide:
-							action = "已添加"
+							action = i18n.T("slides.review.added")
 						case pptx.RemovedSlide:
-							page, action = change.Before+1, "已删除"
+							page, action = change.Before+1, i18n.T("slides.review.deleted")
 						}
-						button := ui.Button(c, fmt.Sprintf("第 %d 张 · %s", page, action)).Small()
+						button := ui.Button(c, fmt.Sprintf(i18n.T("slides.review.slide"), page, action)).Small()
 						if i == d.selected {
 							button.Primary()
 						}
@@ -177,7 +178,7 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 				ui.Row(c, func() {
 					for i, img := range []image.Image{d.beforeImage, d.afterImage} {
 						ui.Column(c, func() {
-							label(c, []string{"所选文件", "当前演示"}[i], 13, p.Ink2)
+							label(c, []string{i18n.T("slides.review.selectedFile"), i18n.T("slides.review.currentPresentation")}[i], 13, p.Ink2)
 							box := ui.Div(c, layout.Size(340, 191)).Bg(p.Desk)
 							if img != nil {
 								box.Paint(func(l *paint.List, r geom.Rect) { l.DrawImage(img, r, geom.Rad(0)) })

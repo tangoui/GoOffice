@@ -18,6 +18,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/appinfo"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/update"
 	"gooffice/internal/ui/widget"
 )
@@ -45,9 +46,9 @@ func (s *Shell) StartUpdates(ctx context.Context, app *tango.App, runner *ui.Run
 		outcome, err := source.Confirm()
 		switch {
 		case err != nil:
-			state.status = "无法确认更新：" + err.Error()
+			state.status = i18n.T("about.couldnTConfirmTheUpdate") + err.Error()
 		case outcome.Status == updater.StatusRolledBack:
-			state.status = "更新失败，已恢复到版本 " + outcome.From
+			state.status = i18n.T("about.updateFailedRestoredVersion") + outcome.From
 			widget.Toast(state.status)
 		}
 	}
@@ -76,10 +77,10 @@ func (s *Shell) checkForUpdates(manual bool) {
 		return
 	}
 	if a.source == nil {
-		widget.Toast("更新源尚未配置")
+		widget.Toast(i18n.T("about.updateSourceHasnTBeenConfigured"))
 		return
 	}
-	a.busy, a.status = true, "正在检查更新…"
+	a.busy, a.status = true, i18n.T("about.checkingForUpdates")
 	go func() {
 		ctx, cancel := context.WithTimeout(a.ctx, 30*time.Second)
 		defer cancel()
@@ -88,13 +89,13 @@ func (s *Shell) checkForUpdates(manual bool) {
 			a.busy, a.release = false, release
 			switch {
 			case err != nil:
-				a.status = "检查更新失败：" + err.Error()
+				a.status = i18n.T("about.couldnTCheckForUpdates") + err.Error()
 			case release == nil:
-				a.status = "已是最新版本"
+				a.status = i18n.T("about.youReUpToDate")
 			default:
-				a.status = "发现新版本 " + release.Version
+				a.status = i18n.T("about.newVersionAvailable") + release.Version
 				if !update.CanInstall(release.Format, runtime.GOOS, os.Getenv("APPIMAGE")) {
-					a.status += "，请通过系统软件包管理器更新"
+					a.status += i18n.T("about.useYourSystemPackageManagerToUpdate")
 				}
 			}
 			if manual || release != nil {
@@ -126,10 +127,10 @@ func (s *Shell) installUpdate() {
 		return
 	}
 	if !s.canRestartForUpdate() {
-		widget.Toast("请先保存打开的文档，再安装更新")
+		widget.Toast(i18n.T("about.saveYourOpenDocumentsBeforeInstallingTheUpdate"))
 		return
 	}
-	a.busy, a.status = true, "正在下载更新…"
+	a.busy, a.status = true, i18n.T("about.downloadingUpdate")
 	go func() {
 		ctx, cancel := context.WithTimeout(a.ctx, 15*time.Minute)
 		defer cancel()
@@ -152,7 +153,7 @@ func (s *Shell) installUpdate() {
 			stopCleanup()
 			defer os.RemoveAll(dir)
 			if !s.canRestartForUpdate() {
-				a.busy, a.status = false, "请先保存打开的文档，再安装更新"
+				a.busy, a.status = false, i18n.T("about.saveYourOpenDocumentsBeforeInstallingTheUpdate")
 				widget.Toast(a.status)
 				return
 			}
@@ -166,7 +167,7 @@ func (s *Shell) installUpdate() {
 }
 
 func (a *aboutState) updateFailed(err error) {
-	a.busy, a.status = false, fmt.Sprintf("更新失败：%v", err)
+	a.busy, a.status = false, fmt.Sprintf(i18n.T("about.updateFailed"), err)
 	widget.Toast(a.status)
 }
 
@@ -182,9 +183,9 @@ func (s *Shell) drawAbout(c *ui.Context) {
 		ui.Row(c, func() { label(c, string(initial), 24, p.OnAccent).Weight(text.Weight(700)) },
 			layout.Size(56, 56), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Bottom: 12})).Bg(p.Accent).Radius(14)
 		label(c, appinfo.Name, 16, p.Ink).Weight(text.Weight(700))
-		label(c, "版本 "+appinfo.Version+" · 开源软件", 12.5, p.Ink3).
+		label(c, i18n.T("about.version")+appinfo.Version+i18n.T("about.openSourceSoftware"), 12.5, p.Ink3).
 			Layout(layout.Margin(geom.Insets{Top: 4, Bottom: 14}))
-		if s.aboutButton(c, "检查更新", a.busy) {
+		if s.aboutButton(c, i18n.T("about.checkForUpdates"), a.busy) {
 			s.checkForUpdates(true)
 			c.Invalidate()
 		}
@@ -192,30 +193,30 @@ func (s *Shell) drawAbout(c *ui.Context) {
 			ui.Text(c, a.status).Color(p.Ink3).Size(12.5).Layout(layout.Margin(geom.Insets{Top: 8}))
 		}
 		if a.release != nil && update.CanInstall(a.release.Format, runtime.GOOS, os.Getenv("APPIMAGE")) {
-			if s.aboutButton(c, "下载并重启", a.busy) {
+			if s.aboutButton(c, i18n.T("about.downloadAndRestart"), a.busy) {
 				s.installUpdate()
 				c.Invalidate()
 			}
 		}
 	}, layout.AlignItems(layout.AlignCenter), layout.Margin(geom.Insets{Top: 28, Bottom: 12}))
-	s.settingRow(c, "许可证", "", func() { label(c, appinfo.License, 12.5, p.Ink3) })
-	s.settingRow(c, "第三方组件", "PDF 渲染、表格读写等开源库", func() {
-		if s.aboutButton(c, "查看", false) {
+	s.settingRow(c, i18n.T("about.license"), "", func() { label(c, appinfo.License, 12.5, p.Ink3) })
+	s.settingRow(c, i18n.T("about.thirdPartyComponents"), i18n.T("about.openSourceLibrariesForPdfRenderingSpreadsheetFile"), func() {
+		if s.aboutButton(c, i18n.T("about.view"), false) {
 			entries, err := appinfo.ThirdPartyLicenses()
 			if err != nil {
-				widget.Toast("无法读取许可证：" + err.Error())
+				widget.Toast(i18n.T("about.couldnTReadTheLicense") + err.Error())
 				return
 			}
 			a.licenses, a.showLicenses = entries, true
 			c.Invalidate()
 		}
 	})
-	s.settingRow(c, "官网", "", func() {
+	s.settingRow(c, i18n.T("about.website"), "", func() {
 		if strings.HasSuffix(appinfo.Website, ".invalid") || appinfo.Website == "" {
-			label(c, "待定", 12.5, p.Ink3)
+			label(c, i18n.T("about.tbd"), 12.5, p.Ink3)
 			return
 		}
-		if s.aboutButton(c, "打开官网", a.openURL == nil) {
+		if s.aboutButton(c, i18n.T("about.openWebsite"), a.openURL == nil) {
 			a.openLink(appinfo.Website)
 			c.Invalidate()
 		}
@@ -224,8 +225,8 @@ func (s *Shell) drawAbout(c *ui.Context) {
 
 func (s *Shell) drawThirdPartyLicenses(c *ui.Context) {
 	a := &s.about
-	s.settingRow(c, "第三方组件", "开源许可证", func() {
-		if s.aboutButton(c, "返回关于", false) {
+	s.settingRow(c, i18n.T("about.thirdPartyComponents"), i18n.T("about.openSourceLicenses"), func() {
+		if s.aboutButton(c, i18n.T("about.backToAbout"), false) {
 			a.showLicenses = false
 			c.Invalidate()
 		}
@@ -236,7 +237,7 @@ func (s *Shell) drawThirdPartyLicenses(c *ui.Context) {
 			description += " · " + entry.Source
 		}
 		s.settingRow(c, entry.Name, description, func() {
-			if s.aboutButton(c, "许可证全文", a.openURL == nil) {
+			if s.aboutButton(c, i18n.T("about.fullLicenseText"), a.openURL == nil) {
 				a.openLink(entry.URL)
 				c.Invalidate()
 			}
@@ -246,7 +247,7 @@ func (s *Shell) drawThirdPartyLicenses(c *ui.Context) {
 
 func (a *aboutState) openLink(url string) {
 	if err := a.openURL(url); err != nil {
-		widget.Toast("无法打开链接：" + err.Error())
+		widget.Toast(i18n.T("about.couldnTOpenTheLink") + err.Error())
 	}
 }
 

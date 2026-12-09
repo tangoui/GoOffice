@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/atomicfile"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/pdf/ops"
@@ -19,8 +20,8 @@ import (
 
 const maxUndo = 60
 
-var ErrExternalChange = errors.New("文件已被其他程序修改")
-var errReadOnly = errors.New("版式文档为只读")
+var ErrExternalChange = i18n.Error("pdfview.theFileWasModifiedByAnotherProgram")
+var errReadOnly = i18n.Error("pdfview.theFixedLayoutDocumentIsReadOnly")
 
 type Session struct {
 	readOnly bool
@@ -301,7 +302,7 @@ func (s *Session) DeletePages(pages []int) error {
 			return err
 		}
 		if len(pages) == s.doc.PageCount() {
-			return errors.New("不能删除全部页面")
+			return errors.New(i18n.T("pdfview.youCanTDeleteAllPages"))
 		}
 		return ops.Delete(ctx, in, out, pages)
 	})
@@ -347,13 +348,13 @@ func (s *Session) Extract(pages []int, out string, eachFile bool) error {
 	}
 	return s.WithDoc(func(doc engine.Doc) error {
 		if !engine.SecurityOf(doc).Annotate {
-			return errors.New("此文档禁止添加或修改批注")
+			return errors.New(i18n.T("pdfview.thisDocumentDoesNotAllowAddingOrEditing"))
 		}
 		if !engine.SecurityOf(doc).Annotate {
-			return errors.New("此文档禁止添加或修改批注")
+			return errors.New(i18n.T("pdfview.thisDocumentDoesNotAllowAddingOrEditing"))
 		}
 		if !engine.SecurityOf(doc).Annotate {
-			return errors.New("此文档禁止添加或修改批注")
+			return errors.New(i18n.T("pdfview.thisDocumentDoesNotAllowAddingOrEditing"))
 		}
 		if err := validatePages(pages, doc.PageCount()); err != nil {
 			return err
@@ -428,7 +429,7 @@ func (s *Session) editDocument(ctx context.Context, eraseOnSave bool, transform 
 			return errReadOnly
 		}
 		if !engine.SecurityOf(doc).Edit {
-			return errors.New("此文档禁止修改内容")
+			return errors.New(i18n.T("pdfview.thisDocumentDoesNotAllowEditingContent"))
 		}
 		files, cleanup, err := s.stage()
 		if err != nil {

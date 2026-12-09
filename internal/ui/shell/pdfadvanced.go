@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/widget"
@@ -29,31 +30,33 @@ type pdfAdvanced struct {
 	editPoint                                              engine.Point
 }
 
-var pdfNumberFormats = []ui.Option{
-	{Label: "不加页码"}, {Value: "{n}", Label: "1, 2, 3"}, {Value: "第 {n} 页", Label: "第 1 页"},
-	{Value: "第 {n} 页 共 {N} 页", Label: "第 1 页 共 3 页"}, {Value: "{n} / {N}", Label: "1 / 3"},
-}
+var pdfNumberFormats = i18n.ByLocale(func() []ui.Option {
+	return []ui.Option{
+		{Label: i18n.T("pdf.advanced.noPageNumbers")}, {Value: "{n}", Label: "1, 2, 3"}, {Value: i18n.T("pdf.advanced.pageN"), Label: i18n.T("pdf.advanced.page1")},
+		{Value: i18n.T("pdf.advanced.pageNOfN"), Label: i18n.T("pdf.advanced.page1Of3")}, {Value: "{n} / {N}", Label: "1 / 3"},
+	}
+})
 
 func (s *Shell) registerPDFAdvanced(add func(command.Command)) {
 	enabled := s.pdfEditable
-	add(command.Command{ID: "pd:et", Label: "编辑文字", Enabled: enabled,
+	add(command.Command{ID: "pd:et", Label: i18n.T("ribbon.toolbar.editText"), Enabled: enabled,
 		Run: func(string) {
 			v := s.activePDF()
 			s.setPDFTool(v, "select")
 			v.advanced.editing = !v.advanced.editing
 		}, Checked: func() bool { return enabled() && s.activePDF().advanced.editing }})
-	add(command.Command{ID: "pd:hf", Label: "页眉页脚", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:hf", Label: i18n.T("ribbon.toolbar.headerFooter"), Enabled: enabled, Run: func(string) {
 		s.openPDFHeaderFooter(s.activePDF(), false)
 	}})
-	add(command.Command{ID: "pd:hf:num", Label: "页码", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:hf:num", Label: i18n.T("ribbon.toolbar.pageNumber"), Enabled: enabled, Run: func(string) {
 		s.openPDFHeaderFooter(s.activePDF(), true)
 	}})
-	add(command.Command{ID: "pd:priv", Label: "清除隐私", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:priv", Label: i18n.T("ribbon.toolbar.removeHiddenInformation"), Enabled: enabled, Run: func(string) {
 		d := &s.activePDF().advanced
 		d.privacy = engine.PrivacyOptions{Metadata: true, Hidden: true, Attachments: true, Actions: true}
 		d.privacyOpen = true
 	}})
-	add(command.Command{ID: "pd:verify", Label: "验证签名", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:verify", Label: i18n.T("ribbon.toolbar.validateSignature"), Enabled: enabled, Run: func(string) {
 		v := s.activePDF()
 		d := &v.advanced
 		d.verifyErr = ""
@@ -75,20 +78,20 @@ func (s *Shell) openPDFHeaderFooter(v *pdfDocument, number bool) {
 		d.headerStart = "1"
 	}
 	if number && d.header.Number == "" {
-		d.header.Number = "第 {n} 页 共 {N} 页"
+		d.header.Number = i18n.T("pdf.advanced.pageNOfN")
 	}
 	d.headerOpen = true
 }
 
 func (s *Shell) openPDFAdvancedMenu(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePDF()
-	if v == nil || title != "页眉页脚" {
+	if v == nil || title != i18n.T("ribbon.toolbar.headerFooter") {
 		return false
 	}
 	widget.OpenMenu(c, title, []widget.MenuItem{
-		{Label: "页眉页脚…", Icon: "header", Run: func() { s.openPDFHeaderFooter(v, false) }},
-		{Label: "删除页眉页脚", Icon: "trash", Run: func() {
-			if s.runPDFRewrite(v, "页眉页脚已删除", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+		{Label: i18n.T("pdf.advanced.headerFooter"), Icon: "header", Run: func() { s.openPDFHeaderFooter(v, false) }},
+		{Label: i18n.T("pdf.advanced.removeHeaderAndFooter"), Icon: "trash", Run: func() {
+			if s.runPDFRewrite(v, i18n.T("pdf.advanced.headerAndFooterRemoved"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 				return engine.WriteHeaderFooter(ctx, doc, engine.HeaderFooter{})
 			}) {
 				v.advanced.header = engine.HeaderFooter{}
@@ -121,31 +124,33 @@ func (s *Shell) pdfFormRow(c *ui.Context, title string, control func()) {
 
 func (s *Shell) drawPDFHeaderFooterDialog(c *ui.Context, v *pdfDocument) {
 	d, p := &v.advanced, s.palette()
-	widget.Dialog(c, &widget.DialogSpec{Title: "页眉页脚", Width: 460, Centered: true,
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.headerFooter"), Width: 460, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				s.pdfFormRow(c, "页眉文字", func() {
-					ui.Input(c, &d.header.Header).A11yLabel("页眉文字").Placeholder("例如：2026 年度预算报告").Layout(layout.Grow(1), layout.H(30))
+				s.pdfFormRow(c, i18n.T("pdf.advanced.headerText"), func() {
+					ui.Input(c, &d.header.Header).A11yLabel(i18n.T("pdf.advanced.headerText")).Placeholder(i18n.T("pdf.advanced.forExample2026BudgetReport")).Layout(layout.Grow(1), layout.H(30))
 				})
-				s.pdfFormRow(c, "页脚文字", func() {
-					ui.Input(c, &d.header.Footer).A11yLabel("页脚文字").Placeholder("例如：内部资料").Layout(layout.Grow(1), layout.H(30))
+				s.pdfFormRow(c, i18n.T("pdf.advanced.footerText"), func() {
+					ui.Input(c, &d.header.Footer).A11yLabel(i18n.T("pdf.advanced.footerText")).Placeholder(i18n.T("pdf.advanced.forExampleInternalUseOnly")).Layout(layout.Grow(1), layout.H(30))
 				})
 				ui.Row(c, func() {
-					label(c, "页码", 12, p.Ink3)
+					label(c, i18n.T("ribbon.toolbar.pageNumber"), 12, p.Ink3)
 					ui.Div(c, layout.H(1), layout.Grow(1)).Bg(p.Line)
 				}, layout.Middle(), layout.Gap(8), layout.Margin(geom.Insets{Top: 4}))
-				s.pdfFormRow(c, "格式", func() { ui.Select(c, &d.header.Number, pdfNumberFormats).Layout(layout.Grow(1), layout.H(30)) })
-				s.pdfFormRow(c, "起始页码", func() { ui.Input(c, &d.headerStart).A11yLabel("起始页码").Layout(layout.Size(84, 30)) })
-				s.pdfDialogNote(c, "页码加在页脚右侧，不会覆盖原文件里已有的页码。")
+				s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() { ui.Select(c, &d.header.Number, pdfNumberFormats()).Layout(layout.Grow(1), layout.H(30)) })
+				s.pdfFormRow(c, i18n.T("pdf.advanced.startingPageNumber"), func() {
+					ui.Input(c, &d.headerStart).A11yLabel(i18n.T("pdf.advanced.startingPageNumber")).Layout(layout.Size(84, 30))
+				})
+				s.pdfDialogNote(c, i18n.T("pdf.advanced.pageNumbersAppearOnTheRightSideOf"))
 			}, layout.Pad(16), layout.Gap(10))
 		}, OnOK: func() bool {
 			start, err := strconv.Atoi(strings.TrimSpace(d.headerStart))
 			if err != nil || start < 0 {
-				widget.Toast("请输入有效的起始页码")
+				widget.Toast(i18n.T("pdf.advanced.enterAValidStartingPageNumber"))
 				return false
 			}
 			d.header.Start = start
-			return s.runPDFRewrite(v, "页眉页脚已更新", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+			return s.runPDFRewrite(v, i18n.T("pdf.advanced.headerAndFooterUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 				return engine.WriteHeaderFooter(ctx, doc, d.header)
 			})
 		}}, &d.headerOpen)
@@ -153,20 +158,20 @@ func (s *Shell) drawPDFHeaderFooterDialog(c *ui.Context, v *pdfDocument) {
 
 func (s *Shell) drawPDFPrivacyDialog(c *ui.Context, v *pdfDocument) {
 	d := &v.advanced
-	widget.Dialog(c, &widget.DialogSpec{Title: "清除隐私信息", Width: 440, Centered: true, OK: "清除",
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.advanced.removeHiddenInformation"), Width: 440, Centered: true, OK: i18n.T("pdf.advanced.remove"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				s.pdfDialogNote(c, "分享文件前，清除可能泄露的隐藏信息。")
+				s.pdfDialogNote(c, i18n.T("pdf.advanced.removeHiddenInformationBeforeSharingThisFile"))
 				ui.Div(c, layout.H(8))
-				ui.Checkbox(c, "文档属性（作者、创建工具、修改时间）", &d.privacy.Metadata)
-				ui.Checkbox(c, "批注和评论", &d.privacy.Annotations)
-				ui.Checkbox(c, "隐藏的文字和图层", &d.privacy.Hidden)
-				ui.Checkbox(c, "附件", &d.privacy.Attachments)
-				ui.Checkbox(c, "脚本和表单动作", &d.privacy.Actions)
-				ui.Checkbox(c, "指向外部网页的链接", &d.privacy.ExternalLinks)
+				ui.Checkbox(c, i18n.T("pdf.advanced.documentPropertiesAuthorCreationToolModificationDate"), &d.privacy.Metadata)
+				ui.Checkbox(c, i18n.T("pdf.advanced.annotationsAndComments"), &d.privacy.Annotations)
+				ui.Checkbox(c, i18n.T("pdf.advanced.hiddenTextAndLayers"), &d.privacy.Hidden)
+				ui.Checkbox(c, i18n.T("pdf.advanced.attachments"), &d.privacy.Attachments)
+				ui.Checkbox(c, i18n.T("pdf.advanced.scriptsAndFormActions"), &d.privacy.Actions)
+				ui.Checkbox(c, i18n.T("pdf.advanced.linksToExternalWebPages"), &d.privacy.ExternalLinks)
 			}, layout.Pad(16))
 		}, OnOK: func() bool {
-			return s.runPDFRewrite(v, "已清除隐藏信息", true, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+			return s.runPDFRewrite(v, i18n.T("pdf.advanced.hiddenInformationRemoved"), true, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 				return engine.CleanPrivacy(ctx, doc, d.privacy)
 			})
 		}}, &d.privacyOpen)
@@ -174,14 +179,14 @@ func (s *Shell) drawPDFPrivacyDialog(c *ui.Context, v *pdfDocument) {
 
 func (s *Shell) drawPDFSignatureVerification(c *ui.Context, v *pdfDocument) {
 	d, p := &v.advanced, s.palette()
-	widget.Dialog(c, &widget.DialogSpec{Title: "签名面板", Width: 440, Centered: true, OK: "关闭", NoCancel: true,
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.advanced.signaturesPanel"), Width: 440, Centered: true, OK: i18n.T("shell.commands.close"), NoCancel: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				switch {
 				case d.verifyErr != "":
-					ui.Text(c, "验证签名失败："+d.verifyErr).Size(13).Color(p.Err)
+					ui.Text(c, i18n.T("pdf.advanced.couldnTValidateSignatures")+d.verifyErr).Size(13).Color(p.Err)
 				case len(d.signatures) == 0:
-					s.pdfDialogNote(c, "这个文件还没有数字签名。")
+					s.pdfDialogNote(c, i18n.T("pdf.advanced.thisFileHasNoDigitalSignaturesYet"))
 				default:
 					s.drawPDFSignatureEvidence(c, d.signatures)
 				}
@@ -196,26 +201,26 @@ func (s *Shell) drawPDFSignatureEvidence(c *ui.Context, signatures []*model.Sign
 		allValid = allValid && sig.Status == model.SignatureStatusValid && sig.DocModified == model.False
 	}
 	ui.Row(c, func() {
-		icon, tone, title := "check", p.OK, fmt.Sprintf("%d 个签名，全部有效", len(signatures))
+		icon, tone, title := "check", p.OK, fmt.Sprintf(i18n.T("pdf.advanced.signaturesAllValid"), len(signatures))
 		if !allValid {
-			icon, tone, title = "info", p.Warn, fmt.Sprintf("%d 个签名，包含异常", len(signatures))
+			icon, tone, title = "info", p.Warn, fmt.Sprintf(i18n.T("pdf.advanced.signaturesSomeWithIssues"), len(signatures))
 		}
 		ui.Row(c, func() { s.symbol(c, icon, 18, tone) }, layout.Size(36, 36), layout.Center(), layout.Middle()).Bg(p.Panel2).Radius(18)
 		ui.Column(c, func() {
 			label(c, title, 14, p.Ink).Strong()
 			for _, sig := range signatures {
 				if sig.DocModified == model.True {
-					ui.Text(c, "签名后文档已被修改。").Size(12).Color(p.Warn)
+					ui.Text(c, i18n.T("pdf.advanced.theDocumentWasModifiedAfterSigning")).Size(12).Color(p.Warn)
 				} else if sig.DocModified == model.False {
-					ui.Text(c, "签名后文档没有被修改。").Size(12).Color(p.Ink3)
+					ui.Text(c, i18n.T("pdf.advanced.theDocumentHasRemainedUnchangedSinceSigning")).Size(12).Color(p.Ink3)
 				}
 				for _, signer := range sig.Details.Signers {
 					if signer != nil && signer.Certificate != nil {
-						ui.Text(c, "签名人："+signer.Certificate.Subject).Size(12).Color(p.Ink3)
+						ui.Text(c, i18n.T("pdf.advanced.signedBy")+signer.Certificate.Subject).Size(12).Color(p.Ink3)
 					}
 				}
 				if when := sig.SigningTime(); when != "" {
-					ui.Text(c, "签名时间："+when).Size(12).Color(p.Ink3)
+					ui.Text(c, i18n.T("pdf.advanced.signedOn")+when).Size(12).Color(p.Ink3)
 				}
 				if sig.Reason != 0 {
 					ui.Text(c, sig.Reason.String()).Size(12).Color(p.Warn)
@@ -244,8 +249,8 @@ func (s *Shell) drawPDFOriginalTextBar(c *ui.Context, v *pdfDocument) {
 	p := s.palette()
 	ui.Row(c, func() {
 		ui.Row(c, func() {
-			label(c, "编辑文字：点任意段落直接修改，字体会尽量匹配原文", 12, p.Panel)
-			if ui.Button(c, "完成").Clicked() {
+			label(c, i18n.T("pdf.advanced.clickAnyParagraphToEditItTheFont"), 12, p.Panel)
+			if ui.Button(c, i18n.T("pdf.advanced.done")).Clicked() {
 				v.advanced.editing = false
 				c.Invalidate()
 			}
@@ -273,31 +278,33 @@ func (s *Shell) openPDFOriginalText(v *pdfDocument, page int, point engine.Point
 
 func (s *Shell) drawPDFOriginalTextDialog(c *ui.Context, v *pdfDocument) {
 	d := &v.advanced
-	widget.Dialog(c, &widget.DialogSpec{Title: "编辑文字", Width: 460, Centered: true,
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.editText"), Width: 460, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				ui.TextArea(c, &d.edit.Text).A11yLabel("原文").Rows(4)
-				s.pdfFormRow(c, "字号", func() { ui.Input(c, &d.editSize).A11yLabel("字号").Layout(layout.W(84)) })
-				s.pdfFormRow(c, "颜色", func() { ui.Input(c, &d.editColor).A11yLabel("颜色").Placeholder("#000000").Layout(layout.W(120)) })
+				ui.TextArea(c, &d.edit.Text).A11yLabel(i18n.T("pdf.advanced.originalText")).Rows(4)
+				s.pdfFormRow(c, i18n.T("ribbon.toolbar.fontSize"), func() { ui.Input(c, &d.editSize).A11yLabel(i18n.T("ribbon.toolbar.fontSize")).Layout(layout.W(84)) })
+				s.pdfFormRow(c, i18n.T("word.appearance.color"), func() {
+					ui.Input(c, &d.editColor).A11yLabel(i18n.T("word.appearance.color")).Placeholder("#000000").Layout(layout.W(120))
+				})
 			}, layout.Pad(16), layout.Gap(10))
 		}, OnOK: func() bool {
 			size, err := strconv.ParseFloat(d.editSize, 64)
 			value := strings.TrimPrefix(strings.TrimSpace(d.editColor), "#")
 			color, colorErr := strconv.ParseUint(value, 16, 24)
 			if err != nil || size <= 0 || colorErr != nil || len(value) != 6 {
-				widget.Toast("请输入有效的字号和颜色")
+				widget.Toast(i18n.T("pdf.advanced.enterAValidFontSizeAndColor"))
 				return false
 			}
 			d.edit.FontSize, d.edit.Color = size, [3]uint8{uint8(color >> 16), uint8(color >> 8), uint8(color)}
 			var fallback bool
-			ok := s.runPDFRewrite(v, "文字已更新", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+			ok := s.runPDFRewrite(v, i18n.T("pdf.advanced.textUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
 				var data []byte
 				var err error
 				data, fallback, err = engine.EditOriginalText(ctx, doc, d.editPage, d.editPoint, d.edit)
 				return data, err
 			})
 			if ok && fallback {
-				widget.Toast("原字体缺少所需字形，已嵌入回退字体")
+				widget.Toast(i18n.T("pdf.advanced.aFallbackFontWasEmbeddedBecauseTheOriginal"))
 			}
 			return ok
 		}}, &d.editOpen)

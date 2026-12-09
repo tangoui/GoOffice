@@ -19,6 +19,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/pdf/ops"
 	"gooffice/internal/ui/widget"
@@ -33,12 +34,12 @@ type pdfPrintView struct {
 
 func (s *Shell) openPDFPrint(v *pdfDocument, pages []int) {
 	if !v.Session.Security().Print {
-		widget.Toast("此文档禁止打印")
+		widget.Toast(i18n.T("pdf.print.thisDocumentDoesNotAllowPrinting"))
 		return
 	}
-	v.printView = pdfPrintView{open: true, rangeMode: "全部页面", copies: "1", images: make(map[int]*image.RGBA), pending: make(map[int]bool)}
+	v.printView = pdfPrintView{open: true, rangeMode: i18n.T("word.print.allPages"), copies: "1", images: make(map[int]*image.RGBA), pending: make(map[int]bool)}
 	if len(pages) > 0 {
-		v.printView.rangeMode = "自定义"
+		v.printView.rangeMode = i18n.T("word.print.custom")
 		values := make([]string, len(pages))
 		for i, p := range pages {
 			values[i] = strconv.Itoa(p)
@@ -49,9 +50,9 @@ func (s *Shell) openPDFPrint(v *pdfDocument, pages []int) {
 
 func (v *pdfDocument) printPages() []int {
 	switch v.printView.rangeMode {
-	case "自定义":
+	case i18n.T("word.print.custom"):
 		return parsePDFRange(v.printView.custom, len(v.Sizes))
-	case "当前页":
+	case i18n.T("word.watermark.currentPage"):
 		return []int{v.Current + 1}
 	}
 	pages := make([]int, len(v.Sizes))
@@ -74,7 +75,7 @@ func (s *Shell) printPDF(ctx context.Context, v *pdfDocument, pages []int, gray,
 
 func (s *Shell) buildPrintPDF(ctx context.Context, v *pdfDocument, pages []int, gray, landscape bool) ([]byte, error) {
 	if len(pages) == 0 {
-		return nil, errors.New("没有要打印的页面")
+		return nil, errors.New(i18n.T("word.print.thereAreNoPagesToPrint"))
 	}
 	dir, err := os.MkdirTemp("", "gooffice-print-")
 	if err != nil {
@@ -151,33 +152,36 @@ func (s *Shell) drawPrintPreview(c *ui.Context, state *pdfPrintView, pages []int
 	ui.StackBox(c, func() {
 		ui.Row(c, func() {
 			ui.Scroll(c, func() {
-				ui.Row(c, func() { s.symbol(c, "print", 18, p.Ink); label(c, "打印", 16, p.Ink).Weight(text.Weight(700)) }, layout.Gap(8), layout.Middle())
-				label(c, "打印机", 12, p.Ink3)
-				label(c, "在系统打印窗口选择", 13, p.Ink)
-				ui.Input(c, &state.copies).A11yLabel("份数").Placeholder("份数").Width(70)
-				pdfDeskTitle(c, "页面", p)
-				items := ui.Opts("全部页面", "当前页", "自定义")
-				s.pdfPropertySelect(c, "范围", &state.rangeMode, items, func() {})
-				if state.rangeMode == "自定义" {
-					ui.Input(c, &state.custom).A11yLabel("页面范围").Placeholder("例如 1-3, 5")
-				}
-				pdfDeskTitle(c, "纸张", p)
-				orientation := "纵向"
-				if state.landscape {
-					orientation = "横向"
-				}
-				s.pdfPropertySelect(c, "方向", &orientation, ui.Opts("纵向", "横向"), func() { state.landscape = orientation == "横向" })
-				colour := "彩色"
-				if state.gray {
-					colour = "黑白"
-				}
-				s.pdfPropertySelect(c, "颜色", &colour, ui.Opts("彩色", "黑白"), func() { state.gray = colour == "黑白" })
 				ui.Row(c, func() {
-					if ui.Button(c, "取消").Clicked() {
+					s.symbol(c, "print", 18, p.Ink)
+					label(c, i18n.T("shell.commands.print"), 16, p.Ink).Weight(text.Weight(700))
+				}, layout.Gap(8), layout.Middle())
+				label(c, i18n.T("pdf.print.printer"), 12, p.Ink3)
+				label(c, i18n.T("pdf.print.selectInTheSystemPrintDialog"), 13, p.Ink)
+				ui.Input(c, &state.copies).A11yLabel(i18n.T("pdf.print.copies")).Placeholder(i18n.T("pdf.print.copies")).Width(70)
+				pdfDeskTitle(c, i18n.T("pdf.print.layout"), p)
+				items := ui.Opts(i18n.T("word.print.allPages"), i18n.T("word.watermark.currentPage"), i18n.T("word.print.custom"))
+				s.pdfPropertySelect(c, i18n.T("pdf.print.range"), &state.rangeMode, items, func() {})
+				if state.rangeMode == i18n.T("word.print.custom") {
+					ui.Input(c, &state.custom).A11yLabel(i18n.T("pdf.convert.pageRange")).Placeholder(i18n.T("pdf.print.forExample135"))
+				}
+				pdfDeskTitle(c, i18n.T("word.view.paper"), p)
+				orientation := i18n.T("word.view.portrait")
+				if state.landscape {
+					orientation = i18n.T("word.view.landscape")
+				}
+				s.pdfPropertySelect(c, i18n.T("word.view.orientation"), &orientation, ui.Opts(i18n.T("word.view.portrait"), i18n.T("word.view.landscape")), func() { state.landscape = orientation == i18n.T("word.view.landscape") })
+				colour := i18n.T("pdf.print.color")
+				if state.gray {
+					colour = i18n.T("pdf.print.blackAndWhite")
+				}
+				s.pdfPropertySelect(c, i18n.T("word.appearance.color"), &colour, ui.Opts(i18n.T("pdf.print.color"), i18n.T("pdf.print.blackAndWhite")), func() { state.gray = colour == i18n.T("pdf.print.blackAndWhite") })
+				ui.Row(c, func() {
+					if ui.Button(c, i18n.T("pdf.print.cancel")).Clicked() {
 						state.open = false
 						c.Invalidate()
 					}
-					if ui.Button(c, "打印").Primary().Disabled(state.busy || len(pages) == 0).Clicked() {
+					if ui.Button(c, i18n.T("shell.commands.print")).Primary().Disabled(state.busy || len(pages) == 0).Clicked() {
 						dispatch()
 						c.Invalidate()
 					}
@@ -187,7 +191,7 @@ func (s *Shell) drawPrintPreview(c *ui.Context, state *pdfPrintView, pages []int
 			ui.Scroll(c, func() {
 				for i, page := range pages {
 					if i >= 5 {
-						label(c, fmt.Sprintf("其余 %d 页将一并打印", len(pages)-i), 13, p.Ink3)
+						label(c, fmt.Sprintf(i18n.T("pdf.print.theOtherPagesWillAlsoBePrinted"), len(pages)-i), 13, p.Ink3)
 						break
 					}
 					preview(page - 1)
@@ -214,11 +218,11 @@ func (s *Shell) drawPrintPreview(c *ui.Context, state *pdfPrintView, pages []int
 					}
 				}
 				if len(pages) == 0 {
-					label(c, "没有要打印的页面", 13, p.Ink3)
+					label(c, i18n.T("word.print.thereAreNoPagesToPrint"), 13, p.Ink3)
 				}
 			}, layout.Grow(1), layout.MinW(0), layout.Pad(26), layout.Gap(18), layout.AlignItems(layout.AlignCenter)).Bg(p.Desk)
 		}, layout.Fill(), layout.Stretch())
-		ui.Row(c, func() { label(c, fmt.Sprintf("共 %d 页", len(pages)), 12, p.Ink2) }, layout.Abs(layout.Unset, layout.Unset, 16, 12), layout.PadVH(4, 8)).Bg(p.Panel).Radius(8)
+		ui.Row(c, func() { label(c, fmt.Sprintf(i18n.T("pdf.print.pagesTotal"), len(pages)), 12, p.Ink2) }, layout.Abs(layout.Unset, layout.Unset, 16, 12), layout.PadVH(4, 8)).Bg(p.Panel).Radius(8)
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.App)
 }
 
@@ -246,7 +250,7 @@ func (s *Shell) dispatchPDFPrint(v *pdfDocument, pages []int) {
 	state := &v.printView
 	copies, err := strconv.Atoi(state.copies)
 	if err != nil || copies < 1 || copies > 999 {
-		widget.Toast("请输入 1 到 999 份")
+		widget.Toast(i18n.T("word.print.enterAValueFrom1To999Copies"))
 		return
 	}
 	state.busy = true
@@ -266,7 +270,7 @@ func (s *Shell) dispatchPDFPrint(v *pdfDocument, pages []int) {
 				}
 			}
 			if errors.Is(err, sysprint.ErrUnsupported) {
-				widget.Toast("当前系统暂不支持打印")
+				widget.Toast(i18n.T("pdf.print.printingIsnTSupportedOnThisSystemYet"))
 			} else if errors.Is(err, sysprint.ErrCanceled) {
 				return
 			} else if err != nil {

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/pdf/atomicfile"
 	"gooffice/internal/core/pdf/engine"
@@ -21,7 +22,7 @@ func (s *Shell) exportOfficePDF() {
 	}
 	name := s.ws.Active().Title
 	name = strings.TrimSuffix(name, filepath.Ext(name)) + ".pdf"
-	path, err := s.pdf.output("导出为 PDF", name, false)
+	path, err := s.pdf.output(i18n.T("shell.filemenu.exportAsPdf"), name, false)
 	if err != nil {
 		s.pdfDialogError(err)
 		return
@@ -39,7 +40,7 @@ func (s *Shell) saveOfficePDFPath(source *workspace.Doc, path string) bool {
 		return false
 	}
 	if s.ws.FindPath(path) != nil {
-		widget.Toast("该文件已在其他标签中打开")
+		widget.Toast(i18n.T("word.save.thisFileIsAlreadyOpenInAnotherTab"))
 		return false
 	}
 	if view, ok := source.Payload.(*pdfDocument); ok && view.fixed != nil {
@@ -49,10 +50,10 @@ func (s *Shell) saveOfficePDFPath(source *workspace.Doc, path string) bool {
 		return true
 	}
 	if _, err := s.writeOfficePDFDocument(context.Background(), source, path); err != nil {
-		widget.Toast("导出失败：" + err.Error())
+		widget.Toast(i18n.T("shell.ofd.couldnTExport") + err.Error())
 		return false
 	}
-	widget.Toast("已导出 PDF")
+	widget.Toast(i18n.T("shell.officepdf.pdfExported"))
 	return true
 }
 
@@ -68,7 +69,7 @@ func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Do
 	switch v := source.Payload.(type) {
 	case *wordDocument:
 		if v.editor == nil {
-			return 0, errors.New("文字文档仍在加载")
+			return 0, errors.New(i18n.T("shell.officepdf.theWordDocumentIsStillLoading"))
 		}
 		pages := v.editor.Layout.Pages
 		count = len(pages)
@@ -82,10 +83,10 @@ func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Do
 		bitmap, err = buildWordPrintPDF(ctx, wordPrintFrames(v, order, false), false)
 	case *xlsDocument:
 		if v.book == nil || v.calculating {
-			return 0, errors.New("请等待表格计算完成")
+			return 0, errors.New(i18n.T("shell.officepdf.waitForTheWorkbookToFinishCalculating"))
 		}
 		if !v.commitBeforeSave() {
-			return 0, errors.New("请完成当前单元格编辑")
+			return 0, errors.New(i18n.T("shell.officepdf.finishEditingTheCurrentCell"))
 		}
 		previous := v.printView
 		v.printView = xlsPrintView{rangeMode: xlsPrintBook, scaling: xlsNoFit, paper: xlsA4}
@@ -110,7 +111,7 @@ func (s *Shell) writeOfficePDFDocument(ctx context.Context, source *workspace.Do
 		}
 		bitmap, err = buildWordPrintPDF(ctx, frames, false)
 	default:
-		return 0, errors.New("当前文档无法导出为 PDF")
+		return 0, errors.New(i18n.T("shell.officepdf.thisDocumentCanTBeExportedAsPdf"))
 	}
 	if err != nil {
 		return 0, err

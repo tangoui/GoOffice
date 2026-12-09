@@ -3,6 +3,7 @@ package shell
 import (
 	"fmt"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/workspace"
@@ -39,13 +40,13 @@ func (d *smartArtEditor) changed() bool {
 }
 
 func (s *Shell) drawSmartArtEditor(c *ui.Context, editor *smartArtEditor, apply func([]string) error) {
-	widget.Dialog(c, &widget.DialogSpec{Title: "编辑 SmartArt 文字", Width: 460, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("word.smartart.editSmartartText"), Width: 460, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
 		ui.Column(c, func() {
 			ui.Scroll(c, func() {
 				for i, item := range editor.labels {
 					ui.Key(c, i, func() {
-						field := fmt.Sprintf("文字 %d", i+1)
+						field := fmt.Sprintf(i18n.T("shell.smartart.text"), i+1)
 						ui.Row(c, func() {
 							label(c, field, 12, p.Ink2).Layout(layout.W(48))
 							ui.TextArea(c, &editor.values[i]).A11yLabel(field).Layout(layout.Grow(1), layout.H(52))
@@ -98,11 +99,11 @@ func (s *Shell) drawPPTSmartArtEditor(c *ui.Context, v *pptDocument, tab *worksp
 	}
 	s.drawSmartArtEditor(c, &d.editor, func(values []string) error {
 		if d.slide != v.current() {
-			return fmt.Errorf("SmartArt 所在的幻灯片已切换")
+			return i18n.Error("shell.smartart.theSlideContainingTheSmartartHasChanged")
 		}
 		frame := v.smartArtFrame(d.id)
 		if frame == nil {
-			return fmt.Errorf("SmartArt 已不存在")
+			return i18n.Error("docview.theSmartartNoLongerExists")
 		}
 		view := v.view()
 		view.Checkpoint()

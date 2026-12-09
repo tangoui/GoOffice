@@ -17,6 +17,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/sheet"
 	"gooffice/internal/core/sheet/formula"
 	"gooffice/internal/ui/sheetview"
@@ -70,10 +71,10 @@ func (x *xlsDocument) warmXLSEditor(c *ui.Context) {
 	for _, size := range []float32{12.8, 13} {
 		style := c.TextStyle(size, text.Regular)
 		style.FontFamily = family
-		text.Measure("A1 = SUM(12) 中文", style, options)
+		text.Measure(i18n.T("sheet.edit.a1Sum12"), style, options)
 		style.Mono = true
 		style.LineHeight = 22
-		text.Measure("A1 = SUM(12) 中文", style, options)
+		text.Measure(i18n.T("sheet.edit.a1Sum12"), style, options)
 	}
 }
 
@@ -89,7 +90,7 @@ func (s *Shell) beginXLSEdit(c *ui.Context, x *xlsDocument, initial *string, fro
 		position = merge.Start
 	}
 	if ws.Protected() && x.book.Style(ws.Cell(position.Row, position.Col).StyleID).Locked {
-		widget.Toast("工作表已保护，无法编辑锁定的单元格")
+		widget.Toast(i18n.T("sheet.edit.theWorksheetIsProtectedLockedCellsCanT"))
 		return
 	}
 	value := sheetview.EditText(ws.Cell(position.Row, position.Col), initial)
@@ -141,11 +142,11 @@ func (x *xlsDocument) setCellInput(name string, at sheet.Ref, value string) erro
 	}
 	ws := x.book.Sheet(name)
 	if ws == nil {
-		return fmt.Errorf("工作表已删除")
+		return i18n.Error("sheet.edit.worksheetDeleted")
 	}
 	prior := ws.Cell(at.Row, at.Col)
 	if ws.Protected() && x.book.Style(prior.StyleID).Locked {
-		return fmt.Errorf("工作表已保护，无法编辑锁定的单元格")
+		return i18n.Error("sheet.edit.theWorksheetIsProtectedLockedCellsCanT")
 	}
 	if value == sheetview.EditText(prior, nil) {
 		return nil
@@ -159,7 +160,7 @@ func (x *xlsDocument) setCellInput(name string, at sheet.Ref, value string) erro
 		targetSheet := x.book.Sheet(target)
 		prior := targetSheet.Cell(at.Row, at.Col)
 		if targetSheet.Protected() && x.book.Style(prior.StyleID).Locked {
-			return fmt.Errorf("工作表“%s”已保护，无法编辑锁定的单元格", target)
+			return fmt.Errorf(i18n.T("sheet.edit.worksheetIsProtectedLockedCellsCanTBe"), target)
 		}
 		cell, format := sheetview.ParseEntry(value, prior)
 		if err := x.book.ValidateInput(target, at, cell); err != nil {
@@ -196,7 +197,7 @@ func (x *xlsDocument) recalc(dirty []sheet.Ref) {
 		}
 		first := cycles[0]
 		first.Sheet = ""
-		return "循环引用：" + sheet.FormatRef(first), err
+		return i18n.T("sheet.edit.circularReference") + sheet.FormatRef(first), err
 	}
 	finish := func(status string, err error) {
 		if x.book == nil {
@@ -237,14 +238,14 @@ func (x *xlsDocument) recalc(dirty []sheet.Ref) {
 func (x *xlsDocument) inputStatus() string {
 	if e := x.edit; e != nil {
 		if e.replacing {
-			return "输入"
+			return i18n.T("pdf.sign.type")
 		}
-		return "编辑"
+		return i18n.T("word.review.edit")
 	}
 	if x.calcStatus != "" {
 		return x.calcStatus
 	}
-	return "就绪"
+	return i18n.T("statusbar.ready")
 }
 
 func (x *xlsDocument) captureEditKey(key input.KeyEvent) (captured, editing bool) {
@@ -380,7 +381,7 @@ func (s *Shell) drawXLSFormulaField(c *ui.Context, x *xlsDocument, ws *sheet.She
 	}
 	box := ui.Row(c, func() { label(c, value, 12.8, p.Ink).FontFamily(x.editorFont) },
 		layout.H(24), layout.Grow(1), layout.MinW(0), layout.PadVH(0, 6), layout.Middle()).Clip()
-	if buttonHit(c, box, "编辑栏", false, p.Panel).Clicked {
+	if buttonHit(c, box, i18n.T("ribbon.toolbar.formulaBar"), false, p.Panel).Clicked {
 		s.beginXLSEdit(c, x, nil, true)
 	}
 }
@@ -406,9 +407,9 @@ func (s *Shell) drawXLSEditor(c *ui.Context, x *xlsDocument, fromBar bool, opts 
 	e.decorate()
 	w := editor.View(c, e.activeEditor()).Layout(opts...)
 	box := w.Box()
-	name := "单元格编辑"
+	name := i18n.T("sheet.edit.cellEditing")
 	if fromBar {
-		name = "编辑栏"
+		name = i18n.T("ribbon.toolbar.formulaBar")
 	} else {
 		accent := s.palette().XLS
 		box.PaintOver(func(l *paint.List, r geom.Rect) {
@@ -466,7 +467,7 @@ func (s *Shell) drawXLSAssist(c *ui.Context, x *xlsDocument, w *editor.ViewW) {
 					})
 				}
 			}, layout.H(float32(min(len(matches), 8)*29)), layout.W(272), layout.Gap(0))
-		}, layout.Pad(4)).Bg(p.Panel).Radius(8).Shadow(paperShadow()).Semantics(a11y.RoleListbox, "函数补全")
+		}, layout.Pad(4)).Bg(p.Panel).Radius(8).Shadow(paperShadow()).Semantics(a11y.RoleListbox, i18n.T("sheet.edit.formulaAutocomplete"))
 		return
 	}
 	if fn, _, ok := sheetview.FunctionAt(value, caret); ok {
@@ -474,8 +475,8 @@ func (s *Shell) drawXLSAssist(c *ui.Context, x *xlsDocument, w *editor.ViewW) {
 		w.MountContent(caret, ui.BottomStart, func() {
 			ui.Row(c, func() {
 				label(c, fn.Name+"("+fn.Signature+")", 12, p.Ink2).FontFamily("monospace")
-				link := ui.Row(c, func() { label(c, "函数说明", 12, p.XLS) }, layout.PadVH(3, 5))
-				if buttonHit(c, link, "函数说明", false, p.Hover).Clicked {
+				link := ui.Row(c, func() { label(c, i18n.T("sheet.edit.functionDescription"), 12, p.XLS) }, layout.PadVH(3, 5))
+				if buttonHit(c, link, i18n.T("sheet.edit.functionDescription"), false, p.Hover).Clicked {
 					x.openFunctions(fn.Name)
 				}
 			}, layout.Middle(), layout.PadVH(3, 8)).Bg(p.Panel).Border(1, p.Line).Radius(6)
@@ -516,7 +517,7 @@ func (x *xlsDocument) openFunctions(name string) {
 	if name == "" {
 		name = "SUM"
 	}
-	x.functions = xlsFunctions{open: true, category: "全部", selected: name}
+	x.functions = xlsFunctions{open: true, category: i18n.T("home.all"), selected: name}
 }
 
 var xlsFunctionsList = formula.Functions()
@@ -527,28 +528,28 @@ func (s *Shell) drawXLSFunctions(c *ui.Context, x *xlsDocument) {
 	}
 	f := &x.functions
 	p := s.palette()
-	categories := []string{"全部", "常用", "财务", "逻辑", "文本", "日期时间", "查找引用", "数学", "统计"}
+	categories := []string{i18n.T("home.all"), i18n.T("palette.common"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical")}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "插入函数", Width: 460, Centered: true,
+		Title: i18n.T("ribbon.toolbar.insertFunction"), Width: 460, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					label(c, "查找函数", 12.5, p.Ink2).Layout(layout.W(85))
-					if ui.Input(c, &f.query).A11yLabel("查找函数").Placeholder("输入函数名或用途，例如 求和").
+					label(c, i18n.T("sheet.edit.searchForAFunction"), 12.5, p.Ink2).Layout(layout.W(85))
+					if ui.Input(c, &f.query).A11yLabel(i18n.T("sheet.edit.searchForAFunction")).Placeholder(i18n.T("sheet.edit.enterAFunctionNameOrWhatItDoes")).
 						Layout(layout.Grow(1), layout.MinW(0)).Changed() {
 						query := strings.TrimSpace(f.query)
 						for _, fn := range xlsFunctionsList {
 							if strings.HasPrefix(fn.Name, strings.ToUpper(query)) || strings.Contains(fn.Desc, query) {
-								f.category, f.selected = "全部", fn.Name
+								f.category, f.selected = i18n.T("home.all"), fn.Name
 								break
 							}
 						}
 					}
 				}, layout.Gap(12), layout.Middle())
-				s.xlsField(c, "选择类别", &f.category, ui.Opts(categories...))
+				s.xlsField(c, i18n.T("sheet.edit.selectACategory"), &f.category, ui.Opts(categories...))
 				ui.Scroll(c, func() {
 					for _, fn := range xlsFunctionsList {
-						if f.category != "全部" && f.category != fn.Category {
+						if f.category != i18n.T("home.all") && f.category != fn.Category {
 							continue
 						}
 						ui.Key(c, fn.Name, func() {

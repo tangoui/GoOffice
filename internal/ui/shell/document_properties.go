@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
@@ -42,7 +43,7 @@ func (s *Shell) openDocumentProperties() {
 		}
 		state.summary, err = v.editor.Document.Properties()
 		state.set = v.editor.Document.SetProperties
-		extras = [][2]string{{"字数", fmt.Sprint(v.editor.WordCount().Words)}, {"页数", fmt.Sprint(len(v.editor.Layout.Pages))}}
+		extras = [][2]string{{i18n.T("word.commands.words"), fmt.Sprint(v.editor.WordCount().Words)}, {i18n.T("word.commands.pages"), fmt.Sprint(len(v.editor.Layout.Pages))}}
 	case *pptDocument:
 		state.summary, err = v.p.Properties()
 		state.set = v.p.SetProperties
@@ -61,20 +62,22 @@ func (s *Shell) openDocumentProperties() {
 		return
 	}
 	if err != nil {
-		widget.Toast("读取文档属性失败：" + err.Error())
+		widget.Toast(i18n.T("shell.properties.couldnTReadDocumentProperties") + err.Error())
 		return
 	}
 	state.original = state.summary
-	state.info = append([][2]string{{"名称", doc.Title}, {"位置", location}, {"大小", size}, {"创建时间", created}, {"修改时间", modified}}, extras...)
+	state.info = append([][2]string{{i18n.T("shell.properties.name"), doc.Title}, {i18n.T("word.commands.position"), location}, {i18n.T("ribbon.toolbar.size"), size}, {i18n.T("shell.properties.created"), created}, {i18n.T("shell.properties.modified"), modified}}, extras...)
 	s.properties = state
 }
 
-func propertyTime(t time.Time) string { return t.Local().Format("2006 年 1 月 2 日 15:04") }
+func propertyTime(t time.Time) string {
+	return t.Local().Format(i18n.T("shell.properties.jan220061504"))
+}
 
 func (s *Shell) drawDocumentProperties(c *ui.Context) {
 	state, p := &s.properties, s.palette()
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "文档属性", Width: 440, Centered: true, Tabs: []string{"常规", "摘要"}, OK: "关闭", NoCancel: true,
+		Title: i18n.T("shell.properties.documentProperties"), Width: 440, Centered: true, Tabs: []string{i18n.T("ribbon.toolbar.general"), i18n.T("shell.properties.summary")}, OK: i18n.T("shell.commands.close"), NoCancel: true,
 		Body: func(c *ui.Context, tab int) {
 			ui.Column(c, func() {
 				if tab == 0 {
@@ -90,8 +93,8 @@ func (s *Shell) drawDocumentProperties(c *ui.Context) {
 					name  string
 					value *string
 				}{
-					{"标题", &state.summary.Title}, {"作者", &state.summary.Author},
-					{"单位", &state.summary.Company}, {"关键词", &state.summary.Keywords},
+					{i18n.T("shell.properties.title"), &state.summary.Title}, {i18n.T("shell.properties.author"), &state.summary.Author},
+					{i18n.T("shell.properties.company"), &state.summary.Company}, {i18n.T("shell.properties.keywords"), &state.summary.Keywords},
 				}
 				for _, field := range fields {
 					ui.Row(c, func() {
@@ -106,7 +109,7 @@ func (s *Shell) drawDocumentProperties(c *ui.Context) {
 				return true
 			}
 			if err := state.set(state.summary); err != nil {
-				widget.Toast("保存文档属性失败：" + err.Error())
+				widget.Toast(i18n.T("shell.properties.couldnTSaveDocumentProperties") + err.Error())
 				return false
 			}
 			state.doc.Dirty = true

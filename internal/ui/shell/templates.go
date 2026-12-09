@@ -2,7 +2,7 @@ package shell
 
 import (
 	"context"
-	"fmt"
+
 	"image/color"
 	"os"
 	"path/filepath"
@@ -14,6 +14,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
@@ -31,7 +32,7 @@ type templateLibrary struct {
 }
 
 func (s *Shell) openTemplates() {
-	s.templates = templateLibrary{open: true, category: "全部"}
+	s.templates = templateLibrary{open: true, category: i18n.T("home.all")}
 }
 
 func (s *Shell) newFromTemplate(tpl templates.Template) error {
@@ -72,11 +73,11 @@ func (s *Shell) newFromTemplate(tpl templates.Template) error {
 		}
 		attach = func(tab *workspace.Doc) { tab.Payload = newXLSDocument(tab, d) }
 	default:
-		return fmt.Errorf("不支持此模板格式")
+		return i18n.Error("shell.templates.thisTemplateFormatIsnTSupported")
 	}
 	tab := s.ws.New(tpl.Kind)
 	attach(tab)
-	if tpl.Category != "空白" {
+	if tpl.Category != i18n.T("slides.commands.blank") {
 		tab.Title, tab.Dirty = tpl.Name, true
 	}
 	return nil
@@ -84,14 +85,14 @@ func (s *Shell) newFromTemplate(tpl templates.Template) error {
 
 func (s *Shell) createFromTemplate(tpl templates.Template) {
 	if err := s.newFromTemplate(tpl); err != nil {
-		widget.Toast("新建失败：" + err.Error())
+		widget.Toast(i18n.T("shell.templates.couldnTCreateTheFile") + err.Error())
 		return
 	}
 	s.templates.open = false
 }
 
 func (s *Shell) createFromHomeTemplate(k kind.Kind, title string) {
-	for _, tpl := range templates.Filter(k, "全部", title) {
+	for _, tpl := range templates.Filter(k, i18n.T("home.all"), title) {
 		if tpl.Name == title {
 			s.createFromTemplate(tpl)
 			return
@@ -102,14 +103,14 @@ func (s *Shell) createFromHomeTemplate(k kind.Kind, title string) {
 func (s *Shell) drawTemplates(c *ui.Context) {
 	state, p := &s.templates, s.palette()
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "新建", Width: 880, Centered: true, NoFooter: true,
+		Title: i18n.T("shell.commands.new"), Width: 880, Centered: true, NoFooter: true,
 		Body: func(c *ui.Context, _ int) {
 			width := min(float32(880), .92*c.Size().W)
 			ui.Row(c, func() {
 				ui.Column(c, func() {
 					ui.Row(c, func() {
 						s.symbol(c, "find", 14, p.Ink3)
-						ui.Input(c, &state.query).Placeholder("搜索模板").A11yLabel("搜索模板").Borderless().Bg(p.Panel).
+						ui.Input(c, &state.query).Placeholder(i18n.T("shell.templates.searchTemplates")).A11yLabel(i18n.T("shell.templates.searchTemplates")).Borderless().Bg(p.Panel).
 							Layout(layout.H(28), layout.Grow(1), layout.MinW(0))
 					}, layout.H(30), layout.Middle(), layout.PadVH(0, 7), layout.Gap(4)).Bg(p.Panel).Radius(7).Border(1, p.Line)
 					ui.Div(c, layout.H(8), layout.Shrink(0))
@@ -139,12 +140,12 @@ func (s *Shell) drawTemplates(c *ui.Context) {
 							ui.Key(c, k, func() { s.drawTemplateFilter(c, k) })
 						}
 						ui.Div(c, layout.Grow(1))
-						label(c, "模板都在本机，不用联网", 12, p.Ink3)
+						label(c, i18n.T("shell.templates.templatesAreStoredOnThisDeviceAndAvailable"), 12, p.Ink3)
 					}, layout.H(26), layout.Gap(4), layout.Middle(), layout.Shrink(0))
 					ui.Scroll(c, func() {
 						found := templates.Filter(state.kind, state.category, state.query)
 						if len(found) == 0 {
-							label(c, "没有找到模板", 13, p.Ink3)
+							label(c, i18n.T("shell.templates.noTemplatesFound"), 13, p.Ink3)
 						}
 						for start := 0; start < len(found); start += 4 {
 							ui.Row(c, func() {
@@ -166,7 +167,7 @@ func (s *Shell) drawTemplateFilter(c *ui.Context, k kind.Kind) {
 	p := s.palette()
 	name := k.Label()
 	if k == kind.Home {
-		name = "全部"
+		name = i18n.T("home.all")
 	}
 	selected := s.templates.kind == k
 	ink := p.Ink2
@@ -193,11 +194,11 @@ func (s *Shell) drawTemplateCard(c *ui.Context, tpl templates.Template, index in
 	var picture *ui.Box
 	card := ui.Column(c, func() {
 		picture = ui.Row(c, func() {
-			if tpl.Category == "空白" {
+			if tpl.Category == i18n.T("slides.commands.blank") {
 				label(c, "＋", 28, p.Ink4)
 			}
 		}, layout.Size(width, height), layout.Center(), layout.Middle()).Bg(white).Border(1, p.Line).Radius(6).Clip()
-		if tpl.Category != "空白" {
+		if tpl.Category != i18n.T("slides.commands.blank") {
 			picture.Paint(func(l *paint.List, r geom.Rect) { paintTemplate(l, r, tpl.Kind, index) })
 		}
 		label(c, tpl.Name, 12.5, p.Ink).Weight(text.Weight(500))

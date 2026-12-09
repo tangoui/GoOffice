@@ -3,17 +3,18 @@ package shell
 import (
 	"path/filepath"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/ui/widget"
 )
 
 func (s *Shell) newMenuItems() []widget.MenuItem {
 	return []widget.MenuItem{
-		{Label: "文字文档", Icon: "text", Shortcut: "⌘N", Run: func() { s.ws.New(kind.DOC) }},
-		{Label: "表格", Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
-		{Label: "演示", Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
+		{Label: i18n.T("shell.commands.wordDocument"), Icon: "text", Shortcut: "⌘N", Run: func() { s.ws.New(kind.DOC) }},
+		{Label: i18n.T("ribbon.toolbar.table"), Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
+		{Label: i18n.T("shell.filemenu.presentation"), Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
 		{Separator: true},
-		{Label: "从模板新建…", Icon: "box", Run: s.openTemplates},
+		{Label: i18n.T("shell.filemenu.newFromTemplate"), Icon: "box", Run: s.openTemplates},
 	}
 }
 
@@ -21,17 +22,17 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 	doc := s.ws.Active()
 	stage := stageForKind(doc.Kind)
 	items := []widget.MenuItem{
-		{Label: "新建", Icon: "new", Sub: s.newMenuItems},
-		{Label: "打开…", Icon: "open", Shortcut: "⌘O", Run: func() { s.chooseFiles(kind.Home) }},
-		{Label: "最近使用", Icon: "clock", Sub: s.recentMenuItems},
+		{Label: i18n.T("shell.commands.new"), Icon: "new", Sub: s.newMenuItems},
+		{Label: i18n.T("shell.commands.open"), Icon: "open", Shortcut: "⌘O", Run: func() { s.chooseFiles(kind.Home) }},
+		{Label: i18n.T("shell.filemenu.recent"), Icon: "clock", Sub: s.recentMenuItems},
 		{Separator: true},
-		{Label: "保存", Icon: "save", Shortcut: "⌘S", Stage: stage},
-		{Label: "另存为…", Icon: "saveas", Shortcut: "⌘⇧S", Stage: stage},
-		{Label: "导出", Icon: "share", Stage: stage, Sub: func() []widget.MenuItem {
+		{Label: i18n.T("shell.commands.save"), Icon: "save", Shortcut: "⌘S", Stage: stage},
+		{Label: i18n.T("shell.commands.saveAs"), Icon: "saveas", Shortcut: "⌘⇧S", Stage: stage},
+		{Label: i18n.T("shell.filemenu.export"), Icon: "share", Stage: stage, Sub: func() []widget.MenuItem {
 			items := []widget.MenuItem{
-				{Label: "导出为 PDF", Stage: stage},
-				{Label: "导出为图片", Stage: stage},
-				{Label: "导出为 Markdown（给 AI）", Stage: "M1"},
+				{Label: i18n.T("shell.filemenu.exportAsPdf"), Stage: stage},
+				{Label: i18n.T("shell.filemenu.exportAsImages"), Stage: stage},
+				{Label: i18n.T("shell.filemenu.exportAsMarkdownForAi"), Stage: "M1"},
 			}
 			if s.xlsReady() || s.activePPT() != nil {
 				items[0].Run, items[0].Stage = s.exportOfficePDF, ""
@@ -42,16 +43,16 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			return items
 		}},
 		{Separator: true},
-		{Label: "打印预览", Icon: "eye", Stage: stage},
-		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Stage: stage},
-		{Label: "页面设置…", Icon: "margin", Stage: stage},
+		{Label: i18n.T("ribbon.toolbar.printPreview"), Icon: "eye", Stage: stage},
+		{Label: i18n.T("shell.filemenu.print"), Icon: "print", Shortcut: "⌘P", Stage: stage},
+		{Label: i18n.T("word.view.pageSetup"), Icon: "margin", Stage: stage},
 		{Separator: true},
-		{Label: "历史版本", Icon: "clock", Disabled: doc.Path == "" || !s.canSaveDocument(), Run: s.openHistory},
-		{Label: "文档加密…", Icon: "lock", Disabled: !s.canProtectActive(), Run: func() { s.openDocumentProtection(false) }},
-		{Label: "文档属性", Icon: "info", Disabled: !s.canSaveDocument(), Run: s.openDocumentProperties},
+		{Label: i18n.T("shell.filemenu.versionHistory"), Icon: "clock", Disabled: doc.Path == "" || !s.canSaveDocument(), Run: s.openHistory},
+		{Label: i18n.T("shell.filemenu.encryptDocument"), Icon: "lock", Disabled: !s.canProtectActive(), Run: func() { s.openDocumentProtection(false) }},
+		{Label: i18n.T("shell.properties.documentProperties"), Icon: "info", Disabled: !s.canSaveDocument(), Run: s.openDocumentProperties},
 		{Separator: true},
-		{Label: "设置", Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
-		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
+		{Label: i18n.T("shell.commands.settings"), Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
+		{Label: i18n.T("shell.commands.close"), Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
 		for _, i := range []int{5, 6, 8, 9, 14} {
@@ -62,15 +63,15 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[4].Run = func() { s.saveActivePDF(false) }
 			items[6].Sub = func() []widget.MenuItem {
 				return []widget.MenuItem{
-					{Label: "导出为 OFD", Run: func() { s.exportPDFAsOFD(view) }},
-					{Label: "导出批注", Run: func() { _ = s.reg.Run("pd:export") }},
+					{Label: i18n.T("shell.filemenu.exportAsOfd"), Run: func() { s.exportPDFAsOFD(view) }},
+					{Label: i18n.T("ribbon.toolbar.exportComments"), Run: func() { _ = s.reg.Run("pd:export") }},
 				}
 			}
 		} else {
 			items[14].Disabled = false
 			items[14].Run = func() { view.infoOpen = true }
 			items[6].Sub = func() []widget.MenuItem {
-				return []widget.MenuItem{{Label: "导出为 PDF", Run: s.exportOfficePDF}}
+				return []widget.MenuItem{{Label: i18n.T("shell.filemenu.exportAsPdf"), Run: s.exportOfficePDF}}
 			}
 		}
 		items[5].Run = func() { s.saveActiveDocument(true) }
@@ -85,8 +86,8 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[5].Run = func() { s.saveActiveDocument(true) }
 		items[6].Sub = func() []widget.MenuItem {
 			return []widget.MenuItem{
-				{Label: "导出为 PDF", Run: s.exportOfficePDF},
-				{Label: "导出为 Markdown（给 AI）", Run: s.openAI},
+				{Label: i18n.T("shell.filemenu.exportAsPdf"), Run: s.exportOfficePDF},
+				{Label: i18n.T("shell.filemenu.exportAsMarkdownForAi"), Run: s.openAI},
 			}
 		}
 		items[8].Run = s.printActiveDocument
@@ -119,7 +120,7 @@ func (s *Shell) recentMenuItems() []widget.MenuItem {
 		})
 	}
 	if len(items) == 0 {
-		items = append(items, widget.MenuItem{Label: "没有找到匹配的文件", Disabled: true})
+		items = append(items, widget.MenuItem{Label: i18n.T("shell.filemenu.noMatchingFiles"), Disabled: true})
 	}
 	return items
 }

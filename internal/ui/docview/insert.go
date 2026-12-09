@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/layout"
 )
@@ -113,7 +114,7 @@ func (e *Editor) InsertSection(landscape bool) {
 
 func (e *Editor) SetHeaderFooter(section int, where string, footer bool, text string, number bool) error {
 	if section < 0 || section >= len(e.Document.Sections) {
-		return fmt.Errorf("无效的节")
+		return i18n.Error("docview.invalidSection")
 	}
 	sec := e.Document.Sections[section]
 	ref, blocks := sec.HeaderRefs[where], e.Document.Headers

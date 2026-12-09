@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
@@ -22,8 +23,8 @@ import (
 func (s *Shell) bindOFDOutput(app *tango.App, surface *tango.Surface) {
 	s.ofdOutput = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{
-			Parent: surface, Title: "导出为 OFD", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "OFD 版式文档", Patterns: []string{"*.ofd"}}},
+			Parent: surface, Title: i18n.T("shell.filemenu.exportAsOfd"), Filename: name, CanCreateDirs: true,
+			Filters: []dialog.FileFilter{{Name: i18n.T("shell.ofd.ofdFixedLayoutDocument"), Patterns: []string{"*.ofd"}}},
 		})
 	}
 }
@@ -64,7 +65,7 @@ func (s *Shell) exportPDFAsOFD(v *pdfDocument) {
 	}
 	access := v.Session.Security()
 	if access.Encrypted && (!access.Copy || !access.Print) {
-		widget.Toast("此文档的权限限制禁止转换为 OFD")
+		widget.Toast(i18n.T("shell.ofd.thisDocumentSPermissionsPreventConversionToOfd"))
 		return
 	}
 	title := s.ws.Active().Title
@@ -80,7 +81,7 @@ func (s *Shell) exportPDFAsOFD(v *pdfDocument) {
 	s.exportFixedLayout(v, target, "OFD", func(doc engine.Doc, path string) error {
 		access := engine.SecurityOf(doc)
 		if access.Encrypted && (!access.Copy || !access.Print) {
-			return fmt.Errorf("此文档的权限限制禁止转换为 OFD")
+			return i18n.Error("shell.ofd.thisDocumentSPermissionsPreventConversionToOfd")
 		}
 		return ofd.FromPDF(context.Background(), path, doc)
 	})
@@ -93,17 +94,17 @@ func (s *Shell) exportFixedLayout(v *pdfDocument, target, format string, convert
 		return
 	}
 	if s.ws.FindPath(destination) != nil {
-		widget.Toast("该文件已在标签中打开")
+		widget.Toast(i18n.T("shell.ofd.thisFileIsAlreadyOpenInATab"))
 		return
 	}
 	if current, err := os.Stat(s.ws.Active().Path); err == nil {
 		if existing, err := os.Stat(destination); err == nil && os.SameFile(current, existing) {
-			widget.Toast("请选择其他保存位置")
+			widget.Toast(i18n.T("shell.ofd.chooseADifferentSaveLocation"))
 			return
 		}
 	}
 	if v.exporting {
-		widget.Toast("正在导出")
+		widget.Toast(i18n.T("shell.ofd.exporting"))
 		return
 	}
 	v.exporting = true
@@ -112,9 +113,9 @@ func (s *Shell) exportFixedLayout(v *pdfDocument, target, format string, convert
 		finish := func() {
 			v.exporting = false
 			if err != nil {
-				widget.Toast("导出失败：" + err.Error())
+				widget.Toast(i18n.T("shell.ofd.couldnTExport") + err.Error())
 			} else {
-				widget.Toast("已导出 " + format)
+				widget.Toast(i18n.T("shell.ofd.exported") + format)
 			}
 		}
 		if s.pdf.post != nil {
@@ -124,7 +125,7 @@ func (s *Shell) exportFixedLayout(v *pdfDocument, target, format string, convert
 		}
 	}
 	if s.pdf.post != nil {
-		widget.Toast("正在导出 " + format)
+		widget.Toast(i18n.T("shell.ofd.exporting2") + format)
 		go work()
 	} else {
 		work()
@@ -134,7 +135,7 @@ func (s *Shell) exportFixedLayout(v *pdfDocument, target, format string, convert
 func ofdStatus(doc *ofd.Document) string {
 	signatures := doc.Signatures()
 	if len(signatures) == 0 {
-		return "OFD · 只读"
+		return i18n.T("shell.ofd.ofdReadOnly")
 	}
 	var valid, invalid, pending int
 	for _, signature := range signatures {
@@ -149,11 +150,11 @@ func ofdStatus(doc *ofd.Document) string {
 	}
 	switch {
 	case invalid > 0:
-		return fmt.Sprintf("OFD · 只读 · %d 个电子签章校验失败", invalid)
+		return fmt.Sprintf(i18n.T("shell.ofd.ofdReadOnlyDigitalSealsFailedValidation"), invalid)
 	case pending > 0:
-		return fmt.Sprintf("OFD · 只读 · %d 个电子签章无法校验", pending)
+		return fmt.Sprintf(i18n.T("shell.ofd.ofdReadOnlyDigitalSealsCouldNotBe"), pending)
 	default:
-		return fmt.Sprintf("OFD · 只读 · %d 个电子签章完整性通过", valid)
+		return fmt.Sprintf(i18n.T("shell.ofd.ofdReadOnlyDigitalSealsPassedTheIntegrity"), valid)
 	}
 }
 
@@ -163,19 +164,19 @@ func (s *Shell) drawOFDSignatures(c *ui.Context, doc *ofd.Document) {
 		return
 	}
 	p := s.palette()
-	label(c, "电子签章", 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
+	label(c, i18n.T("shell.ofd.digitalSeals"), 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
 	ui.Scroll(c, func() {
 		for i, sign := range signatures {
 			name := sign.Signer
 			if name == "" {
-				name = fmt.Sprintf("签章 %d", i+1)
+				name = fmt.Sprintf(i18n.T("shell.ofd.seal"), i+1)
 			}
-			status := "暂无法验证"
+			status := i18n.T("shell.ofd.unableToValidate")
 			switch sign.Status {
 			case ofd.SignatureValid:
-				status = "签名与文件摘要一致"
+				status = i18n.T("shell.ofd.signatureMatchesTheFileDigest")
 			case ofd.SignatureInvalid:
-				status = "完整性校验失败"
+				status = i18n.T("shell.ofd.integrityCheckFailed")
 			}
 			label(c, name, 12, p.Ink).Ellipsis()
 			label(c, status, 11.5, p.Ink3).Ellipsis()

@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/convert/markdown"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/pdfview"
@@ -139,11 +140,11 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 			path += defaultExt
 		case ".xlsx", ".xls", ".csv", ".ods":
 		default:
-			widget.Toast("请选择 .xlsx、.xls、.csv、.ods 或 .pdf 文件")
+			widget.Toast(i18n.T("sheet.io.selectAnXlsxCsvOdsOrPdfFile"))
 			return false
 		}
 		if open := s.ws.FindPath(path); open != nil && open != x.doc {
-			widget.Toast("该文件已在其他标签中打开")
+			widget.Toast(i18n.T("word.save.thisFileIsAlreadyOpenInAnotherTab"))
 			return false
 		}
 	}
@@ -170,7 +171,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 
 func (s *Shell) writeXLS(x *xlsDocument, path string) error {
 	if err := writeSheetFile(context.Background(), path, x.book, s.officePasswords[x.doc]); err != nil {
-		return fmt.Errorf("保存失败：%w", err)
+		return fmt.Errorf(i18n.T("sheet.io.couldnTSave"), err)
 	}
 	var err error
 	x.source, err = readXLSSource(path)
@@ -180,7 +181,7 @@ func (s *Shell) writeXLS(x *xlsDocument, path string) error {
 	x.doc.Path, x.doc.Title, x.doc.Dirty = path, filepath.Base(path), x.book.Dirty()
 	x.doc.ConvertOnSave = strings.EqualFold(filepath.Ext(path), ".xls")
 	s.addRecent(path)
-	widget.Toast("所有修改已保存")
+	widget.Toast(i18n.T("word.save.allChangesSaved"))
 	s.recordVersion(path)
 	return nil
 }
@@ -230,8 +231,8 @@ func (s *Shell) drawXLSSave(c *ui.Context) {
 	}
 	if x.save.conflict {
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "文件已被其他程序修改", Width: 420, Centered: true,
-			OK: "另存为", Alternate: "覆盖",
+			Title: i18n.T("pdfview.theFileWasModifiedByAnotherProgram"), Width: 420, Centered: true,
+			OK: i18n.T("word.save.saveAs"), Alternate: i18n.T("word.save.overwrite"),
 			Body: func(c *ui.Context, _ int) { label(c, x.doc.Title, 13, s.palette().Ink2).Layout(layout.Pad(16)) },
 			OnOK: func() bool {
 				if s.saveXLS(x, true, x.save.closeAfter) {
@@ -246,9 +247,9 @@ func (s *Shell) drawXLSSave(c *ui.Context) {
 		}, &x.save.conflict)
 	} else if x.save.csv {
 		widget.Dialog(c, &widget.DialogSpec{
-			Title: "只保存当前工作表", Width: 420, Centered: true, OK: "继续保存",
+			Title: i18n.T("sheet.io.saveCurrentWorksheetOnly"), Width: 420, Centered: true, OK: i18n.T("sheet.io.continueSaving"),
 			Body: func(c *ui.Context, _ int) {
-				ui.Text(c, "CSV 只保存当前工作表的值，格式、公式及其他工作表会省略。").
+				ui.Text(c, i18n.T("sheet.io.csvSavesOnlyTheValuesFromTheCurrent")).
 					Color(s.palette().Ink2).Layout(layout.Pad(16))
 			},
 			OnOK: finish,

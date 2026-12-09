@@ -8,6 +8,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/widget"
@@ -22,27 +23,27 @@ type pdfRedactView struct {
 
 func (s *Shell) registerPDFRedaction(add func(command.Command)) {
 	enabled := s.pdfEditable
-	add(command.Command{ID: "pd:redact", Label: "密文", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:redact", Label: i18n.T("ribbon.toolbar.redact"), Enabled: enabled, Run: func(string) {
 		s.setPDFTool(s.activePDF(), "redact")
 	}})
-	add(command.Command{ID: "pd:rdfind", Label: "查找并标记密文", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:rdfind", Label: i18n.T("pdf.redact.findAndMarkForRedaction"), Enabled: enabled, Run: func(string) {
 		s.openPDFFindRedaction(s.activePDF())
 	}})
-	add(command.Command{ID: "pd:rdapply", Label: "应用全部密文", Enabled: enabled, Run: func(string) {
+	add(command.Command{ID: "pd:rdapply", Label: i18n.T("pdf.redact.applyAllRedactions"), Enabled: enabled, Run: func(string) {
 		s.confirmPDFRedactions(s.activePDF())
 	}})
 }
 
 func (s *Shell) openPDFRedactionMenu(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePDF()
-	if v == nil || title != "密文" {
+	if v == nil || title != i18n.T("ribbon.toolbar.redact") {
 		return false
 	}
 	widget.OpenMenu(c, title, []widget.MenuItem{
-		{Label: "标记区域", Icon: "crop", Run: func() { s.setPDFTool(v, "redact") }},
-		{Label: "查找并涂黑…", Icon: "find", Run: func() { s.openPDFFindRedaction(v) }},
+		{Label: i18n.T("pdf.redact.markArea"), Icon: "crop", Run: func() { s.setPDFTool(v, "redact") }},
+		{Label: i18n.T("pdf.redact.findAndRedact"), Icon: "find", Run: func() { s.openPDFFindRedaction(v) }},
 		{Separator: true},
-		{Label: "应用全部密文", Icon: "check", Disabled: len(s.pdfRedactionRegions(v)) == 0, Run: func() { s.confirmPDFRedactions(v) }},
+		{Label: i18n.T("pdf.redact.applyAllRedactions"), Icon: "check", Disabled: len(s.pdfRedactionRegions(v)) == 0, Run: func() { s.confirmPDFRedactions(v) }},
 	}, geom.Pt(r.X, r.Bottom()+3))
 	return true
 }
@@ -76,7 +77,7 @@ func (s *Shell) confirmPDFRedactions(v *pdfDocument) {
 		}
 	}
 	if v.redact.count == 0 {
-		widget.Toast("没有待应用的密文区域")
+		widget.Toast(i18n.T("pdf.redact.noMarkedAreasToRedact"))
 		return
 	}
 	v.redact.applyOpen = true
@@ -93,38 +94,38 @@ func (s *Shell) drawPDFRedactionDialogs(c *ui.Context, v *pdfDocument) {
 
 func (s *Shell) drawPDFRedactionDialogContents(c *ui.Context, v *pdfDocument) {
 	d, p := &v.redact, s.palette()
-	widget.Dialog(c, &widget.DialogSpec{Title: "查找并标记密文", Width: 420, Centered: true, OK: "全部涂黑",
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.redact.findAndMarkForRedaction"), Width: 420, Centered: true, OK: i18n.T("pdf.redact.markAll"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					label(c, "查找", 13, p.Ink2).Layout(layout.W(94))
-					field := ui.Input(c, &d.query.Keyword).A11yLabel("查找").Placeholder("例如：手机号、身份证号或关键词").Layout(layout.Grow(1), layout.H(30))
+					label(c, i18n.T("ribbon.toolbar.find"), 13, p.Ink2).Layout(layout.W(94))
+					field := ui.Input(c, &d.query.Keyword).A11yLabel(i18n.T("ribbon.toolbar.find")).Placeholder(i18n.T("pdf.redact.forExampleAPhoneNumberNationalIdNumber")).Layout(layout.Grow(1), layout.H(30))
 					if box, ok := c.RectOf(field.ID()); d.focus && ok && box.W > 0 {
 						field.Focus()
 						d.focus = false
 					}
 				}, layout.Middle())
 				ui.Column(c, func() {
-					ui.Checkbox(c, "同时匹配手机号（11 位数字）", &d.query.Phone)
-					ui.Checkbox(c, "同时匹配金额（数字 + 万元/亿元）", &d.query.Amount)
+					ui.Checkbox(c, i18n.T("pdf.redact.alsoMatchMobilePhoneNumbers11Digits"), &d.query.Phone)
+					ui.Checkbox(c, i18n.T("pdf.redact.alsoMatchAmountsNumbersFollowedByFor10"), &d.query.Amount)
 				})
 			}, layout.Pad(16), layout.Gap(8))
 		}, OnOK: func() bool {
 			return s.markPDFRedactionMatches(v, d.query)
 		}}, &d.findOpen)
-	widget.Dialog(c, &widget.DialogSpec{Title: "应用密文", Width: 400, Centered: true, OK: "应用",
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.redact.applyRedactions"), Width: 400, Centered: true, OK: i18n.T("pdf.redact.apply"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				ui.Text(c, fmt.Sprintf("将永久删除 %d 处标记区域下的文字和图像，保存后无法恢复。继续吗？", d.count)).Size(13.5).Color(p.Ink2).LineHeight(22)
+				ui.Text(c, fmt.Sprintf(i18n.T("pdf.redact.thisWillPermanentlyRemoveTheTextAndImages"), d.count)).Size(13.5).Color(p.Ink2).LineHeight(22)
 			}, layout.Pad(16))
 		}, OnOK: func() bool {
 			if err := v.Session.ApplyRedactions(context.Background(), s.pdfRedactionRegions(v)); err != nil {
-				widget.Toast("应用密文失败：" + err.Error())
+				widget.Toast(i18n.T("pdf.redact.couldnTApplyRedactions") + err.Error())
 				return false
 			}
 			s.applyPDFPageOp(v, nil)
 			s.loadPDFAnnots(v)
-			widget.Toast(fmt.Sprintf("已应用 %d 处密文", d.count))
+			widget.Toast(fmt.Sprintf(i18n.T("pdf.redact.appliedRedactions"), d.count))
 			return true
 		}}, &d.applyOpen)
 }
@@ -137,42 +138,42 @@ func (s *Shell) markPDFRedactionMatches(v *pdfDocument, query engine.RedactQuery
 		matches, err = engine.FindRedactions(ctx, doc.PageCount(), doc.Text, query)
 		return err
 	}); err != nil {
-		widget.Toast("查找密文失败：" + err.Error())
+		widget.Toast(i18n.T("pdf.redact.couldnTSearchForRedactions") + err.Error())
 		return false
 	}
 	if len(matches) == 0 {
-		widget.Toast("没有找到匹配的内容")
+		widget.Toast(i18n.T("pdf.redact.noMatchingContentFound"))
 		return true
 	}
 	for _, hit := range matches {
 		for _, r := range hit.Rects {
-			a := engine.Annot{Type: "redact", Rect: r, Author: "我", Color: defaultPDFInk, Width: 2, Opacity: 1}
+			a := engine.Annot{Type: "redact", Rect: r, Author: i18n.T("docview.me"), Color: defaultPDFInk, Width: 2, Opacity: 1}
 			if _, err := v.Session.AddAnnot(ctx, hit.Page, a); err != nil {
 				s.refreshPDFAnnots(v)
-				widget.Toast("标记密文失败：" + err.Error())
+				widget.Toast(i18n.T("pdf.redact.couldnTMarkForRedaction") + err.Error())
 				return false
 			}
 		}
 	}
 	s.refreshPDFAnnots(v)
-	widget.Toast(fmt.Sprintf("已标记 %d 处", len(matches)))
+	widget.Toast(fmt.Sprintf(i18n.T("pdf.redact.markedAreas"), len(matches)))
 	return true
 }
 
 func (s *Shell) drawPDFRedactionProperties(c *ui.Context, v *pdfDocument, a pdfAnnotation, width float32) {
 	p := s.palette()
 	ui.Column(c, func() {
-		label(c, "密文", 11.5, p.Ink3)
-		ui.Paragraph(c, "已标记，尚未应用。应用后无法恢复下面的内容（保存前仍可撤销）。").Size(12).Color(p.Ink2)
-		if ui.Button(c, "应用全部密文").Clicked() {
+		label(c, i18n.T("ribbon.toolbar.redact"), 11.5, p.Ink3)
+		ui.Paragraph(c, i18n.T("pdf.redact.markedForRedactionApplyingWillRemoveTheUnderlying")).Size(12).Color(p.Ink2)
+		if ui.Button(c, i18n.T("pdf.redact.applyAllRedactions")).Clicked() {
 			s.confirmPDFRedactions(v)
 		}
 		ui.Row(c, func() {
-			if ui.Button(c, "删除").Danger().Clicked() {
+			if ui.Button(c, i18n.T("ribbon.toolbar.delete")).Danger().Clicked() {
 				s.deletePDFAnnot(v, a.ID)
 			}
 			ui.Div(c, layout.Grow(1))
-			if ui.Button(c, "完成").Clicked() {
+			if ui.Button(c, i18n.T("pdf.advanced.done")).Clicked() {
 				v.SelectedAnnot = ""
 				c.Invalidate()
 			}

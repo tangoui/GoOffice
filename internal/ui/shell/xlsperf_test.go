@@ -21,7 +21,7 @@ import (
 func TestXLSRibbonPaintsDisabledActionsWithoutOpacityLayers(t *testing.T) {
 	s := newTestShell(t, kind.XLS)
 	doc := s.ws.Active()
-	doc.RibbonTab = "页面"
+	doc.RibbonTab = "ribbon.tab.page"
 	doc.Payload = newXLSDocument(doc, sheet.NewWorkbook())
 	defer s.releaseXLS(doc)
 	driver := ui.NewDriver(func(c *ui.Context) {

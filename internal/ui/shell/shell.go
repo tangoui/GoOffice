@@ -16,6 +16,7 @@ import (
 	uitheme "github.com/tangoui/tango/ui/theme"
 
 	"gooffice/internal/core/history"
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/workspace"
@@ -27,6 +28,7 @@ import (
 )
 
 type Shell struct {
+	commandLocale    string
 	ofdOutput        func(string) (string, error)
 	pptDisplays      func() []screen.Display
 	pptSave          pptSaveState
@@ -112,6 +114,11 @@ func (s *Shell) accent() color.NRGBA {
 }
 
 func (s *Shell) Draw(c *ui.Context) {
+	if s.commandLocale != "" && s.commandLocale != i18n.Locale() {
+		localized := command.New()
+		RegisterCommands(localized, s)
+		s.reg.RefreshLabels(localized)
+	}
 	s.themeDark = c.Theme.Dark
 	s.lastWidth = c.Size().W
 	p := s.palette()
@@ -311,10 +318,10 @@ func (s *Shell) drawClose(c *ui.Context) {
 		return
 	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "有未保存的修改", OK: "保存", Alternate: "不保存",
+		Title: i18n.T("pdf.unsavedChanges"), OK: i18n.T("shell.commands.save"), Alternate: i18n.T("shell.shell.donTSave"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				ui.Text(c, "“"+s.closeDoc.Title+"”有未保存的修改。").Color(s.palette().Ink)
+				ui.Text(c, i18n.T("tabs.unsavedDocument", "title", s.closeDoc.DisplayTitle())).Color(s.palette().Ink)
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
@@ -358,15 +365,15 @@ func (s *Shell) drawClose(c *ui.Context) {
 
 func (s *Shell) finderLabel() string {
 	if s.chrome == keys.Mac {
-		return "在访达中显示"
+		return i18n.T("shell.shell.showInFinder")
 	}
-	return "在资源管理器中显示"
+	return i18n.T("shell.shell.showInFileExplorer")
 }
 
 func (s *Shell) reveal(path string) {
 	if s.revealPath != nil {
 		if err := s.revealPath(path); err != nil {
-			widget.Toast("无法显示文件：" + err.Error())
+			widget.Toast(i18n.T("shell.shell.couldnTShowTheFile") + err.Error())
 		}
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/widget"
 )
@@ -19,9 +20,13 @@ var pdfInkColors = []color.NRGBA{
 	defaultPDFInk, {R: 43, G: 108, B: 240, A: 255}, {R: 31, G: 157, B: 85, A: 255},
 	{R: 255, G: 138, A: 255}, {R: 17, G: 24, B: 39, A: 255}, {R: 139, G: 92, B: 246, A: 255},
 }
-var pdfInkNames = []string{"红", "蓝", "绿", "橙", "黑", "紫"}
+var pdfInkNames = i18n.ByLocale(func() []string {
+	return []string{i18n.T("pdf.right.red"), i18n.T("pdf.right.blue"), i18n.T("pdf.right.green"), i18n.T("pdf.right.orange"), i18n.T("pdf.right.black"), i18n.T("pdf.right.purple")}
+})
 var pdfHighlightColors = []color.NRGBA{{R: 255, G: 214, A: 107}, {G: 180, B: 42, A: 56}, {R: 93, G: 135, B: 255, A: 71}, {R: 245, G: 63, B: 140, A: 64}, {R: 255, G: 125, A: 77}}
-var pdfHighlightNames = []string{"黄", "绿", "蓝", "粉", "橙"}
+var pdfHighlightNames = i18n.ByLocale(func() []string {
+	return []string{i18n.T("pdf.right.yellow"), i18n.T("pdf.right.green"), i18n.T("pdf.right.blue"), i18n.T("pdf.right.pink"), i18n.T("pdf.right.orange")}
+})
 var pdfFillColors = []color.NRGBA{{}, {R: 255, G: 214, A: 64}, {R: 93, G: 135, B: 255, A: 46}, {R: 229, G: 72, B: 77, A: 38}}
 
 func (s *Shell) drawPDFProperties(c *ui.Context, v *pdfDocument, width float32) {
@@ -58,28 +63,28 @@ func (s *Shell) drawPDFAnnotProperties(c *ui.Context, v *pdfDocument, a pdfAnnot
 	ui.Key(c, a.ID, func() {
 		ui.Scroll(c, func() {
 			ui.Row(c, func() {
-				label(c, pdfAnnotLabels[a.Type], 11.5, p.Ink3)
+				label(c, pdfAnnotLabels()[a.Type], 11.5, p.Ink3)
 				if a.Resolved {
-					label(c, "已完成", 10, p.OK)
+					label(c, i18n.T("pdf.right.done"), 10, p.OK)
 				}
 			}, layout.Gap(6))
 			ui.Column(c, func() {
 				if a.Type != "image" && a.Type != "link" {
-					colors, names := pdfInkColors, pdfInkNames
+					colors, names := pdfInkColors, pdfInkNames()
 					if a.Type == "highlight" {
-						colors, names = pdfHighlightColors, pdfHighlightNames
+						colors, names = pdfHighlightColors, pdfHighlightNames()
 					}
 					ui.Row(c, func() {
-						label(c, "颜色", 12, p.Ink2).Layout(layout.W(49))
+						label(c, i18n.T("word.appearance.color"), 12, p.Ink2).Layout(layout.W(49))
 						s.pdfColorChoices(c, colors, names, a.Color, func(col color.NRGBA) { a.Color = col; s.updatePDFAnnot(v, a) })
 					}, layout.Gap(6), layout.Middle())
 				}
 				opacity := a.Opacity * 100
-				s.pdfPropertySlider(c, "不透明度", &opacity, 20, 100, 5, fmt.Sprintf("%.0f%%", opacity), func() { a.Opacity = opacity / 100; s.updatePDFAnnot(v, a) })
+				s.pdfPropertySlider(c, i18n.T("pdf.right.opacity"), &opacity, 20, 100, 5, fmt.Sprintf("%.0f%%", opacity), func() { a.Opacity = opacity / 100; s.updatePDFAnnot(v, a) })
 				switch a.Type {
 				case "ink", "rect", "ellipse", "line", "arrow":
 					stroke := a.Width
-					s.pdfPropertySlider(c, "粗细", &stroke, 1, 10, 1, fmt.Sprintf("%.0f 磅", stroke), func() { a.Width = stroke; s.updatePDFAnnot(v, a) })
+					s.pdfPropertySlider(c, i18n.T("pdf.right.thickness"), &stroke, 1, 10, 1, fmt.Sprintf(i18n.T("pdf.right.pt"), stroke), func() { a.Width = stroke; s.updatePDFAnnot(v, a) })
 				}
 				if a.Type == "rect" || a.Type == "ellipse" {
 					value := "0"
@@ -88,29 +93,29 @@ func (s *Shell) drawPDFAnnotProperties(c *ui.Context, v *pdfDocument, a pdfAnnot
 							value = strconv.Itoa(i)
 						}
 					}
-					s.pdfPropertySelect(c, "填充", &value, []ui.Option{{Value: "0", Label: "无填充"}, {Value: "1", Label: "浅黄"}, {Value: "2", Label: "浅蓝"}, {Value: "3", Label: "浅红"}}, func() { i, _ := strconv.Atoi(value); a.Fill = pdfFillColors[i]; s.updatePDFAnnot(v, a) })
+					s.pdfPropertySelect(c, i18n.T("ribbon.toolbar.fill"), &value, []ui.Option{{Value: "0", Label: i18n.T("pdf.right.noFill")}, {Value: "1", Label: i18n.T("word.appearance.lightYellow")}, {Value: "2", Label: i18n.T("word.appearance.lightBlue")}, {Value: "3", Label: i18n.T("word.watermark.lightRed")}}, func() { i, _ := strconv.Atoi(value); a.Fill = pdfFillColors[i]; s.updatePDFAnnot(v, a) })
 				}
 				if a.Type == "text" {
 					value := fmt.Sprintf("%.0f", a.FontSize)
 					if a.FontSize == 0 {
 						value = "10"
 					}
-					s.pdfPropertySelect(c, "字号", &value, []ui.Option{{Value: "10", Label: "小"}, {Value: "12", Label: "中"}, {Value: "17", Label: "大"}, {Value: "24", Label: "特大"}}, func() { a.FontSize, _ = strconv.ParseFloat(value, 64); s.updatePDFAnnot(v, a) })
+					s.pdfPropertySelect(c, i18n.T("ribbon.toolbar.fontSize"), &value, []ui.Option{{Value: "10", Label: i18n.T("pdf.right.small")}, {Value: "12", Label: i18n.T("pdf.right.medium")}, {Value: "17", Label: i18n.T("pdf.right.large")}, {Value: "24", Label: i18n.T("pdf.right.extraLarge")}}, func() { a.FontSize, _ = strconv.ParseFloat(value, 64); s.updatePDFAnnot(v, a) })
 				}
-				if a.Type == "link" && ui.Button(c, "修改链接…").Clicked() {
+				if a.Type == "link" && ui.Button(c, i18n.T("pdf.annot.editLink")).Clicked() {
 					s.editPDFAnnot(v, a, "link")
 					c.Invalidate()
 				}
-				ui.Row(c, func() { label(c, "作者", 12, p.Ink3); label(c, a.Author, 12, p.Ink2) }, layout.Gap(18), layout.Middle())
+				ui.Row(c, func() { label(c, i18n.T("shell.properties.author"), 12, p.Ink3); label(c, a.Author, 12, p.Ink2) }, layout.Gap(18), layout.Middle())
 				if a.Type != "note" && a.Contents != "" {
 					ui.Column(c, func() { label(c, "“"+a.Contents+"”", 12, p.Ink2) }, layout.Pad(8)).Bg(p.Panel2).Radius(6)
 				}
-				pdfDeskTitle(c, "评论", p)
+				pdfDeskTitle(c, i18n.T("pdf.export.comment"), p)
 				comment := a.Comment
 				if a.Type == "note" {
 					comment = a.Contents
 				}
-				field := ui.TextArea(c, &comment).A11yLabel("评论").Placeholder("写点什么…").Rows(3)
+				field := ui.TextArea(c, &comment).A11yLabel(i18n.T("pdf.export.comment")).Placeholder(i18n.T("pdf.right.writeSomething")).Rows(3)
 				v.annotationFieldFocused = field.Focused()
 				if field.Changed() {
 					if a.Type == "note" {
@@ -130,26 +135,26 @@ func (s *Shell) drawPDFAnnotProperties(c *ui.Context, v *pdfDocument, a pdfAnnot
 					}, layout.Gap(3), layout.Pad(8)).Bg(p.Panel2).Radius(6)
 				}
 				draft := ui.State(c, pdfReplyDraftID, func() string { return "" })
-				reply := ui.Input(c, draft).A11yLabel("答复").Placeholder("答复…（回车发送）")
+				reply := ui.Input(c, draft).A11yLabel(i18n.T("word.review.reply")).Placeholder(i18n.T("pdf.right.replyPressEnterToSend"))
 				v.annotationFieldFocused = v.annotationFieldFocused || reply.Focused()
 				if reply.Submitted() && strings.TrimSpace(*draft) != "" {
 					s.addPDFReply(v, a, strings.TrimSpace(*draft))
 					*draft = ""
 				}
 				ui.Row(c, func() {
-					if ui.Button(c, "删除").Danger().Clicked() {
+					if ui.Button(c, i18n.T("ribbon.toolbar.delete")).Danger().Clicked() {
 						s.deletePDFAnnot(v, a.ID)
 					}
-					status := "标为完成"
+					status := i18n.T("pdf.annot.markAsDone")
 					if a.Resolved {
-						status = "重新打开"
+						status = i18n.T("word.review.reopen")
 					}
 					if ui.Button(c, status).Clicked() {
 						a.Resolved = !a.Resolved
 						s.updatePDFAnnot(v, a)
 					}
 					ui.Div(c, layout.Grow(1))
-					if ui.Button(c, "完成").Clicked() {
+					if ui.Button(c, i18n.T("pdf.advanced.done")).Clicked() {
 						v.SelectedAnnot = ""
 						c.Invalidate()
 					}
@@ -182,32 +187,32 @@ func (s *Shell) pdfPropertySelect(c *ui.Context, title string, value *string, op
 func (s *Shell) drawPDFToolOptions(c *ui.Context, v *pdfDocument) {
 	tool := pdfTool(v)
 	hint := map[string]string{
-		"pen": "按住拖动手绘，松开后可以继续画。", "rect": "拖动画出矩形。", "ellipse": "拖动画出椭圆。",
-		"line": "拖动画直线，按住 Shift 保持水平或垂直。", "arrow": "拖动画箭头。", "text": "在页面上点一下，直接输入文字。",
-		"crop":   "拖动选择要保留的区域，可应用到全部页面。",
-		"redact": "拖动框住要隐藏的内容，最后点“应用密文”。",
-		"img":    "在页面上点一下放入图片。", "link": "拖出链接区域，然后填写地址。", "st": "拖选文字加删除线。",
+		"pen": i18n.T("pdf.right.dragToDrawFreehandReleaseAndDragAgain"), "rect": i18n.T("pdf.right.dragToDrawARectangle"), "ellipse": i18n.T("pdf.right.dragToDrawAnOval"),
+		"line": i18n.T("pdf.right.dragToDrawALineHoldShiftFor"), "arrow": i18n.T("pdf.right.dragToDrawAnArrow"), "text": i18n.T("pdf.right.clickThePageAndStartTyping"),
+		"crop":   i18n.T("pdf.right.dragToSelectTheAreaToKeepYou"),
+		"redact": i18n.T("pdf.right.dragAroundTheContentToHideThenSelect"),
+		"img":    i18n.T("pdf.right.clickThePageToPlaceThePicture"), "link": i18n.T("pdf.right.dragToDrawTheLinkAreaThenEnter"), "st": i18n.T("pdf.right.dragOverTextToStrikeItThrough"),
 	}[tool]
 	if hint == "" {
 		return
 	}
 	p := s.palette()
 	ui.Column(c, func() {
-		label(c, pdfToolTitle(tool)+"工具", 11.5, p.Ink3)
+		label(c, pdfToolTitle(tool)+i18n.T("pdf.right.tools"), 11.5, p.Ink3)
 		switch tool {
 		case "pen", "rect", "ellipse", "line", "arrow", "text":
 			if v.toolInk.A == 0 {
 				v.toolInk = defaultPDFInk
 			}
 			ui.Row(c, func() {
-				label(c, "颜色", 12, p.Ink2).Layout(layout.W(49))
-				s.pdfColorChoices(c, pdfInkColors, pdfInkNames, v.toolInk, func(col color.NRGBA) { v.toolInk = col })
+				label(c, i18n.T("word.appearance.color"), 12, p.Ink2).Layout(layout.W(49))
+				s.pdfColorChoices(c, pdfInkColors, pdfInkNames(), v.toolInk, func(col color.NRGBA) { v.toolInk = col })
 			}, layout.Gap(6), layout.Middle())
 			if tool != "text" {
 				if v.toolWidth == 0 {
 					v.toolWidth = 2
 				}
-				s.pdfPropertySlider(c, "粗细", &v.toolWidth, 1, 10, 1, fmt.Sprintf("%.0f 磅", v.toolWidth), func() {})
+				s.pdfPropertySlider(c, i18n.T("pdf.right.thickness"), &v.toolWidth, 1, 10, 1, fmt.Sprintf(i18n.T("pdf.right.pt"), v.toolWidth), func() {})
 			}
 		}
 		ui.Column(c, func() { label(c, hint, 12, p.Ink3) }, layout.Pad(8)).Bg(p.Panel2).Radius(6)
@@ -227,10 +232,10 @@ func (s *Shell) drawPDFInfoDialog(c *ui.Context, v *pdfDocument) {
 	if !v.infoOpen {
 		return
 	}
-	widget.Dialog(c, &widget.DialogSpec{Title: "文档属性", OK: "关闭", NoCancel: true, Width: 450, Centered: true, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("shell.properties.documentProperties"), OK: i18n.T("shell.commands.close"), NoCancel: true, Width: 450, Centered: true, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
 		ui.Column(c, func() {
-			for _, f := range [][2]string{{"文件", s.ws.Active().Title}, {"标题", v.Metadata.Title}, {"作者", v.Metadata.Author}, {"主题", v.Metadata.Subject}, {"页数", fmt.Sprint(len(v.Sizes))}, {"生成工具", v.Metadata.Producer}} {
+			for _, f := range [][2]string{{i18n.T("menubar.file"), s.ws.Active().Title}, {i18n.T("shell.properties.title"), v.Metadata.Title}, {i18n.T("shell.properties.author"), v.Metadata.Author}, {i18n.T("pdf.right.theme"), v.Metadata.Subject}, {i18n.T("word.commands.pages"), fmt.Sprint(len(v.Sizes))}, {i18n.T("pdf.createdWith"), v.Metadata.Producer}} {
 				ui.Row(c, func() {
 					label(c, f[0], 13, p.Ink3).Layout(layout.W(76))
 					label(c, f[1], 13, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
@@ -242,16 +247,16 @@ func (s *Shell) drawPDFInfoDialog(c *ui.Context, v *pdfDocument) {
 
 func pdfToolTitle(tool string) string {
 	if tool == "crop" {
-		return "裁剪"
+		return i18n.T("ribbon.toolbar.crop")
 	}
-	return pdfTools[tool]
+	return pdfTools()[tool]
 }
 
 const pdfReplyDraftID ui.ID = 0x17893c5a99bee031
 
 func (s *Shell) addPDFReply(v *pdfDocument, parent pdfAnnotation, reply string) {
 	if _, err := v.Session.AddAnnot(context.Background(), parent.page, engine.Annot{
-		Type: "note", Author: "我", Contents: reply, Rect: parent.Rect, ReplyTo: parent.ID, Color: parent.Color,
+		Type: "note", Author: i18n.T("docview.me"), Contents: reply, Rect: parent.Rect, ReplyTo: parent.ID, Color: parent.Color,
 	}); err != nil {
 		widget.Toast(err.Error())
 		return

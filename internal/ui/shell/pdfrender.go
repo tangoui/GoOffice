@@ -13,6 +13,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"image/color"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
 )
@@ -102,7 +103,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 			return
 		}
 		if err != nil {
-			post(func() { d.renderError = fmt.Sprintf("页面 %d 加载失败：%v", key.Page+1, err) })
+			post(func() { d.renderError = fmt.Sprintf(i18n.T("pdf.render.couldnTLoadPage"), key.Page+1, err) })
 			return
 		}
 		post(func() {

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sort"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 )
@@ -482,7 +483,7 @@ func (v *View) Group() bool {
 	var x dml.Xfrm
 	bounds.Write(&x)
 	x.ChildOffX, x.ChildOffY, x.ChildExtCX, x.ChildExtCY = x.OffX, x.OffY, x.ExtCX, x.ExtCY
-	v.Add(&pptx.Group{Name: "组合", Xfrm: x, Shapes: shapes})
+	v.Add(&pptx.Group{Name: i18n.T("slides.anim.group"), Xfrm: x, Shapes: shapes})
 	return true
 }
 

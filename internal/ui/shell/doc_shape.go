@@ -4,17 +4,20 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/slidepaint"
 )
 
-var wordShapes = []struct{ name, geometry string }{
-	{"矩形", "rect"},
-	{"圆角矩形", "roundRect"},
-	{"椭圆", "ellipse"},
-	{"三角形", "triangle"},
-	{"菱形", "diamond"},
-	{"向右箭头", "rightArrow"},
-}
+var wordShapes = i18n.ByLocale(func() []struct{ name, geometry string } {
+	return []struct{ name, geometry string }{
+		{i18n.T("ribbon.toolbar.rectangle"), "rect"},
+		{i18n.T("word.shape.roundedRectangle"), "roundRect"},
+		{i18n.T("ribbon.toolbar.oval"), "ellipse"},
+		{i18n.T("word.shape.triangle"), "triangle"},
+		{i18n.T("word.shape.diamond"), "diamond"},
+		{i18n.T("word.shape.rightArrow"), "rightArrow"},
+	}
+})
 
 func (p wordPainter) drawWordShape(r geom.Rect, shape string) {
 	outline := slidepaint.PresetOutline(slidepaint.PresetPath(shape, float64(r.W), float64(r.H), nil))

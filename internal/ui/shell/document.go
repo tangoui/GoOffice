@@ -9,6 +9,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/workspace"
 )
@@ -42,11 +43,11 @@ func (s *Shell) drawDocument(c *ui.Context, d *workspace.Doc) {
 		if left > 0 {
 			ui.Row(c, func() {
 				if d.Kind == kind.PDF {
-					for _, title := range []string{"缩略图", "目录", "批注"} {
+					for _, title := range []string{i18n.T("word.document.thumbnails"), i18n.T("ribbon.toolbar.tableOfContents"), i18n.T("ribbon.toolbar.comment")} {
 						label(c, title, 12.5, p.Ink3)
 					}
 				} else {
-					label(c, "导航", 11.5, p.Ink3)
+					label(c, i18n.T("word.navigation"), 11.5, p.Ink3)
 				}
 			}, layout.W(left), layout.H(36), layout.Gap(18), layout.Pad(12), layout.Shrink(0)).
 				Bg(p.Panel)
@@ -65,9 +66,9 @@ func (s *Shell) drawDocument(c *ui.Context, d *workspace.Doc) {
 		if right > 0 {
 			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 			ui.Column(c, func() {
-				title := "属性"
+				title := i18n.T("word.document.properties")
 				if d.Kind == kind.DOC {
-					title = "批注"
+					title = i18n.T("ribbon.toolbar.comment")
 				}
 				label(c, title, 11.5, p.Ink3).Layout(layout.Margin(geom.Insets{Top: 10, Left: 12}))
 			}, layout.W(right), layout.Shrink(0)).Bg(p.Panel)
@@ -129,7 +130,7 @@ func (s *Shell) drawRuler(c *ui.Context, w float32) {
 }
 
 func (s *Shell) documentPlaceholder(c *ui.Context, k kind.Kind) {
-	label(c, k.Label()+"查看与编辑将在 "+stageForKind(k)+" 提供", 14, s.palette().Ink3)
+	label(c, k.Label()+i18n.T("word.document.viewingAndEditingWillBeAvailableInThe")+stageForKind(k)+i18n.T("word.document.release"), 14, s.palette().Ink3)
 }
 
 func paperShadow() []paint.Shadow {
