@@ -1,6 +1,12 @@
 package shell
 
 import (
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/tangoui/tango/sys/hotkey"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
@@ -8,12 +14,13 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/store"
 	"gooffice/internal/ui/keys"
 	"gooffice/internal/ui/widget"
 )
 
 var settingSections = i18n.ByLocale(func() [][2]string {
-	return [][2]string{{i18n.T("ribbon.toolbar.general"), "gear"}, {i18n.T("settings.appearance"), "moon"}, {i18n.T("settings.saveBackup"), "save"}, {i18n.T("word.review.edit"), "text"}, {i18n.T("settings.keyboardShortcuts"), "cmd"}, {i18n.T("settings.about"), "info"}, {i18n.T("m6d.translation"), "conv"}}
+	return [][2]string{{i18n.T("ribbon.toolbar.general"), "gear"}, {i18n.T("settings.appearance"), "moon"}, {i18n.T("settings.saveBackup"), "save"}, {i18n.T("word.review.edit"), "text"}, {i18n.T("settings.keyboardShortcuts"), "cmd"}, {i18n.T("settings.about"), "info"}, {i18n.T("m6d.translation"), "conv"}, {i18n.T("m6d.screenRecord"), "video"}}
 })
 
 var languageOptions = []ui.Option{
@@ -56,6 +63,9 @@ func (s *Shell) openSettings(tab int) {
 	s.settingsOpen, s.settingsTab = true, tab
 	s.about.showLicenses = false
 	s.resetWordTranslationSettings()
+	v := s.st.Settings()
+	s.recordingMinutes = strconv.Itoa(int(v.ScreenRecordingLimit() / time.Minute))
+	s.recordingShortcut = v.ScreenStopShortcut()
 }
 
 func (s *Shell) toggleTheme() {
@@ -186,6 +196,44 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 		s.drawAbout(c)
 	case 6:
 		s.drawWordTranslationSettings(c)
+	case 7:
+		s.drawScreenRecordingSettings(c)
+	}
+}
+
+func (s *Shell) drawScreenRecordingSettings(c *ui.Context) {
+	minutesLabel := i18n.T("capture.recordingLimit")
+	s.settingRow(c, minutesLabel, "", func() {
+		ui.Input(c, &s.recordingMinutes).A11yLabel(minutesLabel).Layout(layout.W(95))
+	})
+	if runtime.GOOS == "linux" {
+		shortcutLabel := i18n.T("capture.stopShortcut")
+		s.settingRow(c, shortcutLabel, "", func() {
+			ui.Input(c, &s.recordingShortcut).A11yLabel(shortcutLabel).Layout(layout.W(145))
+		})
+	}
+	if ui.Button(c, i18n.T("capture.saveSettings")).Clicked() {
+		minutes, err := strconv.Atoi(strings.TrimSpace(s.recordingMinutes))
+		if err != nil || minutes < 1 || minutes > store.MaxScreenRecordingMinutes {
+			widget.Toast(i18n.T("capture.invalidLimit", "max", store.MaxScreenRecordingMinutes))
+			return
+		}
+		v := s.st.Settings()
+		v.ScreenRecordingMinutes = minutes
+		if runtime.GOOS == "linux" {
+			shortcut := strings.TrimSpace(s.recordingShortcut)
+			if shortcut != "" && hotkey.Validate(shortcut) != nil {
+				widget.Toast(i18n.T("capture.invalidShortcut"))
+				return
+			}
+			v.ScreenRecordingShortcut = shortcut
+			s.recordingShortcut = v.ScreenStopShortcut()
+		}
+		if err := s.st.SaveSettings(v); err != nil {
+			widget.Toast(i18n.T("settings.saveError", "error", err))
+		} else {
+			widget.Toast(i18n.T("capture.settingsSaved"))
+		}
 	}
 }
 

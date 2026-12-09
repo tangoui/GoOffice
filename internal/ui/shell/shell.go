@@ -66,6 +66,7 @@ type Shell struct {
 	closeOpen           bool
 	pdf                 pdfShell
 	capture             captureView
+	desktop             desktopCapture
 	plugins             pluginState
 	docOpen             map[string]bool
 	docSave             wordSaveState
@@ -90,6 +91,8 @@ type Shell struct {
 	missingPath  string
 	missingOpen  bool
 	legacy       legacyOpenState
+
+	recordingMinutes, recordingShortcut string
 }
 
 func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell {

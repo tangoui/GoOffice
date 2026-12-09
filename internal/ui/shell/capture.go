@@ -8,12 +8,17 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"runtime"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/sys/clipboard"
+	"github.com/tangoui/tango/sys/permission"
+	"github.com/tangoui/tango/sys/screen"
+	"github.com/tangoui/tango/sys/screencap"
+	systemshell "github.com/tangoui/tango/sys/shell"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
@@ -31,7 +36,10 @@ import (
 )
 
 type captureView struct {
-	source    func(context.Context) (image.Image, error)
+	source    func(context.Context, string) (image.Image, error)
+	displays  []screen.Display
+	display   string
+	denied    bool
 	copyPNG   func([]byte) error
 	copyText  func(string) error
 	open      bool
@@ -52,7 +60,23 @@ type captureView struct {
 }
 
 func (s *Shell) bindCapture(app *tango.App) {
-	s.capture.source = capture.Desktop
+	s.desktop.displays = func() ([]screen.Display, error) { return screen.All(app) }
+	s.desktop.check = func() (permission.Status, error) { return permission.Check(app, permission.ScreenRecording) }
+	s.desktop.request = func() (permission.Status, error) { return permission.Request(app, permission.ScreenRecording) }
+	if runtime.GOOS == "darwin" {
+		s.desktop.openSettings = func() error {
+			return systemshell.OpenURL(app, "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+		}
+	} else if runtime.GOOS == "windows" {
+		s.desktop.openSettings = func() error { return systemshell.OpenURL(app, "ms-settings:privacy") }
+	}
+	s.capture.source = func(ctx context.Context, display string) (image.Image, error) {
+		frame, err := screencap.Snapshot(ctx, app, screencap.Options{DisplayID: display})
+		if err != nil {
+			return nil, err
+		}
+		return capture.Bitmap(frame), nil
+	}
 	s.capture.copyPNG = func(data []byte) error { return clipboard.WriteImage(app, data) }
 	s.capture.copyText = func(text string) error { return clipboard.WriteText(app, text) }
 }
@@ -69,18 +93,56 @@ func (s *Shell) openCapture() {
 	if d.source == nil || d.busy || d.ocrActive {
 		return
 	}
-	d.open, d.busy = true, true
+	d.open = true
+	d.display, d.displays = "", nil
+	s.resetScreenshot()
+	if s.desktop.displays != nil {
+		displays, err := s.desktop.displays()
+		if err != nil || len(displays) == 0 {
+			d.err = i18n.T("capture.sourceError")
+			return
+		}
+		d.displays, d.display = displays, displays[0].ID
+	}
+	if len(d.displays) <= 1 {
+		s.takeScreenshot()
+	}
+}
+
+func (s *Shell) resetScreenshot() {
+	d := &s.capture
 	d.snapshot, d.marks, d.region = nil, nil, image.Rectangle{}
 	d.err, d.ocrText, d.language = "", "", "eng"
-	d.marking, d.dragging, d.ocrActive = false, false, false
-	source := d.source
+	d.marking, d.dragging, d.denied = false, false, false
+}
+
+func (s *Shell) takeScreenshot() {
+	d := &s.capture
+	if d.source == nil || d.busy || d.ocrActive {
+		return
+	}
+	s.resetScreenshot()
+	d.busy = true
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	d.cancel = cancel
+	source, display := d.source, d.display
 	post := s.pdf.post
 	work := func() {
-		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		snapshot, err := source(ctx)
+		var snapshot image.Image
+		err := s.desktop.authorize()
+		if err == nil {
+			snapshot, err = source(ctx, display)
+		}
 		apply := func() {
-			d.busy = false
+			d.busy, d.cancel = false, nil
+			if !d.open {
+				return
+			}
+			if errors.Is(err, screencap.ErrPermissionDenied) {
+				d.denied, d.err = true, i18n.T("capture.permissionDenied")
+				return
+			}
 			if err != nil || snapshot == nil {
 				d.err = i18n.T("capture.sourceError")
 				return
@@ -113,6 +175,15 @@ func (s *Shell) drawCapture(c *ui.Context) {
 		Title: i18n.T("capture.title"), Width: 850, Centered: true, NoCancel: true, OK: i18n.T("shell.commands.close"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
+				if len(d.displays) > 1 {
+					ui.Row(c, func() {
+						ui.Select(c, &d.display, displayOptions(d.displays)).A11yLabel(i18n.T("capture.display")).Width(350).
+							Disabled(d.busy || d.ocrActive).Changed()
+						if ui.Button(c, i18n.T("capture.takeScreenshot")).Disabled(d.busy || d.ocrActive).Clicked() {
+							s.takeScreenshot()
+						}
+					}, layout.Gap(8), layout.Middle())
+				}
 				if d.busy {
 					s.pdfDialogNote(c, i18n.T("capture.loading"))
 				} else if d.snapshot != nil {
@@ -121,6 +192,12 @@ func (s *Shell) drawCapture(c *ui.Context) {
 				}
 				if d.err != "" {
 					ui.Paragraph(c, d.err).Size(12).Color(s.palette().Err)
+				}
+				if d.denied {
+					s.drawScreenPermissionSettings(c)
+					if len(d.displays) <= 1 && ui.Button(c, i18n.T("capture.takeScreenshot")).Clicked() {
+						s.takeScreenshot()
+					}
 				}
 			}, layout.Pad(16), layout.Gap(9))
 		},
