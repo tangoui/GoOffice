@@ -21,14 +21,16 @@ const (
 )
 
 type Doc struct {
-	ID        string
-	Kind      kind.Kind
-	Path      string
-	Title     string
-	Dirty     bool
-	Zoom      int
-	RibbonTab string
-	Payload   any
+	ID             string
+	Kind           kind.Kind
+	Path           string
+	Title          string
+	Dirty          bool
+	Zoom           int
+	RibbonTab      string
+	Payload        any
+	ConvertOnSave  bool
+	PartialContent bool
 }
 
 type Workspace struct {
@@ -51,6 +53,11 @@ func (w *Workspace) Open(path string) (*Doc, error) {
 	if !ok {
 		return nil, ErrUnsupported
 	}
+	return w.OpenAs(path, k)
+}
+
+// OpenAs registers the document type identified by the reader.
+func (w *Workspace) OpenAs(path string, k kind.Kind) (*Doc, error) {
 	path, err := filepath.Abs(path)
 	if err != nil {
 		return nil, err

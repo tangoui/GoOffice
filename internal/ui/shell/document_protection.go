@@ -45,9 +45,34 @@ func (s *Shell) queueProtectedOffice(path string) bool {
 	if err != nil || !agile.IsEncrypted(header[:]) {
 		return false
 	}
+	s.enqueueOfficePassword(path)
+	return true
+}
+
+func (s *Shell) enqueueOfficePassword(path string) {
+	for _, current := range s.lockedOffice.paths {
+		if current == path {
+			return
+		}
+	}
 	s.lockedOffice.paths = append(s.lockedOffice.paths, path)
 	s.lockedOffice.open = true
-	return true
+}
+
+func (s *Shell) advanceOfficePassword() {
+	state := &s.lockedOffice
+	if len(state.paths) == 0 {
+		return
+	}
+	path := state.paths[0]
+	if task := s.legacy.tasks[path]; task != nil {
+		task.cancel()
+		delete(s.legacy.tasks, path)
+	}
+	delete(s.legacy.locked, path)
+	state.password, state.message = "", ""
+	state.paths = state.paths[1:]
+	state.open = len(state.paths) > 0
 }
 
 func (s *Shell) openProtectedOffice(path, password string) error {
@@ -118,6 +143,14 @@ func (s *Shell) drawLockedOffice(c *ui.Context) {
 			}, layout.Pad(16), layout.Gap(10))
 		},
 		OnOK: func() bool {
+			if s.legacy.locked[path] {
+				if state.password != "" && s.legacy.tasks[path] == nil {
+					password := state.password
+					state.password, state.message = "", ""
+					s.startLegacyOpen(path, password, true)
+				}
+				return false
+			}
 			err := s.openProtectedOffice(path, state.password)
 			if errors.Is(err, agile.ErrPassword) {
 				state.message = "密码不正确，请重试"
@@ -129,10 +162,8 @@ func (s *Shell) drawLockedOffice(c *ui.Context) {
 			return true
 		},
 	}, &state.open)
-	if oldOpen && !state.open {
-		state.password, state.message = "", ""
-		state.paths = state.paths[1:]
-		state.open = len(state.paths) > 0
+	if oldOpen && !state.open && len(state.paths) > 0 && state.paths[0] == path {
+		s.advanceOfficePassword()
 	}
 }
 

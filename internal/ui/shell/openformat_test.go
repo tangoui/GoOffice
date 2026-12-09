@@ -115,6 +115,7 @@ func TestSniffMislabeledDoc(t *testing.T) {
 	for _, fixture := range []struct{ filename, source, text, ext string }{
 		{"rich.doc", `{\rtf1\ansi Rich text}`, "Rich text", ".rtf"},
 		{"web.doc", `<html><body><p>Web text</p></body></html>`, "Web text", ".html"},
+		{"fragment.doc", `<!-- exported --><h1>Heading</h1>`, "Heading", ".html"},
 		{"plain.doc", "Plain text", "Plain text", ".txt"},
 	} {
 		path := filepath.Join(dir, fixture.filename)

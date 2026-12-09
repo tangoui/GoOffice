@@ -43,6 +43,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 			for _, title := range left {
 				label(c, title, 11.8, p.Ink3)
 			}
+			if d.PartialContent {
+				label(c, "部分内容无法显示", 11.8, p.Warn)
+			}
 			if wordReady {
 				words := fmt.Sprintf("字数 %d", word.editor.WordCount().Words)
 				box := ui.Row(c, func() { label(c, words, 11.8, p.Ink3) }, layout.H(24), layout.Middle())
