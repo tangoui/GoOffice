@@ -99,6 +99,7 @@ type ParaProps struct {
 type Inline interface{ isInline() }
 
 type Run struct {
+	Ruby, Enclosure       string
 	Props                 RunProps
 	Text                  string
 	Tab, Break            bool
@@ -110,6 +111,8 @@ type Run struct {
 }
 
 type RunProps struct {
+	Combine                                    bool
+	CombineBrackets                            string
 	StyleID, FontASCII, FontEastAsia           string
 	SizeHalfPt                                 int
 	SpacingTwips                               int
@@ -224,6 +227,7 @@ type TableCell struct {
 }
 
 type Section struct {
+	Grid                     ManuscriptGrid
 	PageBorder               Border
 	PageWTwips, PageHTwips   int
 	Landscape                bool

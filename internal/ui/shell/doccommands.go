@@ -81,6 +81,7 @@ var wordFormatCommands = i18n.ByLocale(func() map[string]string {
 })
 
 func (s *Shell) registerWordFormat(add func(command.Command)) {
+	s.registerWordChinese(add)
 	keys := make([]string, 0, len(wordFormatCommands()))
 	for key := range wordFormatCommands() {
 		keys = append(keys, key)

@@ -89,7 +89,9 @@ func (p wordPainter) pageAppearance(page wordlayout.Page, r geom.Rect) {
 	if page.Section < 0 || page.Section >= len(d.Sections) {
 		return
 	}
-	border := d.Sections[page.Section].PageBorder
+	section := d.Sections[page.Section]
+	p.drawManuscriptGrid(page, r, section.Grid)
+	border := section.PageBorder
 	if border.Style == "" || border.Style == "none" || border.Style == "nil" {
 		return
 	}

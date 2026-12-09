@@ -237,6 +237,9 @@ func (d *Document) writeInlines(parent *xmlx.Node, inlines []Inline, deleted boo
 func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) xmlx.Node {
 	switch v := inline.(type) {
 	case *Run:
+		if v.Ruby != "" || v.Enclosure != "" {
+			return d.writeChineseRun(parent, v, deleted)
+		}
 		return d.writeRun(parent, v, deleted)
 	case *RawInline:
 		return v.Node

@@ -290,7 +290,11 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 			p.list.Fill(geom.Rect{X: x, Y: y, W: w, H: h}, geom.Rad(0), wordColor(hColor, p.ink))
 		}
 	}
-	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	if span.Typography != nil {
+		p.drawWordTypography(span, run, x, baseline, ink)
+	} else {
+		drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	}
 	if run.Emphasis != "" && run.Emphasis != "none" {
 		offset := float32(0)
 		for _, glyph := range span.Glyphs {

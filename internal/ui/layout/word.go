@@ -18,6 +18,7 @@ const (
 )
 
 type fieldContext struct {
+	grid        docx.ManuscriptGrid
 	page, pages int
 	headings    []Heading
 }
@@ -74,6 +75,10 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 	if props.LineRule == "" || props.LineRule == "auto" {
 		word.Props.LineSpacing = float64(props.Line) / 240
 	}
+	if fields.grid.Type == "lines" || fields.grid.Type == "linesAndChars" {
+		word.Props.LineRule, word.Props.LineSpacing = LineAtLeast, pt(fields.grid.LinePitch)
+	}
+	word.Props.CharacterPitch = fields.grid.CharacterPitch(11)
 	switch props.Align {
 	case "both", "distribute":
 		word.Props.Align = AlignJustify
@@ -181,6 +186,9 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 					s += "\n"
 				}
 				addText(s, style)
+				run := &word.Runs[len(word.Runs)-1]
+				run.Ruby, run.Enclosure = v.Ruby, v.Enclosure
+				run.Combine, run.CombineBrackets = v.Props.Combine, v.Props.CombineBrackets
 			case *docx.Image:
 				box := imageBox(v, nil, width)
 				if v.Floating {

@@ -50,6 +50,7 @@ type wordDocument struct {
 	insert           wordInsertState
 	smartArt         wordSmartArtEditor
 	review           wordReviewState
+	chinese          wordChineseState
 	mode             wordViewMode
 	folded           map[string]bool
 	pageSetup        wordPageSettings
@@ -200,6 +201,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordSmartArtEditor(c, view)
 		s.drawWordReviewDialogs(c, view)
+		s.drawWordChinese(c, view)
 		s.drawWordPageSettings(c, view)
 	}
 }
