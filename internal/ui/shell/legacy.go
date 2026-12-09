@@ -16,6 +16,7 @@ import (
 	"gooffice/internal/core/legacycrypto"
 	"gooffice/internal/core/legacydoc"
 	"gooffice/internal/core/legacyppt"
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/sheet"
@@ -26,16 +27,14 @@ import (
 )
 
 type legacyOpenState struct {
-	tasks    map[string]*legacyOpenTask
-	locked   []string
-	password string
-	open     bool
-	retry    bool
+	tasks  map[string]*legacyOpenTask
+	locked map[string]bool
 }
 
 type legacyOpenTask struct {
 	cancel   context.CancelFunc
 	progress int
+	preview  *workspace.Doc
 }
 
 type legacyFile struct {
@@ -82,10 +81,8 @@ func (s *Shell) openLegacyCandidate(name string) bool {
 	if s.legacy.tasks[path] != nil {
 		return true
 	}
-	for _, locked := range s.legacy.locked {
-		if locked == path {
-			return true
-		}
+	if s.legacy.locked[path] {
+		return true
 	}
 	if legacyPath(path) {
 		s.startLegacyOpen(path, "", false)
@@ -152,7 +149,8 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 		got.word, got.partial, err = result.Document, result.Partial, e
 	case kind.FormatXLS:
 		result, e := sheet.ReadBIFF8(ctx, f, info.Size(), sheet.BIFFOptions{
-			Password: password,
+			Password:             password,
+			ReportUnknownRecords: strings.EqualFold(filepath.Ext(path), ".et"),
 			Progress: func(p sheet.BIFFProgress) {
 				progress(int(p.Bytes * 100 / max(1, p.Total)))
 			},
@@ -167,6 +165,20 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 		got.book, err = sheet.OpenXLSX(ctx, path)
 	case kind.FormatPPTX:
 		got.deck, err = pptx.Open(ctx, path)
+	case kind.FormatEncryptedOOXML:
+		switch k, _ := kind.FromPath(path); k {
+		case kind.DOC:
+			got.word, err = docx.OpenWithPassword(ctx, path, password)
+			got.format = kind.FormatDOCX
+		case kind.XLS:
+			got.book, err = sheet.OpenWithPassword(ctx, path, password)
+			got.format = kind.FormatXLSX
+		case kind.PPT:
+			got.deck, err = pptx.OpenWithPassword(ctx, path, password)
+			got.format = kind.FormatPPTX
+		default:
+			err = workspace.ErrUnsupported
+		}
 	case kind.FormatPDF:
 		// Use the ordinary PDF open path, including password handling.
 	case kind.FormatCFB:
@@ -222,9 +234,29 @@ func (s *Shell) startLegacyOpen(path, password string, retry bool) {
 		}
 		result, err := loadLegacyFile(ctx, path, password, progress)
 		var word *wordDocument
+		var editor *docview.Editor
 		if err == nil && result.word != nil {
 			word = &wordDocument{origin: result.info, review: wordReviewState{mode: wordLayout.Markup}}
-			word.editor = docview.New(result.word, docShaper{}, wordLayout.Options{Revisions: wordLayout.Markup})
+			options := wordLayout.Options{Revisions: wordLayout.Markup}
+			if post != nil && !retry {
+				options.OnPage = func(index int, page wordLayout.Page) {
+					if index != 0 {
+						return
+					}
+					dispatch(func() {
+						if s.legacy.tasks[path] != task {
+							return
+						}
+						tab, openErr := s.ws.OpenAs(path, kind.DOC)
+						if openErr == nil {
+							word.firstPage = &page
+							tab.Payload, tab.ConvertOnSave, tab.PartialContent = word, true, result.partial
+							task.preview = tab
+						}
+					})
+				}
+			}
+			editor = docview.New(result.word, docShaper{}, options)
 		}
 		if ctx.Err() != nil && result.book != nil {
 			_ = result.book.Close()
@@ -239,7 +271,13 @@ func (s *Shell) startLegacyOpen(path, password string, retry bool) {
 			}
 			delete(s.legacy.tasks, path)
 			cancel()
-			s.finishLegacyOpen(path, result, word, err, retry)
+			if task.preview != nil && s.ws.FindPath(path) != task.preview {
+				return
+			}
+			if word != nil {
+				word.firstPage, word.editor = nil, editor
+			}
+			s.finishLegacyOpen(path, password, result, word, err, retry)
 		})
 	}
 	if post == nil {
@@ -249,19 +287,23 @@ func (s *Shell) startLegacyOpen(path, password string, retry bool) {
 	}
 }
 
-func (s *Shell) finishLegacyOpen(path string, file legacyFile, word *wordDocument, err error, retry bool) {
+func (s *Shell) finishLegacyOpen(path, password string, file legacyFile, word *wordDocument, err error, retry bool) {
 	switch {
-	case errors.Is(err, legacycrypto.ErrPasswordRequired), errors.Is(err, legacycrypto.ErrWrongPassword):
+	case errors.Is(err, legacycrypto.ErrPasswordRequired), errors.Is(err, legacycrypto.ErrWrongPassword), errors.Is(err, agile.ErrPassword):
 		if retry {
-			s.legacy.retry = true
+			s.lockedOffice.message = "密码不正确，请重试"
 		} else {
-			s.legacy.locked = append(s.legacy.locked, path)
+			if s.legacy.locked == nil {
+				s.legacy.locked = make(map[string]bool)
+			}
+			s.legacy.locked[path] = true
+			s.enqueueOfficePassword(path)
 		}
-		s.legacy.open = true
 		return
 	case retry:
-		s.nextLegacyPassword()
+		s.advanceOfficePassword()
 	}
+
 	if err != nil {
 		widget.Toast("打开失败：" + err.Error())
 		return
@@ -291,51 +333,10 @@ func (s *Shell) finishLegacyOpen(path string, file legacyFile, word *wordDocumen
 		view.origin = file.info
 		tab.Payload = view
 	}
+	if password != "" {
+		s.officePasswords[tab] = password
+	}
 	s.addRecent(path)
-}
-
-func (s *Shell) nextLegacyPassword() {
-	s.legacy.locked = s.legacy.locked[1:]
-	s.legacy.password = ""
-	s.legacy.open = len(s.legacy.locked) != 0
-	s.legacy.retry = false
-}
-
-func (s *Shell) drawLegacyPassword(c *ui.Context) {
-	if !s.legacy.open || len(s.legacy.locked) == 0 {
-		return
-	}
-	path := s.legacy.locked[0]
-	submit := func() bool {
-		if s.legacy.tasks[path] == nil && s.legacy.password != "" {
-			password := s.legacy.password
-			s.legacy.password = ""
-			s.startLegacyOpen(path, password, true)
-		}
-		return false
-	}
-	widget.Dialog(c, &widget.DialogSpec{
-		Title: "输入密码", Width: 420, OK: "打开",
-		Body: func(c *ui.Context, _ int) {
-			ui.Column(c, func() {
-				label(c, filepath.Base(path), 13, s.palette().Ink2)
-				entry := ui.Input(c, &s.legacy.password).Password().A11yLabel("打开密码").Placeholder("打开密码").Layout(layout.Self(layout.AlignStretch))
-				if entry.Submitted() {
-					submit()
-				}
-				if s.legacy.retry {
-					label(c, "密码不正确，请重试", 12, s.palette().Err)
-				}
-			}, layout.Pad(16), layout.Gap(10))
-		}, OnOK: submit,
-	}, &s.legacy.open)
-	if !s.legacy.open && len(s.legacy.locked) != 0 && s.legacy.locked[0] == path {
-		if task := s.legacy.tasks[path]; task != nil {
-			task.cancel()
-			delete(s.legacy.tasks, path)
-		}
-		s.nextLegacyPassword()
-	}
 }
 
 func (s *Shell) drawLegacyProgress(c *ui.Context) {

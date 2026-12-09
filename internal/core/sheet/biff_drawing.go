@@ -3,8 +3,13 @@ package sheet
 import (
 	"bytes"
 	"image"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
 
 	"github.com/xuri/excelize/v2"
+	_ "golang.org/x/image/bmp"
+	_ "golang.org/x/image/tiff"
 
 	"gooffice/internal/core/officeart"
 )
@@ -99,6 +104,8 @@ func (w *biffWorksheet) importPictures() {
 			Extension: "." + picture.Ext, File: picture.Data, Format: options,
 		}); err != nil {
 			m.partial = true
+		} else {
+			m.picturesAdded = true
 		}
 	})
 }

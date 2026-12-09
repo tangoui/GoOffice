@@ -1,0 +1,115 @@
+package shell
+
+import (
+	"strconv"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/ooxml/docx"
+	wordlayout "gooffice/internal/ui/layout"
+	"gooffice/internal/ui/widget"
+)
+
+type wordBorderDialog struct {
+	open                bool
+	style, color, width string
+}
+
+func (s *Shell) wordBackgroundMenu(c *ui.Context, v *wordDocument, bounds geom.Rect) {
+	var items []widget.MenuItem
+	for _, option := range []struct{ name, color string }{
+		{"无背景颜色", ""}, {"白色", "FFFFFF"}, {"浅灰", "F2F3F5"}, {"浅蓝", "DBEAFE"},
+		{"浅绿", "DCFCE7"}, {"浅黄", "FEF3C7"}, {"浅粉", "FCE7F3"},
+	} {
+		items = append(items, widget.MenuItem{Label: option.name,
+			Checked: option.color == v.editor.Document.PageBackground,
+			Run: func() {
+				v.editor.SetPageBackground(option.color)
+				s.wordChanged(v)
+				c.Invalidate()
+			}})
+	}
+	widget.OpenMenu(c, "背景", items, geom.Pt(bounds.X, bounds.Bottom()+3))
+}
+
+func (s *Shell) openWordBorder(v *wordDocument) {
+	settings := v.editor.Document.Sections[v.editor.SectionIndex()].PageBorder
+	if settings.Style == "" {
+		settings.Style = "single"
+	}
+	if settings.Color == "" {
+		settings.Color = "2B6CF0"
+	}
+	if settings.SizeEighthPt == 0 {
+		settings.SizeEighthPt = 8
+	}
+	v.border = wordBorderDialog{open: true, style: settings.Style, color: settings.Color,
+		width: strconv.FormatFloat(float64(settings.SizeEighthPt)/8, 'f', -1, 64)}
+}
+
+func (s *Shell) drawWordBorder(c *ui.Context, v *wordDocument) {
+	state := &v.border
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: "页面边框", Width: 420, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				wordSelectField(c, "样式", &state.style, wordOptions([]string{"none", "single", "double", "dashed"}, []string{"无", "单线", "双线", "虚线"}))
+				wordTextField(c, "颜色", &state.color)
+				wordTextField(c, "宽度（磅）", &state.width)
+			}, layout.Pad(16), layout.Gap(8))
+		},
+		OnOK: func() bool {
+			width, err := strconv.ParseFloat(state.width, 64)
+			value := strings.TrimPrefix(state.color, "#")
+			_, colorErr := strconv.ParseUint(value, 16, 24)
+			if state.style != "none" && (err != nil || !(width >= .25 && width <= 12) || len(value) != 6 || colorErr != nil) {
+				widget.Toast("请输入有效的颜色和线宽")
+				return false
+			}
+			s.changeWordPage(v, func(section *docx.Section) {
+				section.PageBorder = docx.Border{Style: state.style, Color: strings.ToUpper(value), SizeEighthPt: int(width * 8), SpacePt: 20}
+			})
+			return true
+		},
+	}, &state.open)
+}
+
+func (p wordPainter) pageAppearance(page wordlayout.Page, r geom.Rect) {
+	if p.view == nil || p.view.editor == nil {
+		return
+	}
+	d := p.view.editor.Document
+	if d.PageBackground != "" && d.PageBackground != "auto" {
+		p.list.Fill(r, geom.Rad(0), wordColor(d.PageBackground, white))
+	}
+	if page.Section < 0 || page.Section >= len(d.Sections) {
+		return
+	}
+	border := d.Sections[page.Section].PageBorder
+	if border.Style == "" || border.Style == "none" || border.Style == "nil" {
+		return
+	}
+	inset := float32(border.SpacePt) * p.scale
+	stroke := max(.5, float32(border.SizeEighthPt)/8*p.scale)
+	ink := wordColor(border.Color, p.ink)
+	outline := r.Inset(geom.All(inset))
+	switch border.Style {
+	case "double":
+		p.list.Stroke(outline, geom.Rad(0), stroke, ink)
+		p.list.Stroke(outline.Inset(geom.All(stroke*3)), geom.Rad(0), stroke, ink)
+	case "dashed":
+		for _, edge := range [][2]geom.Point{{{X: outline.X, Y: outline.Y}, {X: outline.Right(), Y: outline.Y}}, {{X: outline.X, Y: outline.Bottom()}, {X: outline.Right(), Y: outline.Bottom()}}, {{X: outline.X, Y: outline.Y}, {X: outline.X, Y: outline.Bottom()}}, {{X: outline.Right(), Y: outline.Y}, {X: outline.Right(), Y: outline.Bottom()}}} {
+			dx, dy := edge[1].X-edge[0].X, edge[1].Y-edge[0].Y
+			length := dx + dy
+			for x := float32(0); x < length; x += stroke * 6 {
+				end := min(length, x+stroke*3)
+				p.list.Line(geom.Pt(edge[0].X+dx*x/length, edge[0].Y+dy*x/length), geom.Pt(edge[0].X+dx*end/length, edge[0].Y+dy*end/length), stroke, ink)
+			}
+		}
+	default:
+		p.list.Stroke(outline, geom.Rad(0), stroke, ink)
+	}
+}

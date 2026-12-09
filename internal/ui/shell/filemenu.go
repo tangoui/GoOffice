@@ -13,7 +13,7 @@ func (s *Shell) newMenuItems() []widget.MenuItem {
 		{Label: "表格", Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
 		{Label: "演示", Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
 		{Separator: true},
-		{Label: "从模板新建…", Icon: "box", Stage: "M5"},
+		{Label: "从模板新建…", Icon: "box", Run: s.openTemplates},
 	}
 }
 
@@ -43,22 +43,21 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Stage: stage},
 		{Label: "页面设置…", Icon: "margin", Stage: stage},
 		{Separator: true},
-		{Label: "历史版本", Icon: "clock", Stage: "M5"},
-		{Label: "文档加密…", Icon: "lock", Stage: "M5"},
-		{Label: "文档属性", Icon: "info", Stage: stage},
+		{Label: "历史版本", Icon: "clock", Disabled: doc.Path == "" || !s.canSaveDocument(), Run: s.openHistory},
+		{Label: "文档加密…", Icon: "lock", Disabled: !s.canProtectActive(), Run: func() { s.openDocumentProtection(false) }},
+		{Label: "文档属性", Icon: "info", Disabled: !s.canSaveDocument(), Run: s.openDocumentProperties},
 		{Separator: true},
 		{Label: "设置", Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
-		for _, i := range []int{4, 5, 8, 9, 14} {
+		for _, i := range []int{4, 5, 8, 9} {
 			items[i].Stage = ""
 		}
 		items[4].Run = func() { s.saveActivePDF(false) }
 		items[5].Run = func() { s.saveActivePDF(true) }
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
-		items[14].Run = func() { view.infoOpen = true }
 	}
 	if view := s.activeDocument(); view != nil && view.editor != nil {
 		for _, i := range []int{4, 5, 6, 8, 9, 10} {
@@ -80,6 +79,20 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
 			items[index].Stage = ""
 			items[index].Run = func() { _ = s.reg.Run(action) }
+		}
+		items[6].Stage = ""
+		items[6].Sub = func() []widget.MenuItem {
+			return []widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportSheetPDF(x) }}}
+		}
+	}
+	if v := s.activePPT(); v != nil {
+		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
+			items[index].Stage = ""
+			items[index].Run = func() { _ = s.reg.Run(action) }
+		}
+		items[6].Stage = ""
+		items[6].Sub = func() []widget.MenuItem {
+			return append([]widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportSlidesPDF(v) }}}, s.pptVideoMenu())
 		}
 	}
 	return items

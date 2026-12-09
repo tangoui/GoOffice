@@ -32,6 +32,10 @@ type pdfPrintView struct {
 }
 
 func (s *Shell) openPDFPrint(v *pdfDocument, pages []int) {
+	if !v.Session.Security().Print {
+		widget.Toast("此文档禁止打印")
+		return
+	}
 	v.printView = pdfPrintView{open: true, rangeMode: "全部页面", copies: "1", images: make(map[int]*image.RGBA), pending: make(map[int]bool)}
 	if len(pages) > 0 {
 		v.printView.rangeMode = "自定义"

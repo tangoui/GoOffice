@@ -21,7 +21,7 @@ func (w *Workbook) SaveBIFF8(ctx context.Context, path string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	globals, err := w.biffGlobals()
+	globals, err := w.biffGlobals(ctx)
 	if err != nil {
 		return err
 	}
@@ -32,7 +32,7 @@ func (w *Workbook) SaveBIFF8(ctx context.Context, path string) error {
 			return fmt.Errorf("%w：工作簿过大", ErrBIFFExport)
 		}
 		biffOrder.PutUint32(stream.Bytes()[globals.offsets[i]:], uint32(stream.Len()))
-		if err := w.writeBIFFSheet(ctx, s, &stream); err != nil {
+		if err := w.writeBIFFSheet(ctx, s, &stream, globals.stringIDs); err != nil {
 			return err
 		}
 	}
@@ -67,11 +67,12 @@ func (w *Workbook) SaveBIFF8(ctx context.Context, path string) error {
 }
 
 type biffGlobals struct {
-	data    []byte
-	offsets []int
+	data      []byte
+	offsets   []int
+	stringIDs map[string]uint32
 }
 
-func (w *Workbook) biffGlobals() (biffGlobals, error) {
+func (w *Workbook) biffGlobals(ctx context.Context) (biffGlobals, error) {
 	if len(w.sheets) == 0 || len(w.sheets) > 4096 || len(w.DefinedNames()) != 0 {
 		return biffGlobals{}, fmt.Errorf("%w：工作表数量超限或包含定义名称", ErrBIFFExport)
 	}
@@ -117,11 +118,67 @@ func (w *Workbook) biffGlobals() (biffGlobals, error) {
 		offsets = append(offsets, out.Len()+4)
 		writeBIFFRecord(&out, 0x85, b)
 	}
+	strings, err := w.writeBIFFStrings(ctx, &out)
+	if err != nil {
+		return biffGlobals{}, err
+	}
 	writeBIFFRecord(&out, 0x0a, nil)
-	return biffGlobals{out.Bytes(), offsets}, nil
+	return biffGlobals{out.Bytes(), offsets, strings}, nil
 }
 
-func (w *Workbook) writeBIFFSheet(ctx context.Context, s *Sheet, out *bytes.Buffer) error {
+func (w *Workbook) writeBIFFStrings(ctx context.Context, out *bytes.Buffer) (map[string]uint32, error) {
+	ids := make(map[string]uint32)
+	var unique []string
+	var count uint32
+	for _, s := range w.sheets {
+		rows, cols := s.Bounds()
+		var canceled error
+		s.Iter(rectangle(0, 0, max(0, rows-1), max(0, cols-1)), func(_, _ int, cell Cell) bool {
+			if canceled = ctx.Err(); canceled != nil {
+				return false
+			}
+			if cell.Value.Kind == String {
+				count++
+				value := cell.Value.Str
+				if _, exists := ids[value]; !exists {
+					ids[value] = uint32(len(unique))
+					unique = append(unique, value)
+				}
+			}
+			return true
+		})
+		if canceled != nil {
+			return nil, canceled
+		}
+	}
+	if count == 0 {
+		return ids, nil
+	}
+	data := make([]byte, 8, 8224)
+	biffOrder.PutUint32(data, count)
+	biffOrder.PutUint32(data[4:], uint32(len(unique)))
+	id := uint16(0xfc)
+	for _, value := range unique {
+		units := utf16.Encode([]rune(value))
+		if len(units) > 4107 {
+			return nil, fmt.Errorf("%w：文本单元格超过旧格式记录容量", ErrBIFFExport)
+		}
+		size := 3 + len(units)*2
+		if len(data)+size > cap(data) {
+			writeBIFFRecord(out, id, data)
+			data, id = data[:0], 0x3c
+		}
+		at := len(data)
+		data = data[:at+size]
+		biffOrder.PutUint16(data[at:], uint16(len(units)))
+		data[at+2] = 1
+		putBIFFWide(data[at+3:], units)
+	}
+	writeBIFFRecord(out, id, data)
+	return ids, nil
+}
+
+func (w *Workbook) writeBIFFSheet(ctx context.Context, s *Sheet, out *bytes.Buffer, stringIDs map[string]uint32) error {
 	rows, cols := s.Bounds()
 	if rows > 65536 || cols > 256 {
 		return fmt.Errorf("%w：%s 超出 65,536 行或 256 列", ErrBIFFExport, s.name)
@@ -143,7 +200,7 @@ func (w *Workbook) writeBIFFSheet(ctx context.Context, s *Sheet, out *bytes.Buff
 			if w.SheetLink(s.name, Ref{Row: row, Col: col}) != "" {
 				writeErr = fmt.Errorf("%w：%s 包含超链接", ErrBIFFExport, s.name)
 			} else {
-				writeErr = writeBIFFCell(out, row, col, cell, w)
+				writeErr = writeBIFFCell(out, row, col, cell, w, stringIDs)
 			}
 		}
 		return writeErr == nil
@@ -175,7 +232,7 @@ func (w *Workbook) writeBIFFSheet(ctx context.Context, s *Sheet, out *bytes.Buff
 	return nil
 }
 
-func writeBIFFCell(out *bytes.Buffer, row, col int, cell Cell, book *Workbook) error {
+func writeBIFFCell(out *bytes.Buffer, row, col int, cell Cell, book *Workbook, stringIDs map[string]uint32) error {
 	// The importer may create a local style for a legacy workbook's default XF.
 	defaultStyle := cell.StyleID == 0 || book.Style(cell.StyleID) == book.Style(0)
 	if cell.Formula != "" || !defaultStyle {
@@ -188,16 +245,8 @@ func writeBIFFCell(out *bytes.Buffer, row, col int, cell Cell, book *Workbook) e
 	switch v := cell.Value; v.Kind {
 	case Empty:
 	case String:
-		units := utf16.Encode([]rune(v.Str))
-		if len(units) > 4107 {
-			return fmt.Errorf("%w：文本单元格超过旧格式记录容量", ErrBIFFExport)
-		}
-		data := make([]byte, 9+len(units)*2)
-		copy(data, b[:6])
-		biffOrder.PutUint16(data[6:], uint16(len(units)))
-		data[8] = 1
-		putBIFFWide(data[9:], units)
-		writeBIFFRecord(out, 0x0204, data)
+		biffOrder.PutUint32(b[6:], stringIDs[v.Str])
+		writeBIFFRecord(out, 0x00fd, b[:10])
 	case Number:
 		biffOrder.PutUint64(b[6:], math.Float64bits(v.Num))
 		writeBIFFRecord(out, 0x0203, b[:])

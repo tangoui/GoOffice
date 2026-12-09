@@ -24,8 +24,9 @@ var (
 )
 
 type BIFFOptions struct {
-	Password string
-	Progress func(BIFFProgress)
+	Password             string
+	ReportUnknownRecords bool
+	Progress             func(BIFFProgress)
 }
 
 type BIFFProgress struct {
@@ -160,20 +161,21 @@ type biffSheet struct {
 }
 
 type biffImporter struct {
-	reader   *biffReader
-	book     *Workbook
-	options  BIFFOptions
-	sheets   []biffSheet
-	sst      []string
-	formats  biffFormats
-	names    []biffName
-	externs  []biffExtern
-	supbooks []bool
-	blips    []officeart.Picture
-	active   int
-	partial  bool
-	rows     int
-	bytes    int64
+	reader        *biffReader
+	book          *Workbook
+	options       BIFFOptions
+	sheets        []biffSheet
+	sst           []string
+	formats       biffFormats
+	names         []biffName
+	externs       []biffExtern
+	supbooks      []bool
+	blips         []officeart.Picture
+	active        int
+	partial       bool
+	picturesAdded bool
+	rows          int
+	bytes         int64
 }
 
 func ReadBIFF8(ctx context.Context, source io.ReaderAt, size int64, options BIFFOptions) (BIFFResult, error) {
@@ -258,6 +260,12 @@ func (m *biffImporter) read() error {
 		}
 	}
 	m.importNames()
+	// DrawingObjects reads the serialized drawing and relationship parts.
+	if m.picturesAdded {
+		if err := m.book.file.Write(contextWriter{m.reader.ctx, io.Discard}); err != nil {
+			return err
+		}
+	}
 	if err := m.reader.ctx.Err(); err != nil {
 		return err
 	}
@@ -272,6 +280,7 @@ func (m *biffImporter) globals() error {
 		if err != nil {
 			return err
 		}
+		m.checkRecord(rec.id)
 		b := rec.data
 		switch rec.id {
 		case 0x0a:
@@ -388,4 +397,10 @@ func biffRK(v uint32) float64 {
 
 func biffSheetQuote(name string) string {
 	return "'" + strings.ReplaceAll(name, "'", "''") + "'"
+}
+
+func (m *biffImporter) checkRecord(id uint16) {
+	if m.options.ReportUnknownRecords && !knownBIFFRecord(id) {
+		m.partial = true
+	}
 }

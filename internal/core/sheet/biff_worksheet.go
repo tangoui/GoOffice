@@ -65,6 +65,7 @@ func (m *biffImporter) readWorksheet(s *Sheet) error {
 func (w *biffWorksheet) record(rec biffRecord) error {
 	b := rec.data
 	m, s := w.importer, w.sheet
+	m.checkRecord(rec.id)
 	switch rec.id {
 	case 0x203, 0x27e, 0xfd, 0x204, 0xd6, 0x205, 0x201, 0x06:
 		if len(b) < 6 {

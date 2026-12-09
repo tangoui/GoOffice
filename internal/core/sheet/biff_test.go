@@ -219,3 +219,16 @@ func TestWriteBIFF8Values(t *testing.T) {
 		t.Fatal("failed export changed existing file")
 	}
 }
+
+func TestXlsPictures(t *testing.T) {
+	book := readBIFFTest(t, biffFixture(t, "SimpleWithImages.xls"), BIFFOptions{}).Workbook
+	found := false
+	for _, s := range book.Sheets() {
+		for _, drawing := range book.DrawingObjects(s.Name()) {
+			found = found || len(drawing.Picture) > 0
+		}
+	}
+	if !found {
+		t.Fatal("missing imported worksheet pictures")
+	}
+}

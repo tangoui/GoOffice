@@ -164,12 +164,18 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 }
 
 func (s *Shell) writeXLS(x *xlsDocument, path string) error {
-	save := x.book.Save
+	var saveErr error
+	password := s.officePasswords[x.doc]
 	if strings.EqualFold(filepath.Ext(path), ".xls") {
-		save = x.book.SaveBIFF8
+		if password != "" {
+			return fmt.Errorf("加密工作簿请另存为 .xlsx")
+		}
+		saveErr = x.book.SaveBIFF8(context.Background(), path)
+	} else {
+		saveErr = x.book.SaveWithPassword(context.Background(), path, password)
 	}
-	if err := save(context.Background(), path); err != nil {
-		return fmt.Errorf("保存失败：%w", err)
+	if saveErr != nil {
+		return fmt.Errorf("保存失败：%w", saveErr)
 	}
 	var err error
 	x.source, err = readXLSSource(path)
@@ -180,6 +186,7 @@ func (s *Shell) writeXLS(x *xlsDocument, path string) error {
 	x.doc.ConvertOnSave = strings.EqualFold(filepath.Ext(path), ".xls")
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	return nil
 }
 

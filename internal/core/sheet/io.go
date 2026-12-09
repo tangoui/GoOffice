@@ -12,6 +12,8 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
+
+	"gooffice/internal/core/ooxml/agile"
 )
 
 // Workbook owns the editable sheets and original spreadsheet package. Use it
@@ -69,14 +71,22 @@ func (w *Workbook) Close() error { return w.file.Close() }
 
 // Open opens an XLSX-family workbook or a CSV. The source file is opened read-only.
 func Open(ctx context.Context, path string) (*Workbook, error) {
+	return OpenWithPassword(ctx, path, "")
+}
+
+func OpenWithPassword(ctx context.Context, path, password string) (*Workbook, error) {
 	if strings.EqualFold(filepath.Ext(path), ".csv") {
 		return OpenCSV(ctx, path)
 	}
-	return OpenXLSX(ctx, path)
+	return openXLSX(ctx, path, password)
 }
 
 // OpenXLSX loads an OOXML workbook regardless of its filename extension.
 func OpenXLSX(ctx context.Context, path string) (*Workbook, error) {
+	return openXLSX(ctx, path, "")
+}
+
+func openXLSX(ctx context.Context, path, password string) (*Workbook, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -89,11 +99,15 @@ func OpenXLSX(ctx context.Context, path string) (*Workbook, error) {
 	if err != nil {
 		return nil, err
 	}
-	z, err := zip.NewReader(source, info.Size())
+	reader, size, err := agile.Reader(ctx, source, info.Size(), password)
 	if err != nil {
 		return nil, err
 	}
-	file, err := excelize.OpenReader(contextReader{ctx, source}, excelize.Options{UnzipXMLSizeLimit: 64 << 20})
+	z, err := zip.NewReader(reader, size)
+	if err != nil {
+		return nil, err
+	}
+	file, err := excelize.OpenReader(contextReader{ctx, io.NewSectionReader(reader, 0, size)}, excelize.Options{UnzipXMLSizeLimit: 64 << 20})
 	if err != nil {
 		if file != nil {
 			_ = file.Close()
@@ -111,7 +125,11 @@ func OpenXLSX(ctx context.Context, path string) (*Workbook, error) {
 // Save writes a file in the destination directory, then atomically replaces
 // the destination. A .csv destination exports the current worksheet's values.
 func (w *Workbook) Save(ctx context.Context, path string) error {
-	if err := w.WriteCopy(ctx, path); err != nil {
+	return w.SaveWithPassword(ctx, path, "")
+}
+
+func (w *Workbook) SaveWithPassword(ctx context.Context, path, password string) error {
+	if err := w.WriteCopyWithPassword(ctx, path, password); err != nil {
 		return err
 	}
 	w.history.saved = w.history.revision
@@ -120,6 +138,16 @@ func (w *Workbook) Save(ctx context.Context, path string) error {
 
 // WriteCopy exports a workbook without advancing its saved revision.
 func (w *Workbook) WriteCopy(ctx context.Context, path string) error {
+	return w.WriteCopyWithPassword(ctx, path, "")
+}
+
+func (w *Workbook) WriteCopyWithPassword(ctx context.Context, path, password string) error {
+	if password != "" {
+		if strings.EqualFold(filepath.Ext(path), ".csv") {
+			return errors.New("CSV 文件不支持加密，请另存为 Excel 工作簿")
+		}
+		return agile.Save(ctx, path, password, func(out io.Writer) error { return w.writeXLSX(ctx, out) })
+	}
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -137,19 +165,7 @@ func (w *Workbook) WriteCopy(ctx context.Context, path string) error {
 	if strings.EqualFold(filepath.Ext(path), ".csv") {
 		err = w.writeCSV(out)
 	} else {
-		if err := w.syncFilterRows(ctx); err != nil {
-			return err
-		}
-		parts, cacheErr := w.cachedParts(ctx)
-		if cacheErr != nil {
-			return cacheErr
-		}
-		previous := w.file.ZipWriter
-		w.file.SetZipWriter(func(writer io.Writer) excelize.ZipWriter {
-			return &cacheZipWriter{ctx: ctx, Writer: zip.NewWriter(contextWriter{ctx, writer}), parts: parts}
-		})
-		defer w.file.SetZipWriter(previous)
-		err = w.file.Write(out)
+		err = w.writeXLSX(ctx, out)
 	}
 	if err != nil {
 		return err
@@ -170,6 +186,22 @@ func (w *Workbook) WriteCopy(ctx context.Context, path string) error {
 		return err
 	}
 	return nil
+}
+
+func (w *Workbook) writeXLSX(ctx context.Context, out io.Writer) error {
+	if err := w.syncFilterRows(ctx); err != nil {
+		return err
+	}
+	parts, cacheErr := w.cachedParts(ctx)
+	if cacheErr != nil {
+		return cacheErr
+	}
+	previous := w.file.ZipWriter
+	w.file.SetZipWriter(func(writer io.Writer) excelize.ZipWriter {
+		return &cacheZipWriter{ctx: ctx, Writer: zip.NewWriter(contextWriter{ctx, writer}), parts: parts}
+	})
+	defer w.file.SetZipWriter(previous)
+	return w.file.Write(out)
 }
 
 type contextReader struct {
