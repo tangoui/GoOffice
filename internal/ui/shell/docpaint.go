@@ -43,6 +43,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	box.Paint(func(list *paint.List, r geom.Rect) {
 		list.Clip(r, geom.Rad(0))
 		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale}
+		painter.pageAppearance(page, r)
 		painter.boxes(page.Header, r.X, r.Y)
 		if len(page.Header) > 0 {
 			y := r.Y + g.scale*float32(page.Header[len(page.Header)-1].Bounds().Y+page.Header[len(page.Header)-1].Bounds().H+2)

@@ -112,6 +112,9 @@ func (d *Document) writeSection(parent, original *xmlx.Node, s Section) xmlx.Nod
 	if s.TitlePg || n.Child(ns, "titlePg") != nil {
 		put("titlePg", map[string]string{"val": strconv.FormatBool(s.TitlePg)})
 	}
+	if original == nil || d.readSection(original).PageBorder != s.PageBorder {
+		d.writePageBorder(&n, s.PageBorder)
+	}
 	var refs []xmlx.Node
 	for _, set := range []struct {
 		name string
@@ -139,7 +142,7 @@ func sectionsEqual(a, b Section) bool {
 	if !equalLinks(a.HeaderRefs, b.HeaderRefs) || !equalLinks(a.FooterRefs, b.FooterRefs) {
 		return false
 	}
-	return a.PageWTwips == b.PageWTwips && a.PageHTwips == b.PageHTwips && a.Landscape == b.Landscape &&
+	return a.PageBorder == b.PageBorder && a.PageWTwips == b.PageWTwips && a.PageHTwips == b.PageHTwips && a.Landscape == b.Landscape &&
 		a.Margins == b.Margins && a.Cols == b.Cols && a.ColumnGapTwips == b.ColumnGapTwips &&
 		a.TitlePg == b.TitlePg && a.BreakType == b.BreakType && a.HeaderTwips == b.HeaderTwips && a.FooterTwips == b.FooterTwips
 }

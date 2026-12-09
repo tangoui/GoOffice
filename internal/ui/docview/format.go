@@ -251,3 +251,17 @@ func (e *Editor) WordCount() WordStats {
 	count.Words = count.Western + count.CJK
 	return count
 }
+
+func (e *Editor) SetPageBackground(color string) {
+	before := e.Document.PageBackground
+	if before == color {
+		return
+	}
+	e.apply([]action{{apply: func(undo bool) {
+		if undo {
+			e.Document.SetPageBackground(before)
+		} else {
+			e.Document.SetPageBackground(color)
+		}
+	}}}, e.Selection, timeZero)
+}

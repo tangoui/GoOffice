@@ -148,6 +148,7 @@ func (d *Document) readSection(n *xmlx.Node) Section {
 		TitlePg: on(n.Child(ns, "titlePg"), ns), BreakType: n.Child(ns, "type").Get(ns, "val"),
 		ColumnGapTwips: n.Child(ns, "cols").Int(ns, "space"),
 		HeaderTwips:    mar.Int(ns, "header"), FooterTwips: mar.Int(ns, "footer")}
+	s.PageBorder = d.readBorders(n.Child(ns, "pgBorders"))["top"]
 	for _, r := range n.Elements(ns, "headerReference") {
 		s.HeaderRefs[r.Get(ns, "type")] = r.Get(d.words.rel, "id")
 	}

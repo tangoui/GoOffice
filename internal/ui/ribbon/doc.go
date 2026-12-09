@@ -80,7 +80,7 @@ var doc = []Tab{
 		Sep(),
 		B("水印", "water", "", Item{Dropdown: true}),
 		B("背景", "fill", "", Item{Dropdown: true}),
-		B("页面边框", "border", ""),
+		B("页面边框", "border", "d:border"),
 	}},
 	{Name: "引用", Items: []Item{
 		B("目录", "toc", "d:toc", Item{Dropdown: true}),

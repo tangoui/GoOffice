@@ -16,6 +16,7 @@ import (
 // Independently opened documents can be used concurrently. Use the editing
 // methods to persist changes. Public fields can also initialize new nodes.
 type Document struct {
+	PageBackground      string
 	Body                []Block
 	Sections            []Section
 	Styles              *Styles
@@ -218,6 +219,7 @@ type TableCell struct {
 }
 
 type Section struct {
+	PageBorder               Border
 	PageWTwips, PageHTwips   int
 	Landscape                bool
 	Margins                  [4]int            // Top, right, bottom, left in twips.

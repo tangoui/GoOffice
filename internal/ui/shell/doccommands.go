@@ -55,6 +55,7 @@ var wordStyleOptions = []struct{ label, value, id string }{
 }
 
 var wordFormatCommands = map[string]string{
+	"d:border":              "页面边框",
 	"exec:increaseFontSize": "增大字号", "exec:decreaseFontSize": "减小字号", "exec:removeFormat": "清除格式",
 	"exec:bold": "加粗", "exec:italic": "倾斜", "exec:underline": "下划线", "exec:strikeThrough": "删除线",
 	"exec:superscript": "上标", "exec:subscript": "下标", "exec:insertUnorderedList": "项目符号",
@@ -213,6 +214,8 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 	switch key {
 	case "brush":
 		e.StartPainter(arg == "sticky")
+	case "d:border":
+		s.openWordBorder(v)
 	case "d:fontdlg":
 		v.format.font = active
 		v.format.fontSize = wordSizeDisplay(active.SizeHalfPt)

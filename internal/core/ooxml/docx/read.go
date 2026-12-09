@@ -123,6 +123,7 @@ func (d *Document) readPart(ctx context.Context, name string) (*partState, error
 
 func (d *Document) initMain(body *xmlx.Node) {
 	word := d.words.word
+	d.PageBackground = d.main.root.Child(word, "background").Get(word, "color")
 	d.Body = d.readBlocks(body, d.main, "sectPr")
 	blockEnd := 0
 	for i := range body.Children {
@@ -147,6 +148,7 @@ func (d *Document) initMain(body *xmlx.Node) {
 		replacement := d.writeBlocks(body, d.Body, "sectPr")
 		replacement = d.writeSections(&replacement)
 		replaceChild(&root, body, replacement)
+		d.writePageBackground(&root)
 		return root
 	}
 }

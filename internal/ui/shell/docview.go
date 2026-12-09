@@ -320,6 +320,9 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 	}
 	tab := 0
 	switch title {
+	case "背景":
+		s.wordBackgroundMenu(c, v, bounds)
+		return true
 	case "页边距":
 		for _, margin := range []struct {
 			label                string
