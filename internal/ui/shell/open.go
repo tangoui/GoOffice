@@ -28,6 +28,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindOFDOutput(app, surface)
 	s.bindPPTShow(app)
 	s.bindPPTSave(app, surface)
+	s.bindXLSExternalData(app, surface)
 	surface.OnClosed(func() {
 		for path, task := range s.legacy.tasks {
 			task.cancel()

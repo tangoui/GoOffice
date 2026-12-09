@@ -263,6 +263,10 @@ func (a *pivotLabels) index(v Value) int {
 }
 
 func (op InsertPivotTable) summarize(source *Sheet, region Range, fields pivotFields) ([][]any, error) {
+	return op.summarizeMatching(source, region, fields, nil)
+}
+
+func (op InsertPivotTable) summarizeMatching(source *Sheet, region Range, fields pivotFields, match func(int) bool) ([][]any, error) {
 	rowLabels := pivotLabels{keys: make(map[Value]int)}
 	colLabels := pivotLabels{keys: make(map[Value]int)}
 	totals := make(map[[2]int]*pivotTotal)
@@ -274,6 +278,9 @@ func (op InsertPivotTable) summarize(source *Sheet, region Range, fields pivotFi
 		totals[key].add(v)
 	}
 	for r := region.Start.Row + 1; r <= region.End.Row; r++ {
+		if match != nil && !match(r) {
+			continue
+		}
 		if op.FilterValue != nil && comparisonKey(source.Cell(r, fields.filter).Value) != comparisonKey(*op.FilterValue) {
 			continue
 		}

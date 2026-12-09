@@ -170,6 +170,12 @@ func cloneSheet(s *Sheet) Sheet {
 	model.filterHidden = maps.Clone(s.filterHidden)
 	model.hiddenCols = maps.Clone(s.hiddenCols)
 	model.merges = slices.Clone(s.merges)
+	model.sparklines = slices.Clone(s.sparklines)
+	model.spillAreas = maps.Clone(s.spillAreas)
+	model.spill = maps.Clone(s.spill)
+	for row, values := range model.spill {
+		model.spill[row] = maps.Clone(values)
+	}
 	model.conditions = slices.Clone(s.conditions)
 	return model
 }

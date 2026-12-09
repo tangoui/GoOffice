@@ -16,6 +16,9 @@ type xlsAdvanced struct {
 	pivot      xlsPivotDialog
 	validation xlsValidationDialog
 	names      xlsNameEditor
+	organize   xlsOrganize
+	whatIf     xlsWhatIf
+	external   xlsExternalData
 }
 
 func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
@@ -25,13 +28,22 @@ func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
 	case "x:validation":
 		return true, x.openXLSValidation()
 	}
-	return false, nil
+	if handled, err := x.runXLSOrganize(action); handled {
+		return true, err
+	}
+	if handled, err := x.runXLSWhatIf(action); handled {
+		return true, err
+	}
+	return x.runXLSExternalData(action)
 }
 
 func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSPivot(c, x)
 	s.drawXLSValidation(c, x)
 	s.drawXLSAdvancedNames(c, x)
+	s.drawXLSOrganize(c, x)
+	s.drawXLSWhatIf(c, x)
+	s.drawXLSExternalData(c, x)
 }
 
 type xlsPivotDialog struct {

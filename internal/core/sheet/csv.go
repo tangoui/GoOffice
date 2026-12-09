@@ -108,8 +108,13 @@ func (w *Workbook) writeCSV(out io.Writer) error {
 	record := make([]string, cols)
 	for r := range rows {
 		clear(record)
+		for c, value := range s.spill[r] {
+			record[c] = valueText(value)
+		}
 		for c, cell := range s.cells[r] {
-			record[c] = valueText(cell.Value)
+			if cell.Value.Kind != Empty || cell.Formula != "" {
+				record[c] = valueText(cell.Value)
+			}
 		}
 		if err := writer.Write(record); err != nil {
 			return err

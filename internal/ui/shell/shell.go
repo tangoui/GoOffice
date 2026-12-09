@@ -65,6 +65,7 @@ type Shell struct {
 	docSave         wordSaveState
 	xlsOutput       func(string) (string, error)
 	xlsSaveDoc      *xlsDocument
+	xlsExternal     xlsExternalServices
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
