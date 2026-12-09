@@ -36,6 +36,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 			Filters: []dialog.FileFilter{
 				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
 				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
+				{Name: "OpenDocument 表格", Patterns: []string{"*.ods"}},
 			},
 		})
 	}
@@ -84,7 +85,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx"}}}
+		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}

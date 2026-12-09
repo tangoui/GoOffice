@@ -81,6 +81,20 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[index].Stage = ""
 			items[index].Run = func() { _ = s.reg.Run(action) }
 		}
+		items[6].Stage = ""
+		items[6].Sub = func() []widget.MenuItem {
+			return []widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportSheetPDF(x) }}}
+		}
+	}
+	if v := s.activePPT(); v != nil {
+		for index, action := range map[int]string{4: "save", 5: "saveas", 8: "print", 9: "print"} {
+			items[index].Stage = ""
+			items[index].Run = func() { _ = s.reg.Run(action) }
+		}
+		items[6].Stage = ""
+		items[6].Sub = func() []widget.MenuItem {
+			return append([]widget.MenuItem{{Label: "导出为 PDF", Run: func() { s.exportSlidesPDF(v) }}}, s.pptVideoMenu())
+		}
 	}
 	return items
 }

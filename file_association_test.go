@@ -28,9 +28,12 @@ func TestFileAssociationArgs(t *testing.T) {
 		"xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
 		"pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
 		"csv":  "text/csv",
+		"odt":  "application/vnd.oasis.opendocument.text",
+		"ods":  "application/vnd.oasis.opendocument.spreadsheet",
+		"odp":  "application/vnd.oasis.opendocument.presentation",
 	}
 	if len(config.FileAssociations) != len(mimeTypes) {
-		t.Fatalf("registered file types = %v; want PDF, DOCX, XLSX, PPTX and CSV", config.FileAssociations)
+		t.Fatalf("registered file types = %v; want %d supported types", config.FileAssociations, len(mimeTypes))
 	}
 	dir := t.TempDir()
 	args := []string{"--ignored-flag"}

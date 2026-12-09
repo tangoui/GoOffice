@@ -1,0 +1,82 @@
+package shell
+
+import (
+	"bytes"
+	"context"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"gooffice/internal/core/kind"
+	"gooffice/internal/core/odf"
+	"gooffice/internal/core/ooxml/docx"
+	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/sheet"
+)
+
+func TestOpenDocumentFormats(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	dir := t.TempDir()
+	ctx := context.Background()
+	word := docx.New()
+	word.ReplaceBlocks(0, len(word.Body), []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{&docx.Run{Text: "原文"}}}})
+	book := sheet.NewWorkbook()
+	defer book.Close()
+	if err := book.ImportCell(book.ActiveSheet(), 0, 0, sheet.Cell{Value: sheet.Value{Kind: sheet.Number, Num: 42}}); err != nil {
+		t.Fatal(err)
+	}
+	deck := pptx.New()
+	for _, format := range []struct {
+		name string
+		kind kind.Kind
+		save func(string) error
+	}{
+		{"letter.odt", kind.DOC, func(p string) error { return odf.SaveText(ctx, p, word) }},
+		{"book.ods", kind.XLS, func(p string) error { return odf.SaveSheet(ctx, p, book) }},
+		{"slides.odp", kind.PPT, func(p string) error { return odf.SavePresentation(ctx, p, deck) }},
+	} {
+		t.Run(format.name, func(t *testing.T) {
+			path := filepath.Join(dir, format.name)
+			if err := format.save(path); err != nil {
+				t.Fatal(err)
+			}
+			s.OpenPaths([]string{path})
+			active := s.ws.Active()
+			if active.Path != path || active.Kind != format.kind || active.Payload == nil {
+				t.Fatalf("active tab = %#v", active)
+			}
+			s.saveActiveDocument(false)
+			pdf := filepath.Join(dir, format.name+".pdf")
+			s.pdf.output = func(_, _ string, _ bool) (string, error) { return pdf, nil }
+			for _, menu := range s.fileMenuItems() {
+				if menu.Label == "导出" && menu.Stage == "" {
+					for _, item := range menu.Sub() {
+						if item.Label == "导出为 PDF" && item.Run != nil {
+							item.Run()
+						}
+					}
+				}
+			}
+			data, err := os.ReadFile(pdf)
+			if err != nil || !bytes.HasPrefix(data, []byte("%PDF-")) {
+				t.Fatalf("PDF export: %v, %d bytes", err, len(data))
+			}
+			switch format.kind {
+			case kind.DOC:
+				if _, err := odf.OpenText(ctx, path); err != nil {
+					t.Fatal(err)
+				}
+			case kind.XLS:
+				out, err := odf.OpenSheet(ctx, path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				out.Close()
+			case kind.PPT:
+				if _, err := odf.OpenPresentation(ctx, path); err != nil {
+					t.Fatal(err)
+				}
+			}
+		})
+	}
+}

@@ -95,7 +95,7 @@ func (s *Shell) openDocument(name string) {
 		info, err := os.Stat(path)
 		var d *docx.Document
 		if err == nil {
-			d, err = docx.Open(context.Background(), path)
+			d, err = loadWordFile(context.Background(), path)
 		}
 		if err != nil {
 			if post != nil {

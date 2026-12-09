@@ -4,7 +4,6 @@ import (
 	"context"
 	"os"
 	"path/filepath"
-	"strings"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/sys/dialog"
@@ -24,7 +23,7 @@ type wordSaveState struct {
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "Word 文档", Patterns: []string{"*.docx"}}}})
+			Filters: []dialog.FileFilter{{Name: "Word 文档", Patterns: []string{"*.docx"}}, {Name: "OpenDocument 文字", Patterns: []string{"*.odt"}}}})
 	}
 }
 
@@ -54,13 +53,14 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			return false
 		}
 		var err error
-		path, err = s.docSave.pick(wordDocumentDefaultName(doc.Title))
+		defaultName := formatDefaultName(doc.Title, doc.Path, ".docx", ".odt")
+		path, err = s.docSave.pick(defaultName)
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
 		}
-		if !strings.EqualFold(filepath.Ext(path), ".docx") {
-			path += ".docx"
+		if ext := extension(path); ext != ".docx" && ext != ".odt" {
+			path += extension(defaultName)
 		}
 		path, err = filepath.Abs(path)
 		if err != nil {
@@ -80,7 +80,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			return false
 		}
 	}
-	if err := v.editor.Document.Save(context.Background(), path); err != nil {
+	if err := writeWordFile(context.Background(), path, v.editor.Document); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}
