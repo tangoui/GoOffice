@@ -7,6 +7,7 @@ import (
 
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -96,6 +97,7 @@ type Pic struct {
 type GraphicFrame struct {
 	ID          int
 	Name        string
+	SmartArt    *smartart.Diagram
 	Xfrm        dml.Xfrm
 	URI, RelID  string // RelID is set for a chart.
 	Table       *Table

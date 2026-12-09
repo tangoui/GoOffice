@@ -59,7 +59,7 @@ func New() *Presentation {
 		id := p.pkg.AddRel(masterPart, p.r+"/slideLayout", partTarget(path))
 		fmt.Fprintf(&list, `<p:sldLayoutId id="%d" r:id="%s"/>`, 2147483649+i, id)
 		root, _ := p.readPart(context.Background(), path)
-		layout.Shapes = p.readShapes(root.Child(p.p, "cSld").Child(p.p, "spTree"))
+		layout.Shapes = p.readShapes(root.Child(p.p, "cSld").Child(p.p, "spTree"), layout.PartName)
 		master.Layouts = append(master.Layouts, layout)
 	}
 	const mapping = `<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>`

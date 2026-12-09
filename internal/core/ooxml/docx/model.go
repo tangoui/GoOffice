@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -33,6 +35,8 @@ type Document struct {
 	parts                      []*partState
 	nextImage                  int
 	nextDrawing                int
+	smartArtTheme              *dml.Theme
+	smartArtThemeLoaded        bool
 	words                      namespaces
 }
 
@@ -113,6 +117,7 @@ type RunProps struct {
 }
 
 type Image struct {
+	SmartArt               *smartart.Diagram // Shares the placement and wrapping of a picture.
 	RelID                  string
 	WidthEMU, HeightEMU    int64
 	Floating               bool

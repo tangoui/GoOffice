@@ -159,10 +159,10 @@ func (p *Presentation) saveNotes(ctx context.Context, s *Slide) error {
 	var shape SpShape
 	if body == nil {
 		id := tree.Child(p.p, "nvGrpSpPr").Child(p.p, "cNvPr").Int("", "id")
-		walkShapes(p.readShapes(&tree), func(sh Shape) { id = max(id, shapeID(sh)) })
+		walkShapes(p.readShapes(&tree, s.notesPart), func(sh Shape) { id = max(id, shapeID(sh)) })
 		shape = SpShape{ID: id + 1, Name: "Notes", Placeholder: &PH{Type: "body", Index: 1}}
 	} else {
-		shape = *p.readShape(body).(*SpShape)
+		shape = *p.readShape(body, s.notesPart).(*SpShape)
 	}
 	lines := strings.Split(s.Notes, "\n")
 	if shape.Text == nil {

@@ -11,6 +11,7 @@ import (
 
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -371,11 +372,16 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 	}
 	blip := descendant(container, a, "blip")
 	id, _ := dml.BlipReference(blip, d.words.rel)
-	if id == "" {
+	graphic := container.Child(a, "graphic").Child(a, "graphicData")
+	var diagram *smartart.Diagram
+	if ref := smartart.References(graphic); ref != nil {
+		diagram = smartart.Read(d.pkg, state.part.name, d.words.rel, ref)
+	}
+	if id == "" && diagram == nil {
 		return nil
 	}
 	extent := container.Child(wp, "extent")
-	return &Image{RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+	return &Image{SmartArt: diagram, RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
 		Border:     descendant(container, a, "ln") != nil,
 		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),
 		OffsetYEMU: textInt(container.Child(wp, "positionV").Child(wp, "posOffset")), state: state}
