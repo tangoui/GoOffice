@@ -93,7 +93,7 @@ var doc = []Tab{
 	}},
 	{Name: "审阅", Items: []Item{
 		B("字数统计", "count", "d:count"),
-		B("拼写检查", "check", ""),
+		B("拼写检查", "check", "d:spell"),
 		Sep(),
 		B("插入批注", "comment", "d:comment"),
 		S(

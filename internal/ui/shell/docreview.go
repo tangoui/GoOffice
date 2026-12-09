@@ -22,6 +22,7 @@ import (
 )
 
 type wordReviewState struct {
+	spelling                   wordSpelling
 	findFocus                  bool
 	commentOpen, findOpen      bool
 	commentEdit, commentReply  bool
@@ -37,6 +38,7 @@ type wordReviewState struct {
 }
 
 var wordReviewCommands = map[string]string{
+	"d:spell": "拼写检查",
 	"fr:find": "查找替换", "fr:replace": "替换", "fr:goto": "定位",
 	"d:restrict": "限制编辑",
 	"d:comment":  "插入批注", "d:cmt:prev": "上一条", "d:cmt:next": "下一条", "d:cmt:del": "删除批注",
@@ -70,6 +72,8 @@ func (s *Shell) wordReviewCommand(key string) {
 		}
 		r.matchIndex = -1
 		r.message = ""
+	case "d:spell":
+		s.openWordSpelling(v)
 	case "d:restrict":
 		r.restrictOpen = true
 	case "d:comment":
@@ -214,6 +218,7 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 	e, r := v.editor, &v.review
 	s.drawWordRestriction(c, v)
+	s.drawWordSpelling(c, v)
 	p := s.palette()
 	title := "新建批注"
 	if r.commentReply {
