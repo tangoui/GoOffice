@@ -16,6 +16,7 @@ import (
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/store"
 	"gooffice/internal/ui/keys"
+	"gooffice/internal/ui/theme"
 	"gooffice/internal/ui/widget"
 )
 
@@ -70,7 +71,7 @@ func (s *Shell) openSettings(tab int) {
 
 func (s *Shell) toggleTheme() {
 	name := "dark"
-	if s.palette().App.R == 0x17 {
+	if s.palette().App != theme.Light().App {
 		name = "light"
 	}
 	s.changeTheme(name)

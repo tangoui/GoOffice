@@ -13,6 +13,7 @@ import (
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/store"
+	"gooffice/internal/ui/theme"
 )
 
 func TestFileMenuItems(t *testing.T) {
@@ -113,10 +114,36 @@ func TestSettingsThemePersist(t *testing.T) {
 	d.Key(input.KeyComma, input.ModMeta)
 	d.Settle()
 	click(t, d, a11y.RoleButton, "外观")
-	click(t, d, a11y.RoleButton, "深色")
-	reopened, warnings := store.Open(dir)
-	if len(warnings) > 0 || reopened.Settings().Theme != "dark" || s.palette().App.R != 0x17 {
-		t.Fatalf("settings=%+v warnings=%v palette=%+v", reopened.Settings(), warnings, s.palette())
+	for _, step := range []struct {
+		label, setting string
+		palette        theme.Palette
+	}{
+		{"深色", "dark", theme.Dark()},
+		{"浅色", "light", theme.Light()},
+		{"高对比度", "highContrast", theme.HighContrast()},
+		{"浅色", "light", theme.Light()},
+		{"跟随系统", "system", theme.Light()},
+	} {
+		click(t, d, a11y.RoleButton, step.label)
+		reopened, warnings := store.Open(dir)
+		if len(warnings) != 0 || reopened.Settings().Theme != step.setting || s.palette() != step.palette {
+			t.Errorf("after %q: stored=%q warnings=%v app color=%v, want %q and %v", step.label, reopened.Settings().Theme, warnings, s.palette().App, step.setting, step.palette.App)
+		}
+	}
+	d.SetTheme(darkTangoTheme())
+	d.Settle()
+	if s.palette() != theme.Dark() {
+		t.Errorf("follow system after a system theme change: app color=%v, want dark", s.palette().App)
+	}
+}
+
+func TestHomeThemeToggleLeavesHighContrast(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.SetTheme("highContrast")
+	d := driverFor(s)
+	click(t, d, a11y.RoleButton, "深浅色")
+	if got := s.st.Settings().Theme; got != "light" || s.palette() != theme.Light() {
+		t.Errorf("theme toggle from high contrast: stored=%q app color=%v, want light", got, s.palette().App)
 	}
 }
 
