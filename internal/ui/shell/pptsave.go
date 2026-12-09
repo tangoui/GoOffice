@@ -26,7 +26,7 @@ type pptSaveState struct {
 func (s *Shell) bindPPTSave(app *tango.App, surface *tango.Surface) {
 	s.pptSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "PowerPoint 演示文稿", Patterns: []string{"*.pptx"}}}})
+			Filters: []dialog.FileFilter{{Name: "PowerPoint 演示文稿", Patterns: []string{"*.pptx"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
 	}
 }
 
@@ -47,6 +47,9 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
+		}
+		if saveAs && !closeAfter && strings.EqualFold(filepath.Ext(picked), ".pdf") {
+			return s.saveOfficePDFPath(picked)
 		}
 		path, err = filepath.Abs(pptName(picked))
 		if err != nil {

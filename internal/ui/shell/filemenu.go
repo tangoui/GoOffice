@@ -82,6 +82,11 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[index].Run = func() { _ = s.reg.Run(action) }
 		}
 	}
+	if s.wordReady() || s.xlsReady() || s.activePPT() != nil {
+		items[6].Stage = ""
+		items[6].Sub = s.officePDFExportMenu
+	}
+
 	return items
 }
 

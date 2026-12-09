@@ -36,6 +36,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 			Filters: []dialog.FileFilter{
 				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
 				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
+				{Name: "PDF", Patterns: []string{"*.pdf"}},
 			},
 		})
 	}

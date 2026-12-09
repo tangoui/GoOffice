@@ -107,6 +107,7 @@ type pdfDocument struct {
 	redact                   pdfRedactView
 	advanced                 pdfAdvanced
 	appearance               pdfAppearance
+	conversion               pdfConvertView
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -339,6 +340,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFRedactionDialogs(c, view)
 	s.drawPDFAdvanced(c, view)
 	s.drawPDFAppearanceDialogs(c, view)
+	s.drawPDFConversion(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
