@@ -419,7 +419,10 @@ func (s *Shell) pptInput(c *ui.Context, tab *workspace.Doc, v *pptDocument, scal
 			} else if command {
 				switch event.Key {
 				case input.KeyA:
-					if v.edit != nil {
+					if v.edit == nil {
+						view.SelectAll()
+						c.Invalidate()
+					} else {
 						v.edit.anchor = pptTextPos{}
 						if shape := v.editShape(); shape != nil && shape.Text != nil && len(shape.Text.Paras) > 0 {
 							i := len(shape.Text.Paras) - 1

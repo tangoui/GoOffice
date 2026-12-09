@@ -75,6 +75,15 @@ func (v *View) active() *[]pptx.Shape {
 }
 func (v *View) Shapes() []pptx.Shape    { return *v.active() }
 func (v *View) Shape(id int) pptx.Shape { return find(v.Shapes(), id) }
+
+func (v *View) SelectAll() {
+	v.Selected = v.Selected[:0]
+	for _, shape := range v.Shapes() {
+		if id := ShapeID(shape); id > 0 {
+			v.Selected = append(v.Selected, id)
+		}
+	}
+}
 func (v *View) Frame(id int) Frame {
 	s := v.Shape(id)
 	if x := Xfrm(s); x != nil {

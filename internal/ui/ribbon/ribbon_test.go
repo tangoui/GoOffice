@@ -50,7 +50,6 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			want := readGoldenTabs(t, golden.RIB[tt.name])
-			applyM5CommandBindings(tt.k, want)
 			got := For(tt.k)
 			if len(want) != len(got) {
 				t.Fatalf("tab count = %d, want %d", len(got), len(want))
@@ -82,36 +81,6 @@ func TestRibbonMatchesPrototype(t *testing.T) {
 				compareItems(t, tab.Name, items, tab.Items)
 			}
 		})
-	}
-}
-
-// The reference uses demo actions for several controls. Keep comparing every
-// visual field and record how those controls are wired in the desktop app.
-func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
-	var bindings map[string]string
-	switch k {
-	case kind.PPT:
-		bindings = map[string]string{
-			"节": "p:section", "音频": "p:ins:audio", "视频": "p:ins:video",
-			"声音": "p:transsound", "排练计时": "p:rehearse:start", "新建批注": "p:comment", "比较": "p:compare",
-		}
-	}
-	var bind func([]Item)
-	bind = func(items []Item) {
-		for i := range items {
-			if action, ok := bindings[items[i].Label]; ok {
-				items[i].Action = action
-			}
-			bind(items[i].Children)
-		}
-	}
-	for i := range tabs {
-		bind(tabs[i].Items)
-		if k == kind.PPT && tabs[i].Name == "放映" {
-			items := tabs[i].Items
-			controls := &items[len(items)-1]
-			controls.Children = append(controls.Children, I("录制旁白", "speaker", "p:record"))
-		}
 	}
 }
 

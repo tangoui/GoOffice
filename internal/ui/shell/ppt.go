@@ -32,6 +32,7 @@ type pptDocument struct {
 	chartEdit         chartEditor
 	smartArt          pptSmartArtEditor
 	review            pptReviewState
+	search            pptSearchState
 	master            pptMasterEditor
 	ink               pptInkReview
 	screenCapture     pptScreenCapture

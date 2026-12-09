@@ -2,6 +2,24 @@
 package icons
 
 var prototypeIcons = map[string][]layer{
+	"calendar": {
+		{path: "M2.5 4h11v9H2.5z", tint: true},
+		{path: "M2.5 4h11v9H2.5zM2.5 7h11M5 2.5v3m6-3v3M5 9.5h1m2 0h1m2 0h.5", stroke: 1.3},
+	},
+	"ppt-text-direction": {
+		{path: "M3 3h7M6.5 3v9M4.5 12h4M12.5 5v7m-2-2 2 2 2-2", stroke: 1.3},
+	},
+	"ppt-record-screen": {
+		{path: "M2 3.5h12v8H2z", tint: true},
+		{path: "M2 3.5h12v8H2zM8 11.5v2m-3 0h6", stroke: 1.3},
+		{path: "M9.8 7.5a1.8 1.8 0 1 1-3.6 0 1.8 1.8 0 1 1 3.6 0z"},
+	},
+	"ppt-auto-advance": {
+		{path: "M2.5 8a5.5 5.5 0 1 0 1.6-3.9M2.5 2v3.5H6M8 5v3l2 1.5", stroke: 1.3},
+	},
+	"ppt-macro": {
+		{path: "M5.2 4.5 2 8l3.2 3.5m5.6-7L14 8l-3.2 3.5M9.5 3l-3 10", stroke: 1.3},
+	},
 	"xls-valign-top": {
 		{path: "M2 3h12M8 13V5m-3 3 3-3 3 3", stroke: 1.3},
 	},
