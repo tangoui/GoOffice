@@ -53,6 +53,9 @@ func (x *xlsDocument) styleAt(ws *sheet.Sheet, row, col int, cell sheet.Cell) (s
 	if cell.StyleID != 0 {
 		st = x.book.Style(cell.StyleID)
 	}
+	if !ws.HasConditions() {
+		return st, nil
+	}
 	patch, bar, ok := ws.CondStyle(row, col)
 	if ok {
 		if patch.Fill != nil {

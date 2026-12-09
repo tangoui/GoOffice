@@ -5,11 +5,44 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
+
 	"gooffice/internal/kind"
 	"gooffice/internal/sheet"
 	"gooffice/internal/sheetview"
 	"gooffice/internal/workspace"
 )
+
+func TestXLSFillPreviewOnPointerMove(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	doc := s.ws.Active()
+	x := testXLS(t, [][]sheet.Cell{{{Value: sheet.Value{Kind: sheet.Number, Num: 10}}}})
+	doc.Payload, x.doc = x, doc
+	d := driverFor(s)
+	node, ok := d.A11yFind(a11y.RoleGrid, "工作表网格")
+	if !ok {
+		t.Fatal("grid was not drawn")
+	}
+	bounds := node.Bounds
+	_, view := x.current()
+	handle := view.grid.HandleRect().Center()
+	start := geom.Pt(bounds.X+handle.X, bounds.Y+handle.Y)
+	end := geom.Pt(bounds.X+70, bounds.Y+25+3*25+12)
+	d.Inject(input.Pointer{Kind: input.Press, Pos: start, Button: input.ButtonLeft, Clicks: 1})
+	d.Settle()
+	d.Inject(input.Pointer{Kind: input.Move, Pos: end})
+	d.Settle()
+	if view.fill == nil || view.fill.count != 3 || view.fill.preview != "13" {
+		t.Fatalf("fill drag preview = %+v", view.fill)
+	}
+	d.Inject(input.Pointer{Kind: input.Release, Pos: end, Button: input.ButtonLeft})
+	d.Settle()
+	if value := x.book.ActiveSheet().Cell(3, 0).Value.Num; view.fill != nil || value != 13 {
+		t.Fatalf("fill release = %v with preview %+v", value, view.fill)
+	}
+}
 
 func testXLS(t *testing.T, values [][]sheet.Cell) *xlsDocument {
 	t.Helper()

@@ -14,6 +14,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/sheet"
 	"gooffice/internal/sheetview"
@@ -76,6 +77,8 @@ type xlsSheetView struct {
 	fill                        *xlsFillDrag
 	hideGrid, showFormulas, eye bool
 	resize                      *xlsResizeDrag
+	textCache                   map[xlsTextKey]*text.Layout
+	numericGlyphs               []paint.Glyph
 }
 
 func (s *Shell) activeXLS() *xlsDocument {
@@ -277,7 +280,7 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 	}
 	x.calcPost = s.pdf.post
 	s.xlsEditCommands(c, x)
-	ui.ConfigProvider(c).PrimaryColor(s.palette().XLS).Body(func() {
+	ui.ConfigProvider(c).Dark(s.palette().Panel.R < 100).PrimaryColor(s.palette().XLS).Body(func() {
 		ui.Key(c, d.ID, func() {
 			if x.pendingFormula != "" {
 				value := x.pendingFormula
@@ -313,7 +316,7 @@ func (s *Shell) drawXLSFormulaBar(c *ui.Context, x *xlsDocument) {
 	}
 	ui.Row(c, func() {
 		ui.StackBox(c, func() {
-			address := ui.Input(c, &x.address).Width(96).Size(ui.Small).A11yLabel("名称框").
+			address := ui.Input(c, &x.address).Width(96).Size(ui.Small).Bg(p.Panel).A11yLabel("名称框").
 				Layout(layout.H(24), layout.Shrink(0))
 			x.addressFocus = address.Focused()
 			if address.Submitted() {

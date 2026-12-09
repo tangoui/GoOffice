@@ -17,10 +17,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	p, accent := s.palette(), s.accent()
 	left, indicators, controls := statusItems(d.Kind)
 	view := s.activePDF()
+	x := s.activeXLS()
 	if view != nil {
 		left, indicators = pdfStatus(d, view)
 	}
-	if x := s.activeXLS(); x != nil {
+	if x != nil {
 		if x.aggregate != "" {
 			indicators = []string{x.aggregate}
 		}
@@ -44,6 +45,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						selected = i == 0 && !view.Dual || i == 1 && view.Dual
 						stage = ""
 					}
+					if x != nil && x.book != nil {
+						_, current := x.current()
+						selected = i == 0 && !current.eye || i == 2 && current.eye
+						stage = ""
+					}
 					if selected {
 						ink, stage = accent, ""
 					}
@@ -52,7 +58,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					if selected {
 						box.Bg(p.KindSoft(d.Kind))
 					}
-					hit := buttonHit(c, box, control.label, view == nil, p.Hover)
+					hit := buttonHit(c, box, control.label, view == nil && (x == nil || x.book == nil), p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
 					if view != nil && hit.Clicked {
 						if i == 2 {
@@ -61,6 +67,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 							view.Dual = i == 1
 						}
 						c.Invalidate()
+					}
+					if x != nil && x.book != nil && hit.Clicked {
+						s.runXLSRibbon(c, control.label)
 					}
 				}
 			}, layout.Gap(1))

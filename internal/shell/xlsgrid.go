@@ -350,11 +350,19 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 
 func (v *xlsSheetView) Reveal(ref sheet.Ref) {
 	if ref.Row >= v.FrozenRows && !xlsTrackVisible(v.grid.Rows(), ref.Row) {
-		v.ScrollRow, v.OffsetY = ref.Row, 0
+		v.ScrollRow, v.OffsetY = revealXLSAxis(v.grid.Rows(), ref.Row, v.FrozenRows), 0
 	}
 	if ref.Col >= v.FrozenCols && !xlsTrackVisible(v.grid.Cols(), ref.Col) {
-		v.ScrollCol, v.OffsetX = ref.Col, 0
+		v.ScrollCol, v.OffsetX = revealXLSAxis(v.grid.Cols(), ref.Col, v.FrozenCols), 0
 	}
+}
+
+func revealXLSAxis(tracks []sheetview.Track, index, frozen int) int {
+	first := slices.IndexFunc(tracks, func(t sheetview.Track) bool { return !t.Frozen })
+	if first >= 0 && index > tracks[len(tracks)-1].Index {
+		return max(frozen, index-(tracks[len(tracks)-1].Index-tracks[first].Index)+1)
+	}
+	return index
 }
 
 func xlsTrackVisible(tracks []sheetview.Track, index int) bool {
@@ -364,6 +372,11 @@ func xlsTrackVisible(tracks []sheetview.Track, index int) bool {
 }
 
 func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Palette, x *xlsDocument, ws *sheet.Sheet, v *xlsSheetView) {
+	if v.textCache == nil {
+		v.textCache = make(map[xlsTextKey]*text.Layout)
+	} else if len(v.textCache) > 8192 {
+		clear(v.textCache)
+	}
 	g := v.grid
 	head, grid := xlsColor("F5F6F8", p.Panel2), xlsColor("E3E5E9", p.Line)
 	if p.Panel.R < 100 {
@@ -403,15 +416,24 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 		xlsVLine(list, r.Right(), r.Y, r.Bottom(), grid)
 		paintXLSCell(c, list, p, x, ws, v, row, col, ws.Cell(row, col), r, true)
 	}
+	v.numericGlyphs = v.numericGlyphs[:0]
+	_, filtered := ws.FilterRange()
+	batchNumbers := !filtered && !ws.HasConditions() && !v.showFormulas && !x.find.matched
+	font := c.TextStyle(12.8*scale, text.Regular)
+	cellPadding := geom.VH(0, 6*scale)
 	iterXLSViewport(ws, g, func(row, col int, cell sheet.Cell) bool {
 		if _, merged := g.MergeAt(row, col); !merged {
 			r := g.RectOf(row, col)
 			if !r.Empty() {
-				paintXLSCell(c, list, p, x, ws, v, row, col, cell, r, false)
+				if !batchNumbers || cell.StyleID != 0 || cell.Value.Kind != sheet.Number ||
+					!v.batchXLSNumber(c, cell.Value.Num, r.Inset(cellPadding), font) {
+					paintXLSCell(c, list, p, x, ws, v, row, col, cell, r, false)
+				}
 			}
 		}
 		return true
 	})
+	list.Glyphs(geom.Point{}, v.numericGlyphs, p.Ink)
 	paintXLSHeaders(c, list, p, v, head, grid, scale)
 	if g.FrozenX > g.HeaderWidth {
 		xlsVLine(list, g.FrozenX, g.HeaderHeight, g.Viewport.H, p.Ink3)
@@ -505,7 +527,7 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 			}
 		}
 		name, _ := excelize.ColumnNumberToName(col.Index + 1)
-		xlsGridText(c, l, name, r, "center", "center", c.TextStyle(11.84*scale, text.Regular), ink, false, false, false)
+		xlsGridTextCached(c, l, v.textCache, name, r, "center", "center", c.TextStyle(11.84*scale, text.Regular), ink, false, false, false)
 	}
 	for _, row := range g.Rows() {
 		xlsHLine(l, 0, g.HeaderWidth, row.End, grid)
@@ -521,7 +543,7 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 				break
 			}
 		}
-		xlsGridText(c, l, strconv.Itoa(row.Index+1), r, "center", "center", c.TextStyle(11.52*scale, text.Regular), ink, false, false, false)
+		xlsGridTextCached(c, l, v.textCache, strconv.Itoa(row.Index+1), r, "center", "center", c.TextStyle(11.52*scale, text.Regular), ink, false, false, false)
 	}
 	xlsHLine(l, 0, g.HeaderWidth, g.HeaderHeight, grid)
 	xlsVLine(l, g.HeaderWidth, 0, g.HeaderHeight, grid)
@@ -533,11 +555,17 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument, ws *sheet.Sheet, v *xlsSheetView, row, col int, cell sheet.Cell, r geom.Rect, merged bool) {
 	style, bar := x.styleAt(ws, row, col, cell)
 	ink := xlsColor(style.Font.Color, p.Ink)
+	if p.Panel.R < 100 && ink.R < 42 && ink.G < 42 && ink.B < 42 {
+		ink = p.Ink
+	}
 	if cell.Value.Kind == sheet.Error {
 		ink = p.Err
 	}
 	if style.Fill != "" {
 		fill := xlsColor(style.Fill, p.Panel)
+		if p.Panel.R < 100 && strings.HasSuffix(strings.ToUpper(style.Fill), "E9F5EE") {
+			fill = xlsTint(p.Panel, p.XLS, .10)
+		}
 		active := v.Active()
 		if v.Contains(row, col) && (row != active.Row || col != active.Col) {
 			fill = xlsTint(fill, p.XLS, .11)
@@ -556,6 +584,9 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 			continue
 		}
 		color := xlsColor(b.Color, p.PaperInk)
+		if p.Panel.R < 100 && color.R < 60 && color.G < 60 && color.B < 60 {
+			color = p.Line2
+		}
 		switch i {
 		case 0:
 			xlsVLine(l, r.X, r.Y, r.Bottom(), color)
@@ -633,7 +664,7 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 		font.FontFamily = style.Font.Name
 	}
 	inset := geom.Insets{Left: (6 + float32(style.Indent)*12) * scale, Right: 6 * scale}
-	xlsGridText(c, l, value, r.Inset(inset), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+	xlsGridTextCached(c, l, v.textCache, value, r.Inset(inset), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
 }
 
 func filterButtonRect(r geom.Rect) geom.Rect {
@@ -641,10 +672,50 @@ func filterButtonRect(r geom.Rect) geom.Rect {
 }
 
 func xlsGridText(c *ui.Context, l *paint.List, value string, r geom.Rect, align, vertical string, st text.Style, ink color.NRGBA, wrap, underline, strike bool) {
+	xlsGridTextCached(c, l, nil, value, r, align, vertical, st, ink, wrap, underline, strike)
+}
+
+type xlsTextKey struct {
+	value string
+	style text.Style
+	width float32
+	wrap  bool
+}
+
+func (v *xlsSheetView) batchXLSNumber(c *ui.Context, value float64, r geom.Rect, st text.Style) bool {
 	if r.W < 1 {
+		return false
+	}
+	shaped := xlsShape(c, v.textCache, xlsNumber(value, ""), st, r.W, false)
+	if shaped.Width > r.W || shaped.Height > r.H {
+		return false
+	}
+	x, y := r.Right()-shaped.Width, r.Y+(r.H-shaped.Height)/2
+	for _, glyph := range shaped.Glyphs {
+		glyph.X += x
+		glyph.Y += y
+		v.numericGlyphs = append(v.numericGlyphs, glyph)
+	}
+	return true
+}
+
+func xlsShape(c *ui.Context, cache map[xlsTextKey]*text.Layout, value string, st text.Style, width float32, wrap bool) *text.Layout {
+	key := xlsTextKey{value, st, width, wrap}
+	shaped := cache[key]
+	if shaped == nil {
+		shaped = text.Shape(value, st, c.TextOpts(text.Options{MaxWidth: width, NoWrap: !wrap, Ellipsis: !wrap}))
+		if cache != nil {
+			cache[key] = shaped
+		}
+	}
+	return shaped
+}
+
+func xlsGridTextCached(c *ui.Context, l *paint.List, cache map[xlsTextKey]*text.Layout, value string, r geom.Rect, align, vertical string, st text.Style, ink color.NRGBA, wrap, underline, strike bool) {
+	if r.W < 1 || value == "" {
 		return
 	}
-	shaped := text.Shape(value, st, c.TextOpts(text.Options{MaxWidth: r.W, NoWrap: !wrap, Ellipsis: !wrap}))
+	shaped := xlsShape(c, cache, value, st, r.W, wrap)
 	x, y := r.X, r.Y+(r.H-shaped.Height)/2
 	switch align {
 	case "center":
@@ -658,7 +729,10 @@ func xlsGridText(c *ui.Context, l *paint.List, value string, r geom.Rect, align,
 	case "bottom":
 		y = r.Bottom() - shaped.Height
 	}
-	l.Clip(r, geom.Rad(0))
+	clipped := shaped.Width > r.W || shaped.Height > r.H
+	if clipped {
+		l.Clip(r, geom.Rad(0))
+	}
 	l.Glyphs(geom.Pt(x, y), shaped.Glyphs, ink)
 	if underline {
 		xlsHLine(l, x, x+shaped.Width, y+shaped.Ascent+2, ink)
@@ -666,7 +740,9 @@ func xlsGridText(c *ui.Context, l *paint.List, value string, r geom.Rect, align,
 	if strike {
 		xlsHLine(l, x, x+shaped.Width, y+shaped.Ascent*.66, ink)
 	}
-	l.Pop()
+	if clipped {
+		l.Pop()
+	}
 }
 
 func xlsHLine(l *paint.List, from, to, at float32, ink color.NRGBA) {
@@ -723,6 +799,9 @@ func xlsNumber(value float64, format string) string {
 		return strconv.FormatFloat(value, 'f', -1, 64)
 	}
 	if format == "" || format == "General" {
+		if value > -1000 && value < 1000 && value == float64(int(value)) {
+			return strconv.Itoa(int(value))
+		}
 		return strings.TrimRight(strings.TrimRight(xlsNumbers.Sprintf("%.4f", value), "0"), ".")
 	}
 	code, _, _ := strings.Cut(format, ";")

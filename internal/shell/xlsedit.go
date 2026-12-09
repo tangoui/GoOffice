@@ -484,6 +484,7 @@ type xlsFunctions struct {
 	open     bool
 	category string
 	selected string
+	query    string
 }
 
 func (x *xlsDocument) openFunctions(name string) {
@@ -503,14 +504,23 @@ func (s *Shell) drawXLSFunctions(c *ui.Context, x *xlsDocument) {
 	p := s.palette()
 	categories := []string{"全部", "常用", "财务", "逻辑", "文本", "日期时间", "查找引用", "数学", "统计"}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: "插入函数", Width: 510, Centered: true,
+		Title: "插入函数", Width: 460, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				ui.Row(c, func() {
-					label(c, "或选择类别", 12.5, p.Ink2)
-					ui.Select(c, &f.category, ui.Opts(categories...)).Layout(layout.Grow(1), layout.MinW(0))
+					label(c, "查找函数", 12.5, p.Ink2).Layout(layout.W(85))
+					if ui.Input(c, &f.query).A11yLabel("查找函数").Placeholder("输入函数名或用途，例如 求和").
+						Layout(layout.Grow(1), layout.MinW(0)).Changed() {
+						query := strings.TrimSpace(f.query)
+						for _, fn := range xlsFunctionsList {
+							if strings.HasPrefix(fn.Name, strings.ToUpper(query)) || strings.Contains(fn.Desc, query) {
+								f.category, f.selected = "全部", fn.Name
+								break
+							}
+						}
+					}
 				}, layout.Gap(12), layout.Middle())
-				label(c, "选择函数", 12.5, p.Ink2)
+				s.xlsField(c, "选择类别", &f.category, ui.Opts(categories...))
 				ui.Scroll(c, func() {
 					for _, fn := range xlsFunctionsList {
 						if f.category != "全部" && f.category != fn.Category {
