@@ -385,7 +385,15 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 	}
 	extent := container.Child(wp, "extent")
 	crop := descendant(container, a, "srcRect")
-	return &Image{RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+	var contour []ImagePoint
+	if polygon := descendant(container, wp, "wrapPolygon"); polygon != nil {
+		for _, point := range polygon.Children {
+			if point.Is(wp, "start") || point.Is(wp, "lineTo") {
+				contour = append(contour, ImagePoint{point.Int("", "x"), point.Int("", "y")})
+			}
+		}
+	}
+	return &Image{Contour: contour, RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
 		Crop:       [4]int{crop.Int("", "l"), crop.Int("", "t"), crop.Int("", "r"), crop.Int("", "b")},
 		Border:     descendant(container, a, "ln") != nil,
 		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),

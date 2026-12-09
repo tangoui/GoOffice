@@ -114,7 +114,10 @@ type RunProps struct {
 	Underline, Color, Highlight, VertAlign     string
 }
 
+type ImagePoint struct{ X, Y int }
+
 type Image struct {
+	Contour                []ImagePoint
 	RelID                  string
 	Crop                   [4]int // Left, top, right, bottom in 1/1000 percent.
 	WidthEMU, HeightEMU    int64

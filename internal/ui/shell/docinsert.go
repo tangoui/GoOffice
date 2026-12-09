@@ -181,6 +181,9 @@ func (s *Shell) setWordImageWrap(v *wordDocument, wrap string) {
 		v.insert.image = v.editor.UpdateImage(v.insert.image, func(img *docx.Image) {
 			img.Floating = wrap != "inline"
 			img.Wrap = wrap
+			if wrap == "tight" && len(img.Contour) == 0 {
+				img.Contour = wordImageContour(v.editor.Document.ImageData(img), img.Crop)
+			}
 		})
 		s.wordChanged(v)
 	}
