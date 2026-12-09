@@ -153,6 +153,7 @@ func (s *Shell) drawPDFToolOptions(c *ui.Context, v *pdfDocument) {
 	hint := map[string]string{
 		"pen": "按住拖动手绘，松开后可以继续画。", "rect": "拖动画出矩形。", "ellipse": "拖动画出椭圆。",
 		"line": "拖动画直线，按住 Shift 保持水平或垂直。", "arrow": "拖动画箭头。", "text": "在页面上点一下，直接输入文字。",
+		"crop":   "拖动选择要保留的区域，可应用到全部页面。",
 		"redact": "拖动框住要隐藏的内容，最后点“应用密文”。",
 		"img":    "在页面上点一下放入图片。", "link": "拖出链接区域，然后填写地址。", "st": "拖选文字加删除线。",
 	}[tool]
@@ -161,7 +162,7 @@ func (s *Shell) drawPDFToolOptions(c *ui.Context, v *pdfDocument) {
 	}
 	p := s.palette()
 	ui.Column(c, func() {
-		label(c, pdfTools[tool]+"工具", 11.5, p.Ink3)
+		label(c, pdfToolTitle(tool)+"工具", 11.5, p.Ink3)
 		switch tool {
 		case "pen", "rect", "ellipse", "line", "arrow", "text":
 			if v.toolInk.A == 0 {
@@ -206,4 +207,11 @@ func (s *Shell) drawPDFInfoDialog(c *ui.Context, v *pdfDocument) {
 			}
 		}, layout.Pad(16), layout.Gap(10))
 	}}, &v.infoOpen)
+}
+
+func pdfToolTitle(tool string) string {
+	if tool == "crop" {
+		return "裁剪"
+	}
+	return pdfTools[tool]
 }

@@ -17,6 +17,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 
 	"gooffice/internal/core/kind"
+	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/core/pdf/ops"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/widget"
@@ -27,6 +28,7 @@ type pdfToolFile struct {
 	pages     int
 	size      int64
 	selection string
+	password  string
 	bookmarks []int
 }
 type pdfToolJob struct {
@@ -35,6 +37,7 @@ type pdfToolJob struct {
 	out            string
 	ranges         [][2]int
 	stripBookmarks bool
+	compression    ops.CompressionProfile
 }
 type pdfToolResult struct {
 	before, after int64
@@ -51,6 +54,10 @@ type pdfToolView struct {
 	cancel                          context.CancelFunc
 	message                         string
 	dragFrom                        int
+	compression                     ops.CompressionProfile
+	passwordOpen, passwordRetry     bool
+	password                        string
+	passwordPaths                   []string
 }
 
 func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
@@ -70,24 +77,32 @@ func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 		paths := make([]string, 0, len(job.files))
 		for i, f := range job.files {
 			path := f.path
+			fileCtx := ops.WithPassword(ctx, f.password)
+			if f.password != "" {
+				path = filepath.Join(dir, fmt.Sprintf("%d-unlocked.pdf", i))
+				if err := ops.Unlock(fileCtx, f.path, path); err != nil {
+					return pdfToolResult{}, err
+				}
+			}
 			if f.selection != "" && f.selection != "全部" {
 				pages := parsePDFRange(f.selection, f.pages)
 				if len(pages) == 0 {
 					return pdfToolResult{}, errors.New("页面范围不对")
 				}
-				path = filepath.Join(dir, fmt.Sprintf("%d.pdf", i))
-				if err := ops.Extract(ctx, f.path, path, pages); err != nil {
+				selected := filepath.Join(dir, fmt.Sprintf("%d.pdf", i))
+				if err := ops.Extract(ctx, path, selected, pages); err != nil {
 					return pdfToolResult{}, err
 				}
+				path = selected
 			}
 			paths = append(paths, path)
 		}
 		return pdfToolResult{paths: []string{job.out}}, ops.MergeWithBookmarks(ctx, job.out, !job.stripBookmarks, paths...)
 	case "split":
-		paths, err := ops.Split(ctx, job.files[0].path, job.out, job.ranges)
+		paths, err := ops.Split(ops.WithPassword(ctx, job.files[0].password), job.files[0].path, job.out, job.ranges)
 		return pdfToolResult{paths: paths}, err
 	case "compress":
-		before, after, err := ops.Compress(ctx, job.files[0].path, job.out)
+		before, after, err := ops.CompressImages(ops.WithPassword(ctx, job.files[0].password), job.files[0].path, job.out, job.compression)
 		return pdfToolResult{before: before, after: after, paths: []string{job.out}}, err
 	default:
 		return pdfToolResult{}, errors.New("未知的 PDF 工具")
@@ -113,6 +128,7 @@ func (s *Shell) openPDFTools(mode string) {
 	if !t.initialized {
 		t.initialized, t.preserveBookmarks = true, true
 		t.splitMode = "每页一个文件"
+		t.compression = ops.Balanced
 		t.countText = "1"
 	}
 	if !t.busy {
@@ -123,9 +139,18 @@ func (s *Shell) openPDFTools(mode string) {
 
 func (s *Shell) addPDFToolFiles(paths []string) {
 	t := &s.pdf.tools
-	for _, path := range paths {
+	t.passwordPaths = append(t.passwordPaths[:0], paths...)
+	t.passwordOpen, t.passwordRetry, t.password = false, false, ""
+	s.loadPDFToolFiles()
+}
+
+func (s *Shell) loadPDFToolFiles() {
+	t := &s.pdf.tools
+	for len(t.passwordPaths) != 0 {
+		path := t.passwordPaths[0]
 		if k, _ := kind.FromPath(path); k != kind.PDF {
 			widget.Toast("请选择 PDF 文件")
+			t.passwordPaths = t.passwordPaths[1:]
 			continue
 		}
 		eng, err := sharedPDFEngine()
@@ -133,12 +158,19 @@ func (s *Shell) addPDFToolFiles(paths []string) {
 			widget.Toast(err.Error())
 			return
 		}
-		doc, err := eng.Open(context.Background(), path, "")
+		doc, err := eng.Open(context.Background(), path, t.password)
+		if errors.Is(err, engine.ErrPassword) {
+			t.passwordOpen, t.passwordRetry = true, t.passwordOpen
+			return
+		}
+		t.passwordPaths = t.passwordPaths[1:]
+		password := t.password
+		t.passwordOpen, t.passwordRetry, t.password = false, false, ""
 		if err != nil {
 			widget.Toast(err.Error())
 			continue
 		}
-		f := pdfToolFile{path: path, pages: doc.PageCount(), selection: "全部"}
+		f := pdfToolFile{path: path, pages: doc.PageCount(), selection: "全部", password: password}
 		for _, entry := range doc.Outline() {
 			if entry.Page >= 0 {
 				f.bookmarks = append(f.bookmarks, entry.Page+1)
@@ -153,9 +185,11 @@ func (s *Shell) addPDFToolFiles(paths []string) {
 			t.merge = append(t.merge, f)
 		case "split":
 			t.split = []pdfToolFile{f}
-			return
 		case "compress":
 			t.compress = []pdfToolFile{f}
+		}
+		if t.mode != "merge" {
+			t.passwordPaths = nil
 			return
 		}
 	}
@@ -258,6 +292,31 @@ func (s *Shell) drawPDFTools(c *ui.Context) {
 			s.drawPDFToolCard(c)
 		}, layout.W(min(900, c.Size().W-56)), layout.Gap(16))
 	}, layout.Grow(1), layout.MinH(0), layout.PadVH(24, 28), layout.AlignItems(layout.AlignCenter)).Bg(p.App)
+	s.drawPDFToolPassword(c)
+}
+
+func (s *Shell) drawPDFToolPassword(c *ui.Context) {
+	t := &s.pdf.tools
+	if len(t.passwordPaths) == 0 || !t.passwordOpen {
+		return
+	}
+	widget.Dialog(c, &widget.DialogSpec{Title: "输入密码", Width: 420, Centered: true, OK: "打开",
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				label(c, filepath.Base(t.passwordPaths[0]), 13, s.palette().Ink2)
+				s.pdfFormRow(c, "打开密码", func() { ui.Input(c, &t.password).Password().A11yLabel("打开密码").Layout(layout.Grow(1)) })
+				if t.passwordRetry {
+					label(c, "密码不正确，请重试", 12, s.palette().Err)
+				}
+			}, layout.Pad(16), layout.Gap(8))
+		}, OnOK: func() bool {
+			s.loadPDFToolFiles()
+			return !t.passwordOpen
+		}}, &t.passwordOpen)
+	if !t.passwordOpen {
+		t.password = ""
+		t.passwordPaths = nil
+	}
 }
 
 func (s *Shell) drawPDFToolCard(c *ui.Context) {
@@ -298,7 +357,8 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 			}, layout.PadVH(6, 14), layout.Gap(8))
 		}
 		if t.mode == "compress" && len(files) > 0 {
-			label(c, "无损压缩保留文字、矢量图形和图像画质", 13, p.Ink2).Layout(layout.PadVH(8, 14))
+			s.drawPDFCompressionProfiles(c, t)
+			label(c, "文字和矢量图形不压缩，只降低图片分辨率", 13, p.Ink2).Layout(layout.PadVH(8, 14))
 		}
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {
@@ -407,7 +467,7 @@ func (s *Shell) startPDFTool() {
 	if s.pdf.output == nil || len(files) == 0 || t.busy {
 		return
 	}
-	job := pdfToolJob{mode: t.mode, files: slices.Clone(files), stripBookmarks: !t.preserveBookmarks}
+	job := pdfToolJob{mode: t.mode, files: slices.Clone(files), stripBookmarks: !t.preserveBookmarks, compression: t.compression}
 	base := strings.TrimSuffix(filepath.Base(files[0].path), filepath.Ext(files[0].path))
 	name := base + "（合并）.pdf"
 	if t.mode == "split" {
@@ -478,4 +538,28 @@ func (s *Shell) cancelPDFTool() {
 	if cancel := s.pdf.tools.cancel; cancel != nil {
 		cancel()
 	}
+}
+
+func (s *Shell) drawPDFCompressionProfiles(c *ui.Context, t *pdfToolView) {
+	p := s.palette()
+	ui.Row(c, func() {
+		for i, profile := range [][2]string{
+			{"高画质", "适合打印，几乎看不出差别"},
+			{"均衡（推荐）", "屏幕阅读清晰，适合发邮件"},
+			{"最小体积", "文字仍清楚，图片会变模糊"},
+		} {
+			selected := t.compression == ops.CompressionProfile(i)
+			card := ui.Column(c, func() {
+				label(c, profile[0], 13, p.Ink).Strong()
+				ui.Text(c, profile[1]).Size(12).Color(p.Ink3)
+			}, layout.Grow(1), layout.Basis(0), layout.Pad(12), layout.Gap(4)).Bg(p.Panel).Border(1, p.Line).Radius(7)
+			if selected {
+				card.Border(1, p.PDF).A11yState(a11y.Selected)
+			}
+			if buttonHit(c, card, profile[0], t.busy, p.Hover).Clicked {
+				t.compression = ops.CompressionProfile(i)
+				c.Invalidate()
+			}
+		}
+	}, layout.PadVH(12, 14), layout.Gap(8))
 }

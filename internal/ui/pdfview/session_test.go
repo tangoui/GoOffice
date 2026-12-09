@@ -223,3 +223,21 @@ func TestRedactSessionCanUndoUntilSaved(t *testing.T) {
 		t.Fatal("saving redaction preserved source history")
 	}
 }
+
+func TestEncryptedPageOrganizationUsesOpenPassword(t *testing.T) {
+	eng, err := testEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(t.Context(), eng, "../../core/pdf/testdata/encrypted.pdf", "fixture-owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.Rotate([]int{1}, 90); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Doc().PageRotation(0); got != 90 {
+		t.Fatalf("rotation = %d", got)
+	}
+}

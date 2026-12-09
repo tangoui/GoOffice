@@ -30,6 +30,8 @@ func (s *Shell) registerPDFTools(add func(command.Command)) {
 			Run: func(string) { s.setPDFTool(s.activePDF(), tool) }, Checked: func() bool { return s.activePDF() != nil && pdfTool(s.activePDF()) == tool }})
 	}
 	s.registerPDFRedaction(add)
+	s.registerPDFAdvanced(add)
+	s.registerPDFAppearance(add)
 	add(command.Command{ID: "pd:showann", Label: "显示批注", Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		v := s.activePDF()
 		v.HideAnnots = !v.HideAnnots

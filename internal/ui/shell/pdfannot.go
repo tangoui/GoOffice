@@ -63,6 +63,11 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 				continue
 			}
 			start := pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)
+			if v.advanced.editing {
+				s.openPDFOriginalText(v, pb.Index, start)
+				c.Invalidate()
+				continue
+			}
 			var selected *pdfAnnotation
 			if tool == "select" && !v.HideAnnots {
 				s.loadPDFAnnots(v)
@@ -144,6 +149,16 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
+	if g.tool == "crop" {
+		w, h := v.Sizes[g.page][0], v.Sizes[g.page][1]
+		crop := pdfRect(g.start, g.end)
+		crop.Min.X, crop.Min.Y = max(0, crop.Min.X), max(0, crop.Min.Y)
+		crop.Max.X, crop.Max.Y = min(w, crop.Max.X), min(h, crop.Max.Y)
+		if crop.Max.X-crop.Min.X >= 4 && crop.Max.Y-crop.Min.Y >= 4 {
+			v.appearance.crop, v.appearance.cropPage, v.appearance.cropOpen = crop, g.page, true
+		}
+		return
+	}
 	a, ok := buildPDFAnnot(g.tool, g.start, g.end, g.path, v.Selection, v.toolInk, v.toolWidth)
 	if !ok {
 		return
@@ -207,7 +222,9 @@ func (s *Shell) paintPDFAnnots(l *paint.List, v *pdfDocument, pb pdfview.PageBox
 		if g.preview != nil {
 			selected = g.preview
 		} else if g.before == nil && g.end != g.start && g.tool != "select" && !textMarkup(g.tool) {
-			if a, ok := buildPDFAnnot(g.tool, g.start, g.end, g.path, v.Selection, v.toolInk, v.toolWidth); ok {
+			if g.tool == "crop" {
+				l.Stroke(pb.DisplayRect(r, pdfRect(g.start, g.end)), geom.Rad(2), 2, accent)
+			} else if a, ok := buildPDFAnnot(g.tool, g.start, g.end, g.path, v.Selection, v.toolInk, v.toolWidth); ok {
 				if a.Type == "ink" || a.Type == "line" || a.Type == "arrow" {
 					paths := a.Ink
 					if a.Type != "ink" {

@@ -331,7 +331,7 @@ func (s *Session) Extract(pages []int, out string, eachFile bool) error {
 			return err
 		}
 		defer cleanup()
-		ctx := context.Background()
+		ctx := ops.WithPassword(context.Background(), s.password)
 		if err := doc.Save(ctx, files[0]); err != nil {
 			return err
 		}
@@ -367,13 +367,19 @@ var errUnchanged = errors.New("pdfview: page order is unchanged")
 
 func (s *Session) editPages(transform func(context.Context, string, string) error) error {
 	return s.editDocument(context.Background(), false, func(ctx context.Context, _ engine.Doc, in, out string) error {
-		return transform(ctx, in, out)
+		return transform(ops.WithPassword(ctx, s.password), in, out)
 	})
 }
 
 func (s *Session) ApplyRedactions(ctx context.Context, regions map[int][]engine.Rect) error {
-	return s.editDocument(ctx, true, func(ctx context.Context, doc engine.Doc, _, out string) error {
-		data, err := engine.ApplyRedactions(ctx, doc, regions)
+	return s.Rewrite(ctx, true, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+		return engine.ApplyRedactions(ctx, doc, regions)
+	})
+}
+
+func (s *Session) Rewrite(ctx context.Context, eraseOnSave bool, rewrite func(context.Context, engine.Doc) ([]byte, error)) error {
+	return s.editDocument(ctx, eraseOnSave, func(ctx context.Context, doc engine.Doc, _, out string) error {
+		data, err := rewrite(ctx, doc)
 		if err != nil {
 			return err
 		}

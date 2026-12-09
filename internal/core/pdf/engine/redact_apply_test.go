@@ -22,11 +22,11 @@ func redactFixture(t *testing.T) engine.Doc {
 	return newRedactFixture(t, "80 0 0 40 30 60")
 }
 
-func newRedactFixture(t *testing.T, imageMatrix string) engine.Doc {
+func newRedactFixture(t *testing.T, imageMatrix string, extra ...string) engine.Doc {
 	t.Helper()
 	content := "BT /F1 14 Tf 30 170 Td (PUBLIC) Tj ET BT /F1 14 Tf 30 135 Td (CONFIDENTIAL) Tj ET\n" +
 		"q " + imageMatrix + " cm /I1 Do Q\n" +
-		"1 0 0 rg 32 105 21 10 re f\n"
+		"1 0 0 rg 32 105 21 10 re f\n" + strings.Join(extra, "\n")
 	var pixels bytes.Buffer
 	compressor := zlib.NewWriter(&pixels)
 	compressor.Write(bytes.Repeat([]byte{0, 192, 255}, 32))

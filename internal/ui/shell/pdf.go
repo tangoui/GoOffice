@@ -105,6 +105,8 @@ type pdfDocument struct {
 	exportFormat             string
 	infoOpen                 bool
 	redact                   pdfRedactView
+	advanced                 pdfAdvanced
+	appearance               pdfAppearance
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {
@@ -314,8 +316,15 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 		if left > 0 {
 			s.drawPDFSide(c, view, left)
 		}
-		ui.StackBox(c, func() {
-			s.drawPDFDesk(c, view, c.Size().W-left-right, height, doc.Zoom, view.Dual)
+		ui.Column(c, func() {
+			deskHeight := height
+			if view.advanced.editing {
+				deskHeight -= 39
+				s.drawPDFOriginalTextBar(c, view)
+			}
+			ui.StackBox(c, func() {
+				s.drawPDFDesk(c, view, c.Size().W-left-right, deskHeight, doc.Zoom, view.Dual)
+			}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
 		if right > 0 {
 			s.drawPDFProperties(c, view, right)
@@ -328,6 +337,8 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFPageDialogs(c, view)
 	s.drawPDFInfoDialog(c, view)
 	s.drawPDFRedactionDialogs(c, view)
+	s.drawPDFAdvanced(c, view)
+	s.drawPDFAppearanceDialogs(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
