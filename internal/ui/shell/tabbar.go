@@ -21,10 +21,12 @@ import (
 	"gooffice/internal/ui/widget"
 )
 
+const homeTabWidth = 77
+
 func (s *Shell) drawTabs(c *ui.Context) {
 	p := s.palette()
 	docs := s.ws.Docs()
-	frame, _ := c.Window().(ui.WindowFrame)
+	frame := s.windowFrame(c)
 	ui.Column(c, func() {
 		bar := ui.Row(c, func() {
 			if s.chrome == keys.Mac {
@@ -39,6 +41,17 @@ func (s *Shell) drawTabs(c *ui.Context) {
 			if len(docs) > 1 {
 				tabWidth = min(tabWidth, max(theme.TabMinWidth, (width-78)/float32(len(docs)-1)-1))
 			}
+			// 列表只占标签实际宽度：滚动容器会在整块区域注册命中，
+			// 若铺满空白，标签右侧的按下就到不了标签栏（双击无法最大化）。
+			listWidth := float32(max(0, len(docs)-1))
+			for _, doc := range docs {
+				if doc.Kind == kind.Home {
+					listWidth += homeTabWidth
+				} else {
+					listWidth += tabWidth
+				}
+			}
+			listWidth = min(listWidth, width)
 			ui.ScrollH(c, func() {
 				previousEmphasized := false
 				separatorColor := p.Line2
@@ -56,8 +69,12 @@ func (s *Shell) drawTabs(c *ui.Context) {
 					ui.Key(c, doc.ID, func() { emphasized = s.drawTab(c, i, doc, tabWidth) })
 					previousEmphasized = emphasized
 				}
-			}, layout.H(theme.TabBarHeight-1), layout.W(width), layout.AlignItems(layout.AlignEnd)).
+			}, layout.H(theme.TabBarHeight-1), layout.W(listWidth), layout.Shrink(0), layout.AlignItems(layout.AlignEnd)).
 				Semantics(a11y.RoleTabList, i18n.T("tabbar.documentTabs"))
+			if spare := width - listWidth; spare > 0 {
+				// 空白处不放命中区，按下落到标签栏本身：拖动窗口、双击最大化。
+				ui.Div(c, layout.Size(spare, 1), layout.Shrink(0))
+			}
 			add := ui.Row(c, func() { label(c, "＋", 16.8, p.Ink3) }, layout.Size(28, 28), layout.Center(), layout.Middle()).Radius(6)
 			if buttonHit(c, add, i18n.T("tabbar.newTab"), false, p.Hover).Clicked {
 				s.ws.Activate("home")
@@ -83,7 +100,7 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 	home := doc.Kind == kind.Home
 	fullTitle := doc.DisplayTitle()
 	if home {
-		width = 77
+		width = homeTabWidth
 	}
 	tab := ui.Row(c, func() {
 		if home {
@@ -203,6 +220,15 @@ func toggleMaximize(frame ui.WindowFrame) {
 
 // tabBarDrag makes the blank part of the tab bar act like a title bar: a
 // press moves the window and a double click maximizes or restores it.
+// windowFrame 返回当前窗口的标题栏控制接口；测试可用 testFrame 注入。
+func (s *Shell) windowFrame(c *ui.Context) ui.WindowFrame {
+	if s.testFrame != nil {
+		return s.testFrame
+	}
+	frame, _ := c.Window().(ui.WindowFrame)
+	return frame
+}
+
 func (s *Shell) tabBarDrag(ia ui.Interaction, frame ui.WindowFrame) {
 	if !ia.PressedNow || frame == nil {
 		return

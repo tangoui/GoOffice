@@ -61,6 +61,7 @@ type Shell struct {
 	tabTitles           map[string]string
 	tabDragFrom         int
 	tabBarPressAt       time.Time
+	testFrame           ui.WindowFrame // 仅测试：替代真实窗口的标题栏控制
 	lastWidth           float32
 	closeDoc            *workspace.Doc
 	diagramOutput       func(title, name, ext string) (string, error)
