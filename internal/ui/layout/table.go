@@ -34,6 +34,7 @@ type CellBox struct {
 	Content                         []Box
 	merged                          []*docx.TableCell
 	contentHeight                   float64
+	padding                         Margins
 }
 
 type measuredTable struct {
@@ -44,7 +45,7 @@ type measuredTable struct {
 	cells        []CellBox
 	edges        []TableEdge
 	headerHeight float64
-	cuts         []float64
+	rowCells     [][]int
 }
 
 const cellPadding = 3
@@ -52,7 +53,7 @@ const cellPadding = 3
 func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fields fieldContext) measuredTable {
 	columns := tableColumns(t, maxWidth)
 	fields.inCell = true
-	out := measuredTable{table: t, path: path, width: columns[len(columns)-1]}
+	out := measuredTable{table: t, path: path, width: columns[len(columns)-1], rowCells: make([][]int, len(t.Rows))}
 	borders, margins := tableStyle(l.doc.Styles, t)
 	mergeAbove := map[[2]int]int{}
 	var endedHeader bool
@@ -70,6 +71,7 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 			if previous, ok := mergeAbove[key]; ok && cell.VMerge == "continue" {
 				nextMerged[key] = previous
 				out.cells[previous].merged = append(out.cells[previous].merged, cell)
+				out.rowCells[ri] = append(out.rowCells[ri], previous)
 				col += span
 				continue
 			}
@@ -85,10 +87,12 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 				Bounds:    Rect{X: columns[col], Y: y, W: width},
 				OriginRow: ri, Column: col, ColumnSpan: span, Path: cellPath, Cell: cell, Content: boxes,
 				contentHeight: padding.Top + padding.Bottom + contentHeight,
+				padding:       padding,
 			}
 			if cell.VMerge == "restart" {
 				nextMerged[key] = len(out.cells)
 			}
+			out.rowCells[ri] = append(out.rowCells[ri], len(out.cells))
 			out.cells = append(out.cells, box)
 			col += span
 		}
@@ -117,19 +121,20 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 			out.headerHeight = y
 		}
 	}
-	for i := range out.cells {
-		cell := &out.cells[i]
-		extra := max(0, cell.Bounds.H-cell.contentHeight)
-		switch cell.Cell.VAlign {
-		case "center":
-			cell.Content = moveBoxes(cell.Content, 0, extra/2)
-		case "bottom":
-			cell.Content = moveBoxes(cell.Content, 0, extra)
-		}
-	}
 	out.edges = tableEdges(out, columns, borders)
-	out.cuts = tableCuts(out)
 	return out
+}
+
+func (c CellBox) verticalOffset(height, contentHeight float64) float64 {
+	extra := max(0, height-contentHeight)
+	switch c.Cell.VAlign {
+	case "center":
+		return extra / 2
+	case "bottom":
+		return extra
+	default:
+		return 0
+	}
 }
 
 func tableStyle(styles *docx.Styles, table *docx.Table) (map[string]docx.Border, map[string]int) {
@@ -219,34 +224,27 @@ func tableColumns(t *docx.Table, maxWidth float64) []float64 {
 
 type lineInterval struct{ top, bottom float64 }
 
-func tableCuts(table measuredTable) []float64 {
-	cuts := make([]float64, 0, len(table.rows))
+func cellCuts(cell CellBox, limit float64) []float64 {
+	var cuts []float64
 	var occupied []lineInterval
-	for _, row := range table.rows {
-		cuts = append(cuts, row.Y+row.Height)
+	add := func(top, bottom float64) {
+		bottom = min(limit, bottom)
+		if top < bottom {
+			cuts = append(cuts, bottom)
+			occupied = append(occupied, lineInterval{top, bottom})
+		}
 	}
-	for _, cell := range table.cells {
-		cellEnd := cell.Bounds.Y + cell.Bounds.H
-		for _, box := range cell.Content {
-			r := box.Bounds()
-			y := cell.Bounds.Y + r.Y
-			if p, ok := box.(ParaBox); ok {
-				for _, line := range p.Lines {
-					top := y + line.Y
-					bottom := min(cellEnd, top+line.Height)
-					if top >= bottom {
-						continue
-					}
-					cuts = append(cuts, bottom)
-					occupied = append(occupied, lineInterval{top, bottom})
-				}
-			} else {
-				bottom := min(cellEnd, y+r.H)
-				if y < bottom {
-					cuts = append(cuts, bottom)
-					occupied = append(occupied, lineInterval{y, bottom})
-				}
+	for _, box := range cell.Content {
+		r := box.Bounds()
+		if p, ok := box.(ParaBox); ok {
+			for _, line := range p.Lines {
+				add(r.Y+line.Y, r.Y+line.Y+line.Height)
 			}
+			for _, image := range p.Images {
+				add(r.Y+image.Frame.Y, r.Y+image.Frame.Y+image.Frame.H)
+			}
+		} else {
+			add(r.Y, r.Y+r.H)
 		}
 	}
 	slices.Sort(cuts)
@@ -263,7 +261,7 @@ func tableCuts(table measuredTable) []float64 {
 	var highest float64
 	interval := 0
 	return slices.DeleteFunc(cuts, func(cut float64) bool {
-		for interval < len(occupied) && occupied[interval].top < cut {
+		for interval < len(occupied) && occupied[interval].top < cut-1e-8 {
 			highest = max(highest, occupied[interval].bottom)
 			interval++
 		}
@@ -306,8 +304,9 @@ func (t measuredTable) appendFragment(out *TableBox, start, end, dy float64, rep
 		cell := c
 		cell.Bounds.Y, cell.Bounds.H = dy+lo-start, hi-lo
 		cell.ContinuesBefore, cell.ContinuesAfter = lo > c.Bounds.Y, hi < c.Bounds.Y+c.Bounds.H
+		cell.Content = moveBoxes(c.Content, 0, c.verticalOffset(c.Bounds.H, c.contentHeight))
 		if cell.ContinuesBefore || cell.ContinuesAfter {
-			cell.Content = clipCellContent(c.Content, lo-c.Bounds.Y, hi-c.Bounds.Y)
+			cell.Content = clipCellContent(cell.Content, lo-c.Bounds.Y, hi-c.Bounds.Y)
 		}
 		out.Cells = append(out.Cells, cell)
 	}
@@ -330,11 +329,17 @@ func clipCellContent(boxes []Box, top, bottom float64) []Box {
 				return frame.Y+line.Y+line.Height/2 >= bottom
 			})
 			if begin < end {
-				offset := p.Lines[begin].Y
-				if begin == 0 {
-					offset = 0
+				var offset float64
+				if begin > 0 || frame.Y < top {
+					offset = p.Lines[begin].Y
 				}
 				part := paragraphSlice(p, begin, end, offset)
+				if begin == 0 && end == len(p.Lines) && offset != 0 {
+					// A fragment can start in the space before its first line.
+					// Keep the original line coordinates in this complete paragraph.
+					offset = 0
+				}
+				part.Height = min(part.Height, bottom-frame.Y-offset)
 				part.Y += offset
 				out = append(out, part)
 			}
@@ -370,58 +375,9 @@ func tableAvailableWidth(table *docx.Table, width float64) float64 {
 }
 
 func (p *paginator) placeTable(table *docx.Table, path []int) {
-	x, width := p.columnGeometry()
+	_, width := p.columnGeometry()
 	fields := fieldText(len(p.Pages), len(p.Pages))
 	fields.grid = p.sectionProps().Grid
 	t := p.measureTable(table, path, tableAvailableWidth(table, width), fields)
-	x += t.offset(width)
-	for start := 0.0; start < t.height(); {
-		room := p.room()
-		repeat := start >= t.headerHeight && t.headerHeight > 0 && t.headerHeight < room
-		if repeat {
-			room -= t.headerHeight
-		}
-		maxEnd := min(t.height(), start+room)
-		cut := sort.Search(len(t.cuts), func(i int) bool { return t.cuts[i] > maxEnd+1e-8 })
-		end := start
-		if cut > 0 {
-			end = t.cuts[cut-1]
-		}
-		if next := sort.Search(len(t.rows), func(i int) bool { return t.rows[i].Y+t.rows[i].Height > maxEnd+1e-8 }); next < len(t.rows) {
-			row, source := t.rows[next], t.table.Rows[next]
-			emptyRoom := p.page().Size.H - p.page().Margins.Bottom - p.page().Margins.Top
-			// Move a row intact if its minimum height can fit on a fresh page.
-			// Over-height rows still use the existing line-aware split.
-			if row.Y >= start && row.Y < end && row.Height <= emptyRoom-t.headerHeight &&
-				(source.CantSplit || source.HeightTwips > 0 && source.HeightRule != "auto") {
-				end = start
-				if cut := sort.SearchFloat64s(t.cuts, row.Y+1e-8); cut > 0 {
-					end = max(start, t.cuts[cut-1])
-				}
-			}
-		}
-		if end <= start || start == 0 && end <= t.headerHeight && end < t.height() {
-			if p.y > p.page().Margins.Top {
-				p.advance("")
-				x, width = p.columnGeometry()
-				x += t.offset(width)
-				continue
-			}
-			// If different line rhythms leave no shared cut, split the row
-			// within the available height. Lines are assigned by midpoint.
-			end = maxEnd
-			if end <= start {
-				end = min(t.height(), start+1)
-			}
-		}
-		fragment := t.fragment(start, end, x, p.y, repeat)
-		p.page().Body = append(p.page().Body, fragment)
-		p.y += fragment.Frame.H
-		start = end
-		if start < t.height() {
-			p.advance("")
-			x, width = p.columnGeometry()
-			x += t.offset(width)
-		}
-	}
+	p.paginateTable(t)
 }
