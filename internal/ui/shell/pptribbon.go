@@ -37,7 +37,8 @@ func (s *Shell) registerPPTRibbonCommands(add func(command.Command)) {
 		v.viewMode = 0
 		v.search.open, v.search.missing = true, false
 	})
-	register("p:view:fit", i18n.T("slides.ribbon.fitWindow"), anySlide, func(*pptDocument) {
+	register("p:view:fit", i18n.T("slides.ribbon.fitWindow"), anySlide, func(v *pptDocument) {
+		v.fitWidth, v.stageScroll = false, 0
 		s.ws.SetZoom(s.ws.Active().ID, 100)
 	})
 }

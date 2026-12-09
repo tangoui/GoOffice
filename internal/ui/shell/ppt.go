@@ -9,9 +9,11 @@ import (
 	"slices"
 
 	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/workspace"
@@ -49,6 +51,8 @@ type pptDocument struct {
 	focus, thumbFocus ui.ID
 	notesHeight       float32
 	hideNotes         bool
+	fitWidth          bool    // the slide spans the stage width and scrolls
+	stageScroll       float32 // vertical scroll of a fit-width slide
 	viewMode          int
 	origin            os.FileInfo
 	edit              *pptTextEdit
@@ -319,6 +323,18 @@ func (s *Shell) drawPPTStatus(c *ui.Context, v *pptDocument) {
 	b := ui.Row(c, func() { label(c, i18n.T("slides.notes"), 11.8, p.Ink3) }, layout.H(24), layout.Middle(), layout.PadVH(0, 4))
 	if buttonHit(c, b, i18n.T("slides.notes"), false, p.Hover).Clicked {
 		v.hideNotes = !v.hideNotes
+		c.Invalidate()
+	}
+	ink := p.Ink3
+	if v.fitWidth {
+		ink = p.PPT
+	}
+	fit := ui.Row(c, func() { label(c, i18n.T("slides.fitWidth"), 11.8, ink) }, layout.H(24), layout.Middle(), layout.PadVH(0, 4))
+	if v.fitWidth {
+		fit.Bg(p.KindSoft(kind.PPT)).Radius(4).A11yState(a11y.Selected)
+	}
+	if buttonHit(c, fit, i18n.T("slides.fitWidth"), false, p.Hover).Clicked {
+		v.fitWidth, v.stageScroll = !v.fitWidth, 0
 		c.Invalidate()
 	}
 }

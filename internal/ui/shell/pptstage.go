@@ -49,6 +49,27 @@ func pptStageRect(r geom.Rect, v *pptDocument, zoom int) (geom.Rect, float32) {
 	return geom.R(r.X+(r.W-width)/2, r.Y+(r.H-height)/2, width, height), width / w
 }
 
+// stageRect places the slide in the normal view. With fitWidth the slide
+// spans the stage's width and scrolls vertically when it is taller.
+func (v *pptDocument) stageRect(r geom.Rect, zoom int) (geom.Rect, float32) {
+	if !v.fitWidth {
+		return pptStageRect(r, v, zoom)
+	}
+	w, h := slidepaint.SlideSize(v.p)
+	if w <= 0 || h <= 0 {
+		return geom.Rect{}, 1
+	}
+	width := max(1, (r.W-44)*float32(min(zoom, 100))/100)
+	height := width * h / w
+	overflow := height + 44 - r.H
+	if overflow <= 0 {
+		v.stageScroll = 0
+		return geom.R(r.X+(r.W-width)/2, r.Y+(r.H-height)/2, width, height), width / w
+	}
+	v.stageScroll = max(0, min(v.stageScroll, overflow))
+	return geom.R(r.X+(r.W-width)/2, r.Y+22-v.stageScroll, width, height), width / w
+}
+
 func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, left float32) {
 	p := s.palette()
 	h := c.Size().H - theme.TabBarHeight - theme.MenuBarHeight - theme.StatusBarHeight
@@ -76,7 +97,11 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	if v.current() == nil {
 		return
 	}
-	area, scale := pptStageRect(box.Rect(), v, tab.Zoom)
+	if _, dy, ok := c.WheelFor(box.ID()); ok && v.fitWidth {
+		v.stageScroll += dy
+		c.Invalidate()
+	}
+	area, scale := v.stageRect(box.Rect(), tab.Zoom)
 	for _, ev := range c.PointerEvents() {
 		if widget.MenuOpen(c) || v.chartEdit.open || v.smartArt.editor.open || v.review.modal() {
 			break
@@ -150,7 +175,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		c.WakeAt(c.Now().Add(time.Second / 60))
 	}
 	box.Paint(func(l *paint.List, r geom.Rect) {
-		area, scale := pptStageRect(r, v, tab.Zoom)
+		area, scale := v.stageRect(r, tab.Zoom)
 		l.Shadows(area, geom.Rad(2), []paint.Shadow{{Y: 2, Blur: 6, Color: color.NRGBA{A: 38}}, {Y: 16, Blur: 40, Spread: -16, Color: color.NRGBA{A: 89}}})
 		opt := slidepaint.Opt{Origin: geom.Pt(area.X, area.Y), Assets: v.images, PlaceholderHints: true, SkipTextID: skip}
 		if !v.fontsReplaced {
