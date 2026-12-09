@@ -185,7 +185,15 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 			s.drawWordOutline(c, view, left)
 			ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
 		}
+		// Subtract the 1 px dividers too, or the pages end up a pixel wider
+		// than the viewport and a horizontal scrollbar appears.
 		width := c.Size().W - left - right
+		if left > 0 {
+			width--
+		}
+		if right > 0 {
+			width--
+		}
 		ui.Column(c, func() {
 			if view.mode == wordOutline {
 				s.drawWordOutlineMode(c, view)
