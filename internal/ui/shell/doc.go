@@ -17,6 +17,7 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/ooxml/docx"
+	"gooffice/internal/core/textformat"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/layout"
@@ -36,6 +37,8 @@ type wordDocument struct {
 	jumpOffset       float32
 	blinkStart       time.Time
 	origin           os.FileInfo
+	textFormat       textformat.Format
+	textEncoding     textformat.Encoding
 	imageCache       map[*docx.Image]image.Image
 	format           wordFormatDialog
 	ruler            wordRulerDrag
@@ -94,8 +97,10 @@ func (s *Shell) openDocument(name string) {
 	work := func() {
 		info, err := os.Stat(path)
 		var d *docx.Document
+		var format textformat.Format
+		var encoding textformat.Encoding
 		if err == nil {
-			d, err = loadWordFile(context.Background(), path)
+			d, format, encoding, err = loadWordFile(context.Background(), path)
 		}
 		if err != nil {
 			if post != nil {
@@ -105,7 +110,7 @@ func (s *Shell) openDocument(name string) {
 			}
 			return
 		}
-		view := &wordDocument{origin: info, review: wordReviewState{mode: layout.Markup}}
+		view := &wordDocument{origin: info, textFormat: format, textEncoding: encoding, review: wordReviewState{mode: layout.Markup}}
 		opt := layout.Options{Revisions: layout.Markup}
 		if post != nil {
 			opt.OnPage = func(i int, page layout.Page) {

@@ -85,7 +85,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp"}}}
+		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.rtf", "*.txt", "*.html", "*.htm"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}
@@ -274,7 +274,7 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.docSave.text.open || s.pptSave.open || widget.MenuOpen(c) {
 		return
 	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {

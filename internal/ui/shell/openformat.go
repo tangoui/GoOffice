@@ -2,6 +2,9 @@ package shell
 
 import (
 	"context"
+	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -9,20 +12,63 @@ import (
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/sheet"
+	"gooffice/internal/core/textformat"
 )
 
-func loadWordFile(ctx context.Context, path string) (*docx.Document, error) {
-	if extension(path) == ".odt" {
-		return odf.OpenText(ctx, path)
+func loadWordFile(ctx context.Context, path string) (*docx.Document, textformat.Format, textformat.Encoding, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, textformat.Unknown, "", err
 	}
-	return docx.Open(ctx, path)
+	head, err := io.ReadAll(io.LimitReader(file, 8192))
+	file.Close()
+	if err != nil {
+		return nil, textformat.Unknown, "", err
+	}
+	if textformat.Sniff(path, head) != textformat.Unknown {
+		return textformat.Open(path)
+	}
+	switch extension(path) {
+	case ".odt":
+		doc, err := odf.OpenText(ctx, path)
+		return doc, textformat.Unknown, "", err
+	case ".docx":
+		doc, err := docx.Open(ctx, path)
+		return doc, textformat.Unknown, "", err
+	default:
+		return nil, textformat.Unknown, "", fmt.Errorf("暂不支持此文字格式")
+	}
 }
 
-func writeWordFile(ctx context.Context, path string, doc *docx.Document) error {
-	if extension(path) == ".odt" {
-		return odf.SaveText(ctx, path, doc)
+func wordTextExtension(format textformat.Format) string {
+	switch format {
+	case textformat.RTF:
+		return ".rtf"
+	case textformat.TXT:
+		return ".txt"
+	case textformat.HTML:
+		return ".html"
 	}
-	return doc.Save(ctx, path)
+	return ""
+}
+
+func writableWordExtension(ext string) bool {
+	switch ext {
+	case ".docx", ".odt", ".rtf", ".txt", ".html", ".htm":
+		return true
+	}
+	return false
+}
+
+func writeWordFile(ctx context.Context, path string, doc *docx.Document, encoding textformat.Encoding) error {
+	switch extension(path) {
+	case ".odt":
+		return odf.SaveText(ctx, path, doc)
+	case ".rtf", ".txt", ".html", ".htm":
+		return textformat.Save(ctx, path, doc, encoding)
+	default:
+		return doc.Save(ctx, path)
+	}
 }
 
 func loadSheetFile(ctx context.Context, path string) (*sheet.Workbook, error) {

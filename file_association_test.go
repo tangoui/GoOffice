@@ -31,6 +31,10 @@ func TestFileAssociationArgs(t *testing.T) {
 		"odt":  "application/vnd.oasis.opendocument.text",
 		"ods":  "application/vnd.oasis.opendocument.spreadsheet",
 		"odp":  "application/vnd.oasis.opendocument.presentation",
+		"rtf":  "application/rtf",
+		"txt":  "text/plain",
+		"html": "text/html",
+		"htm":  "text/html",
 	}
 	if len(config.FileAssociations) != len(mimeTypes) {
 		t.Fatalf("registered file types = %v; want %d supported types", config.FileAssociations, len(mimeTypes))

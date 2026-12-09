@@ -23,7 +23,7 @@ func FromPath(path string) (Kind, bool) {
 		return PDF, true
 	case ".xlsx", ".xlsm", ".csv", ".ods":
 		return XLS, true
-	case ".docx", ".odt":
+	case ".docx", ".odt", ".doc", ".rtf", ".txt", ".html", ".htm":
 		return DOC, true
 	case ".pptx", ".odp":
 		return PPT, true

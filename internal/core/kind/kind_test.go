@@ -9,7 +9,7 @@ func TestFromPath(t *testing.T) {
 		ok   bool
 	}{
 		{"a.PDF", PDF, true}, {"b.xlsx", XLS, true}, {"b.xlsm", XLS, true}, {"b.csv", XLS, true},
-		{"c.docx", DOC, true}, {"d.pptx", PPT, true}, {"e.txt", Home, false}, {"noext", Home, false},
+		{"c.docx", DOC, true}, {"d.pptx", PPT, true}, {"e.txt", DOC, true}, {"noext", Home, false},
 	} {
 		t.Run(tt.path, func(t *testing.T) {
 			if got, ok := FromPath(tt.path); got != tt.kind || ok != tt.ok {

@@ -13,7 +13,11 @@
     {"ext": "csv", "name": "CSV 表格", "mime": "text/csv"},
     {"ext": "odt", "name": "OpenDocument 文字", "mime": "application/vnd.oasis.opendocument.text"},
     {"ext": "ods", "name": "OpenDocument 表格", "mime": "application/vnd.oasis.opendocument.spreadsheet"},
-    {"ext": "odp", "name": "OpenDocument 演示", "mime": "application/vnd.oasis.opendocument.presentation"}
+    {"ext": "odp", "name": "OpenDocument 演示", "mime": "application/vnd.oasis.opendocument.presentation"},
+    {"ext": "rtf", "name": "RTF 文档", "mime": "application/rtf"},
+    {"ext": "txt", "name": "纯文本", "mime": "text/plain"},
+    {"ext": "html", "name": "HTML 网页", "mime": "text/html"},
+    {"ext": "htm", "name": "HTML 网页", "mime": "text/html"}
   ],
   "permissions": []
 }

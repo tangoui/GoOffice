@@ -189,6 +189,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
+	s.drawWordTextSave(c)
 	s.drawXLSSave(c)
 	s.drawPPTSaveConflict(c)
 	widget.DrawPopups(c)

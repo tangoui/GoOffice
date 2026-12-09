@@ -80,3 +80,39 @@ func TestOpenDocumentFormats(t *testing.T) {
 		})
 	}
 }
+
+func TestSniffMislabeledDoc(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	dir := t.TempDir()
+	for _, fixture := range []struct{ filename, source, text, ext string }{
+		{"rich.doc", `{\rtf1\ansi Rich text}`, "Rich text", ".rtf"},
+		{"web.doc", `<html><body><p>Web text</p></body></html>`, "Web text", ".html"},
+	} {
+		path := filepath.Join(dir, fixture.filename)
+		if err := os.WriteFile(path, []byte(fixture.source), 0600); err != nil {
+			t.Fatal(err)
+		}
+		s.OpenPaths([]string{path})
+		view := s.activeDocument()
+		if view == nil || view.editor == nil {
+			t.Fatalf("mislabeled %s was not opened", fixture.filename)
+		}
+		if got := view.editor.Document.Body[0].(*docx.Paragraph).Text(); got != fixture.text {
+			t.Fatalf("imported %q; want %q", got, fixture.text)
+		}
+		s.docSave.pick = func(name string) (string, error) {
+			if filepath.Ext(name) != fixture.ext {
+				t.Errorf("save name %q; want extension %q", name, fixture.ext)
+			}
+			return filepath.Join(dir, name), nil
+		}
+		s.saveActiveDocument(false)
+		if s.ws.Active().Path == path || filepath.Ext(s.ws.Active().Path) != fixture.ext {
+			t.Fatalf("save replaced mislabeled source: %q", s.ws.Active().Path)
+		}
+		data, err := os.ReadFile(path)
+		if err != nil || string(data) != fixture.source {
+			t.Fatalf("original input changed: %q, %v", data, err)
+		}
+	}
+}
