@@ -265,3 +265,16 @@ func (e *Editor) SetPageBackground(color string) {
 		}
 	}}}, e.Selection, timeZero)
 }
+
+func (e *Editor) SetWatermark(block int, value docx.Watermark) error {
+	if e.Document.Settings.ReadOnly {
+		return fmt.Errorf("文档已限制编辑")
+	}
+	if err := e.Document.SetWatermark(block, value); err != nil {
+		return err
+	}
+	e.nextVersion++
+	e.version = e.nextVersion
+	e.refresh(nil, e.Selection)
+	return nil
+}

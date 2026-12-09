@@ -25,6 +25,7 @@ import (
 )
 
 type wordDocument struct {
+	watermark        wordWatermark
 	border           wordBorderDialog
 	editor           *docview.Editor
 	firstPage        *layout.Page
@@ -181,6 +182,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	if view.editor != nil {
 		s.drawWordFormatDialogs(c, view)
 		s.drawWordBorder(c, view)
+		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordReviewDialogs(c, view)
 		s.drawWordPageSettings(c, view)
