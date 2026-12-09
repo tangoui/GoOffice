@@ -313,7 +313,7 @@
   "m6d.translationKeyFailed": "无法将密钥写入系统凭据存储。",
   "m6d.translationResult": "翻译结果",
   "m6d.translationSaved": "翻译设置已保存。",
-  "m6d.translationSettingsHint": "填写兼容 LibreTranslate 的服务地址。服务需要密钥时再填写密钥。",
+  "m6d.translationSettingsHint": "填写翻译服务地址。服务需要密钥时再填写密钥。",
   "m6d.translationUnconfigured": "请先在设置中配置翻译服务。",
   "m6d.translationURL": "服务地址",
   "menubar.autoBackup": "自动备份",

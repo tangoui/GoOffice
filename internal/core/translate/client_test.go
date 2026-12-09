@@ -21,7 +21,7 @@ func TestTranslateUnconfiguredPrompts(t *testing.T) {
 	}
 }
 
-func TestLibreTranslateRequest(t *testing.T) {
+func TestTranslateRequest(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		var query map[string]string
 		if r.Method != http.MethodPost || r.URL.Path != "/translate" || json.NewDecoder(r.Body).Decode(&query) != nil ||

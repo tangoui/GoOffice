@@ -313,7 +313,7 @@
   "m6d.translationKeyFailed": "無法將金鑰寫入系統認證資料存放區。",
   "m6d.translationResult": "翻譯結果",
   "m6d.translationSaved": "翻譯設定已儲存。",
-  "m6d.translationSettingsHint": "填寫相容 LibreTranslate 的服務位址。服務需要金鑰時再填寫金鑰。",
+  "m6d.translationSettingsHint": "填寫翻譯服務位址。服務需要金鑰時再填寫金鑰。",
   "m6d.translationUnconfigured": "請先在設定中設定翻譯服務。",
   "m6d.translationURL": "服務位址",
   "menubar.autoBackup": "自動備份",

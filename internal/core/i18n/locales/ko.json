@@ -313,7 +313,7 @@
   "m6d.translationKeyFailed": "시스템 자격 증명 저장소에 키를 저장할 수 없습니다.",
   "m6d.translationResult": "번역 결과",
   "m6d.translationSaved": "번역 설정을 저장했습니다.",
-  "m6d.translationSettingsHint": "LibreTranslate 호환 서비스 주소를 입력하세요. 서비스에서 요구할 경우 API 키도 입력하세요.",
+  "m6d.translationSettingsHint": "번역 서비스 주소를 입력하세요. 서비스에서 요구할 경우 API 키도 입력하세요.",
   "m6d.translationUnconfigured": "설정에서 번역 서비스를 구성하세요.",
   "m6d.translationURL": "서비스 주소",
   "menubar.autoBackup": "자동 백업",

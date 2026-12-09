@@ -314,7 +314,7 @@
   "m6d.translationKeyFailed": "Couldn't save the key to the system credential store.",
   "m6d.translationResult": "Translation Result",
   "m6d.translationSaved": "Translation settings saved.",
-  "m6d.translationSettingsHint": "Enter the address of a LibreTranslate-compatible service. Add an API key if the service requires one.",
+  "m6d.translationSettingsHint": "Enter the address of a translation service. Add an API key if the service requires one.",
   "m6d.translationUnconfigured": "Configure a translation service in Settings.",
   "m6d.translationURL": "Service Address",
   "menubar.autoBackup": "Auto Backup",

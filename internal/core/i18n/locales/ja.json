@@ -313,7 +313,7 @@
   "m6d.translationKeyFailed": "システムの資格情報ストアにキーを保存できませんでした。",
   "m6d.translationResult": "翻訳結果",
   "m6d.translationSaved": "翻訳設定を保存しました。",
-  "m6d.translationSettingsHint": "LibreTranslate 互換サービスのアドレスを入力します。サービスで必要な場合は API キーも入力します。",
+  "m6d.translationSettingsHint": "翻訳サービスのアドレスを入力します。サービスで必要な場合は API キーも入力します。",
   "m6d.translationUnconfigured": "設定で翻訳サービスを構成してください。",
   "m6d.translationURL": "サービス アドレス",
   "menubar.autoBackup": "自動バックアップ",
