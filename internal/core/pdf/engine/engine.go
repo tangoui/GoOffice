@@ -7,6 +7,8 @@ import (
 	"image"
 	"image/color"
 	"time"
+
+	"github.com/tetratelabs/wazero"
 )
 
 var (
@@ -17,8 +19,9 @@ var (
 )
 
 type Options struct {
-	Instances   int  // Maximum simultaneous PDFium operations. Zero defaults to 2.
-	Interpreter bool // Minimize cold start time for interactive viewers.
+	CompilationCache wazero.CompilationCache // Optional WASM compilation cache owned by the caller.
+	Instances        int                     // Maximum simultaneous PDFium operations. Zero defaults to 2.
+	Interpreter      bool                    // Minimize cold start time for interactive viewers.
 }
 
 // Engine may be used by multiple goroutines. Close releases all open documents.

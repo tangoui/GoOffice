@@ -58,6 +58,9 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 			if ppt != nil {
 				s.drawPPTStatus(c, ppt)
 			}
+			if fontStatus := documentFontStatus(d); fontStatus != "" {
+				label(c, fontStatus, 11.8, p.Ink3)
+			}
 			for _, title := range indicators {
 				label(c, title, 11.8, p.Ink3)
 			}

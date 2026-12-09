@@ -258,6 +258,13 @@ func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) x
 		}
 		return d.writeInlines(&n, v.Inlines, deleted)
 	case *Field:
+		if v.Kind == "sdt" {
+			n := originalOr(v.state.source, d.node(parent, "sdt"))
+			content := n.Child(d.words.word, "sdtContent")
+			fresh := originalOr(content, d.node(&n, "sdtContent"))
+			replaceChild(&n, content, d.writeInlines(&fresh, v.Inlines, deleted))
+			return n
+		}
 		if v.Kind == "simple" || v.Kind == "" {
 			n := originalOr(v.state.source, d.node(parent, "fldSimple"))
 			if v.state.source == nil {

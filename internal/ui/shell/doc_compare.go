@@ -10,8 +10,6 @@ import (
 
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/docview"
-	wordlayout "gooffice/internal/ui/layout"
 	"gooffice/internal/ui/widget"
 )
 
@@ -58,8 +56,7 @@ func (s *Shell) drawWordCompare(c *ui.Context, v *wordDocument) {
 			tab := s.ws.New(kind.DOC)
 			tab.Title, tab.Dirty = fmt.Sprintf("比较 - %s", filepath.Base(state.path)), true
 			result := docx.CompareDocuments(v.editor.Document, d)
-			tab.Payload = &wordDocument{editor: docview.New(result, docShaper{}, wordlayout.Options{Revisions: wordlayout.Markup}),
-				review: wordReviewState{mode: wordlayout.Markup}}
+			tab.Payload = newWordDocumentFor(result)
 			tab.RibbonTab = "审阅"
 			s.flags["docCmt"] = true
 			return true

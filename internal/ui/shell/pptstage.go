@@ -144,6 +144,12 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		area, scale := pptStageRect(r, v, tab.Zoom)
 		l.Shadows(area, geom.Rad(2), []paint.Shadow{{Y: 2, Blur: 6, Color: color.NRGBA{A: 38}}, {Y: 16, Blur: 40, Spread: -16, Color: color.NRGBA{A: 89}}})
 		opt := slidepaint.Opt{Origin: geom.Pt(area.X, area.Y), Assets: v.images, PlaceholderHints: true, SkipTextID: skip}
+		if !v.fontsReplaced {
+			opt.Shaper = slidepaint.TangoShaper{OnReplace: func() {
+				v.fontsReplaced = true
+				c.Invalidate()
+			}}
+		}
 		if activePreview {
 			opt.Object = func(id int) slidepaint.ObjectFrame {
 				return visualAnimation(v.anim.preview.Object(id, now), objectBounds(v.current().Shapes, id, scale, v.p, v.current()), area.H)
