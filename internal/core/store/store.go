@@ -30,12 +30,28 @@ type Recent struct {
 }
 
 type Settings struct {
-	Theme             string
-	Chrome            string
-	HistoryLimitMB    int
-	DefaultSaveFormat string `json:",omitempty"`
-	Locale            string `json:",omitempty"` // An empty value follows the system language.
-	TranslationURL    string `json:",omitempty"`
+	Theme                   string
+	Chrome                  string
+	HistoryLimitMB          int
+	DefaultSaveFormat       string `json:",omitempty"`
+	Locale                  string `json:",omitempty"` // An empty value follows the system language.
+	TranslationURL          string `json:",omitempty"`
+	ScreenRecordingMinutes  int    `json:",omitempty"`
+	ScreenRecordingShortcut string `json:",omitempty"`
+}
+
+func (v Settings) ScreenRecordingLimit() time.Duration {
+	if v.ScreenRecordingMinutes == 0 {
+		return time.Hour
+	}
+	return time.Duration(v.ScreenRecordingMinutes) * time.Minute
+}
+
+func (v Settings) ScreenStopShortcut() string {
+	if v.ScreenRecordingShortcut == "" {
+		return "Ctrl+Shift+F10"
+	}
+	return v.ScreenRecordingShortcut
 }
 
 type Store struct {
@@ -129,9 +145,12 @@ func (s *Store) Policy() policy.Rules { return s.policy }
 
 func (v Settings) valid() bool {
 	return v.HistoryLimitMB >= 0 && v.HistoryLimitMB <= 100000 &&
+		v.ScreenRecordingMinutes >= 0 && v.ScreenRecordingMinutes <= MaxScreenRecordingMinutes &&
 		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark" || v.Theme == "highContrast") &&
 		(v.Chrome == "auto" || v.Chrome == "mac" || v.Chrome == "win")
 }
+
+const MaxScreenRecordingMinutes = 1440
 
 func (s *Store) SaveSettings(v Settings) error {
 	if !v.valid() {

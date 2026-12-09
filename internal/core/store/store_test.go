@@ -5,9 +5,27 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"gooffice/internal/core/kind"
 )
+
+func TestScreenRecordingSettings(t *testing.T) {
+	dir := t.TempDir()
+	s, _ := Open(dir)
+	initial := s.Settings()
+	if initial.ScreenRecordingLimit() != time.Hour || initial.ScreenStopShortcut() != "Ctrl+Shift+F10" {
+		t.Fatalf("unexpected defaults: %+v", initial)
+	}
+	initial.ScreenRecordingMinutes, initial.ScreenRecordingShortcut = 15, "Ctrl+Shift+F9"
+	if err := s.SaveSettings(initial); err != nil {
+		t.Fatal(err)
+	}
+	loaded, warnings := Open(dir)
+	if got := loaded.Settings(); len(warnings) != 0 || got.ScreenRecordingLimit() != 15*time.Minute || got.ScreenStopShortcut() != "Ctrl+Shift+F9" {
+		t.Fatalf("settings %+v, warnings %v", got, warnings)
+	}
+}
 
 func TestRecentsDedupAndOrder(t *testing.T) {
 	dir := t.TempDir()

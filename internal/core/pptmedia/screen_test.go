@@ -2,6 +2,7 @@ package pptmedia
 
 import (
 	"context"
+	"errors"
 	"image"
 	"image/color"
 	"os"
@@ -11,6 +12,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/tangoui/tango/sys/screencap"
+
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 )
@@ -18,6 +21,65 @@ import (
 type testScreen struct {
 	closed bool
 	mu     sync.Mutex
+}
+
+type disconnectedScreen struct {
+	testScreen
+	sent bool
+}
+
+func (s *disconnectedScreen) Frame(ctx context.Context) (image.Image, error) {
+	if s.sent {
+		return nil, screencap.ErrDisplayChanged
+	}
+	s.sent = true
+	return s.testScreen.Frame(ctx)
+}
+
+func TestScreenRecordSavesAfterDisplayDisconnect(t *testing.T) {
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if binary := os.Getenv("GOOFFICE_TEST_FFMPEG"); binary != "" {
+		ffmpeg = binary
+	} else if err != nil {
+		t.Skip("FFmpeg is required")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	source := &disconnectedScreen{}
+	rec, err := (Bundle{FFmpeg: ffmpeg}).RecordScreen(ctx, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	<-rec.done
+	video, err := rec.Finish()
+	if !errors.Is(err, screencap.ErrDisplayChanged) || len(video) < 8 || string(video[4:8]) != "ftyp" || !source.closed {
+		t.Fatalf("got %d MP4 bytes, error %v, source closed %v", len(video), err, source.closed)
+	}
+}
+
+func TestScreenRecordStopsAtLimit(t *testing.T) {
+	ffmpeg, err := exec.LookPath("ffmpeg")
+	if binary := os.Getenv("GOOFFICE_TEST_FFMPEG"); binary != "" {
+		ffmpeg = binary
+	} else if err != nil {
+		t.Skip("FFmpeg is required")
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	source := &testScreen{}
+	rec, err := (Bundle{FFmpeg: ffmpeg}).RecordScreenFor(ctx, source, 150*time.Millisecond)
+	if err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-rec.Done():
+	case <-ctx.Done():
+		t.Fatal("recording did not stop at the limit")
+	}
+	video, err := rec.Finish()
+	if err != nil || len(video) < 8 || string(video[4:8]) != "ftyp" || !source.closed {
+		t.Fatalf("got %d MP4 bytes, error %v, source closed %v", len(video), err, source.closed)
+	}
 }
 
 func (s *testScreen) Frame(context.Context) (image.Image, error) {

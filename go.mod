@@ -13,7 +13,7 @@ require (
 	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/ncruces/go-sqlite3 v0.30.0
 	github.com/pdfcpu/pdfcpu v0.16.0
-	github.com/tangoui/tango v0.7.1-0.20261208133807-cc1f70d047a4
+	github.com/tangoui/tango v0.7.1-0.20261209083906-4ac37267ddea
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/xuri/efp v0.0.1
 	github.com/xuri/excelize/v2 v2.10.1
@@ -30,16 +30,12 @@ require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.11.0 // indirect
-	github.com/gen2brain/shm v0.1.0 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.3+incompatible // indirect
-	github.com/godbus/dbus/v5 v5.1.0 // indirect
+	github.com/godbus/dbus/v5 v5.2.2 // indirect
 	github.com/google/pprof v0.0.0-20260402051712-545e8a4df936 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hhrutter/tiff v1.0.6 // indirect
-	github.com/jezek/xgb v1.1.1 // indirect
 	github.com/jolestar/go-commons-pool/v2 v2.1.2 // indirect
-	github.com/kbinani/screenshot v0.0.0-20250624051815-089614a94018
-	github.com/lxn/win v0.0.0-20210218163916-a377121e959e // indirect
 	github.com/mattn/go-runewidth v0.0.30 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/richardlehane/mscfb v1.0.6 // indirect
