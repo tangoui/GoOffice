@@ -26,6 +26,10 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindPPTShow(app)
 	s.bindPPTSave(app, surface)
 	surface.OnClosed(func() {
+		for path, task := range s.legacy.tasks {
+			task.cancel()
+			delete(s.legacy.tasks, path)
+		}
 		for _, doc := range s.ws.Docs() {
 			s.releaseXLS(doc)
 		}
@@ -35,6 +39,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 			Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
 				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
+				{Name: "Excel 97–2003 工作簿", Patterns: []string{"*.xls"}},
 				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
 			},
 		})
@@ -84,7 +89,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx"}}}
+		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.doc", "*.xls", "*.ppt", "*.wps", "*.et", "*.dps"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}
@@ -110,6 +115,9 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 func (s *Shell) OpenPaths(paths []string) {
 	var unsupported []string
 	for _, p := range paths {
+		if s.openLegacyCandidate(p) {
+			continue
+		}
 		switch k, _ := kind.FromPath(p); k {
 		case kind.PDF:
 			s.openPDF(p)
@@ -273,7 +281,7 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.legacy.open || s.pdf.conflictOpen || s.docSave.conflictOpen || s.pptSave.open || widget.MenuOpen(c) {
 		return
 	}
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {

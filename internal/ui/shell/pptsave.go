@@ -41,11 +41,15 @@ func pptName(name string) string {
 
 func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, closeAfter bool) bool {
 	path := tab.Path
-	if saveAs || path == "" {
+	if promptLegacySave(tab, saveAs, ".pptx") || path == "" {
 		if s.pptSave.pick == nil {
 			return false
 		}
-		picked, err := s.pptSave.pick(pptName(tab.Title))
+		name := pptName(tab.Title)
+		if tab.ConvertOnSave {
+			name = legacySaveName(tab, ".pptx")
+		}
+		picked, err := s.pptSave.pick(name)
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
@@ -72,6 +76,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 		return false
 	}
 	tab.Path, tab.Title, tab.Dirty = path, filepath.Base(path), false
+	tab.ConvertOnSave = false
 	v.origin, _ = os.Stat(path)
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")

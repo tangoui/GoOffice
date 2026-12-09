@@ -112,7 +112,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		return false
 	}
 	path := x.doc.Path
-	if saveAs || path == "" {
+	if promptLegacySave(x.doc, saveAs, ".xlsx") || path == "" {
 		if s.xlsOutput == nil {
 			return false
 		}
@@ -132,9 +132,9 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 		switch strings.ToLower(filepath.Ext(path)) {
 		case "":
 			path += ".xlsx"
-		case ".xlsx", ".csv":
+		case ".xlsx", ".xls", ".csv":
 		default:
-			widget.Toast("请选择 .xlsx 或 .csv 文件")
+			widget.Toast("请选择 .xlsx、.xls 或 .csv 文件")
 			return false
 		}
 		if open := s.ws.FindPath(path); open != nil && open != x.doc {
@@ -164,7 +164,11 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 }
 
 func (s *Shell) writeXLS(x *xlsDocument, path string) error {
-	if err := x.book.Save(context.Background(), path); err != nil {
+	save := x.book.Save
+	if strings.EqualFold(filepath.Ext(path), ".xls") {
+		save = x.book.SaveBIFF8
+	}
+	if err := save(context.Background(), path); err != nil {
 		return fmt.Errorf("保存失败：%w", err)
 	}
 	var err error
@@ -173,6 +177,7 @@ func (s *Shell) writeXLS(x *xlsDocument, path string) error {
 		return err
 	}
 	x.doc.Path, x.doc.Title, x.doc.Dirty = path, filepath.Base(path), x.book.Dirty()
+	x.doc.ConvertOnSave = strings.EqualFold(filepath.Ext(path), ".xls")
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
 	return nil

@@ -49,12 +49,16 @@ func (s *Shell) saveActiveDocument(saveAs bool) {
 
 func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite, closeAfter bool) bool {
 	path := doc.Path
-	if saveAs || path == "" {
+	if promptLegacySave(doc, saveAs, ".docx") || path == "" {
 		if s.docSave.pick == nil {
 			return false
 		}
 		var err error
-		path, err = s.docSave.pick(wordDocumentDefaultName(doc.Title))
+		name := wordDocumentDefaultName(doc.Title)
+		if doc.ConvertOnSave {
+			name = legacySaveName(doc, ".docx")
+		}
+		path, err = s.docSave.pick(name)
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
@@ -87,6 +91,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 	v.origin, _ = os.Stat(path)
 	v.editor.MarkSaved()
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
+	doc.ConvertOnSave = false
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
 	if closeAfter {

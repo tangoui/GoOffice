@@ -183,3 +183,39 @@ func makeBIFF(t testing.TB, rows, sheets int) []byte {
 	}
 	return out.Bytes()
 }
+
+func TestWriteBIFF8Values(t *testing.T) {
+	book := NewWorkbook()
+	defer book.Close()
+	s := book.ActiveSheet()
+	values := []Value{{Kind: String, Str: "旧表格"}, {Kind: Number, Num: 3.25}, {Kind: Bool, Bool: true}}
+	for col, value := range values {
+		if err := book.writeCell(s, 0, col, Cell{Value: value}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "output.xls")
+	if err := book.SaveBIFF8(context.Background(), path); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	imported := readBIFFTest(t, raw, BIFFOptions{}).Workbook.ActiveSheet()
+	for col, value := range values {
+		if got := imported.Cell(0, col).Value; got != value {
+			t.Errorf("column %d = %+v, want %+v", col, got, value)
+		}
+	}
+	if err := book.writeCell(s, 0, 1, Cell{Formula: "1+1", Value: Value{Kind: Number, Num: 2}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := book.SaveBIFF8(context.Background(), path); !errors.Is(err, ErrBIFFExport) {
+		t.Fatalf("write unsupported formula: %v", err)
+	}
+	current, err := os.ReadFile(path)
+	if err != nil || !bytes.Equal(current, raw) {
+		t.Fatal("failed export changed existing file")
+	}
+}

@@ -72,6 +72,11 @@ func Open(ctx context.Context, path string) (*Workbook, error) {
 	if strings.EqualFold(filepath.Ext(path), ".csv") {
 		return OpenCSV(ctx, path)
 	}
+	return OpenXLSX(ctx, path)
+}
+
+// OpenXLSX loads an OOXML workbook regardless of its filename extension.
+func OpenXLSX(ctx context.Context, path string) (*Workbook, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
