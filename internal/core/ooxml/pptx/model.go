@@ -25,6 +25,8 @@ type Presentation struct {
 	root                         *xmlx.Node
 	p, a, r                      string
 	listDirty                    bool
+	sectionsDirty                bool
+	sections                     []sectionBoundary
 	themeDirty                   bool
 	detached                     map[*Slide]bool
 	nextSlideID                  int
