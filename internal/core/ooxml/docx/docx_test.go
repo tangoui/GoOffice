@@ -195,3 +195,45 @@ func TestAddImageToExistingParagraph(t *testing.T) {
 		t.Fatalf("new image missing: %+v", items)
 	}
 }
+
+func TestInlineContentControlTextAndRoundTrip(t *testing.T) {
+	p := openFixture(t, "basic.docx").pkg
+	xml, err := os.ReadFile("testdata/inline-sdt.xml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Part("word/document.xml").SetData(xml)
+	path := filepath.Join(t.TempDir(), "control.docx")
+	file, err := os.Create(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = p.Save(file)
+	closeErr := file.Close()
+	if err != nil || closeErr != nil {
+		t.Fatalf("fixture write: %v, close: %v", err, closeErr)
+	}
+	d, err := Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	para := d.Body[0].(*Paragraph)
+	if got := para.Text(); got != "before inside after" {
+		t.Fatalf("visible text = %q", got)
+	}
+	control, ok := para.Inlines[1].(*Field)
+	if !ok || !control.Inlines[0].(*Run).Props.Bold {
+		t.Fatalf("formatted control = %#v", para.Inlines[1])
+	}
+	control.Inlines[0].(*Run).setText("edited")
+	saved := savedDocument(t, d)
+	body := saved.pkg.Part("word/document.xml").Data()
+	for _, expected := range []string{`w:val="Original label"`, `w:val="control-id"`, `<w:sdtContent>`} {
+		if !bytes.Contains(body, []byte(expected)) {
+			t.Errorf("lost control markup %s", expected)
+		}
+	}
+	if got := saved.Body[0].(*Paragraph).Text(); got != "before edited after" {
+		t.Fatalf("saved text = %q", got)
+	}
+}

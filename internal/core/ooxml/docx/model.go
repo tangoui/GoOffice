@@ -138,7 +138,7 @@ type TextBox struct {
 
 type Field struct {
 	Instruction string
-	Kind        string // simple, begin, separate, end or instruction
+	Kind        string // simple, begin, separate, end, instruction or sdt
 	Inlines     []Inline
 	state       nodeState
 }
