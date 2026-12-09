@@ -447,6 +447,13 @@ func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 	if !ok {
 		data := p.view.editor.Document.ImageData(b.Image)
 		im, _, _ = image.Decode(bytes.NewReader(data))
+		if crop, ok := im.(interface {
+			SubImage(image.Rectangle) image.Image
+		}); ok && b.Image.Crop != [4]int{} {
+			if bounds := wordCropBounds(im.Bounds(), b.Image.Crop); !bounds.Empty() {
+				im = crop.SubImage(bounds)
+			}
+		}
 		p.view.imageCache[b.Image] = im
 	}
 	if im != nil {

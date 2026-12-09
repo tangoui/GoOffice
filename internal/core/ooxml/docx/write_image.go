@@ -25,14 +25,18 @@ func (d *Document) writeImage(parent *xmlx.Node, image *Image) xmlx.Node {
 	extent := fmt.Sprintf(`<wp:extent cx="%d" cy="%d"/>`, image.WidthEMU, image.HeightEMU)
 	const graphic = `<wp:docPr id="%d" name="Picture %d"/><a:graphic><a:graphicData uri="%s"><pic:pic>
 <pic:nvPicPr><pic:cNvPr id="0" name="Picture"/><pic:cNvPicPr/></pic:nvPicPr>
-<pic:blipFill><a:blip r:embed="%s"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>
+<pic:blipFill><a:blip r:embed="%s"/>%s<a:stretch><a:fillRect/></a:stretch></pic:blipFill>
 <pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="%d" cy="%d"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>%s</pic:spPr>
 </pic:pic></a:graphicData></a:graphic>`
 	border := ""
 	if image.Border {
 		border = `<a:ln w="12700"><a:solidFill><a:srgbClr val="334155"/></a:solidFill></a:ln>`
 	}
-	body := fmt.Sprintf(graphic, image.drawingID, image.drawingID, pic, rel.String(), image.WidthEMU, image.HeightEMU, border)
+	crop := ""
+	if c := image.Crop; c != [4]int{} {
+		crop = fmt.Sprintf(`<a:srcRect l="%d" t="%d" r="%d" b="%d"/>`, c[0], c[1], c[2], c[3])
+	}
+	body := fmt.Sprintf(graphic, image.drawingID, image.drawingID, pic, rel.String(), crop, image.WidthEMU, image.HeightEMU, border)
 	ns := fmt.Sprintf(` xmlns:wp="%s" xmlns:a="%s" xmlns:pic="%s" xmlns:r="%s"`, wp, a, pic, d.words.rel)
 	data := "<wp:inline" + ns + ">" + extent + body + "</wp:inline>"
 	if image.Floating {

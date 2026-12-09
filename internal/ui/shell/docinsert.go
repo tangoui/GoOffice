@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,6 +28,8 @@ import (
 
 type wordInsertState struct {
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
+	cropOpen                                                                   bool
+	cropValues                                                                 [4]string
 	rows, cols                                                                 float64
 	hoverRows, hoverCols                                                       int
 	tableHeader                                                                bool
@@ -99,7 +102,7 @@ func (s *Shell) registerWordInsert(add func(command.Command)) {
 			return true
 		}, Run: func(string) { s.wordInsertCommand(key) }})
 	}
-	add(command.Command{ID: "dimg:crop", Label: "裁剪", Stage: "M5"})
+	add(command.Command{ID: "dimg:crop", Label: "裁剪", Enabled: func() bool { return s.wordReady() && s.activeDocument().insert.image != nil }, Run: func(string) { s.wordInsertCommand("dimg:crop") }})
 }
 
 func sortedWordKeys(m map[string]string) []string {
@@ -138,6 +141,13 @@ func (s *Shell) wordInsertCommand(key string) {
 		p.textMode, p.textValue, p.textDialog = "公式", "", true
 	case "dlg:link":
 		p.link, p.linkText, p.linkDialog = "", e.SelectedText(), true
+	case "dimg:crop":
+		if p.image != nil {
+			for i, edge := range p.image.Crop {
+				p.cropValues[i] = strconv.FormatFloat(float64(edge)/1000, 'f', -1, 64)
+			}
+			p.cropOpen = true
+		}
 	case "dimg:replace":
 		s.pickWordImage(v, true)
 	case "dimg:del":
@@ -321,6 +331,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 }
 
 func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
+	s.drawWordCrop(c, v)
 	e, p := v.editor, &v.insert
 	w := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {

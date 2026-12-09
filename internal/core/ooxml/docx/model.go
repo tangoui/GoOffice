@@ -116,6 +116,7 @@ type RunProps struct {
 
 type Image struct {
 	RelID                  string
+	Crop                   [4]int // Left, top, right, bottom in 1/1000 percent.
 	WidthEMU, HeightEMU    int64
 	Floating               bool
 	Border                 bool
