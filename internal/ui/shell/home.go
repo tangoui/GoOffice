@@ -59,12 +59,11 @@ func (s *Shell) homeRail(c *ui.Context) {
 	p := s.palette()
 	ui.Column(c, func() {
 		ui.Row(c, func() {
-			ui.Row(c, func() { label(c, "G", 12.8, white).Weight(text.Weight(700)) },
-				layout.Size(26, 26), layout.Center(), layout.Middle()).Bg(p.Accent).Radius(7)
+			ui.Div(c, layout.Size(26, 26), layout.Shrink(0)).Paint(func(l *paint.List, r geom.Rect) { paintBrandLogo(l, r, 7) })
 			label(c, appinfo.Name, 15.2, p.Ink).Weight(text.Weight(700))
 		}, layout.Padding(geom.Insets{Top: 2, Left: 8, Right: 8, Bottom: 12}), layout.Middle(), layout.Gap(9))
-		newButton := ui.Row(c, func() { label(c, i18n.T("home.new"), 14, p.OnAccent).Weight(text.Weight(600)) },
-			layout.H(38), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Bottom: 8})).Bg(p.Accent).Radius(8)
+		newButton := ui.Row(c, func() { label(c, i18n.T("home.new"), 13, p.OnAccent).Weight(text.Weight(600)) },
+			layout.H(32), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Left: 4, Right: 4, Bottom: 10})).Bg(p.Accent).Radius(7)
 		if buttonHit(c, newButton, i18n.T("shell.commands.new"), false, p.AccentH).Clicked {
 			s.openTemplates()
 			c.Invalidate()
@@ -102,7 +101,9 @@ func (s *Shell) homeNav(c *ui.Context, title, icon string, current bool, stage, 
 		box.Bg(p.AccentSoft).A11yState(a11y.Selected)
 	}
 	hit := buttonHit(c, box, title, stage != "", p.Hover)
-	s.controlTip(c, box, hit, title, "", stage)
+	if stage != "" {
+		s.controlTip(c, box, hit, title, "", stage)
+	}
 	if hit.Clicked && run != nil {
 		run()
 		c.Invalidate()
