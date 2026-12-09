@@ -1,8 +1,8 @@
 package main
 
 import (
+	"context"
 	"log"
-	"os"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
@@ -10,6 +10,7 @@ import (
 
 	"gooffice/internal/core/appinfo"
 	"gooffice/internal/core/store"
+	"gooffice/internal/core/update"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/command"
 	"gooffice/internal/ui/shell"
@@ -31,6 +32,17 @@ func main() {
 	width, height := startupSize()
 	quitOnClose := true
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	var openFiles func([]string)
+	var launchFiles []string
+	app.OnOpenFiles(func(paths []string) {
+		if openFiles == nil {
+			launchFiles = append(launchFiles, paths...)
+			return
+		}
+		openFiles(paths)
+	})
 	app.OnReady(func() {
 		runner, surface, err := uihost.Open(app, uihost.Options{
 			Surface: tango.SurfaceOptions{
@@ -51,9 +63,14 @@ func main() {
 		}
 		s.BindWindow(app, surface)
 		s.BindRunner(runner)
+		s.StartUpdates(ctx, app, runner, update.ManifestURL, update.PublicKey)
 		configureStartupCapture(surface, runner)
-		if len(os.Args) > 1 {
-			openStartupPaths(ws, s, os.Args[1:])
+		openFiles = func(paths []string) {
+			runner.Post(func() { openStartupPaths(ws, s, paths) })
+		}
+		if len(launchFiles) != 0 {
+			openFiles(launchFiles)
+			launchFiles = nil
 		}
 	})
 	if err := app.Run(); err != nil {

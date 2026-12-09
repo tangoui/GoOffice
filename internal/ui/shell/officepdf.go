@@ -31,13 +31,6 @@ func (s *Shell) exportOfficePDF() {
 	s.saveOfficePDFPath(path)
 }
 
-func (s *Shell) officePDFExportMenu() []widget.MenuItem {
-	return []widget.MenuItem{
-		{Label: "导出为 PDF", Run: s.exportOfficePDF},
-		{Label: "导出为 Markdown（给 AI）", Run: s.openAI},
-	}
-}
-
 func (s *Shell) saveOfficePDFPath(path string) bool {
 	if s.ws.FindPath(path) != nil {
 		widget.Toast("该文件已在其他标签中打开")

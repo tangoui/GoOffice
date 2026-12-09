@@ -162,6 +162,9 @@ func (x *xlsDocument) setCellInput(name string, at sheet.Ref, value string) erro
 			return fmt.Errorf("工作表“%s”已保护，无法编辑锁定的单元格", target)
 		}
 		cell, format := sheetview.ParseEntry(value, prior)
+		if err := x.book.ValidateInput(target, at, cell); err != nil {
+			return err
+		}
 		ops = append(ops, sheet.SetCells{Sheet: target, At: at, Cells: [][]sheet.Cell{{cell}}})
 		if format != nil {
 			ops = append(ops, sheet.SetStyle{Sheet: target, Rng: sheet.Range{Start: at, End: at}, Patch: sheet.StylePatch{NumFmt: format}})

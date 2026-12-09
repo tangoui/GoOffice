@@ -4,6 +4,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"unicode"
 )
 
 type Align string
@@ -37,11 +38,13 @@ type Run struct {
 	LetterSpacing               float64
 	Vertical                    VerticalAlign
 	Color, Highlight, Underline string
-	Strike                      bool
+	Strike, SmallCaps, Hidden   bool
+	Emphasis                    string
 	RevisionAuthor              string
 	RevisionKind                string
 	CommentIDs                  []int
 	Object                      *InlineObject
+	Equation                    *MathBox
 }
 
 type InlineObject struct {
@@ -223,12 +226,23 @@ func measureRun(run Run, sh Shaper) runMetrics {
 	if run.Object != nil {
 		m.ascent, m.descent = run.Object.Height, 0
 	}
+	if run.Equation != nil {
+		m.ascent, m.descent = run.Equation.Ascent, run.Equation.Descent
+	}
 	return m
 }
 
 func (p *paragraphLayout) addRun(start, run int, sh Shaper) {
 	if object := p.runs[run].Object; object != nil && start < len(p.text) {
 		p.clusters = append(p.clusters, cluster{start: start, end: len(p.text), run: run, width: object.Width})
+		return
+	}
+	style := p.runs[run]
+	if style.Hidden {
+		for i := start; i < len(p.text); i++ {
+			p.clusters = append(p.clusters, cluster{start: i, end: i + 1, run: run})
+			p.text[i] = '\u200b'
+		}
 		return
 	}
 	for i := start; i < len(p.text); {
@@ -246,7 +260,22 @@ func (p *paragraphLayout) addRun(start, run int, sh Shaper) {
 		for end < len(p.text) && p.text[end] != '\t' && !isLineSeparator(p.text[end]) {
 			end++
 		}
-		glyphs := sh.Shape(p.text[i:end], p.runs[run].Font, p.metrics[run].size)
+		size := p.metrics[run].size
+		display := p.text[i:end]
+		if style.SmallCaps {
+			lower := unicode.IsLower(display[0])
+			j := 1
+			for j < len(display) && unicode.IsLower(display[j]) == lower {
+				j++
+			}
+			end = i + j
+			display = display[:j]
+			if lower {
+				display = []rune(strings.ToUpper(string(display)))
+				size *= .8
+			}
+		}
+		glyphs := sh.Shape(display, style.Font, size)
 		if !sort.SliceIsSorted(glyphs, func(a, b int) bool { return glyphs[a].Cluster < glyphs[b].Cluster }) {
 			sort.SliceStable(glyphs, func(a, b int) bool { return glyphs[a].Cluster < glyphs[b].Cluster })
 		}

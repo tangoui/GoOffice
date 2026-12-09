@@ -100,6 +100,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			Text: s, Font: font, SizePt: size, Vertical: VerticalAlign(style.VertAlign),
 			LetterSpacing: pt(style.SpacingTwips),
 			Color:         style.Color, Highlight: style.Highlight, Underline: style.Underline, Strike: style.Strike,
+			SmallCaps: style.SmallCaps, Hidden: style.Hidden, Emphasis: style.Emphasis,
 			RevisionAuthor: author, RevisionKind: revision, CommentIDs: slices.Clone(comments),
 		})
 		offset += utf8.RuneCountInString(s)
@@ -114,6 +115,15 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			addText(strconv.Itoa(max(1, fields.page)), base)
 		case "NUMPAGES":
 			addText(strconv.Itoa(max(1, fields.pages)), base)
+		case "REF":
+			if len(parts) < 2 {
+				return false
+			}
+			if text := w.doc.ReferenceText(parts[1]); text != "" {
+				addText(text, base)
+			} else {
+				return false
+			}
 		case "TOC":
 			m.toc = true
 			word.Props.TabStops = []float64{max(20, width-20)}
@@ -190,6 +200,11 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				style := base
 				style.FontASCII, style.Italic = "Cambria Math", true
 				addText(v.Text, style)
+				r := &word.Runs[len(word.Runs)-1]
+				box := equationBox(v, sh, r.Font, r.SizePt)
+				if len(box.Labels) > 0 {
+					r.Equation, r.Object = &box, &InlineObject{Width: box.Width, Height: box.Ascent + box.Descent}
+				}
 			case *docx.Hyperlink:
 				walk(v.Inlines)
 			case *docx.TextBox:

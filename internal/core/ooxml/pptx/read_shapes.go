@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"gooffice/internal/core/ooxml/dml"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -11,7 +12,7 @@ func (p *Presentation) shapeMember(n *xmlx.Node) bool {
 	return n.Kind == xmlx.Element && !n.Is(p.p, "nvGrpSpPr") && !n.Is(p.p, "grpSpPr") && !n.Is(p.p, "extLst")
 }
 
-func (p *Presentation) readShapes(tree *xmlx.Node) []Shape {
+func (p *Presentation) readShapes(tree *xmlx.Node, owner string) []Shape {
 	if tree == nil {
 		return nil
 	}
@@ -19,13 +20,13 @@ func (p *Presentation) readShapes(tree *xmlx.Node) []Shape {
 	for i := range tree.Children {
 		n := &tree.Children[i]
 		if p.shapeMember(n) {
-			shapes = append(shapes, p.readShape(n))
+			shapes = append(shapes, p.readShape(n, owner))
 		}
 	}
 	return shapes
 }
 
-func (p *Presentation) readShape(n *xmlx.Node) Shape {
+func (p *Presentation) readShape(n *xmlx.Node, owner string) Shape {
 	id, name, ph := p.readIdentity(n)
 	props := n.Child(p.p, "spPr")
 	xfrm := dml.ReadXfrm(props.Child(p.a, "xfrm"), p.a)
@@ -43,6 +44,9 @@ func (p *Presentation) readShape(n *xmlx.Node) Shape {
 		uri := graphic.Get("", "uri")
 		frame := &GraphicFrame{ID: id, Name: name, Placeholder: ph, URI: uri, source: n,
 			Xfrm: dml.ReadXfrm(n.Child(p.p, "xfrm"), p.a)}
+		if refs := smartart.References(graphic); refs != nil {
+			frame.SmartArt = smartart.Read(p.pkg, owner, p.r, refs)
+		}
 		if tbl := graphic.Child(p.a, "tbl"); tbl != nil {
 			frame.Table = p.readTable(tbl)
 		}
@@ -57,7 +61,7 @@ func (p *Presentation) readShape(n *xmlx.Node) Shape {
 		return frame
 	case n.Is(p.p, "grpSp"):
 		return &Group{ID: id, Name: name, Xfrm: dml.ReadXfrm(n.Child(p.p, "grpSpPr").Child(p.a, "xfrm"), p.a),
-			Shapes: p.readShapes(n), source: n}
+			Shapes: p.readShapes(n, owner), source: n}
 	default:
 		return &RawShape{ID: id, Node: *n}
 	}

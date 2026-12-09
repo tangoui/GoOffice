@@ -406,10 +406,12 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 			} else if t.mode == "ocr" {
 				title, required = "开始识别", 1
 			}
-			if ui.Button(c, title).Primary().Disabled(len(files) < required).Clicked() {
-				s.startPDFTool()
-				c.Invalidate()
-			}
+			ui.ConfigProvider(c).PrimaryColor(p.PDF).Body(func() {
+				if ui.Button(c, title).Primary().Disabled(len(files) < required).Clicked() {
+					s.startPDFTool()
+					c.Invalidate()
+				}
+			})
 		}, layout.PadVH(12, 14), layout.Middle(), layout.Gap(12))
 	}, layout.Gap(2)).Bg(p.Panel).Border(1, p.Line).Radius(10)
 }

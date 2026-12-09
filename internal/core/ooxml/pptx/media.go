@@ -1,0 +1,244 @@
+package pptx
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	"image/png"
+	"path"
+	"slices"
+	"strings"
+
+	"gooffice/internal/core/ooxml/dml"
+	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/xmlx"
+)
+
+type MediaKind string
+
+const (
+	AudioMedia     MediaKind = "audio"
+	VideoMedia     MediaKind = "video"
+	NarrationMedia MediaKind = "narration"
+)
+
+const (
+	officeMediaRel = "http://schemas.microsoft.com/office/2007/relationships/media"
+	mediaExtension = "{DAA4B4D4-9D01-445F-83BA-BF1CC251C50A}"
+	narrationName  = "GoOffice 旁白 · "
+)
+
+type MediaAsset struct {
+	Name, Extension string
+	part            *opc.Part
+}
+
+func (a MediaAsset) Data() []byte {
+	if a.part == nil {
+		return nil
+	}
+	return a.part.Data()
+}
+
+type SlideMedia struct {
+	Kind    MediaKind
+	Picture *Pic
+	Asset   MediaAsset
+	Auto    bool
+}
+
+var audioFormats = map[string]string{
+	".aac": "audio/aac", ".aif": "audio/aiff", ".aiff": "audio/aiff",
+	".flac": "audio/flac", ".m4a": "audio/mp4", ".mp3": "audio/mpeg",
+	".ogg": "audio/ogg", ".opus": "audio/ogg", ".wav": "audio/wav", ".wma": "audio/x-ms-wma",
+}
+var videoFormats = map[string]string{
+	".avi": "video/x-msvideo", ".m4v": "video/mp4", ".mkv": "video/x-matroska",
+	".mov": "video/quicktime", ".mp4": "video/mp4", ".mpeg": "video/mpeg",
+	".mpg": "video/mpeg", ".webm": "video/webm", ".wmv": "video/x-ms-wmv",
+}
+
+func (s *Slide) mediaAsset(id, name string, types ...string) MediaAsset {
+	if id == "" || s.pres == nil {
+		return MediaAsset{}
+	}
+	for _, rel := range s.pres.pkg.Rels(s.part) {
+		if rel.ID != id || rel.External || !slices.Contains(types, rel.Type) {
+			continue
+		}
+		target := opc.Resolve(s.part, rel.Target)
+		part := s.pres.pkg.Part(target)
+		if part == nil {
+			break
+		}
+		if name == "" {
+			name = path.Base(target)
+		}
+		return MediaAsset{Name: name, Extension: strings.ToLower(path.Ext(target)), part: part}
+	}
+	return MediaAsset{}
+}
+
+// Media returns embedded media in slide shape order. It never follows links
+// to files outside the presentation or to remote URLs.
+func (s *Slide) Media() []SlideMedia {
+	if s.pres == nil {
+		return nil
+	}
+	p := s.pres
+	automatic := p.automaticMedia(s.root.Child(p.p, "timing"))
+	var out []SlideMedia
+	walkShapes(s.Shapes, func(shape Shape) {
+		pic, ok := shape.(*Pic)
+		if !ok || pic.source == nil {
+			return
+		}
+		nv := pic.source.Child(p.p, "nvPicPr").Child(p.p, "nvPr")
+		for _, kind := range []MediaKind{VideoMedia, AudioMedia} {
+			file := nv.Child(p.a, string(kind)+"File")
+			if file == nil {
+				continue
+			}
+			embedded := find(nv, p14, "media")
+			asset := s.mediaAsset(embedded.Get(p.r, "embed"), pic.Name, officeMediaRel)
+			if asset.part == nil {
+				asset = s.mediaAsset(file.Get(p.r, "link"), pic.Name, p.r+"/"+string(kind))
+			}
+			name := strings.TrimPrefix(asset.Name, narrationName)
+			isNarration := kind == AudioMedia && strings.HasPrefix(pic.Name, narrationName)
+			if isNarration {
+				kind, asset.Name = NarrationMedia, name
+			}
+			if asset.part != nil {
+				out = append(out, SlideMedia{Kind: kind, Picture: pic, Asset: asset, Auto: isNarration || automatic[pic.ID]})
+			}
+			return
+		}
+	})
+	return out
+}
+
+func (s *Slide) linkMedia(kind MediaKind, name string, data []byte) (string, string, error) {
+	if s.pres == nil || len(data) == 0 {
+		return "", "", fmt.Errorf("没有可嵌入的媒体内容")
+	}
+	p := s.pres
+	ext := strings.ToLower(path.Ext(name))
+	formats := audioFormats
+	if kind == VideoMedia {
+		formats = videoFormats
+	}
+	content := formats[ext]
+	if content == "" {
+		return "", "", fmt.Errorf("不支持该媒体格式 %q", ext)
+	}
+	sum := sha256.Sum256(data)
+	part := path.Join(path.Dir(p.main), "media", fmt.Sprintf("media-%x%s", sum[:12], ext))
+	if p.pkg.Part(part) == nil {
+		p.pkg.AddPart(part, content, data)
+	}
+	id := func(kind string) string {
+		target := partTarget(part)
+		for _, rel := range p.pkg.Rels(s.part) {
+			if !rel.External && rel.Type == kind && opc.Resolve(s.part, rel.Target) == part {
+				return rel.ID
+			}
+		}
+		return p.pkg.AddRel(s.part, kind, target)
+	}
+	legacy := id(p.r + "/" + string(kind))
+	embedded := id(officeMediaRel)
+	if legacy == "" || embedded == "" {
+		return "", "", fmt.Errorf("无法创建媒体关系")
+	}
+	return legacy, embedded, nil
+}
+
+func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml.Xfrm) (*Pic, error) {
+	if kind != AudioMedia && kind != VideoMedia && kind != NarrationMedia {
+		return nil, fmt.Errorf("不支持该媒体类型 %q", kind)
+	}
+	if len(poster) == 0 {
+		poster = mediaPoster(kind)
+	}
+	if _, format, err := image.DecodeConfig(bytes.NewReader(poster)); err != nil || (format != "png" && format != "jpeg" && format != "gif") {
+		return nil, fmt.Errorf("无法读取媒体封面")
+	}
+	fileKind := kind
+	if kind == NarrationMedia {
+		fileKind = AudioMedia
+	}
+	legacy, embedded, err := s.linkMedia(fileKind, name, data)
+	if err != nil {
+		return nil, err
+	}
+	if kind == NarrationMedia {
+		name = narrationName + name
+	}
+	pic, err := s.AddPicture(poster, name, x)
+	if err != nil {
+		return nil, err
+	}
+	p := s.pres
+	tree := s.root.Child(p.p, "cSld").Child(p.p, "spTree")
+	node := p.writePic(tree, pic)
+	nv := node.Child(p.p, "nvPicPr")
+	identity := nv.Child(p.p, "cNvPr")
+	click := xmlx.NewElement(identity, p.a, "a", "hlinkClick")
+	click.SetAttr(p.r, "r", "id", "")
+	click.SetAttr("", "", "action", "ppaction://media")
+	identity.Children = append(identity.Children, click)
+	props := nv.Child(p.p, "nvPr")
+	file := xmlx.NewElement(props, p.a, "a", string(fileKind)+"File")
+	file.SetAttr(p.r, "r", "link", legacy)
+	extList := p.node(props, "extLst")
+	ext := p.node(&extList, "ext")
+	ext.SetAttr("", "", "uri", mediaExtension)
+	media := xmlx.NewElement(&ext, p14, "p14", "media")
+	media.SetAttr(p.r, "r", "embed", embedded)
+	ext.Children = []xmlx.Node{media}
+	extList.Children = []xmlx.Node{ext}
+	props.Children = []xmlx.Node{file, extList}
+	pic.source = &node
+	return pic, nil
+}
+
+func (s *Slide) SetNarration(name string, data []byte) error {
+	existing := s.Media()
+	if len(data) != 0 {
+		if _, err := s.AddMedia(NarrationMedia, name, data, nil, dml.Xfrm{OffX: -457200, ExtCX: 457200, ExtCY: 457200}); err != nil {
+			return err
+		}
+	}
+	for _, item := range existing {
+		if item.Kind == NarrationMedia {
+			s.RemoveShape(item.Picture.ID)
+		}
+	}
+	return nil
+}
+
+func mediaPoster(kind MediaKind) []byte {
+	img := image.NewNRGBA(image.Rect(0, 0, 160, 90))
+	ink := color.NRGBA{R: 250, G: 250, B: 252, A: 255}
+	draw.Draw(img, img.Bounds(), image.NewUniform(color.NRGBA{R: 40, G: 46, B: 56, A: 255}), image.Point{}, draw.Src)
+	if kind == AudioMedia || kind == NarrationMedia {
+		for i, height := range []int{14, 28, 44, 30, 16} {
+			x := 53 + 11*i
+			draw.Draw(img, image.Rect(x, 45-height/2, x+6, 45+height/2), image.NewUniform(ink), image.Point{}, draw.Src)
+		}
+	} else {
+		for x := 65; x < 101; x++ {
+			half := (101 - x) * 2 / 3
+			for y := 45 - half; y <= 45+half; y++ {
+				img.SetNRGBA(x, y, ink)
+			}
+		}
+	}
+	var buf bytes.Buffer
+	_ = png.Encode(&buf, img)
+	return buf.Bytes()
+}

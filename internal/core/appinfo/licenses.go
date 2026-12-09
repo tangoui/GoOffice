@@ -1,0 +1,35 @@
+package appinfo
+
+import (
+	_ "embed"
+	"encoding/csv"
+	"strings"
+)
+
+//go:embed third-party-licenses.csv
+var licensesCSV string
+
+type ThirdPartyLicense struct {
+	Component string
+	URL       string
+	Name      string
+	Source    string
+}
+
+func ThirdPartyLicenses() ([]ThirdPartyLicense, error) {
+	reader := csv.NewReader(strings.NewReader(licensesCSV))
+	reader.FieldsPerRecord = 3
+	rows, err := reader.ReadAll()
+	if err != nil {
+		return nil, err
+	}
+	entries := make([]ThirdPartyLicense, 0, len(rows))
+	for _, row := range rows {
+		entries = append(entries, ThirdPartyLicense{Component: row[0], URL: row[1], Name: row[2]})
+	}
+	const source = "对应源码及构建脚本随同版本发布，文件名为 gooffice-media-source.tar.gz。"
+	return append([]ThirdPartyLicense{
+		{Component: "FFmpeg", Name: "LGPL-2.1-or-later", URL: "https://ffmpeg.org/legal.html", Source: "6.1.7 · " + source},
+		{Component: "libmpv", Name: "LGPL-2.1-or-later", URL: "https://github.com/mpv-player/mpv/blob/v0.36.0/Copyright", Source: "0.36.0 · " + source},
+	}, entries...), nil
+}

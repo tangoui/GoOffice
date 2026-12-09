@@ -166,7 +166,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 }
 
 func (s *Shell) writeXLS(x *xlsDocument, path string) error {
-	if err := x.book.Save(context.Background(), path); err != nil {
+	if err := x.book.SaveWithPassword(context.Background(), path, s.officePasswords[x.doc]); err != nil {
 		return fmt.Errorf("保存失败：%w", err)
 	}
 	var err error
@@ -177,6 +177,7 @@ func (s *Shell) writeXLS(x *xlsDocument, path string) error {
 	x.doc.Path, x.doc.Title, x.doc.Dirty = path, filepath.Base(path), x.book.Dirty()
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	return nil
 }
 

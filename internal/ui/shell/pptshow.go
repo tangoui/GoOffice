@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image/color"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/tangoui/tango"
@@ -31,8 +32,9 @@ var showButton = color.NRGBA{R: 42, G: 46, B: 54, A: 255}
 type pptShowState struct {
 	state     *slideview.Show
 	presenter bool
-	kioskNext time.Time
+	kiosk     time.Duration
 	close     func()
+	media     pptShowMedia
 }
 
 func (s *Shell) bindPPTShow(app *tango.App) {
@@ -51,14 +53,17 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 					break
 				}
 			}
-			_, surface, err := uihost.Open(app, uihost.Options{Surface: surfaceOpts, Flavor: NewTangoTheme}, func(c *ui.Context) { s.drawPPTShow(c, v, show) }, ui.RunnerOptions{})
+			show.media.app = app
+			runner, surface, err := uihost.Open(app, uihost.Options{Surface: surfaceOpts, Flavor: NewTangoTheme}, func(c *ui.Context) { s.drawPPTShow(c, v, show) }, ui.RunnerOptions{})
 			if err != nil {
 				v.show = nil
 				widget.Toast("无法启动放映：" + err.Error())
 				return
 			}
+			show.media.post = runner.Post
 			show.close = surface.Close
 			surface.OnClosed(func() {
+				s.finishPPTShowMedia(v, show)
 				if v.show == show {
 					v.goTo(show.state.Index, false)
 					v.show = nil
@@ -75,19 +80,26 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 }
 
 func (s *Shell) startPPTShow(v *pptDocument, index int, presenter bool) {
+	s.startPPTShowMode(v, index, presenter, pptShowStandard)
+}
+
+func (s *Shell) startPPTShowMode(v *pptDocument, index int, presenter bool, mode pptShowMode) {
 	if v.show != nil {
 		return
 	}
 	v.edit = nil
-	state := slideview.NewShow(v.p.Slides, index, time.Now)
+	state := slideview.NewShow(slices.Clone(v.p.Slides), index, time.Now)
 	if state.Ended {
 		widget.Toast("没有可以放映的幻灯片")
 		return
 	}
-	state.Loop = v.flags["ploop"] || v.anim.showMode == "kiosk"
-	v.show = &pptShowState{state: state, presenter: presenter || v.anim.showPresenter}
-	if v.anim.showMode == "kiosk" {
-		v.show.kioskNext = time.Now().Add(5 * time.Second)
+	state.Loop = mode == pptShowStandard && (v.flags["ploop"] || v.anim.showMode == "kiosk")
+	v.show = &pptShowState{state: state, presenter: presenter || v.anim.showPresenter, media: pptShowMedia{mode: mode, tab: s.ws.Active()}}
+	if mode == pptShowStandard && v.anim.showMode == "kiosk" {
+		v.show.kiosk = 5 * time.Second
+	}
+	if mode == pptShowRehearsal {
+		state.StartRehearsal()
 	}
 	if s.pptLaunch != nil {
 		s.pptLaunch(v, v.show)
@@ -96,26 +108,30 @@ func (s *Shell) startPPTShow(v *pptDocument, index int, presenter bool) {
 
 func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 	state := show.state
-	if !show.kioskNext.IsZero() {
+	if deadline, ok := state.AdvanceDeadline(show.kiosk); ok && show.media.mode == pptShowStandard {
 		now := time.Now()
-		if !now.Before(show.kioskNext) {
+		if !now.Before(deadline) {
 			state.Next()
-			show.kioskNext = now.Add(5 * time.Second)
+			c.WakeAt(c.Now().Add(time.Millisecond))
+		} else {
+			c.WakeAt(c.Now().Add(deadline.Sub(now)))
 		}
-		c.WakeAt(c.Now().Add(time.Until(show.kioskNext)))
 	}
+	show.media.sync(s, v, show)
 	if state.Moving() {
 		c.WakeAt(c.Now().Add(time.Second / 60))
 	}
 	area := ui.StackBox(c, func() {
 		if show.presenter {
 			s.drawPPTPresenter(c, v, show)
+			s.drawPPTShowMedia(c, v, show)
 			return
 		}
 		page := ui.Div(c, layout.Fill()).Semantics(a11y.RoleGroup, "幻灯片放映")
 		page.Paint(func(l *paint.List, r geom.Rect) {
 			width := min(r.W*.96, 1100)
-			paintShowFrame(l, v, state, geom.R(r.X+(r.W-width)/2, r.Y, width, r.H))
+			show.media.pageRect = geom.R(r.X+(r.W-width)/2, r.Y, width, r.H)
+			paintShowFrame(l, v, state, show.media.pageRect)
 		})
 		if page.Interact(input.CursorPointer).Clicked {
 			state.Next()
@@ -129,7 +145,7 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 				icon, title string
 				run         func()
 			}{
-				{"prev", "上一页", state.Prev}, {"next", "下一页", state.Next}, {"speaker", "演讲者视图", func() { show.presenter = true }}, {"x", "结束放映", func() { state.Ended = true }},
+				{"prev", "上一页", state.Prev}, {"next", "下一页", state.Next}, {"speaker", "演讲者视图", func() { show.presenter = true }}, {"x", "结束放映", state.End},
 			} {
 				box := ui.Row(c, func() { s.symbol(c, control.icon, 16, showWhite) }, layout.Size(30, 30), layout.Center(), layout.Middle()).Radius(15).Bg(showButton)
 				if buttonHit(c, box, control.title, false, showDark).Clicked {
@@ -138,10 +154,15 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 				}
 			}
 		}, layout.Abs(16, layout.Unset, layout.Unset, 14), layout.Gap(4))
+		s.drawPPTShowMedia(c, v, show)
 	}, layout.Fill()).Bg(showBlack).Semantics(a11y.RoleGroup, "放映窗口").A11yKeyboard()
 	area.Focusable(input.CursorDefault)
 	if c.Focused() == 0 {
 		c.SetFocus(area.ID())
+	}
+	if c.Escape() {
+		state.End()
+		c.Invalidate()
 	}
 	for _, ev := range c.EventsFor(area.ID()) {
 		switch ev := ev.(type) {
@@ -187,7 +208,7 @@ func fitShow(r geom.Rect, p *pptx.Presentation) (geom.Rect, float32) {
 
 func paintShowFrame(l *paint.List, v *pptDocument, state *slideview.Show, r geom.Rect) {
 	l.Fill(r, geom.Rad(0), showBlack)
-	if state.Ended || state.Index >= len(v.p.Slides) || state.Blank == "black" {
+	if state.Ended || state.Index >= len(state.Slides) || state.Blank == "black" {
 		return
 	}
 	if state.Blank == "white" {
@@ -195,10 +216,10 @@ func paintShowFrame(l *paint.List, v *pptDocument, state *slideview.Show, r geom
 		return
 	}
 	bounds, scale := fitShow(r, v.p)
-	slide := v.p.Slides[state.Index]
+	slide := state.Slides[state.Index]
 	kind, phase := state.Transition()
 	opt := slidepaint.Opt{Origin: geom.Pt(bounds.X, bounds.Y), Assets: v.images, Object: func(id int) slidepaint.ObjectFrame {
-		return visualAnimation(state.Object(id), objectBounds(slide.Shapes, id, scale, v.p, v.p.Slides[state.Index]), bounds.H)
+		return visualAnimation(state.Object(id), objectBounds(slide.Shapes, id, scale, v.p, slide), bounds.H)
 	}}
 	paintPPTTransition(l, v.p, slide, bounds, scale, opt, kind, phase)
 }
@@ -348,14 +369,33 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 			}
 			button(pause, state.ToggleTimer)
 			button("重新计时", state.ResetTimer)
+			if show.media.mode == pptShowRehearsal {
+				label(c, "排练计时", 14, showWhite)
+			}
+			if show.media.mode == pptShowNarration {
+				m := &show.media
+				switch {
+				case m.recordingBusy:
+					label(c, "正在处理旁白…", 14, showWhite)
+				case m.record != nil:
+					label(c, fmt.Sprintf("录制中 %02d:%02d", int(time.Since(m.recordAt).Minutes()), int(time.Since(m.recordAt).Seconds())%60), 14, showWhite)
+					button("停止录制", func() { s.finishPPTNarration(v, m) })
+				default:
+					button("开始录制", func() { s.togglePPTNarration(v, m, state.Slides[state.Index]) })
+				}
+				if m.clipError != "" {
+					label(c, m.clipError, 13, showWhite)
+				}
+			}
 			ui.Div(c, layout.Grow(1))
 			label(c, c.Now().Format("15:04"), 13, showWhite)
-			button("结束放映", func() { state.Ended = true })
+			button("结束放映", state.End)
 		}, layout.H(46), layout.Gap(18), layout.PadVH(0, 18), layout.Middle())
 		width := c.Size().W
 		ui.Row(c, func() {
 			current := ui.Div(c, layout.W((width-54)*.63), layout.Grow(1))
 			current.Paint(func(l *paint.List, r geom.Rect) {
+				show.media.pageRect = r
 				bounds, _ := fitShow(r, v.p)
 				l.Shadows(bounds, geom.Rad(0), []paint.Shadow{{Y: 8, Blur: 30, Color: color.NRGBA{A: 128}}})
 				paintShowFrame(l, v, state, bounds)
@@ -370,7 +410,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 				next.Paint(func(l *paint.List, r geom.Rect) {
 					if p.Next >= 0 {
 						bounds, scale := fitShow(r, v.p)
-						slidepaint.Paint(l, v.p.Slides[p.Next], v.p, scale, slidepaint.Opt{Origin: geom.Pt(bounds.X, bounds.Y), Assets: v.images})
+						slidepaint.Paint(l, state.Slides[p.Next], v.p, scale, slidepaint.Opt{Origin: geom.Pt(bounds.X, bounds.Y), Assets: v.images})
 					} else {
 						slidepaint.DrawText(l, slidepaint.TextSpan{Text: "放映结束", Origin: geom.Pt(r.X+r.W/2-26, r.Y+r.H/2), Size: 13, Color: showWhite})
 					}
@@ -392,7 +432,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 			box := ui.Row(c, func() { label(c, "全部幻灯片", 13, showWhite) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(showButton).Radius(6)
 			if buttonHit(c, box, "全部幻灯片", false, showDark).Clicked {
 				var items []widget.MenuItem
-				for i, slide := range v.p.Slides {
+				for i, slide := range state.Slides {
 					if !slide.Hidden {
 						items = append(items, widget.MenuItem{Label: fmt.Sprintf("第 %d 张", i+1), Run: func() { state.Jump(i); c.Invalidate() }})
 					}

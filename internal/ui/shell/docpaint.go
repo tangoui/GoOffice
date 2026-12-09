@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/tangoui/tango/ui"
@@ -24,6 +25,7 @@ import (
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/ui/docview"
 	"gooffice/internal/ui/layout"
+	"gooffice/internal/ui/slidepaint"
 	"gooffice/internal/ui/widget"
 )
 
@@ -43,6 +45,8 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	box.Paint(func(list *paint.List, r geom.Rect) {
 		list.Clip(r, geom.Rad(0))
 		painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale}
+		painter.pageAppearance(page, r)
+		painter.pageWatermark(page, r)
 		painter.boxes(page.Header, r.X, r.Y)
 		if len(page.Header) > 0 {
 			y := r.Y + g.scale*float32(page.Header[len(page.Header)-1].Bounds().Y+page.Header[len(page.Header)-1].Bounds().H+2)
@@ -62,12 +66,12 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 		}
 		list.Pop()
 	})
-	if v.editor == nil {
+	if v.editor == nil || v.smartArt.editor.open {
 		return
 	}
 	box.Interact(input.CursorText)
 	for _, event := range c.PointerEvents() {
-		if s.wordPointerObject(c, v, i, page, r, g, event) {
+		if s.wordSmartArtPress(c, v, page, r, g, event) || s.wordPointerObject(c, v, i, page, r, g, event) {
 			continue
 		}
 		switch event.Kind {
@@ -143,8 +147,12 @@ func (p wordPainter) boxes(boxes []layout.Box, x, y float32) {
 			}
 		case layout.TextBoxBox:
 			r := p.rect(v.Frame, x, y)
-			p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
-			p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			if v.TextBox != nil && v.TextBox.Geometry != "" {
+				p.drawWordShape(r, v.TextBox.Geometry)
+			} else {
+				p.list.Fill(r, geom.Rad(0), wordColor("ffffff", p.ink))
+				p.list.Stroke(r, geom.Rad(0), 1, wordColor("9ca3af", p.ink))
+			}
 			p.list.Clip(r, geom.Rad(0))
 			p.boxes(v.Content, r.X, r.Y)
 			p.list.Pop()
@@ -179,7 +187,9 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 		}
 		for _, span := range line.Spans {
 			run := b.Runs[span.Run]
-			if run.Object == nil {
+			if run.Equation != nil {
+				p.drawEquation(run.Equation, frame.X+float32(span.X)*p.scale, top+float32(line.Ascent)*p.scale)
+			} else if run.Object == nil {
 				if b.TOC {
 					x := frame.X + float32(span.X)*p.scale
 					for _, glyph := range span.Glyphs {
@@ -280,6 +290,20 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 		}
 	}
 	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	if run.Emphasis != "" && run.Emphasis != "none" {
+		offset := float32(0)
+		for _, glyph := range span.Glyphs {
+			advance := float32(glyph.Advance) * p.scale
+			if advance > 0 {
+				y := baseline - float32(span.SizePt)*p.scale
+				if run.Emphasis == "underDot" {
+					y = baseline + 3*p.scale
+				}
+				p.list.Fill(geom.R(x+offset+advance/2-1, y, 2, 2), geom.Rad(1), ink)
+			}
+			offset += advance
+		}
+	}
 	if run.Underline != "" && run.Underline != "none" || run.RevisionKind == "insert" {
 		wordDrawUnderline(p.list, x, baseline+1, w, run.Underline, ink)
 	}
@@ -340,11 +364,17 @@ func drawWordGlyphs(list *paint.List, span layout.Span, run layout.Run, runStart
 			continue
 		}
 		east := docEastAsian(runes[i])
+		small := run.SmallCaps && unicode.IsLower(runes[i])
 		end := i + 1
-		for end < len(runes) && runes[end] != '\t' && docEastAsian(runes[end]) == east {
+		for end < len(runes) && runes[end] != '\t' && docEastAsian(runes[end]) == east &&
+			(!run.SmallCaps || unicode.IsLower(runes[end]) == small) {
 			end++
 		}
-		shaped := text.Shape(string(runes[i:end]), docTextStyle(run.Font, span.SizePt*float64(scale), east), text.Options{NoWrap: true})
+		value, size := string(runes[i:end]), span.SizePt*float64(scale)
+		if small {
+			value, size = strings.ToUpper(value), size*.8
+		}
+		shaped := text.Shape(value, docTextStyle(run.Font, size, east), text.Options{NoWrap: true})
 		glyphs := slices.Clone(shaped.Glyphs)
 		base := span.Start + i
 		for j := range glyphs {
@@ -426,6 +456,10 @@ func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 	if p.view == nil || p.view.editor == nil || b.Image == nil {
 		return
 	}
+	if art := b.Image.SmartArt; art != nil {
+		slidepaint.PaintSmartArt(p.list, art, p.rect(b.Frame, x, y), b.Image.WidthEMU, b.Image.HeightEMU, p.view.editor.Document.SmartArtTheme())
+		return
+	}
 	if p.view.imageCache == nil {
 		p.view.imageCache = map[*docx.Image]image.Image{}
 	}
@@ -433,6 +467,13 @@ func (p wordPainter) image(b layout.ImageBox, x, y float32) {
 	if !ok {
 		data := p.view.editor.Document.ImageData(b.Image)
 		im, _, _ = image.Decode(bytes.NewReader(data))
+		if crop, ok := im.(interface {
+			SubImage(image.Rectangle) image.Image
+		}); ok && b.Image.Crop != [4]int{} {
+			if bounds := wordCropBounds(im.Bounds(), b.Image.Crop); !bounds.Empty() {
+				im = crop.SubImage(bounds)
+			}
+		}
 		p.view.imageCache[b.Image] = im
 	}
 	if im != nil {

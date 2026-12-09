@@ -7,6 +7,7 @@ import (
 	"math"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -27,6 +28,15 @@ import (
 
 type wordInsertState struct {
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
+	reference                                                                  wordCaption
+	caption                                                                    wordCaption
+	equationOpen                                                               bool
+	equationTarget                                                             *docx.Equation
+	equationInput                                                              string
+	cropOpen                                                                   bool
+	cropValues                                                                 [4]string
+	cropImage                                                                  image.Image
+	cropEdge                                                                   int
 	rows, cols                                                                 float64
 	hoverRows, hoverCols                                                       int
 	tableHeader                                                                bool
@@ -70,6 +80,8 @@ func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
 }
 
 var wordInsertCommands = map[string]string{
+	"d:ref":       "交叉引用",
+	"d:caption":   "题注",
 	"d:pagebreak": "分页", "d:table": "表格", "d:img": "图片", "d:tb": "文本框",
 	"d:hdr": "页眉页脚", "d:num": "页码", "dlg:link": "超链接", "d:eq": "公式",
 	"d:toc": "目录", "d:fn": "插入脚注", "d:en": "插入尾注",
@@ -99,7 +111,7 @@ func (s *Shell) registerWordInsert(add func(command.Command)) {
 			return true
 		}, Run: func(string) { s.wordInsertCommand(key) }})
 	}
-	add(command.Command{ID: "dimg:crop", Label: "裁剪", Stage: "M5"})
+	add(command.Command{ID: "dimg:crop", Label: "裁剪", Enabled: func() bool { return s.wordReady() && s.activeDocument().insert.image != nil }, Run: func(string) { s.wordInsertCommand("dimg:crop") }})
 }
 
 func sortedWordKeys(m map[string]string) []string {
@@ -118,6 +130,13 @@ func (s *Shell) wordInsertCommand(key string) {
 	}
 	e, p := v.editor, &v.insert
 	switch key {
+	case "d:ref":
+		p.reference = wordCaption{open: true}
+		if options := e.Document.Captions(); len(options) > 0 {
+			p.reference.text = options[0].Bookmark
+		}
+	case "d:caption":
+		p.caption = wordCaption{open: true, label: "图"}
 	case "d:pagebreak":
 		e.InsertBreak("page")
 	case "d:table":
@@ -135,9 +154,20 @@ func (s *Shell) wordInsertCommand(key string) {
 	case "d:toc":
 		e.InsertTOC(3)
 	case "d:eq":
-		p.textMode, p.textValue, p.textDialog = "公式", "", true
+		p.equationOpen, p.equationInput, p.equationTarget = true, "", e.CurrentEquation()
+		if p.equationTarget != nil {
+			p.equationInput = p.equationTarget.Linear()
+		}
 	case "dlg:link":
 		p.link, p.linkText, p.linkDialog = "", e.SelectedText(), true
+	case "dimg:crop":
+		if p.image != nil {
+			for i, edge := range p.image.Crop {
+				p.cropValues[i] = strconv.FormatFloat(float64(edge)/1000, 'f', -1, 64)
+			}
+			p.cropImage, _, _ = image.Decode(bytes.NewReader(e.Document.ImageData(p.image)))
+			p.cropEdge, p.cropOpen = -1, true
+		}
 	case "dimg:replace":
 		s.pickWordImage(v, true)
 	case "dimg:del":
@@ -171,6 +201,9 @@ func (s *Shell) setWordImageWrap(v *wordDocument, wrap string) {
 		v.insert.image = v.editor.UpdateImage(v.insert.image, func(img *docx.Image) {
 			img.Floating = wrap != "inline"
 			img.Wrap = wrap
+			if wrap == "tight" && len(img.Contour) == 0 {
+				img.Contour = wordImageContour(v.editor.Document.ImageData(img), img.Crop)
+			}
 		})
 		s.wordChanged(v)
 	}
@@ -277,17 +310,25 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 	case "页码":
 		add("页脚", func() { s.openWordHeader(v, e.SectionIndex(), true, true) })
 		add("页眉", func() { s.openWordHeader(v, e.SectionIndex(), false, true) })
+	case "形状":
+		for _, shape := range wordShapes {
+			add(shape.name, func() {
+				e.InsertInline(&docx.TextBox{Geometry: shape.geometry, WidthEMU: 120 * 12700, HeightEMU: 80 * 12700,
+					Blocks: []docx.Block{&docx.Paragraph{}}})
+			})
+		}
 	case "文本框":
 		add("横排文本框", func() { p.textMode, p.textValue, p.textDialog = "文本框", "", true })
 		add("竖排文本框", func() { p.textMode, p.textValue, p.textDialog = "竖排文本框", "", true })
 	case "公式":
-		add("插入线性公式…", func() { s.wordInsertCommand("d:eq") })
-		for _, formula := range []string{"a² + b² = c²", "S = πr²", "∑ xᵢ"} {
-			add(formula, func() {
-				e.InsertInline(&docx.Run{Text: formula, Props: docx.RunProps{FontASCII: "Cambria Math", Italic: true}})
+		for _, formula := range wordEquations {
+			add(formula.name, func() {
+				if eq, err := docx.ParseEquation(formula.input); err == nil {
+					e.InsertInline(eq)
+				}
 			})
 		}
-		items = append(items, widget.MenuItem{Label: "复杂公式编辑", Stage: "M5"})
+		add("插入新公式", func() { s.wordInsertCommand("d:eq") })
 	case "符号":
 		for _, symbol := range []string{"©", "®", "™", "§", "°", "±", "×", "÷", "≤", "≥", "→", "★", "✓", "…"} {
 			add(symbol, func() { e.Paste(symbol) })
@@ -321,6 +362,10 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 }
 
 func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
+	s.drawWordCrop(c, v)
+	s.drawWordEquation(c, v)
+	s.drawWordCaption(c, v)
+	s.drawWordReference(c, v)
 	e, p := v.editor, &v.insert
 	w := s.palette()
 	widget.Dialog(c, &widget.DialogSpec{Title: "插入表格", Width: 285, NoFooter: true, Body: func(c *ui.Context, _ int) {
@@ -416,15 +461,10 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 		ui.Column(c, func() { wordTextField(c, "内容", &p.textValue) }, uilayout.Pad(16))
 	}, OnOK: func() bool {
 		r := &docx.Run{Text: p.textValue, Props: e.CurrentFont()}
-		if p.textMode == "公式" {
-			r.Props.FontASCII, r.Props.Italic = "Cambria Math", true
-			e.InsertInline(r)
-		} else {
-			e.InsertInline(&docx.TextBox{
-				WidthEMU: 210 * 12700, HeightEMU: 55 * 12700, OffsetXEMU: 170 * 12700,
-				Vertical: p.textMode == "竖排文本框", Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
-			})
-		}
+		e.InsertInline(&docx.TextBox{
+			WidthEMU: 210 * 12700, HeightEMU: 55 * 12700, OffsetXEMU: 170 * 12700,
+			Vertical: p.textMode == "竖排文本框", Blocks: []docx.Block{&docx.Paragraph{Inlines: []docx.Inline{r}}},
+		})
 		s.wordChanged(v)
 		return true
 	}}, &p.textDialog)

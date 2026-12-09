@@ -13,7 +13,7 @@ func (s *Shell) newMenuItems() []widget.MenuItem {
 		{Label: "表格", Icon: "grid", Run: func() { s.ws.New(kind.XLS) }},
 		{Label: "演示", Icon: "layout", Run: func() { s.ws.New(kind.PPT) }},
 		{Separator: true},
-		{Label: "从模板新建…", Icon: "box", Stage: "M5"},
+		{Label: "从模板新建…", Icon: "box", Run: s.openTemplates},
 	}
 }
 
@@ -33,8 +33,11 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 				{Label: "导出为图片", Stage: stage},
 				{Label: "导出为 Markdown（给 AI）", Stage: "M1"},
 			}
+			if s.xlsReady() || s.activePPT() != nil {
+				items[0].Run, items[0].Stage = s.exportOfficePDF, ""
+			}
 			if doc.Kind == kind.PPT {
-				items = append(items, widget.MenuItem{Label: "导出为视频", Stage: "M5"})
+				items = append(items, s.pptVideoMenu())
 			}
 			return items
 		}},
@@ -43,22 +46,21 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Stage: stage},
 		{Label: "页面设置…", Icon: "margin", Stage: stage},
 		{Separator: true},
-		{Label: "历史版本", Icon: "clock", Stage: "M5"},
-		{Label: "文档加密…", Icon: "lock", Stage: "M5"},
-		{Label: "文档属性", Icon: "info", Stage: stage},
+		{Label: "历史版本", Icon: "clock", Disabled: doc.Path == "" || !s.canSaveDocument(), Run: s.openHistory},
+		{Label: "文档加密…", Icon: "lock", Disabled: !s.canProtectActive(), Run: func() { s.openDocumentProtection(false) }},
+		{Label: "文档属性", Icon: "info", Disabled: !s.canSaveDocument(), Run: s.openDocumentProperties},
 		{Separator: true},
 		{Label: "设置", Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
-		for _, i := range []int{4, 5, 8, 9, 14} {
+		for _, i := range []int{4, 5, 8, 9} {
 			items[i].Stage = ""
 		}
 		items[4].Run = func() { s.saveActivePDF(false) }
 		items[5].Run = func() { s.saveActivePDF(true) }
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
-		items[14].Run = func() { view.infoOpen = true }
 	}
 	if view := s.activeDocument(); view != nil && view.editor != nil {
 		for _, i := range []int{4, 5, 6, 8, 9, 10} {
@@ -68,7 +70,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[5].Run = func() { s.saveActiveDocument(true) }
 		items[6].Sub = func() []widget.MenuItem {
 			return []widget.MenuItem{
-				{Label: "导出为 PDF", Run: s.exportWordPDF},
+				{Label: "导出为 PDF", Run: s.exportOfficePDF},
 				{Label: "导出为 Markdown（给 AI）", Run: s.openAI},
 			}
 		}
@@ -84,7 +86,11 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 	}
 	if s.wordReady() || s.xlsReady() || s.activePPT() != nil {
 		items[6].Stage = ""
-		items[6].Sub = s.officePDFExportMenu
+	}
+	if s.activePPT() != nil {
+		items[4].Stage, items[5].Stage = "", ""
+		items[4].Run = func() { s.saveActiveDocument(false) }
+		items[5].Run = func() { s.saveActiveDocument(true) }
 	}
 
 	return items

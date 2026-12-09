@@ -236,10 +236,19 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if title == "加密" && s.activePDF() != nil {
+		widget.OpenMenu(c, title, s.pdfProtectionMenu(), geom.Pt(r.X, r.Bottom()+3))
+		return
+	}
 	if s.openPPTDropdown(c, r, title) {
 		return
 	}
 	if x := s.activeXLS(); x != nil && x.book != nil {
+		if title == "形状" {
+			x.shapeInsert = xlsShapeInsert{open: !x.shapeInsert.open, anchor: r}
+			c.Invalidate()
+			return
+		}
 		if items := s.xlsMenu(c, x, title); len(items) != 0 {
 			widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 			return

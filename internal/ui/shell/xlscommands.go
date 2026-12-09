@@ -34,10 +34,6 @@ func (s *Shell) registerXLSCommands(add func(command.Command)) {
 		if !strings.HasPrefix(action, "x:") && !strings.HasPrefix(action, "flag:x") {
 			continue
 		}
-		if action == "x:chart" {
-			add(command.Command{ID: action, Label: "图表", Stage: "M5"})
-			continue
-		}
 		add(command.Command{
 			ID: action, Label: labels[action], Shortcut: prototypeTips[labels[action]][0],
 			Enabled: s.xlsReady, Checked: func() bool {
@@ -95,6 +91,19 @@ func (x *xlsDocument) commandChecked(action string) bool {
 }
 
 func (x *xlsDocument) runCommand(action, arg string) error {
+	if handled, err := x.runXLSAdvanced(action); handled {
+		return err
+	}
+	if chartAction, ok := strings.CutPrefix(action, "x:chart:"); ok {
+		if chartAction == "more" {
+			chartAction = "column"
+		}
+		kind, err := xlsChartKind(chartAction)
+		if err != nil {
+			return err
+		}
+		return x.insertChart(kind)
+	}
 	ws, v := x.current()
 	st := x.activeStyle()
 	var patch sheet.StylePatch

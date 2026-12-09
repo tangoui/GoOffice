@@ -1,0 +1,119 @@
+package shell
+
+import (
+	"math"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/ooxml/docx"
+	wordlayout "gooffice/internal/ui/layout"
+	"gooffice/internal/ui/widget"
+)
+
+type wordWatermark struct {
+	open                            bool
+	text, color, orientation, scope string
+}
+
+func (s *Shell) wordWatermarkMenu(c *ui.Context, v *wordDocument, bounds geom.Rect) {
+	current := v.editor.Document.Watermark(v.editor.SectionIndex(), -1)
+	items := []widget.MenuItem{{Label: "预设水印", Disabled: true}}
+	for _, text := range []string{"机密", "严禁复制", "草稿", "样本", "内部资料"} {
+		items = append(items, widget.MenuItem{Label: text, Icon: "water", Checked: current.Text == text, Run: func() {
+			s.applyWordWatermark(v, -1, docx.Watermark{Text: text, Color: "1F2328", Diagonal: true})
+		}})
+	}
+	items = append(items, widget.MenuItem{Separator: true},
+		widget.MenuItem{Label: "自定义水印…", Run: func() {
+			text := current.Text
+			if text == "" {
+				text = "内部资料 请勿外传"
+			}
+			v.watermark = wordWatermark{open: true, text: text, color: "1F2328", orientation: "倾斜", scope: "整篇文档"}
+		}},
+		widget.MenuItem{Label: "删除水印", Icon: "trash", Run: func() { s.applyWordWatermark(v, -1, docx.Watermark{}) }})
+	widget.OpenMenu(c, "水印", items, geom.Pt(bounds.X, bounds.Bottom()+3))
+}
+
+func (s *Shell) applyWordWatermark(v *wordDocument, block int, value docx.Watermark) bool {
+	if v.editor.Document.Settings.ReadOnly {
+		return false
+	}
+	if err := v.editor.SetWatermark(block, value); err != nil {
+		widget.Toast(err.Error())
+		return false
+	}
+	s.wordChanged(v)
+	return true
+}
+
+func (s *Shell) drawWordWatermark(c *ui.Context, v *wordDocument) {
+	w := &v.watermark
+	widget.Dialog(c, &widget.DialogSpec{Title: "自定义水印", Width: 420, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				wordTextField(c, "文字", &w.text)
+				wordSelectField(c, "颜色", &w.color, wordOptions([]string{"E5484D", "1F2328", "2B6CF0"}, []string{"浅红", "浅灰", "浅蓝"}))
+				wordSelectField(c, "版式", &w.orientation, wordOptions([]string{"倾斜", "水平"}, nil))
+				wordSelectField(c, "应用于", &w.scope, wordOptions([]string{"整篇文档", "当前页"}, nil))
+			}, layout.Pad(16), layout.Gap(8))
+		},
+		OnOK: func() bool {
+			text := strings.TrimSpace(w.text)
+			if text == "" {
+				widget.Toast("请输入水印文字")
+				return false
+			}
+			block := -1
+			if w.scope == "当前页" {
+				if pages := v.pages(); len(pages) > 0 {
+					block = watermarkBlock(pages[min(v.page, len(pages)-1)])
+				}
+				if block < 0 {
+					widget.Toast("未找到当前页的正文段落")
+					return false
+				}
+			}
+			return s.applyWordWatermark(v, block, docx.Watermark{Text: text, Color: w.color, Diagonal: w.orientation == "倾斜"})
+		},
+	}, &w.open)
+}
+
+func watermarkBlock(page wordlayout.Page) int {
+	for _, item := range page.Body {
+		if p, ok := item.(wordlayout.ParaBox); ok && len(p.Path) == 1 && len(p.Lines) > 0 && p.Lines[0].Start == 0 {
+			return p.Path[0]
+		}
+	}
+	return -1
+}
+
+func (p wordPainter) pageWatermark(page wordlayout.Page, r geom.Rect) {
+	if p.view == nil || p.view.editor == nil {
+		return
+	}
+	w := p.view.editor.Document.Watermark(page.Section, watermarkBlock(page))
+	if w.Text == "" {
+		return
+	}
+	p.ink = wordColor(w.Color, p.ink)
+	p.ink.A = 33
+	size := min(68., float64(r.W)/float64(max(6, len([]rune(w.Text))))/float64(p.scale))
+	font := wordlayout.FontSpec{Bold: true}
+	glyphs := docShaper{}.Shape([]rune(w.Text), font, size)
+	var width float64
+	for _, g := range glyphs {
+		width += g.Advance
+	}
+	transform := geom.Translate(r.X+r.W/2, r.Y+r.H/2)
+	if w.Diagonal {
+		transform = transform.Mul(geom.Rotate(-math.Pi / 4))
+	}
+	p.list.Transform(transform)
+	drawWordGlyphs(p.list, wordlayout.Span{Run: -1, Glyphs: glyphs, SizePt: size}, wordlayout.Run{Font: font},
+		0, -float32(width)*p.scale/2, float32(size)*p.scale/3, p.scale, p.ink)
+	p.list.Pop()
+}

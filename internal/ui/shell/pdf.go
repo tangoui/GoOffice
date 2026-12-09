@@ -108,6 +108,7 @@ type pdfDocument struct {
 	advanced                 pdfAdvanced
 	appearance               pdfAppearance
 	conversion               pdfConvertView
+	ownerPassword            string
 }
 
 func (s *Shell) BindRunner(runner *ui.Runner) {

@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
+	"gooffice/internal/core/history"
 	"gooffice/internal/core/kind"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/workspace"
@@ -26,13 +27,21 @@ import (
 )
 
 type Shell struct {
-	pptDisplays  func() []screen.Display
-	pptSave      pptSaveState
-	pptLaunch    func(*pptDocument, *pptShowState)
-	pptClipboard pptClipboardState
-	reg          *command.Registry
-	ws           *workspace.Workspace
-	st           *store.Store
+	pptDisplays      func() []screen.Display
+	pptSave          pptSaveState
+	pptLaunch        func(*pptDocument, *pptShowState)
+	pptClipboard     pptClipboardState
+	reg              *command.Registry
+	ws               *workspace.Workspace
+	st               *store.Store
+	versions         *history.Store
+	history          historyDrawer
+	historyLimitText string
+	templates        templateLibrary
+	protection       documentProtection
+	properties       documentProperties
+	lockedOffice     lockedOffice
+	officePasswords  map[*workspace.Doc]string
 
 	chrome      keys.Platform
 	themeName   string
@@ -58,6 +67,7 @@ type Shell struct {
 	homeStars    bool
 	settingsOpen bool
 	settingsTab  int
+	about        aboutState
 	paletteOpen  bool
 	paletteNew   bool
 	paletteQuery string
@@ -72,6 +82,8 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		flags:       map[string]bool{"pdfSide": true, "pdfRight": true, "docSide": true, "docCmt": true, "ruler": true},
 		tabDragFrom: -1,
 	}
+	s.versions = history.New(st.DataDir())
+	s.officePasswords = make(map[*workspace.Doc]string)
 	settings := st.Settings()
 	s.SetTheme(settings.Theme)
 	switch settings.Chrome {
@@ -128,6 +140,10 @@ func (s *Shell) Draw(c *ui.Context) {
 			} else {
 				s.drawTabs(c)
 			}
+			if v, ok := doc.Payload.(*versionPreview); ok {
+				s.drawVersionPreview(c, v)
+				return
+			}
 			if x := s.activeXLS(); x != nil && x.printView.open {
 				s.drawXLSPrint(c, x)
 				return
@@ -183,6 +199,11 @@ func (s *Shell) Draw(c *ui.Context) {
 	}
 	s.drawClose(c)
 	s.drawSettings(c)
+	s.drawHistory(c)
+	s.drawTemplates(c)
+	s.drawDocumentProtection(c)
+	s.drawLockedOffice(c)
+	s.drawDocumentProperties(c)
 	s.drawMissing(c)
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
@@ -273,6 +294,8 @@ func (s *Shell) close(id string) {
 			} else {
 				s.releasePDF(d)
 				s.releaseXLS(d)
+				releaseVersionPreview(d)
+				delete(s.officePasswords, d)
 			}
 			return
 		}

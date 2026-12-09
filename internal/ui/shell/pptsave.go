@@ -18,12 +18,14 @@ import (
 )
 
 type pptSaveState struct {
+	media            pptMediaWindow
 	pick             func(string) (string, error)
 	doc              *workspace.Doc
 	open, closeAfter bool
 }
 
 func (s *Shell) bindPPTSave(app *tango.App, surface *tango.Surface) {
+	s.pptSave.media.app, s.pptSave.media.surface = app, surface
 	s.pptSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{{Name: "PowerPoint 演示文稿", Patterns: []string{"*.pptx"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
@@ -68,7 +70,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 			return false
 		}
 	}
-	if err := v.p.Save(context.Background(), path); err != nil {
+	if err := v.p.SaveWithPassword(context.Background(), path, s.officePasswords[tab]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}
@@ -76,6 +78,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 	v.origin, _ = os.Stat(path)
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
+	s.recordVersion(path)
 	if closeAfter {
 		s.finishClose(tab)
 	}

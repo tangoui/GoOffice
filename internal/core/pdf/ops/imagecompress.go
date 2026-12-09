@@ -43,7 +43,7 @@ func CompressImages(ctx context.Context, in, out string, profile CompressionProf
 	if err != nil {
 		return 0, 0, err
 	}
-	conf := pageConfig(ctx)
+	conf := pageConfigWithPassword(ctx)
 	m, err := api.ReadValidateAndOptimize(ctx, inFile, conf, nil)
 	if err != nil {
 		return 0, 0, err

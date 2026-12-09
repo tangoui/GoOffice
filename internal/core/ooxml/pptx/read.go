@@ -7,6 +7,7 @@ import (
 	"path"
 	"strings"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/ooxml/xmlx"
@@ -22,6 +23,10 @@ const (
 
 // Open reads a PowerPoint presentation without changing its source file.
 func Open(ctx context.Context, name string) (*Presentation, error) {
+	return OpenWithPassword(ctx, name, "")
+}
+
+func OpenWithPassword(ctx context.Context, name, password string) (*Presentation, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -34,7 +39,11 @@ func Open(ctx context.Context, name string) (*Presentation, error) {
 	if err != nil {
 		return nil, err
 	}
-	pkg, err := opc.OpenContext(ctx, f, info.Size())
+	reader, packageSize, err := agile.Reader(ctx, f, info.Size(), password)
+	if err != nil {
+		return nil, err
+	}
+	pkg, err := opc.OpenContext(ctx, reader, packageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -152,7 +161,7 @@ func (p *Presentation) readMaster(ctx context.Context, name string, masters map[
 		return nil, err
 	}
 	cs := root.Child(p.p, "cSld")
-	m := &Master{SlideStyle: p.slideStyle(root), Name: cs.Get("", "name"), PartName: name, Shapes: p.readShapes(cs.Child(p.p, "spTree"))}
+	m := &Master{SlideStyle: p.slideStyle(root), Name: cs.Get("", "name"), PartName: name, Shapes: p.readShapes(cs.Child(p.p, "spTree"), name)}
 	masters[name] = m
 	p.Masters = append(p.Masters, m)
 	if theme := p.related(name, "theme", ""); theme != "" {
@@ -189,7 +198,7 @@ func (p *Presentation) readLayout(ctx context.Context, name string, layouts map[
 		return nil, err
 	}
 	cs := n.Child(p.p, "cSld")
-	l := &Layout{SlideStyle: p.slideStyle(n), Name: cs.Get("", "name"), Kind: n.Get("", "type"), PartName: name, Shapes: p.readShapes(cs.Child(p.p, "spTree"))}
+	l := &Layout{SlideStyle: p.slideStyle(n), Name: cs.Get("", "name"), Kind: n.Get("", "type"), PartName: name, Shapes: p.readShapes(cs.Child(p.p, "spTree"), name)}
 	layouts[name] = l
 	p.Layouts = append(p.Layouts, l)
 	return l, nil
@@ -201,7 +210,7 @@ func (p *Presentation) readSlide(ctx context.Context, root *xmlx.Node, name stri
 		return nil, fmt.Errorf("%s: expected slide with a shape tree", name)
 	}
 	show := root.Get("", "show")
-	s := &Slide{SlideStyle: p.slideStyle(root), pres: p, part: name, root: root, Shapes: p.readShapes(tree), Hidden: show == "0" || show == "false",
+	s := &Slide{SlideStyle: p.slideStyle(root), pres: p, part: name, root: root, Shapes: p.readShapes(tree, name), Hidden: show == "0" || show == "false",
 		Transition: p.readTransition(root.Child(p.p, "transition")), Timing: p.readTiming(root.Child(p.p, "timing"))}
 	s.nextShapeID = max(1, tree.Child(p.p, "nvGrpSpPr").Child(p.p, "cNvPr").Int("", "id"))
 	walkShapes(s.Shapes, func(shape Shape) { s.nextShapeID = max(s.nextShapeID, shapeID(shape)) })

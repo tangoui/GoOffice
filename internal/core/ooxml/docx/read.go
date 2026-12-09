@@ -9,8 +9,10 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -40,6 +42,10 @@ func emptyDocument(p *opc.Package) *Document {
 
 // Open reads a Word document without modifying its source file.
 func Open(ctx context.Context, filename string) (*Document, error) {
+	return OpenWithPassword(ctx, filename, "")
+}
+
+func OpenWithPassword(ctx context.Context, filename, password string) (*Document, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -52,7 +58,11 @@ func Open(ctx context.Context, filename string) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := opc.OpenContext(ctx, file, info.Size())
+	reader, size, err := agile.Reader(ctx, file, info.Size(), password)
+	if err != nil {
+		return nil, err
+	}
+	p, err := opc.OpenContext(ctx, reader, size)
 	if err != nil {
 		return nil, err
 	}
@@ -98,6 +108,7 @@ func Open(ctx context.Context, filename string) (*Document, error) {
 		return nil, err
 	}
 	d.refreshAnchors()
+	d.readCommentThreads()
 	return d, nil
 }
 
@@ -113,6 +124,7 @@ func (d *Document) readPart(ctx context.Context, name string) (*partState, error
 
 func (d *Document) initMain(body *xmlx.Node) {
 	word := d.words.word
+	d.PageBackground = d.main.root.Child(word, "background").Get(word, "color")
 	d.Body = d.readBlocks(body, d.main, "sectPr")
 	blockEnd := 0
 	for i := range body.Children {
@@ -137,6 +149,7 @@ func (d *Document) initMain(body *xmlx.Node) {
 		replacement := d.writeBlocks(body, d.Body, "sectPr")
 		replacement = d.writeSections(&replacement)
 		replaceChild(&root, body, replacement)
+		d.writePageBackground(&root)
 		return root
 	}
 }
@@ -154,6 +167,9 @@ func (d *Document) loadRelated(part *partState, kind, id string) {
 		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
 			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val"),
 			EvenAndOddHeaders:   on(root.Child(d.words.word, "evenAndOddHeaders"), d.words.word)}
+		lock := root.Child(d.words.word, "documentProtection")
+		d.Settings.ReadOnly = flag(lock.Get(d.words.word, "enforcement"))
+		d.Settings.RestrictionPassword = lock.Get(d.words.word, "hash") != "" || lock.Get(d.words.word, "hashValue") != "" || lock.Get(d.words.word, "password") != ""
 	case "header", "footer":
 		container := d.Headers
 		if kind == "footer" {
@@ -371,11 +387,26 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 	}
 	blip := descendant(container, a, "blip")
 	id, _ := dml.BlipReference(blip, d.words.rel)
-	if id == "" {
+	graphic := container.Child(a, "graphic").Child(a, "graphicData")
+	var diagram *smartart.Diagram
+	if ref := smartart.References(graphic); ref != nil {
+		diagram = smartart.Read(d.pkg, state.part.name, d.words.rel, ref)
+	}
+	if id == "" && diagram == nil {
 		return nil
 	}
 	extent := container.Child(wp, "extent")
-	return &Image{RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+	crop := descendant(container, a, "srcRect")
+	var contour []ImagePoint
+	if polygon := descendant(container, wp, "wrapPolygon"); polygon != nil {
+		for _, point := range polygon.Children {
+			if point.Is(wp, "start") || point.Is(wp, "lineTo") {
+				contour = append(contour, ImagePoint{point.Int("", "x"), point.Int("", "y")})
+			}
+		}
+	}
+	return &Image{Contour: contour, SmartArt: diagram, RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+		Crop:       [4]int{crop.Int("", "l"), crop.Int("", "t"), crop.Int("", "r"), crop.Int("", "b")},
 		Border:     descendant(container, a, "ln") != nil,
 		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),
 		OffsetYEMU: textInt(container.Child(wp, "positionV").Child(wp, "posOffset")), state: state}

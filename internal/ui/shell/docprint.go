@@ -97,6 +97,9 @@ func wordPrintFrames(v *wordDocument, pages []int, landscape bool) []wordPrintFr
 			frame.list.Transform(geom.Translate(frame.size.W, 0).Mul(geom.Rotate(math.Pi / 2)))
 		}
 		p := wordPainter{list: &frame.list, view: v, ink: wordColor("1f2328", color.NRGBA{}), scale: 1, printing: true}
+		pageRect := geom.R(0, 0, float32(page.Size.W), float32(page.Size.H))
+		p.pageAppearance(page, pageRect)
+		p.pageWatermark(page, pageRect)
 		p.boxes(page.Header, 0, 0)
 		p.boxes(page.Body, 0, 0)
 		p.boxes(page.Footnotes, 0, 0)

@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/url"
 	"slices"
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/ooxml/xmlx"
@@ -16,6 +18,10 @@ import (
 
 // Save serializes changed parts and atomically replaces path.
 func (p *Presentation) Save(ctx context.Context, path string) error {
+	return p.SaveWithPassword(ctx, path, "")
+}
+
+func (p *Presentation) SaveWithPassword(ctx context.Context, path, password string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -23,7 +29,7 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 		return fmt.Errorf("uninitialized presentation")
 	}
 	size := p.root.Child(p.p, "sldSz")
-	if p.listDirty || p.SlideWEMU != size.Int64("", "cx") || p.SlideHEMU != size.Int64("", "cy") {
+	if p.listDirty || p.sectionsDirty || p.SlideWEMU != size.Int64("", "cx") || p.SlideHEMU != size.Int64("", "cy") {
 		if err := p.updatePart(ctx, p.main, p.writePresentation()); err != nil {
 			return err
 		}
@@ -51,7 +57,14 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 			slide.originalNotes = slide.Notes
 		}
 	}
-	return p.savePackage(ctx, path)
+	pkg, err := p.packageForSave(ctx)
+	if err != nil {
+		return err
+	}
+	if password != "" {
+		return agile.Save(ctx, path, password, func(w io.Writer) error { return pkg.SaveContext(ctx, w) })
+	}
+	return opc.SaveFileContext(ctx, path, pkg)
 }
 
 func (p *Presentation) updatePart(ctx context.Context, name string, root xmlx.Node) error {
@@ -95,6 +108,9 @@ func (p *Presentation) writePresentation() xmlx.Node {
 			dml.InsertBefore(&n, list, func(n *xmlx.Node) bool { return n.Is(p.p, "sldSz") || n.Is(p.p, "notesSz") || n.Is(p.p, "extLst") })
 		}
 	}
+	if p.sectionsDirty || (p.listDirty && len(p.sectionList()) != 0) {
+		p.writeSections(&n)
+	}
 	return n
 }
 
@@ -131,6 +147,7 @@ func (p *Presentation) writeSlide(s *Slide) xmlx.Node {
 	} else {
 		dml.RemoveChild(&n, old)
 	}
+	p.writeMediaTiming(&n, s)
 	return n
 }
 
@@ -159,10 +176,10 @@ func (p *Presentation) saveNotes(ctx context.Context, s *Slide) error {
 	var shape SpShape
 	if body == nil {
 		id := tree.Child(p.p, "nvGrpSpPr").Child(p.p, "cNvPr").Int("", "id")
-		walkShapes(p.readShapes(&tree), func(sh Shape) { id = max(id, shapeID(sh)) })
+		walkShapes(p.readShapes(&tree, s.notesPart), func(sh Shape) { id = max(id, shapeID(sh)) })
 		shape = SpShape{ID: id + 1, Name: "Notes", Placeholder: &PH{Type: "body", Index: 1}}
 	} else {
-		shape = *p.readShape(body).(*SpShape)
+		shape = *p.readShape(body, s.notesPart).(*SpShape)
 	}
 	lines := strings.Split(s.Notes, "\n")
 	if shape.Text == nil {
