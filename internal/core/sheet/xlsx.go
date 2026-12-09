@@ -187,6 +187,96 @@ type rowXML struct {
 	Cells  []cellXML `xml:"c"`
 }
 
+func (r *rowXML) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	for _, attr := range start.Attr {
+		value := strings.TrimSpace(attr.Value)
+		var err error
+		switch attr.Name.Local {
+		case "r":
+			if value != "" {
+				r.Row, err = strconv.Atoi(value)
+			}
+		case "hidden":
+			if value != "" {
+				r.Hidden, err = strconv.ParseBool(value)
+			}
+		case "ht":
+			height := 0.0
+			if value != "" {
+				height, err = strconv.ParseFloat(value, 64)
+			}
+			r.Height = &height
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return readXMLChildren(d, func(child xml.StartElement) error {
+		if child.Name.Local != "c" {
+			return d.Skip()
+		}
+		var cell cellXML
+		if err := cell.readXML(d, child); err != nil {
+			return err
+		}
+		r.Cells = append(r.Cells, cell)
+		return nil
+	})
+}
+
+func (c *cellXML) readXML(d *xml.Decoder, start xml.StartElement) error {
+	for _, attr := range start.Attr {
+		switch attr.Name.Local {
+		case "r":
+			c.Address = attr.Value
+		case "t":
+			c.Kind = attr.Value
+		case "s":
+			if value := strings.TrimSpace(attr.Value); value != "" {
+				style, err := strconv.Atoi(value)
+				if err != nil {
+					return err
+				}
+				c.Style = style
+			}
+		}
+	}
+	return readXMLChildren(d, func(child xml.StartElement) error {
+		switch child.Name.Local {
+		case "v":
+			var value string
+			if err := d.DecodeElement(&value, &child); err != nil {
+				return err
+			}
+			c.Value = value
+			return nil
+		case "is":
+			return d.DecodeElement(&c.Inline, &child)
+		case "f":
+			return d.DecodeElement(&c.Formula, &child)
+		default:
+			return d.Skip()
+		}
+	})
+}
+
+func readXMLChildren(d *xml.Decoder, handle func(xml.StartElement) error) error {
+	for {
+		token, err := d.Token()
+		if err != nil {
+			return err
+		}
+		switch node := token.(type) {
+		case xml.StartElement:
+			if err := handle(node); err != nil {
+				return err
+			}
+		case xml.EndElement:
+			return nil
+		}
+	}
+}
+
 func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s *Sheet, shared []string) error {
 	f, err := z.Open(name)
 	if err != nil {
@@ -388,6 +478,7 @@ func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string)
 				s.cells[row] = cells
 			}
 			cells[col] = cell
+			s.extendBounds(row, col)
 		}
 		col++
 	}

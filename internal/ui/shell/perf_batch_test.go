@@ -237,6 +237,7 @@ func (p *perfRun) start() {
 	}
 	reg := command.New()
 	st := New(reg, workspace.New(), settings)
+	st.BindPDFCacheWorker(func(dir string) error { return runPerfPDFWorker(p.t.Context(), dir) })
 	if *perfProbe {
 		if p.phases == nil {
 			p.phases = make(map[string][]time.Duration)

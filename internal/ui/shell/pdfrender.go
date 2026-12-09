@@ -138,7 +138,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 			d.renderer.previous[key.Page] = key
 			d.renderError = ""
 			s.readPDFGeometry(d)
-			warmPDFCache()
+			s.warmPDFCache()
 		})
 	})
 }

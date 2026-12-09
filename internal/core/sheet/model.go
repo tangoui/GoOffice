@@ -44,6 +44,8 @@ type Sheet struct {
 	guard                             *sync.RWMutex
 	name                              string
 	cells                             map[int]map[int]Cell
+	boundsRows, boundsCols            int
+	boundsValid                       bool
 	colWidths                         map[int]float64
 	rowHeights                        map[int]float64
 	hiddenRows                        map[int]bool
@@ -59,7 +61,7 @@ type Sheet struct {
 
 func newSheet(name string) *Sheet {
 	return &Sheet{
-		guard: &sync.RWMutex{}, name: name, cells: make(map[int]map[int]Cell),
+		guard: &sync.RWMutex{}, name: name, cells: make(map[int]map[int]Cell), boundsValid: true,
 		print: PrintSettings{Margins: PrintMargins{Left: .7, Right: .7, Top: .75, Bottom: .75}},
 	}
 }
@@ -83,7 +85,17 @@ func (s *Sheet) Cell(r, c int) Cell {
 // Bounds returns the extent of stored cells, including cells with style only.
 func (s *Sheet) Bounds() (rows, cols int) {
 	s.guard.RLock()
-	defer s.guard.RUnlock()
+	rows, cols, valid := s.boundsRows, s.boundsCols, s.boundsValid
+	s.guard.RUnlock()
+	if valid {
+		return rows, cols
+	}
+	s.guard.Lock()
+	defer s.guard.Unlock()
+	if s.boundsValid {
+		return s.boundsRows, s.boundsCols
+	}
+	rows, cols = 0, 0
 	for r, row := range s.cells {
 		rows = max(rows, r+1)
 		for c := range row {
@@ -96,7 +108,13 @@ func (s *Sheet) Bounds() (rows, cols int) {
 			cols = max(cols, c+1)
 		}
 	}
+	s.boundsRows, s.boundsCols, s.boundsValid = rows, cols, true
 	return rows, cols
+}
+
+func (s *Sheet) extendBounds(row, col int) {
+	s.boundsRows = max(s.boundsRows, row+1)
+	s.boundsCols = max(s.boundsCols, col+1)
 }
 
 // ColWidth returns a column width in characters.
@@ -216,6 +234,9 @@ func (s *Sheet) setCell(r, c int, cell Cell) {
 	s.invalidateConditions()
 	row := s.cells[r]
 	if cell == (Cell{}) {
+		if _, exists := row[c]; exists && (r+1 == s.boundsRows || c+1 == s.boundsCols) {
+			s.boundsValid = false
+		}
 		delete(row, c)
 		if len(row) == 0 {
 			delete(s.cells, r)
@@ -227,6 +248,7 @@ func (s *Sheet) setCell(r, c int, cell Cell) {
 		s.cells[r] = row
 	}
 	row[c] = cell
+	s.extendBounds(r, c)
 }
 
 func (s *Sheet) invalidateConditions() {

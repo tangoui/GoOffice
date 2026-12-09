@@ -83,20 +83,32 @@ func sharedPDFEngine() (engine.Engine, error) {
 	return interpreterPDFEngine()
 }
 
-var warmPDFCache = sync.OnceFunc(func() {
-	_, dir := pdfCompilationCache()
-	if dir == "" || pdfCacheWarm(dir) {
+var pdfCacheWarmup sync.Once
+
+func (s *Shell) BindPDFCacheWorker(warm func(string) error) {
+	s.pdf.cacheWorker = warm
+}
+
+func (s *Shell) warmPDFCache() {
+	warm := s.pdf.cacheWorker
+	if warm == nil {
 		return
 	}
-	time.AfterFunc(time.Second, func() {
-		start := time.Now()
-		if err := engine.WarmCompilationCache(dir); err != nil {
-			log.Printf("PDFium compilation cache warmup: %v", err)
+	pdfCacheWarmup.Do(func() {
+		_, dir := pdfCompilationCache()
+		if dir == "" || pdfCacheWarm(dir) {
 			return
 		}
-		log.Printf("PDFium compilation cache warmup: %s", time.Since(start))
+		time.AfterFunc(time.Second, func() {
+			start := time.Now()
+			if err := warm(dir); err != nil {
+				log.Printf("PDFium compilation cache warmup: %v", err)
+				return
+			}
+			log.Printf("PDFium compilation cache warmup: %s", time.Since(start))
+		})
 	})
-})
+}
 
 func pdfCacheWarm(dir string) bool {
 	warm := false
@@ -111,6 +123,7 @@ func pdfCacheWarm(dir string) bool {
 }
 
 type pdfShell struct {
+	cacheWorker                                  func(string) error
 	observe                                      perftrace.Observer
 	post                                         func(func())
 	images                                       *cache.Cache

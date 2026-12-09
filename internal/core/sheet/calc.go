@@ -159,7 +159,7 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 		s.cells[ref.Row][ref.Col] = cell
 	}
 	for _, sheet := range w.sheets {
-		sheet.spill, sheet.spillAreas = nil, nil
+		sheet.clearSpill()
 		sheet.invalidateConditions()
 		sheet.guard.Unlock()
 	}

@@ -5,6 +5,26 @@ import (
 	"testing"
 )
 
+// A repeated viewport query must observe edge changes and spill replacement.
+func TestBoundsAfterCachedRead(t *testing.T) {
+	s := newSheet("Sheet1")
+	s.setCell(2, 5, Cell{StyleID: 1})
+	s.setCell(7, 1, Cell{Value: Value{Kind: Number, Num: 1}})
+	check := func(rows, cols int) {
+		t.Helper()
+		if r, c := s.Bounds(); r != rows || c != cols {
+			t.Fatalf("bounds = %dx%d, want %dx%d", r, c, rows, cols)
+		}
+	}
+	check(8, 6)
+	s.setCell(2, 5, Cell{})
+	check(8, 2)
+	s.setSpill(15, 9, Value{Kind: Number, Num: 2})
+	check(16, 10)
+	s.clearSpill()
+	check(8, 2)
+}
+
 func TestSparseIter(t *testing.T) {
 	s := newSheet("Sheet1")
 	s.setCell(0, 0, Cell{Value: Value{Kind: Number, Num: 42}})

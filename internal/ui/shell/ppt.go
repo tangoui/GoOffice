@@ -45,6 +45,7 @@ type pptDocument struct {
 	views             map[*pptx.Slide]*slideview.View
 	images            map[string]image.Image
 	raster            pptImageRaster
+	thumbRasters      pptThumbRasters
 	thumbs            map[*pptx.Slide]image.Image
 	versions          map[*pptx.Slide]int
 	pending           map[*pptx.Slide]bool
