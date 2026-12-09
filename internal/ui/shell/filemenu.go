@@ -108,6 +108,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		}
 		items[6].Stage = ""
 	}
+	items = s.appendMacroMenu(items)
 	return items
 }
 

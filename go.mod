@@ -3,6 +3,7 @@ module gooffice
 go 1.27
 
 require (
+	github.com/dop251/goja v0.0.0-20261203221755-2444fb574d84
 	github.com/ebitengine/purego v0.11.1
 	github.com/emmansun/gmsm v0.44.0
 	github.com/go-text/typesetting v0.3.5
@@ -20,6 +21,9 @@ require (
 require (
 	github.com/Microsoft/go-winio v0.6.2 // indirect
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
+	github.com/dlclark/regexp2/v2 v2.11.0 // indirect
+	github.com/go-sourcemap/sourcemap v2.1.3+incompatible // indirect
+	github.com/google/pprof v0.0.0-20260402051712-545e8a4df936 // indirect
 	github.com/google/uuid v1.6.0 // indirect
 	github.com/hhrutter/tiff v1.0.6 // indirect
 	github.com/jolestar/go-commons-pool/v2 v2.1.2 // indirect
