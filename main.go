@@ -2,7 +2,6 @@ package main
 
 import (
 	"log"
-	"os"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
@@ -52,9 +51,9 @@ func main() {
 		s.BindWindow(app, surface)
 		s.BindRunner(runner)
 		configureStartupCapture(surface, runner)
-		if len(os.Args) > 1 {
-			openStartupPaths(ws, s, os.Args[1:])
-		}
+		app.OnOpenFiles(func(paths []string) {
+			runner.Post(func() { openStartupPaths(ws, s, paths) })
+		})
 	})
 	if err := app.Run(); err != nil {
 		log.Fatal(err)
