@@ -175,6 +175,7 @@ type cellXML struct {
 	Inline  stringXML `xml:"is"`
 	Formula *struct {
 		Kind string `xml:"t,attr"`
+		Ref  string `xml:"ref,attr"`
 		Text string `xml:",chardata"`
 	} `xml:"f"`
 }
@@ -211,6 +212,9 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 					return err
 				}
 			}
+			if err := w.loadSpillCache(s); err != nil {
+				return err
+			}
 			return w.readConditions(s, conditions)
 		}
 		if err != nil {
@@ -221,6 +225,12 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 			continue
 		}
 		switch start.Name.Local {
+		case "sparklineGroup":
+			if start.Name.Space == spreadsheetX14 {
+				if err := s.readSparklines(d, start); err != nil {
+					return err
+				}
+			}
 		case "pageMargins", "pageSetup", "pageSetUpPr", "printOptions":
 			var destination any
 			switch start.Name.Local {
@@ -357,6 +367,14 @@ func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string)
 		cell := Cell{Value: value, StyleID: item.Style}
 		if item.Formula != nil {
 			cell.Formula = strings.TrimPrefix(item.Formula.Text, "=")
+			if item.Formula.Kind == "array" && hasDynamicFormula(cell.Formula) {
+				at := Ref{Row: row, Col: col}
+				if region, err := ParseRange(item.Formula.Ref); err == nil && region.Start == at &&
+					region.End.Row >= row && region.End.Col >= col &&
+					region.End.Col-col+1 <= maxArrayCells/(region.End.Row-row+1) {
+					setIndex(&s.spillAreas, at, region)
+				}
+			}
 			if cell.Formula == "" && item.Formula.Kind == "shared" {
 				cell.Formula, err = w.file.GetCellFormula(s.name, FormatRef(Ref{Row: row, Col: col}))
 				if err != nil {

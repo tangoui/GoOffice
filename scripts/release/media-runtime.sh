@@ -190,6 +190,27 @@ if text.count(anchor) != 1:
 path.write_text(text.replace(anchor, anchor + addition))
 PYMPV
 fi
+if [[ "$platform" == windows ]]; then
+	# Current MinGW ksmedia.h uses these wave tags before mmreg.h defines them.
+	python3 - "$work/src/mpv-0.36.0/audio/out/ao_wasapi_utils.c" <<'PYWASAPI'
+from pathlib import Path
+import sys
+
+path = Path(sys.argv[1])
+source = path.read_text()
+header = "#include <ksmedia.h>\n"
+if source.count(header) != 1:
+    raise SystemExit("mpv WASAPI headers changed")
+tags = """#ifndef WAVE_FORMAT_DOLBY_AC3_SPDIF
+#define WAVE_FORMAT_DOLBY_AC3_SPDIF 0x0092
+#endif
+#ifndef WAVE_FORMAT_DTS
+#define WAVE_FORMAT_DTS 0x0008
+#endif
+"""
+path.write_text(source.replace(header, tags + header))
+PYWASAPI
+fi
 build_meson mpv-0.36.0 -Dgpl=false -Dlibmpv=true -Dcplayer=false -Dlua=disabled -Dgl=enabled \
 	-Dbuild-date=false "${mpv_options[@]}"
 grep -Eq '^[[:space:]]*#define HAVE_GPL 0$' "$work/mpv-0.36.0-build/config.h"

@@ -473,6 +473,7 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 		return true
 	})
 	list.Glyphs(geom.Point{}, v.numericGlyphs, p.Ink)
+	paintXLSSparklines(list, p, x.book, ws, g)
 	paintXLSHeaders(c, list, p, v, head, grid, scale)
 	if g.FrozenX > g.HeaderWidth {
 		xlsVLine(list, g.FrozenX, g.HeaderHeight, g.Viewport.H, p.Ink3)

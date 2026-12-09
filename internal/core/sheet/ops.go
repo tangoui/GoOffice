@@ -70,7 +70,7 @@ func (op cellEdits) Apply(w *Workbook) (Op, error) {
 	top, left, bottom, right := MaxRows, MaxCols, -1, -1
 	for _, edit := range op.edits {
 		r, c := edit.row, edit.col
-		before := s.Cell(r, c)
+		before := s.cells[r][c]
 		if before == edit.cell {
 			continue
 		}

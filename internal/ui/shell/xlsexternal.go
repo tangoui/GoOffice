@@ -1,0 +1,381 @@
+package shell
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"os"
+	"strconv"
+	"strings"
+
+	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/dialog"
+	"github.com/tangoui/tango/sys/securestore"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/i18n"
+	"gooffice/internal/core/sheet"
+	"gooffice/internal/ui/widget"
+)
+
+type xlsExternalServices struct {
+	pick     func(string) (string, error)
+	password func(string) (string, error)
+	save     func(string, string) error
+	remove   func(string) error
+}
+
+func (s *Shell) bindXLSExternalData(app *tango.App, surface *tango.Surface) {
+	s.xlsExternal = xlsExternalServices{
+		pick: func(title string) (string, error) {
+			paths, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: title})
+			if err != nil || len(paths) == 0 {
+				return "", err
+			}
+			return paths[0], nil
+		},
+		password: func(id string) (string, error) {
+			return securestore.GetString(app, "sheet-query-"+id)
+		},
+		save: func(id, password string) error {
+			return securestore.SetString(app, "sheet-query-"+id, password)
+		},
+		remove: func(id string) error {
+			return securestore.Delete(app, "sheet-query-"+id)
+		},
+	}
+}
+
+type xlsExternalData struct {
+	open, previewing                  bool
+	action, worksheet, path, target   string
+	mode, encoding, delimiter, widths string
+	preview                           [][]sheet.Cell
+	formats                           []string
+	connection                        sheet.QueryConnection
+	password, query                   string
+	bindings                          []sheet.QueryBinding
+}
+
+func (s *Shell) xlsExternalMenu(x *xlsDocument) []widget.MenuItem {
+	ws, _ := x.current()
+	commands := [][2]string{
+		{"x:text-import", i18n.T("sheet.m6.textImport")},
+		{"x:query", i18n.T("sheet.m6.databaseQuery")},
+		{"x:query-refresh", i18n.T("sheet.m6.refreshQuery")},
+	}
+	var items []widget.MenuItem
+	for _, command := range commands {
+		items = append(items, widget.MenuItem{
+			Label: command[1], Icon: "open",
+			Disabled: command[0] == "x:query-refresh" && len(x.book.Queries(ws.Name())) == 0,
+			Run: func() {
+				_, err := x.runXLSExternalData(command[0])
+				xlsToast(err)
+			},
+		})
+	}
+	return items
+}
+
+func (x *xlsDocument) runXLSExternalData(action string) (bool, error) {
+	switch action {
+	case "x:text-import", "x:query", "x:query-refresh":
+	default:
+		return false, nil
+	}
+	ws, view := x.current()
+	d := xlsExternalData{open: true, action: action, worksheet: ws.Name(), target: sheet.FormatRef(view.Active()),
+		mode: "delimited", encoding: "auto", delimiter: "auto",
+		connection: sheet.QueryConnection{Driver: sheet.QuerySQLite, TLS: true}}
+	if action == "x:query-refresh" {
+		d.bindings = x.book.Queries(ws.Name())
+		if len(d.bindings) == 0 {
+			return true, i18n.Error("sheet.m6.noQueries")
+		}
+		d.query = "0"
+	}
+	x.advanced.external = d
+	return true, nil
+}
+
+func (s *Shell) drawXLSExternalData(c *ui.Context, x *xlsDocument) {
+	d := &x.advanced.external
+	if !d.open {
+		d.password = ""
+		return
+	}
+	titles := map[string]string{"x:text-import": i18n.T("sheet.m6.textImport"),
+		"x:query": i18n.T("sheet.m6.databaseQuery"), "x:query-refresh": i18n.T("sheet.m6.refreshQuery")}
+	xlsAdvancedModal(c, &d.open, titles[d.action], 660, func() {
+		ui.Column(c, func() {
+			switch d.action {
+			case "x:text-import":
+				s.drawXLSTextImport(c, x, d, titles[d.action])
+			case "x:query":
+				s.drawXLSQuery(c, d, titles[d.action])
+			case "x:query-refresh":
+				var options []ui.Option
+				for i, binding := range d.bindings {
+					title := sheet.FormatRef(binding.At)
+					options = append(options, ui.Option{Label: title, Value: strconv.Itoa(i)})
+				}
+				s.xlsAdvancedField(c, i18n.T("sheet.m6.databaseQuery"), &d.query, options)
+			}
+		}, layout.Pad(16), layout.Gap(8))
+	}, func() error { return s.applyXLSExternalData(x, d) })
+}
+
+func (s *Shell) xlsImportFile(c *ui.Context, value *string, title, label string) {
+	ui.Row(c, func() {
+		ui.Input(c, value).A11yLabel(label).Placeholder(label).Layout(layout.Grow(1), layout.MinW(0))
+		if s.xlsExternal.pick != nil && s.xlsDialogButton(c, i18n.T("sheet.m6.browse"), false, false) {
+			filename, err := s.xlsExternal.pick(title)
+			if err != nil && !errors.Is(err, dialog.ErrCanceled) {
+				xlsToast(err)
+			}
+			if filename != "" {
+				*value = filename
+			}
+		}
+	}, layout.Gap(7), layout.Middle())
+}
+
+func (s *Shell) drawXLSTextImport(c *ui.Context, x *xlsDocument, d *xlsExternalData, title string) {
+	s.xlsImportFile(c, &d.path, title, i18n.T("sheet.m6.textFile"))
+	s.xlsAdvancedField(c, i18n.T("sheet.m6.importMode"), &d.mode, xlsOptions(
+		[]string{i18n.T("sheet.m6.delimited"), i18n.T("sheet.m6.fixedWidth")}, []string{"delimited", "fixed"}))
+	s.xlsAdvancedField(c, i18n.T("sheet.m6.encoding"), &d.encoding, append(
+		[]ui.Option{{Label: i18n.T("sheet.m6.autoDetect"), Value: "auto"}},
+		ui.Opts("UTF-8", "UTF-16LE", "UTF-16BE", "GB18030", "Big5", "Shift_JIS", "EUC-KR", "Windows-1252")...))
+	if d.mode == "fixed" {
+		s.xlsAdvancedField(c, i18n.T("sheet.m6.widths"), &d.widths, nil)
+	} else {
+		s.xlsAdvancedField(c, i18n.T("sheet.m6.delimiter"), &d.delimiter, xlsOptions(
+			[]string{i18n.T("sheet.m6.autoDetect"), i18n.T("sheet.m6.comma"), i18n.T("sheet.m6.semicolon"),
+				i18n.T("sheet.m6.tab"), i18n.T("sheet.m6.pipe"), i18n.T("sheet.m6.space")},
+			[]string{"auto", ",", ";", "\t", "|", " "}))
+	}
+	s.xlsAdvancedField(c, i18n.T("sheet.advanced.startingCell"), &d.target, nil)
+	if s.xlsDialogButton(c, i18n.T("sheet.m6.preview"), false, d.previewing || strings.TrimSpace(d.path) == "") {
+		xlsToast(s.previewXLSText(x, d))
+	}
+	if len(d.preview) > 0 {
+		s.drawXLSTextFormats(c, d)
+	}
+}
+
+func (s *Shell) drawXLSTextFormats(c *ui.Context, d *xlsExternalData) {
+	options := xlsOptions([]string{i18n.T("ribbon.toolbar.general"), i18n.T("ribbon.toolbar.text"),
+		i18n.T("ribbon.toolbar.number"), i18n.T("ribbon.toolbar.date"), i18n.T("sheet.m6.skipColumn")},
+		[]string{string(sheet.TextColumnGeneral), string(sheet.TextColumnText), string(sheet.TextColumnNumber),
+			string(sheet.TextColumnDate), string(sheet.TextColumnSkip)})
+	ui.Scroll(c, func() {
+		for col := range d.formats {
+			ui.Key(c, col, func() {
+				var samples []string
+				for _, row := range d.preview {
+					if col < len(row) {
+						samples = append(samples, xlsCellText(row[col].Value))
+					}
+				}
+				title := strings.TrimSuffix(sheet.FormatRef(sheet.Ref{Col: col}), "1")
+				ui.Row(c, func() {
+					label(c, title, 12, s.palette().Ink2).Layout(layout.W(26))
+					ui.Select(c, &d.formats[col], options).A11yLabel(i18n.T("sheet.m6.columnFormat", "column", title)).Layout(layout.W(106))
+					label(c, strings.Join(samples, " · "), 12, s.palette().Ink).Layout(layout.Grow(1), layout.MinW(0))
+				}, layout.Gap(7), layout.Middle())
+			})
+		}
+	}, layout.H(min(145, 34*float32(len(d.formats))+8)), layout.Pad(4), layout.Gap(4)).Border(1, s.palette().Line).Radius(5)
+}
+
+func (d *xlsExternalData) textOptions() (sheet.TextImportOptions, error) {
+	options := sheet.TextImportOptions{Encoding: d.encoding}
+	if d.mode == "fixed" {
+		for _, term := range strings.Split(d.widths, ",") {
+			width, err := strconv.Atoi(strings.TrimSpace(term))
+			if err != nil || width < 1 {
+				return options, i18n.Error("sheet.m6.invalidWidths")
+			}
+			options.Widths = append(options.Widths, width)
+		}
+	} else if d.delimiter != "auto" {
+		values := []rune(d.delimiter)
+		if len(values) == 1 {
+			options.Delimiter = values[0]
+		}
+	}
+	for _, format := range d.formats {
+		options.Columns = append(options.Columns, sheet.TextColumnFormat(format))
+	}
+	return options, nil
+}
+
+func xlsReadText(ctx context.Context, filename string, options sheet.TextImportOptions, limit int) ([][]sheet.Cell, error) {
+	file, err := os.Open(strings.TrimSpace(filename))
+	if err != nil {
+		return nil, i18n.Error("sheet.m6.textOpenFailed")
+	}
+	defer file.Close()
+	return sheet.ReadTextTable(ctx, file, options, limit)
+}
+
+func (s *Shell) previewXLSText(x *xlsDocument, d *xlsExternalData) error {
+	options, err := d.textOptions()
+	if err != nil {
+		return err
+	}
+	options.Columns = nil
+	filename := d.path
+	d.previewing = true
+	run := func() {
+		rows, err := xlsReadText(context.Background(), filename, options, 6)
+		finish := func() {
+			d.previewing = false
+			if x.book == nil || !d.open || d.action != "x:text-import" || d.path != filename {
+				return
+			}
+			if err != nil {
+				xlsToast(err)
+				return
+			}
+			d.preview = rows
+			width := 0
+			for _, row := range rows {
+				width = max(width, len(row))
+			}
+			previous := d.formats
+			d.formats = make([]string, width)
+			for i := range d.formats {
+				d.formats[i] = string(sheet.TextColumnGeneral)
+			}
+			copy(d.formats, previous)
+		}
+		if x.calcPost == nil {
+			finish()
+		} else {
+			x.calcPost(finish)
+		}
+	}
+	if x.calcPost == nil {
+		run()
+	} else {
+		go run()
+	}
+	return nil
+}
+
+func (s *Shell) drawXLSQuery(c *ui.Context, d *xlsExternalData, title string) {
+	conn := &d.connection
+	s.xlsAdvancedField(c, i18n.T("sheet.m6.databaseType"), &conn.Driver, xlsOptions(
+		[]string{"SQLite", "MySQL", "PostgreSQL"}, []string{sheet.QuerySQLite, sheet.QueryMySQL, sheet.QueryPostgreSQL}))
+	if conn.Driver == sheet.QuerySQLite {
+		s.xlsImportFile(c, &conn.Database, title, i18n.T("sheet.m6.databaseFile"))
+	} else {
+		s.xlsAdvancedField(c, i18n.T("sheet.m6.server"), &conn.Server, nil)
+		s.xlsAdvancedField(c, i18n.T("sheet.m6.port"), &conn.Port, nil)
+		s.xlsAdvancedField(c, i18n.T("sheet.m6.database"), &conn.Database, nil)
+		s.xlsAdvancedField(c, i18n.T("sheet.m6.user"), &conn.User, nil)
+		ui.Input(c, &d.password).Password().Placeholder(i18n.T("sheet.m6.password")).A11yLabel(i18n.T("sheet.m6.password"))
+		ui.Checkbox(c, i18n.T("sheet.m6.tls"), &conn.TLS)
+	}
+	sql := i18n.T("sheet.m6.sql")
+	ui.TextArea(c, &conn.Statement).Placeholder(sql).A11yLabel(sql).Layout(layout.H(86))
+	s.xlsAdvancedField(c, i18n.T("sheet.advanced.startingCell"), &d.target, nil)
+}
+
+func (s *Shell) applyXLSExternalData(x *xlsDocument, d *xlsExternalData) error {
+	if x.calculating {
+		return i18n.Error("sheet.recalculatingTryAgainInAMoment")
+	}
+	ws := x.book.Sheet(d.worksheet)
+	if ws == nil || ws.Protected() {
+		return i18n.Error("sheet.m6.protected")
+	}
+	at, atErr := sheet.ParseRef(strings.TrimSpace(d.target))
+	valid := atErr == nil && (at.Sheet == "" || strings.EqualFold(at.Sheet, ws.Name()))
+	if d.action == "x:text-import" {
+		opts, err := d.textOptions()
+		if err != nil {
+			return err
+		}
+		if !valid {
+			return i18n.Error("sheet.m6.invalidRange")
+		}
+		filename, target := d.path, ws.Name()
+		return x.runXLSSheetWork(func(ctx context.Context) ([]sheet.Op, error) {
+			rows, err := xlsReadText(ctx, filename, opts, 0)
+			if err != nil || len(rows) == 0 {
+				return nil, err
+			}
+			ops := []sheet.Op{sheet.SetCells{Sheet: target, At: at, Cells: rows}}
+			column := at.Col
+			for _, format := range opts.Columns {
+				if format == sheet.TextColumnSkip {
+					continue
+				}
+				if format == sheet.TextColumnDate {
+					region := xlsRange(at.Row, column, at.Row+len(rows)-1, column)
+					ops = append(ops, sheet.SetStyle{Sheet: target, Rng: region,
+						Patch: sheet.StylePatch{NumFmt: xlsPtr("yyyy-mm-dd")}})
+				}
+				column++
+			}
+			return ops, nil
+		})
+	}
+	conn, password, workbook := d.connection, d.password, ws.Name()
+	d.password = ""
+	storeDir := s.st.DataDir()
+	if d.action == "x:query-refresh" {
+		index, err := strconv.Atoi(d.query)
+		if err != nil || index < 0 || index >= len(d.bindings) {
+			return i18n.Error("sheet.m6.noQueries")
+		}
+		binding := d.bindings[index]
+		return x.runXLSSheetWork(func(ctx context.Context) ([]sheet.Op, error) {
+			connection, err := sheet.LoadQueryConnection(storeDir, binding.ID)
+			if err != nil {
+				return nil, err
+			}
+			password := ""
+			if connection.Driver != sheet.QuerySQLite && s.xlsExternal.password != nil {
+				password, err = s.xlsExternal.password(binding.ID)
+				if err != nil && !errors.Is(err, securestore.ErrNotFound) {
+					return nil, i18n.Error("sheet.m6.keychainFailed")
+				}
+			}
+			rows, err := connection.Query(ctx, password)
+			return []sheet.Op{sheet.WriteQuery{Sheet: workbook, Binding: binding, Rows: rows}}, err
+		})
+	}
+	if !valid {
+		return i18n.Error("sheet.m6.invalidRange")
+	}
+	var random [16]byte
+	if _, err := rand.Read(random[:]); err != nil {
+		return i18n.Error("sheet.m6.queryStoreFailed")
+	}
+	binding := sheet.QueryBinding{ID: hex.EncodeToString(random[:]), At: at}
+	return x.runXLSSheetWork(func(ctx context.Context) ([]sheet.Op, error) {
+		rows, err := conn.Query(ctx, password)
+		if err != nil {
+			return nil, err
+		}
+		if password != "" && conn.Driver != sheet.QuerySQLite {
+			if s.xlsExternal.save == nil || s.xlsExternal.save(binding.ID, password) != nil {
+				return nil, i18n.Error("sheet.m6.keychainFailed")
+			}
+		}
+		if err := sheet.SaveQueryConnection(storeDir, binding.ID, conn); err != nil {
+			if s.xlsExternal.remove != nil && password != "" && conn.Driver != sheet.QuerySQLite {
+				_ = s.xlsExternal.remove(binding.ID)
+			}
+			return nil, err
+		}
+		return []sheet.Op{sheet.WriteQuery{Sheet: workbook, Binding: binding, Rows: rows}}, nil
+	})
+}
