@@ -162,7 +162,7 @@ func (s *Shell) drawPalette(c *ui.Context) {
 // the ribbon button with the same action.
 var paletteCommandIcons = map[string]string{
 	"save": "save", "saveas": "saveas", "print": "print", "undo": "undo", "redo": "redo",
-	"ai": "ai", "share": "share", "open": "open", "settings": "gear", "close": "close",
+	"ai": "ai", "share": "share", "open": "open", "settings": "gear", "checkupdate": "info", "close": "close",
 	"new": "new", "theme": "moon", "find": "find", "fr:find": "find", "fr:replace": "find",
 	"fr:goto": "find", "pd:dual": "side", "pd:read": "read", "pd:export": "extract",
 	"zoomto": "fit", "sign": "sign", "stamp": "stamp", "brush": "brush", "palette": "cmd",

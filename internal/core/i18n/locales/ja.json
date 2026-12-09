@@ -50,6 +50,7 @@
   "about.downloadAndRestart": "ダウンロードして再起動",
   "about.downloadingUpdate": "更新をダウンロードしています…",
   "about.fullLicenseText": "ライセンス全文",
+  "about.installFromAbout": "。「設定 › バージョン情報」からインストールできます",
   "about.license": "ライセンス",
   "about.newVersionAvailable": "新しいバージョンが見つかりました： ",
   "about.openSourceLibrariesForPdfRenderingSpreadsheetFile": "PDF の描画や表計算ファイルの読み書きなどに使用するオープンソース ライブラリ",

@@ -20,6 +20,9 @@ import (
 	"gooffice/internal/ui/widget"
 )
 
+// aboutSettingsTab 是 settingSections 里「关于」的下标（检查更新在那里）。
+const aboutSettingsTab = 5
+
 var settingSections = i18n.ByLocale(func() [][2]string {
 	return [][2]string{{i18n.T("ribbon.toolbar.general"), "gear"}, {i18n.T("settings.appearance"), "moon"}, {i18n.T("settings.saveBackup"), "save"}, {i18n.T("word.review.edit"), "text"}, {i18n.T("settings.keyboardShortcuts"), "cmd"}, {i18n.T("settings.about"), "info"}, {i18n.T("m6d.translation"), "conv"}, {i18n.T("m6d.screenRecord"), "video"}}
 })

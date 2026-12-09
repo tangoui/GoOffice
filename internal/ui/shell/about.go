@@ -98,7 +98,11 @@ func (s *Shell) checkForUpdates(manual bool) {
 					a.status += i18n.T("about.useYourSystemPackageManagerToUpdate")
 				}
 			}
-			if manual || release != nil {
+			switch {
+			case !manual && release != nil && update.CanInstall(release.Format, runtime.GOOS, os.Getenv("APPIMAGE")):
+				// 自动检查时设置窗口没开，告诉用户去哪里安装。
+				widget.Toast(a.status + i18n.T("about.installFromAbout"))
+			case manual || release != nil:
 				widget.Toast(a.status)
 			}
 		})

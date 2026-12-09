@@ -50,6 +50,7 @@
   "about.downloadAndRestart": "下载并重启",
   "about.downloadingUpdate": "正在下载更新…",
   "about.fullLicenseText": "许可证全文",
+  "about.installFromAbout": "，可在「设置 › 关于」中安装",
   "about.license": "许可证",
   "about.newVersionAvailable": "发现新版本 ",
   "about.openSourceLibrariesForPdfRenderingSpreadsheetFile": "PDF 渲染、表格读写等开源库",

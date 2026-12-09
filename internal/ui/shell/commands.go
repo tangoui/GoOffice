@@ -26,6 +26,10 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "share", Label: i18n.T("shell.commands.share"), Enabled: s.canShare, Run: func(string) { s.shareActive() }})
 	add(command.Command{ID: "open", Label: i18n.T("shell.commands.open"), Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
 	add(command.Command{ID: "settings", Label: i18n.T("shell.commands.settings"), Shortcut: "⌘,", Keywords: i18n.T("shell.commands.preferencesAppearance"), Run: func(string) { s.openSettings(0) }})
+	add(command.Command{ID: "checkupdate", Label: i18n.T("about.checkForUpdates"), Keywords: "update upgrade", Run: func(string) {
+		s.openSettings(aboutSettingsTab)
+		s.checkForUpdates(true)
+	}})
 	add(command.Command{ID: "close", Label: i18n.T("shell.commands.close"), Shortcut: "⌘W", Run: func(string) { s.close(s.ws.Active().ID) }})
 	add(command.Command{ID: "new", Label: i18n.T("shell.commands.wordDocument"), Shortcut: "⌘N", Keywords: i18n.T("shell.commands.new"), Run: func(string) { s.ws.New(kind.DOC) }})
 	add(command.Command{ID: "palette", Label: i18n.T("shell.commands.findACommand"), Shortcut: "⌘K", Run: func(string) { s.openPalette() }})

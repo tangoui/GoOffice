@@ -50,6 +50,7 @@
   "about.downloadAndRestart": "Download and Restart",
   "about.downloadingUpdate": "Downloading update…",
   "about.fullLicenseText": "Full License Text",
+  "about.installFromAbout": " — install it from Settings › About",
   "about.license": "License",
   "about.newVersionAvailable": "New version available ",
   "about.openSourceLibrariesForPdfRenderingSpreadsheetFile": "Open-source libraries for PDF rendering, spreadsheet file I/O, and more",
