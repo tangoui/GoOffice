@@ -3,6 +3,7 @@ package shell
 import (
 	"image/color"
 	"math"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -25,7 +26,7 @@ func (s *Shell) drawTabs(c *ui.Context) {
 	docs := s.ws.Docs()
 	frame, _ := c.Window().(ui.WindowFrame)
 	ui.Column(c, func() {
-		ui.Row(c, func() {
+		bar := ui.Row(c, func() {
 			if s.chrome == keys.Mac {
 				s.windowControls(c, frame)
 			}
@@ -66,6 +67,7 @@ func (s *Shell) drawTabs(c *ui.Context) {
 				s.windowControls(c, frame)
 			}
 		}, layout.H(theme.TabBarHeight-1), layout.PadVH(0, 8), layout.Middle(), layout.Gap(2))
+		s.tabBarDrag(bar.Interact(input.CursorDefault), frame)
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 	}, layout.H(theme.TabBarHeight), layout.Shrink(0)).Bg(p.Panel2)
 }
@@ -186,18 +188,38 @@ func (s *Shell) tabMenu(c *ui.Context, i int, d *workspace.Doc) []widget.MenuIte
 	}
 }
 
+// toggleMaximize maximizes a normal window and restores a maximized or
+// fullscreen one.
+func toggleMaximize(frame ui.WindowFrame) {
+	if frame == nil {
+		return
+	}
+	state := ui.WindowMaximized
+	if frame.FrameInfo().State == ui.WindowMaximized || frame.FrameInfo().State == ui.WindowFullscreen {
+		state = ui.WindowNormal
+	}
+	frame.SetWindowState(state)
+}
+
+// tabBarDrag makes the blank part of the tab bar act like a title bar: a
+// press moves the window and a double click maximizes or restores it.
+func (s *Shell) tabBarDrag(ia ui.Interaction, frame ui.WindowFrame) {
+	if !ia.PressedNow || frame == nil {
+		return
+	}
+	now := time.Now()
+	if !s.tabBarPressAt.IsZero() && now.Sub(s.tabBarPressAt) < 450*time.Millisecond {
+		s.tabBarPressAt = time.Time{}
+		toggleMaximize(frame)
+		return
+	}
+	s.tabBarPressAt = now
+	frame.StartWindowMove()
+}
+
 func (s *Shell) windowControls(c *ui.Context, frame ui.WindowFrame) {
 	p := s.palette()
-	toggle := func() {
-		if frame == nil {
-			return
-		}
-		state := ui.WindowMaximized
-		if frame.FrameInfo().State == ui.WindowMaximized || frame.FrameInfo().State == ui.WindowFullscreen {
-			state = ui.WindowNormal
-		}
-		frame.SetWindowState(state)
-	}
+	toggle := func() { toggleMaximize(frame) }
 	closeWindow := func() {
 		if frame != nil {
 			frame.CloseWindow()

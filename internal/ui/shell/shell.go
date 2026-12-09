@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/go-text/typesetting/segmenter"
 	"github.com/tangoui/tango/sys/screen"
@@ -58,6 +59,7 @@ type Shell struct {
 	flags               map[string]bool
 	tabTitles           map[string]string
 	tabDragFrom         int
+	tabBarPressAt       time.Time
 	lastWidth           float32
 	closeDoc            *workspace.Doc
 	diagramOutput       func(title, name, ext string) (string, error)
