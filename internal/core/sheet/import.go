@@ -1,7 +1,10 @@
 package sheet
 
 import (
+	"bytes"
 	"fmt"
+	"image"
+	"io"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -53,3 +56,31 @@ func (w *Workbook) ImportStyle(s Style) (int, error) {
 
 // MarkSaved records that another format adapter has saved the current revision.
 func (w *Workbook) MarkSaved() { w.history.saved = w.history.revision }
+
+// ImportPicture places a picture as part of loading a worksheet.
+func (w *Workbook) ImportPicture(s *Sheet, position Ref, data []byte, x, y, width, height float64) error {
+	if !position.Valid() {
+		return fmt.Errorf("picture coordinates outside worksheet")
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 16000 || cfg.Height > 16000 {
+		return fmt.Errorf("无法读取图片或图片尺寸过大")
+	}
+	if width <= 0 {
+		width = float64(cfg.Width)
+	}
+	if height <= 0 {
+		height = float64(cfg.Height)
+	}
+	return w.file.AddPictureFromBytes(s.Name(), FormatRef(position), &excelize.Picture{
+		Extension: "." + format, File: data, Format: &excelize.GraphicOptions{
+			OffsetX: int(x), OffsetY: int(y), ScaleX: width / float64(cfg.Width), ScaleY: height / float64(cfg.Height),
+		},
+	})
+}
+
+// FinishDrawingImport exposes drawing XML to the workbook's page renderer.
+func (w *Workbook) FinishDrawingImport() error {
+	_, err := w.file.WriteTo(io.Discard)
+	return err
+}

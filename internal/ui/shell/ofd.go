@@ -9,6 +9,8 @@ import (
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/sys/dialog"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
@@ -172,4 +174,30 @@ func ofdStatus(doc *ofd.Document) string {
 	default:
 		return fmt.Sprintf("OFD · 只读 · %d 个电子签章完整性通过", valid)
 	}
+}
+
+func (s *Shell) drawOFDSignatures(c *ui.Context, doc *ofd.Document) {
+	signatures := doc.Signatures()
+	if len(signatures) == 0 {
+		return
+	}
+	p := s.palette()
+	label(c, "电子签章", 11.5, p.Ink3).Layout(layout.PadSE(10, 12, 12))
+	ui.Scroll(c, func() {
+		for i, sign := range signatures {
+			name := sign.Signer
+			if name == "" {
+				name = fmt.Sprintf("签章 %d", i+1)
+			}
+			status := "暂无法验证"
+			switch sign.Status {
+			case ofd.SignatureValid:
+				status = "签名与文件摘要一致"
+			case ofd.SignatureInvalid:
+				status = "完整性校验失败"
+			}
+			label(c, name, 12, p.Ink).Ellipsis()
+			label(c, status, 11.5, p.Ink3).Ellipsis()
+		}
+	}, layout.PadVH(8, 12), layout.Gap(5), layout.Grow(1), layout.MinH(0))
 }

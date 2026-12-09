@@ -65,6 +65,7 @@ func (a *archive) workbook(ctx context.Context) (*sheet.Workbook, error) {
 	}()
 	styles := map[string]int{}
 	budget := 1_000_000
+	importedPictures := false
 	for index, table := range body.Elements(tableNS, "table") {
 		name := table.Get(tableNS, "name")
 		if name == "" {
@@ -73,6 +74,12 @@ func (a *archive) workbook(ctx context.Context) (*sheet.Workbook, error) {
 		ws, err := book.ImportSheet(name, index == 0)
 		if err != nil {
 			return nil, err
+		}
+		for _, frame := range table.Child(tableNS, "shapes").Elements(draw, "frame") {
+			importedPictures = true
+			if err := a.importSheetPicture(book, ws, frame, sheet.Ref{}, false); err != nil {
+				return nil, err
+			}
 		}
 		row := 0
 		for _, r := range rows(table) {
@@ -89,6 +96,12 @@ func (a *archive) workbook(ctx context.Context) (*sheet.Workbook, error) {
 				}
 				ncols := repeat(n, "number-columns-repeated", sheet.MaxCols)
 				if n.Is(tableNS, "table-cell") {
+					for _, frame := range n.Elements(draw, "frame") {
+						importedPictures = true
+						if err := a.importSheetPicture(book, ws, frame, sheet.Ref{Row: row, Col: col}, true); err != nil {
+							return nil, err
+						}
+					}
 					cell, err := a.readCell(n, book, styles)
 					if err != nil {
 						return nil, err
@@ -128,6 +141,11 @@ func (a *archive) workbook(ctx context.Context) (*sheet.Workbook, error) {
 				}
 			}
 			row = min(sheet.MaxRows, row+count)
+		}
+	}
+	if importedPictures {
+		if err := book.FinishDrawingImport(); err != nil {
+			return nil, err
 		}
 	}
 	success = true
@@ -213,6 +231,7 @@ func SaveSheet(ctx context.Context, name string, book *sheet.Workbook) error {
 			return err
 		}
 		o.body.WriteString("<table:table" + attr("table:name", ws.Name()) + ">")
+		o.writeSheetPictures(book, ws)
 		row, col := -1, 0
 		all := sheet.Range{End: sheet.Ref{Row: sheet.MaxRows - 1, Col: sheet.MaxCols - 1}}
 		ws.IterStyled(all, func(r, c int, cell sheet.Cell) bool {

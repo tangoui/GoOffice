@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/xml"
 	"fmt"
+	"hash/crc32"
 	"io"
 	"math"
 	"net/url"
@@ -228,7 +229,16 @@ func (o *output) save(ctx context.Context, name, kind, master string) error {
 			_, err = w.Write(data)
 			return err
 		}
-		if err := write("mimetype", zip.Store, []byte(mime)); err != nil {
+		// ODF type detection reads the leading local header directly.
+		// Write the stored MIME entry with the CRC and lengths in that header.
+		entry, err := z.CreateRaw(&zip.FileHeader{
+			Name: "mimetype", Method: zip.Store, CRC32: crc32.ChecksumIEEE([]byte(mime)),
+			CompressedSize64: uint64(len(mime)), UncompressedSize64: uint64(len(mime)),
+		})
+		if err != nil {
+			return err
+		}
+		if _, err := io.WriteString(entry, mime); err != nil {
 			return err
 		}
 		for _, member := range []struct{ name, data string }{

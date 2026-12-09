@@ -4,6 +4,10 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"encoding/binary"
+	"image"
+	"image/color"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -141,4 +145,52 @@ func FuzzOdfRead(f *testing.F) {
 			_, _ = pkg.presentation()
 		}
 	})
+}
+
+func TestOdsPicturesRoundTrip(t *testing.T) {
+	var imageBytes bytes.Buffer
+	picture := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	picture.SetRGBA(0, 0, color.RGBA{R: 255, A: 255})
+	if err := png.Encode(&imageBytes, picture); err != nil {
+		t.Fatal(err)
+	}
+	book := sheet.NewWorkbook()
+	defer book.Close()
+	if err := book.Do(sheet.InsertSheetPicture{Sheet: "Sheet1", At: sheet.Ref{Row: 2, Col: 1}, Data: imageBytes.Bytes()}); err != nil {
+		t.Fatal(err)
+	}
+	if got := len(book.DrawingObjects("Sheet1")); got != 1 {
+		t.Fatalf("source workbook has %d drawings", got)
+	}
+	path := filepath.Join(t.TempDir(), "drawing.ods")
+	if err := SaveSheet(t.Context(), path, book); err != nil {
+		t.Fatal(err)
+	}
+	got, err := OpenSheet(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer got.Close()
+	drawings := got.DrawingObjects("Sheet1")
+	if len(drawings) != 1 || drawings[0].Anchor.Row != 2 || drawings[0].Anchor.Col != 1 || !bytes.Equal(drawings[0].Picture, imageBytes.Bytes()) {
+		t.Fatalf("read back %d worksheet drawings", len(drawings))
+	}
+}
+
+func TestOdfMimetypeIsReadableFromLocalHeader(t *testing.T) {
+	target := filepath.Join(t.TempDir(), "packaged.odt")
+	if err := SaveText(t.Context(), target, docx.New()); err != nil {
+		t.Fatal(err)
+	}
+	data, err := os.ReadFile(target)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const mime = "application/vnd.oasis.opendocument.text"
+	if len(data) < 38+len(mime) || binary.LittleEndian.Uint16(data[6:8])&8 != 0 ||
+		binary.LittleEndian.Uint16(data[8:10]) != zip.Store ||
+		binary.LittleEndian.Uint32(data[18:22]) != uint32(len(mime)) ||
+		binary.LittleEndian.Uint16(data[28:30]) != 0 || string(data[30:38+len(mime)]) != "mimetype"+mime {
+		t.Fatal("mimetype is not the first stored entry with its size in the local ZIP header")
+	}
 }

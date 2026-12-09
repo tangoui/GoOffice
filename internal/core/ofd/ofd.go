@@ -67,6 +67,7 @@ type resources struct {
 }
 
 type parser struct {
+	readStamps   bool
 	doc          *Document
 	ctx          context.Context
 	left         int
@@ -90,7 +91,7 @@ func OpenContext(ctx context.Context, name string) (*Document, error) {
 		}
 		return nil, err
 	}
-	doc, err := read(ctx, f, info.Size())
+	doc, err := read(ctx, f, info.Size(), true)
 	if err != nil {
 		f.Close()
 		return nil, err
@@ -100,16 +101,16 @@ func OpenContext(ctx context.Context, name string) (*Document, error) {
 }
 
 func Read(data []byte) (*Document, error) {
-	return read(context.Background(), bytes.NewReader(data), int64(len(data)))
+	return read(context.Background(), bytes.NewReader(data), int64(len(data)), true)
 }
 
-func read(ctx context.Context, r io.ReaderAt, size int64) (*Document, error) {
+func read(ctx context.Context, r io.ReaderAt, size int64, readStamps bool) (*Document, error) {
 	container, err := formatio.OpenArchive(r, size)
 	if err != nil {
 		return nil, err
 	}
 	doc := &Document{archive: container}
-	p := parser{doc: doc, ctx: ctx, left: 1_000_000}
+	p := parser{doc: doc, ctx: ctx, left: 1_000_000, readStamps: readStamps}
 	root, err := p.xml("OFD.xml")
 	if err != nil {
 		return nil, err
@@ -255,7 +256,7 @@ func (p *parser) readBody(body *xmlx.Node) error {
 			return err
 		}
 	}
-	if f := location("OFD.xml", elementText(body, "Signatures")); f != "" {
+	if f := location("OFD.xml", elementText(body, "Signatures")); p.readStamps && f != "" {
 		p.readSignatures(f, ids)
 	}
 	if p.left <= 0 {

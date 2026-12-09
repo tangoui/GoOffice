@@ -422,6 +422,10 @@ func (s *Shell) drawPDFInfo(c *ui.Context, view *pdfDocument, width float32) {
 				}, layout.Gap(8), layout.Middle())
 			}
 		}, layout.PadVH(8, 12), layout.Gap(8))
+		if view.fixed != nil {
+			s.drawOFDSignatures(c, view.fixed)
+			return
+		}
 		ui.Column(c, func() {
 			ui.Text(c, "点页面上的高亮、下划线或便签，这里会显示颜色和评论。选“高亮”后拖选文字即可加高亮。").Size(12.5).Color(p.Ink2).LineHeight(18).
 				Layout(layout.W(width - 45))

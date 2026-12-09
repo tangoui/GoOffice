@@ -98,6 +98,10 @@ type discardFontLogs struct{}
 func (discardFontLogs) Printf(string, ...interface{}) {}
 
 func (d *Document) Render(ctx context.Context, i int, scale float64, opt engine.RenderOpt) (*image.RGBA, error) {
+	return d.render(ctx, i, scale, opt, false)
+}
+
+func (d *Document) render(ctx context.Context, i int, scale float64, opt engine.RenderOpt, transparent bool) (*image.RGBA, error) {
 	w, h := d.PageSize(i)
 	if w == 0 || h == 0 {
 		return nil, engine.ErrPage
@@ -108,7 +112,7 @@ func (d *Document) Render(ctx context.Context, i int, scale float64, opt engine.
 	}
 	out := image.NewRGBA(image.Rect(0, 0, size.X, size.Y))
 	bg := opt.Background
-	if bg.A == 0 {
+	if bg.A == 0 && !transparent {
 		bg = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
 	}
 	draw.Draw(out, out.Bounds(), image.NewUniform(bg), image.Point{}, draw.Src)
@@ -145,7 +149,7 @@ func (d *Document) Render(ctx context.Context, i int, scale float64, opt engine.
 					fillPath(out, strokeOutline(obj.path, obj.lineWidth), transform, withAlpha(obj.stroke, obj.alpha))
 				}
 			case obj.image != "" || obj.imageData != nil:
-				d.drawImage(out, obj, transform)
+				d.drawImage(ctx, out, obj, transform)
 			}
 		}
 	}
@@ -193,7 +197,7 @@ func withAlpha(c color.NRGBA, a uint8) color.NRGBA {
 	return c
 }
 
-func (d *Document) drawImage(dst *image.RGBA, obj object, transform matrix) {
+func (d *Document) drawImage(ctx context.Context, dst *image.RGBA, obj object, transform matrix) {
 	data := obj.imageData
 	if data == nil {
 		var err error
@@ -203,6 +207,13 @@ func (d *Document) drawImage(dst *image.RGBA, obj object, transform matrix) {
 		}
 	}
 	src, err := decodeImage(data)
+	if err != nil && obj.imageData != nil && len(data) <= 8<<20 && bytes.HasPrefix(data, []byte("PK\x03\x04")) {
+		// A seal picture can itself be a one-page OFD. Nested signatures
+		// are skipped so a seal cannot create recursive rendering work.
+		if seal, openErr := read(ctx, bytes.NewReader(data), int64(len(data)), false); openErr == nil {
+			src, err = seal.render(ctx, 0, 1, engine.RenderOpt{MaxPixels: 1_000_000}, true)
+		}
+	}
 	if err != nil {
 		return
 	}

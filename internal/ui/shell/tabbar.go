@@ -87,7 +87,7 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 			label(c, doc.Title, 12.8, ink).Weight(text.Weight(600))
 			return
 		}
-		s.drawBadge(c, doc.Kind, 21, 18, 8.96)
+		s.drawDocumentBadge(c, doc.Kind, doc.Path, 21, 18, 8.96)
 		titleWidth := width - 12 - 21 - 21 - 6 - 7*2
 		if doc.Dirty {
 			titleWidth -= 13
@@ -150,12 +150,20 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 // prototype's .ft (min-width plus 2px side padding), the chip grows to fit
 // its bold label so "DOC"/"PDF" never spill over the neighbouring text.
 func (s *Shell) drawBadge(c *ui.Context, k kind.Kind, w, h, size float32) {
+	s.drawDocumentBadge(c, k, "", w, h, size)
+}
+
+func (s *Shell) drawDocumentBadge(c *ui.Context, k kind.Kind, path string, w, h, size float32) {
+	badge := k.Badge()
+	if k == kind.PDF && extension(path) == ".ofd" {
+		badge = "OFD"
+	}
 	style, options := c.TextStyle(size, text.Weight(700)), c.TextOpts(text.Options{NoWrap: true})
-	if need := float32(math.Ceil(float64(text.Measure(k.Badge(), style, options).W))) + 4; need > w {
+	if need := float32(math.Ceil(float64(text.Measure(badge, style, options).W))) + 4; need > w {
 		w = need
 	}
 	ui.Row(c, func() {
-		label(c, k.Badge(), size, color.NRGBA{R: 255, G: 255, B: 255, A: 255}).Weight(text.Weight(700))
+		label(c, badge, size, color.NRGBA{R: 255, G: 255, B: 255, A: 255}).Weight(text.Weight(700))
 	}, layout.Size(w, h), layout.Center(), layout.Middle(), layout.Shrink(0)).
 		Bg(s.palette().Kind(k)).Radius(4)
 }

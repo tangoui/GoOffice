@@ -163,3 +163,21 @@ func FuzzOfdRead(f *testing.F) {
 		}
 	})
 }
+
+func TestEmbeddedOfdSealAppearance(t *testing.T) {
+	doc, err := Read(testOfd(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	doc.pages[0].seals = []object{{
+		imageData: testOfd(t), transform: translation(55, 10), bounds: box{w: 40, h: 32}, alpha: 255,
+	}}
+	raster, err := doc.Render(t.Context(), 0, 1, engine.RenderOpt{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := raster.RGBAAt(176, 44); got.R != 255 || got.G > 32 || got.B > 32 {
+		t.Fatalf("rendered embedded seal pixel = %v", got)
+	}
+}
