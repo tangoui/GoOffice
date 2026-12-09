@@ -34,6 +34,10 @@ type wordPrintFrame struct {
 }
 
 func (s *Shell) printActiveDocument() {
+	if v := s.activePPT(); v != nil {
+		v.print = pptPrintState{open: true, handout: 1}
+		return
+	}
 	if v := s.activeDocument(); v != nil && v.editor != nil {
 		v.print = pdfPrintView{open: true, rangeMode: "全部页面", copies: "1", images: map[int]*image.RGBA{}, pending: map[int]bool{}}
 	} else if v := s.activePDF(); v != nil {

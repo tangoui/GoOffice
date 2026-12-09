@@ -19,6 +19,7 @@ import (
 	"gooffice/internal/kind"
 	"gooffice/internal/pdf/atomicfile"
 	"gooffice/internal/pdf/engine"
+	"gooffice/internal/slidepaint"
 	"gooffice/internal/widget"
 )
 
@@ -29,12 +30,20 @@ type aiView struct {
 	cancel                context.CancelFunc
 	preview               *image.RGBA
 	word                  *wordDocument
+	ppt                   *pptDocument
 }
 
 func (s *Shell) openAI() {
 	tab := s.ws.Active()
 	path := tab.Path
 	s.pdf.ai.word = nil
+	s.pdf.ai.ppt = s.activePPT()
+	if s.pdf.ai.ppt != nil {
+		if path == "" {
+			path = pptName(tab.Title)
+		}
+		s.pdf.ai.path = path
+	}
 	if v := s.activeDocument(); v != nil && v.editor != nil {
 		s.pdf.ai.word = v
 		if path == "" {
@@ -58,11 +67,20 @@ func (s *Shell) convertAI(path string) {
 		return
 	}
 	word := a.word
+	ppt := a.ppt
+	if path != a.path {
+		ppt = nil
+		a.ppt = nil
+	}
 	if path != a.path {
 		word = nil
 		a.word = nil
 	}
 	if doc := s.ws.FindPath(path); doc != nil {
+		if v, ok := doc.Payload.(*pptDocument); ok {
+			ppt = v
+			a.ppt = v
+		}
 		if view, ok := doc.Payload.(*wordDocument); ok && view.editor != nil {
 			word = view
 			a.word = view
@@ -72,6 +90,17 @@ func (s *Shell) convertAI(path string) {
 	ctx, cancel := context.WithCancel(context.Background())
 	a.cancel = cancel
 	opts, post := a.options, s.pdf.post
+	if ppt != nil {
+		output, err := convertPPTSnapshot(ctx, ppt, opts)
+		a.pending, a.output = false, output
+		if err != nil {
+			a.failure = err.Error()
+		}
+		if len(ppt.p.Slides) > 0 {
+			a.preview = slidepaint.Thumbnail(ppt.p.Slides[0], ppt.p, 360, 203, slidepaint.Opt{})
+		}
+		return
+	}
 	if word != nil && word.editor != nil {
 		output, aerr := convertWordSnapshot(ctx, word, func(ctx context.Context, snapshot string) (string, error) {
 			return markdown.Convert(ctx, snapshot, opts)

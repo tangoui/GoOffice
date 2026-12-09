@@ -430,10 +430,23 @@ func (s *Shell) drawWordComments(c *ui.Context, v *wordDocument, width float32) 
 
 func (s *Shell) canTravelDocument() bool {
 	v := s.activeDocument()
-	return s.activePDF() != nil || v != nil && v.editor != nil
+	return s.activePPT() != nil || s.activePDF() != nil || v != nil && v.editor != nil
 }
 
 func (s *Shell) travelDocument(redo bool) {
+	if p := s.activePPT(); p != nil && p.view() != nil {
+		p.edit = nil
+		changed := false
+		if redo {
+			changed = p.view().Redo()
+		} else {
+			changed = p.view().Undo()
+		}
+		if changed {
+			p.changed(s.ws.Active())
+		}
+		return
+	}
 	v := s.activeDocument()
 	if v == nil || v.editor == nil {
 		s.travelPDF(s.activePDF(), redo)

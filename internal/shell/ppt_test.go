@@ -1,12 +1,15 @@
 package shell
 
 import (
+	"archive/zip"
 	"bytes"
 	"context"
 	"gooffice/internal/command"
 	"gooffice/internal/kind"
 	"gooffice/internal/ribbon"
 	"gooffice/internal/slidepaint"
+	"io/fs"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -137,5 +140,119 @@ func TestSlideSizeDialog(t *testing.T) {
 	}
 	if v.resizeSlides(-10, 10) {
 		t.Fatal("invalid slide size accepted")
+	}
+}
+
+func TestSorterReorder(t *testing.T) {
+	v := testPresentation(t)
+	one, two, three := v.p.Slides[0], v.p.Slides[1], v.p.Slides[2]
+	if !v.reorder([]int{0, 1}, 3) || !slices.Equal(v.p.Slides, []*pptx.Slide{three, one, two}) {
+		t.Fatal("sorter did not move selected slides together")
+	}
+}
+
+func TestSlideOpsSaveReopen(t *testing.T) {
+	v := testPresentation(t)
+	v.current().Notes = "第 1 张"
+	v.current().Touch()
+	for i := range 3 {
+		v.p.DuplicateSlide(i * 2)
+	}
+	v.p.DeleteSlide(5)
+	v.reorder([]int{0, 1}, 5)
+	want := []string{}
+	for _, s := range v.p.Slides {
+		want = append(want, s.Notes)
+	}
+	path := filepath.Join(t.TempDir(), "slides.pptx")
+	if err := v.p.Save(context.Background(), path); err != nil {
+		t.Fatal(err)
+	}
+	out, err := pptx.Open(context.Background(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out.Slides) != 5 {
+		t.Fatalf("%d slides", len(out.Slides))
+	}
+	for i, s := range out.Slides {
+		if s.Layout == nil || s.Notes != want[i] {
+			t.Fatalf("slide %d: %v %q (expected %q)", i, s.Layout, s.Notes, want[i])
+		}
+	}
+}
+
+func TestPrintHandouts(t *testing.T) {
+	v := testPresentation(t)
+	v.p.DuplicateSlide(1)
+	for _, n := range []int{1, 2, 3, 6} {
+		frames := pptHandouts(v, n, false)
+		if len(frames) != (4+n-1)/n {
+			t.Fatalf("%d-up printed %d pages", n, len(frames))
+		}
+		out, err := buildWordPrintPDF(context.Background(), frames, false)
+		if err != nil || !bytes.HasPrefix(out, []byte("%PDF-")) {
+			t.Fatalf("%d-up PDF %v", n, err)
+		}
+	}
+	if got := len(pptHandouts(v, 1, true)); got != 4 {
+		t.Fatalf("%d notes pages", got)
+	}
+}
+
+func TestEditSaveKeepsCharts(t *testing.T) {
+	ctx := context.Background()
+	source := "../ooxml/testdata/ext.pptx"
+	p, err := pptx.Open(ctx, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Slides[0].Shapes[0].(*pptx.SpShape).Text.Paras[0].Runs[0].Text = "Edited"
+	p.Slides[0].Touch()
+	out := filepath.Join(t.TempDir(), "changed.pptx")
+	if err := p.Save(ctx, out); err != nil {
+		t.Fatal(err)
+	}
+	read := func(name string) []byte {
+		z, err := zip.OpenReader(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer z.Close()
+		data, err := fs.ReadFile(z, "ppt/charts/chart1.xml")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	if !bytes.Equal(read(out), read(source)) {
+		t.Fatal("chart changed during text edit")
+	}
+}
+
+func TestNewPresentationSaveAndClearNotes(t *testing.T) {
+	ctx := context.Background()
+	p := pptx.New()
+	if len(p.Slides) != 1 || len(p.Layouts) != 6 {
+		t.Fatal("missing blank deck or layouts")
+	}
+	s := p.Slides[0]
+	s.Notes = "第一次保存"
+	s.Touch()
+	path := filepath.Join(t.TempDir(), "空白.pptx")
+	if err := p.Save(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	s.Notes = ""
+	s.Touch()
+	if err := p.Save(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	got, err := pptx.Open(ctx, path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if notes := got.Slides[0].Notes; notes != "" {
+		t.Fatalf("cleared notes reappeared: %q", notes)
 	}
 }

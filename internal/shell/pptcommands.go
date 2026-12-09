@@ -32,7 +32,7 @@ var pptActions = map[string]string{
 	"list": "项目符号", "olist": "编号", "indent": "增加缩进", "outdent": "减少缩进",
 	"al:left": "左对齐", "al:center": "居中", "al:right": "右对齐", "al:justify": "两端对齐",
 	"z:1": "上移一层", "z:-1": "下移一层", "z:top": "置于顶层", "z:bottom": "置于底层", "dup": "复制", "del": "删除",
-	"size2": "大小和位置", "theme": "主题", "hide": "隐藏幻灯片", "view:normal": "普通", "view:sorter": "幻灯片浏览",
+	"size2": "大小和位置", "theme": "主题", "hide": "隐藏幻灯片", "view:normal": "普通", "view:sorter": "幻灯片浏览", "view:read": "阅读视图", "view:notes": "备注页",
 	"clear": "清除格式", "group": "组合", "ungroup": "取消组合", "date": "日期", "style": "快速样式",
 }
 
@@ -145,6 +145,10 @@ func (s *Shell) pptCommand(action, arg string) {
 		v.viewMode = 0
 	case "view:sorter":
 		v.viewMode = 1
+	case "view:read":
+		v.viewMode = 2
+	case "view:notes":
+		v.viewMode = 3
 	case "date":
 		did = v.insertText(time.Now().Format("2006 年 1 月 2 日"), false)
 	case "hide":
@@ -176,6 +180,17 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 	tabs := ribbon.For(kind.PPT)
 	if v := s.activePPT(); v != nil {
 		tabs = slices.Clone(tabs)
+		for i := range tabs {
+			if tabs[i].Name == "视图" {
+				tabs[i].Items = slices.Clone(tabs[i].Items)
+				for j := range tabs[i].Items {
+					if tabs[i].Items[j].Label == "阅读视图" {
+						tabs[i].Items[j].Action = "p:view:read"
+					}
+				}
+				tabs[i].Items = append(tabs[i].Items, ribbon.B("备注页", "notes", "p:view:notes"))
+			}
+		}
 		for _, name := range v.contextTabs() {
 			items := ribbon.Contextual(kind.PPT, name)
 			switch name {

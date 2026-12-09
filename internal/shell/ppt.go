@@ -20,6 +20,7 @@ import (
 )
 
 type pptDocument struct {
+	print             pptPrintState
 	anim              pptAnimationState
 	show              *pptShowState
 	brush             *pptx.SpShape
@@ -239,7 +240,20 @@ func (v *pptDocument) removeSlides() bool {
 
 func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	v := s.activePPT()
+	if v == nil && tab.Path == "" {
+		v = newPPTDocument(pptx.New())
+		tab.Payload = v
+	}
 	if v == nil {
+		return
+	}
+	defer s.drawPPTPrint(c, v)
+	if v.viewMode == 1 {
+		s.drawPPTSorter(c, tab, v)
+		return
+	}
+	if v.viewMode == 2 || v.viewMode == 3 {
+		s.drawPPTReading(c, v)
 		return
 	}
 	p := s.palette()

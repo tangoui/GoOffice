@@ -48,6 +48,7 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 			if err := p.saveNotes(ctx, slide); err != nil {
 				return err
 			}
+			slide.originalNotes = slide.Notes
 		}
 	}
 	return opc.SaveFileContext(ctx, path, p.pkg)

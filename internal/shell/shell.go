@@ -25,6 +25,7 @@ import (
 )
 
 type Shell struct {
+	pptSave      pptSaveState
 	pptLaunch    func(*pptDocument, *pptShowState)
 	pptClipboard pptClipboardState
 	reg          *command.Registry
@@ -165,6 +166,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
+	s.drawPPTSaveConflict(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
 }
@@ -260,6 +262,9 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*pptDocument); ok {
+				return s.savePPT(s.closeDoc, v, false, false, true) || s.pptSave.open
+			}
 			if v, ok := s.closeDoc.Payload.(*wordDocument); ok {
 				if !s.saveWord(s.closeDoc, v, false, false, true) {
 					return s.docSave.conflictOpen

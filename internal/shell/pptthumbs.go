@@ -21,6 +21,7 @@ import (
 )
 
 type pptThumbDrag struct {
+	startX         float32
 	at, boundary   int
 	start          float32
 	active, moving bool

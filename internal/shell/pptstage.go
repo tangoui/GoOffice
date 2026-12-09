@@ -62,6 +62,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	box := ui.Div(c, layout.Size(width, max(1, h)), layout.MinW(0)).
 		Semantics(a11y.RoleGroup, "幻灯片编辑区").A11yKeyboard().Clip()
 	v.focus = box.ID()
+	c.CaptureTab(v.focus)
 	box.Focusable(input.CursorDefault)
 	if v.current() == nil {
 		return
