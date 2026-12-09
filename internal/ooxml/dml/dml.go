@@ -22,12 +22,14 @@ type Xfrm struct {
 type Color struct {
 	Kind, Value string // srgbClr, schemeClr, sysClr, prstClr, etc.
 	Fallback    string // lastClr on a system color.
+	Transforms  string // Ordered DrawingML transforms, encoded as name=value pairs.
 }
 
 type Paint struct {
 	Kind     string // solidFill, noFill, gradFill, blipFill, pattFill or grpFill.
 	Color    Color
-	WidthEMU int64 // Line width, when used for a line.
+	WidthEMU int64      // Line width, when used for a line.
+	Source   *xmlx.Node // Source fill, retained for gradient stops.
 }
 
 type Theme struct {
@@ -75,7 +77,13 @@ func ReadColor(n *xmlx.Node, ns string) Color {
 	if n != nil {
 		for _, value := range n.Children {
 			if value.Kind == xmlx.Element && value.Namespace() == ns && slices.Contains(colorKinds, value.Name.Local) {
-				return Color{Kind: value.Name.Local, Value: value.Get("", "val"), Fallback: value.Get("", "lastClr")}
+				out := Color{Kind: value.Name.Local, Value: value.Get("", "val"), Fallback: value.Get("", "lastClr")}
+				for _, transform := range value.Children {
+					if transform.Kind == xmlx.Element && transform.Namespace() == ns {
+						out.Transforms += transform.Name.Local + "=" + transform.Get("", "val") + " "
+					}
+				}
+				return out
 			}
 		}
 	}
@@ -102,6 +110,9 @@ func ReadPaint(n *xmlx.Node, ns string) Paint {
 	if fill := FindFill(n, ns); fill != nil {
 		out.Kind = fill.Name.Local
 		out.Color = ReadColor(fill, ns)
+		if out.Kind == "gradFill" {
+			out.Source = fill
+		}
 	}
 	return out
 }

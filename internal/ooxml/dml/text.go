@@ -90,10 +90,30 @@ func readRun(n *xmlx.Node, ns string) Run {
 	if n == nil {
 		return Run{}
 	}
-	p := n.Child(ns, "rPr")
-	return Run{Kind: n.Name.Local, Text: n.Child(ns, "t").Content(), Font: p.Child(ns, "latin").Get("", "typeface"),
+	out := ReadRunProps(n.Child(ns, "rPr"), ns)
+	out.Kind, out.Text, out.source = n.Name.Local, n.Child(ns, "t").Content(), n
+	return out
+}
+
+func ReadRunProps(p *xmlx.Node, ns string) Run {
+	return Run{Font: p.Child(ns, "latin").Get("", "typeface"),
 		SizeHundredthPt: p.Int("", "sz"), Bold: Flag(p.Get("", "b")), Italic: Flag(p.Get("", "i")), Underline: p.Get("", "u"),
-		Color: ReadColor(p.Child(ns, "solidFill"), ns), source: n}
+		Color: ReadColor(p.Child(ns, "solidFill"), ns)}
+}
+
+func (b *TextBody) Source() *xmlx.Node {
+	if b == nil {
+		return nil
+	}
+	return b.source
+}
+
+func (p Para) Source() *xmlx.Node { return p.source }
+func (r Run) Explicit(attr string) bool {
+	if r.source == nil {
+		return false
+	}
+	return r.source.Child(r.source.Namespace(), "rPr").Get("", attr) != ""
 }
 
 // PlainText joins paragraphs with line breaks and includes field results.

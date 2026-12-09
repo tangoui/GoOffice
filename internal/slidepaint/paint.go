@@ -1,0 +1,555 @@
+// Package slidepaint draws PPTX slides to Tango display lists.
+package slidepaint
+
+import (
+	"bytes"
+	"fmt"
+	"image"
+	"image/color"
+	"image/draw"
+	_ "image/gif"
+	_ "image/jpeg"
+	_ "image/png"
+	"math"
+	"strconv"
+	"strings"
+
+	"gooffice/internal/layout"
+	"gooffice/internal/ooxml/dml"
+	"gooffice/internal/ooxml/pptx"
+	"gooffice/internal/ooxml/xmlx"
+
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/paint"
+	"github.com/tangoui/tango/ui/text"
+)
+
+// PaintTarget is implemented by Tango's display list.
+type PaintTarget interface {
+	Fill(geom.Rect, geom.Radii, color.NRGBA)
+	LinearStops(geom.Rect, geom.Radii, geom.Point, geom.Point, ...paint.Stop)
+	Stroke(geom.Rect, geom.Radii, float32, color.NRGBA)
+	Path(*paint.Path, color.NRGBA)
+	StrokePath(*paint.Path, paint.StrokeStyle, color.NRGBA)
+	DrawImage(image.Image, geom.Rect, geom.Radii)
+	Glyphs(geom.Point, []paint.Glyph, color.NRGBA)
+	Transform(geom.Affine)
+	Clip(geom.Rect, geom.Radii)
+	Opacity(float32)
+	Pop()
+}
+
+type TextSpan struct {
+	Text        string
+	Font        layout.FontSpec
+	Origin      geom.Point
+	Size, Width float32
+	Color       color.NRGBA
+	Underline   bool
+}
+
+type ObjectFrame struct {
+	Transform    geom.Affine
+	Opacity      float32
+	ClipFraction float32
+	Hidden       bool
+}
+
+type Opt struct {
+	Origin           geom.Point
+	Shaper           layout.Shaper
+	DrawText         func(PaintTarget, TextSpan)
+	Assets           map[string]image.Image
+	Object           func(id int) ObjectFrame
+	PlaceholderHints bool
+	SkipTextID       int
+}
+
+type painter struct {
+	c       PaintTarget
+	p       *pptx.Presentation
+	s       *pptx.Slide
+	theme   *dml.Theme
+	mapping ColorMap
+	scale   float32 // Pixels per point.
+	opt     Opt
+}
+
+func SlideSize(p *pptx.Presentation) (w, h float32) {
+	return float32(p.SlideWEMU) / EMUPerPoint, float32(p.SlideHEMU) / EMUPerPoint
+}
+
+func Paint(c PaintTarget, s *pptx.Slide, p *pptx.Presentation, scale float32, opt Opt) {
+	if s == nil || p == nil || scale <= 0 {
+		return
+	}
+	w, h := SlideSize(p)
+	r := geom.R(0, 0, w*scale, h*scale)
+	if r.W <= 0 || r.H <= 0 {
+		return
+	}
+	a := painter{c: c, p: p, s: s, theme: p.Theme, scale: scale, opt: opt}
+	bg := s.Background
+	if s.Layout != nil {
+		if m := s.Layout.Master; m != nil {
+			if m.Theme != nil {
+				a.theme = m.Theme
+			}
+			a.mapping = m.ColorMap
+			if bg.Kind == "" {
+				bg = m.Background
+			}
+		}
+		if len(s.Layout.ColorMap) > 0 {
+			a.mapping = s.Layout.ColorMap
+		}
+		if s.Background.Kind == "" && s.Layout.Background.Kind != "" {
+			bg = s.Layout.Background
+		}
+	}
+	if len(s.ColorMap) > 0 {
+		a.mapping = s.ColorMap
+	}
+	if opt.Origin != (geom.Point{}) {
+		c.Transform(geom.Translate(opt.Origin.X, opt.Origin.Y))
+	}
+	c.Clip(r, geom.Rad(0))
+	if bg.Kind == "" {
+		bg = dml.Paint{Kind: "solidFill", Color: dml.Color{Kind: "schemeClr", Value: "bg1"}}
+	}
+	a.fill(nil, r, bg)
+	if s.Layout != nil && s.ShowMasterShapes {
+		if master := s.Layout.Master; master != nil && s.Layout.ShowMasterShapes {
+			a.shapes(master.Shapes, true)
+		}
+		a.shapes(s.Layout.Shapes, true)
+	}
+	a.shapes(s.Shapes, false)
+	c.Pop()
+	if opt.Origin != (geom.Point{}) {
+		c.Pop()
+	}
+}
+
+func Thumbnail(s *pptx.Slide, p *pptx.Presentation, width, height int, opt Opt) *image.RGBA {
+	if width <= 0 || height <= 0 {
+		return image.NewRGBA(image.Rectangle{})
+	}
+	w, h := SlideSize(p)
+	if w <= 0 || h <= 0 {
+		return image.NewRGBA(image.Rect(0, 0, width, height))
+	}
+	scale := min(float32(width)/w, float32(height)/h)
+	opt.Origin = geom.Pt((float32(width)-w*scale)/2, (float32(height)-h*scale)/2)
+	var list paint.List
+	Paint(&list, s, p, scale, opt)
+	cpu := paint.NewCPU()
+	if err := cpu.Render(&list, geom.Size{W: float32(width), H: float32(height)}, 1); err != nil {
+		return image.NewRGBA(image.Rect(0, 0, width, height))
+	}
+	return cpu.Image()
+}
+
+func (a painter) px(emu int64) float32 { return float32(emu) / EMUPerPoint * a.scale }
+
+func (a painter) shapes(shapes []pptx.Shape, template bool) {
+	for _, shape := range shapes {
+		if template && hasPlaceholder(shape) {
+			continue
+		}
+		a.shape(shape, template)
+	}
+}
+
+func hasPlaceholder(shape pptx.Shape) bool {
+	switch s := shape.(type) {
+	case *pptx.SpShape:
+		return s.Placeholder != nil
+	case *pptx.Pic:
+		return s.Placeholder != nil
+	case *pptx.GraphicFrame:
+		return s.Placeholder != nil
+	}
+	return false
+}
+
+func (a painter) shape(shape pptx.Shape, template bool) {
+	var xfrm dml.Xfrm
+	var id int
+	switch s := shape.(type) {
+	case *pptx.SpShape:
+		if !template {
+			s = InheritPlaceholder(a.s, s)
+			shape = s
+		}
+		xfrm, id = s.Xfrm, s.ID
+		if xfrm.ExtCX == 0 && xfrm.ExtCY == 0 && s.Placeholder != nil {
+			xfrm = fallbackPlaceholder(a.p, s.Placeholder)
+		}
+	case *pptx.Pic:
+		xfrm, id = s.Xfrm, s.ID
+	case *pptx.Group:
+		xfrm, id = s.Xfrm, s.ID
+	case *pptx.GraphicFrame:
+		xfrm, id = s.Xfrm, s.ID
+	default:
+		return
+	}
+	w, h := a.px(xfrm.ExtCX), a.px(xfrm.ExtCY)
+	r := geom.R(0, 0, w, h)
+	if w < 0 || h < 0 {
+		return
+	}
+	if a.opt.Object != nil && !template {
+		f := a.opt.Object(id)
+		if f.Hidden {
+			return
+		}
+		if f.Transform != (geom.Affine{}) {
+			a.c.Transform(f.Transform)
+			defer a.c.Pop()
+		}
+		if f.Opacity > 0 && f.Opacity < 1 {
+			a.c.Opacity(f.Opacity)
+			defer a.c.Pop()
+		}
+		if f.ClipFraction > 0 && f.ClipFraction < 1 {
+			a.c.Clip(geom.R(a.px(xfrm.OffX), a.px(xfrm.OffY), r.W*f.ClipFraction, r.H), geom.Rad(0))
+			defer a.c.Pop()
+		}
+	}
+	location := geom.Translate(a.px(xfrm.OffX), a.px(xfrm.OffY))
+	center := geom.Pt(w/2, h/2)
+	if xfrm.RotDeg60k != 0 {
+		location = location.Mul(geom.RotateAround(float64(xfrm.RotDeg60k)*angleUnit, center))
+	}
+	fx, fy := float32(1), float32(1)
+	if xfrm.FlipH {
+		fx = -1
+	}
+	if xfrm.FlipV {
+		fy = -1
+	}
+	if fx != 1 || fy != 1 {
+		location = location.Mul(geom.ScaleAround(fx, fy, center))
+	}
+	a.c.Transform(location)
+	defer a.c.Pop()
+	switch s := shape.(type) {
+	case *pptx.SpShape:
+		a.vector(s, r)
+		if !template && a.opt.SkipTextID != 0 && a.opt.SkipTextID == s.ID {
+			return
+		}
+		body := s.Text
+		if !template && a.opt.PlaceholderHints && s.Placeholder != nil && strings.TrimSpace(s.Text.PlainText()) == "" {
+			hint := map[string]string{"title": "单击此处添加标题", "ctrTitle": "单击此处添加标题", "subTitle": "单击此处添加副标题"}[s.Placeholder.Type]
+			if hint == "" {
+				hint = "单击此处添加文本"
+			}
+			body = &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: hint, Color: dml.Color{Kind: "srgbClr", Value: "9aa3af"}}}}}}
+			a.c.Stroke(r, geom.Rad(0), 1, hexColor("b6bcc6"))
+		}
+		a.text(body, r)
+	case *pptx.Pic:
+		a.picture(s, r)
+	case *pptx.GraphicFrame:
+		if s.Table != nil {
+			a.table(s.Table, r)
+		} else {
+			a.chart(s, r)
+		}
+	case *pptx.Group:
+		sx, sy := float32(1), float32(1)
+		if xfrm.ChildExtCX > 0 {
+			sx = w / a.px(xfrm.ChildExtCX)
+		}
+		if xfrm.ChildExtCY > 0 {
+			sy = h / a.px(xfrm.ChildExtCY)
+		}
+		a.c.Transform(geom.Scale(sx, sy).Mul(geom.Translate(-a.px(xfrm.ChildOffX), -a.px(xfrm.ChildOffY))))
+		a.shapes(s.Shapes, template)
+		a.c.Pop()
+	}
+}
+
+func fallbackPlaceholder(p *pptx.Presentation, ph *pptx.PH) dml.Xfrm {
+	w, h := p.SlideWEMU, p.SlideHEMU
+	if ph.Type == "title" || ph.Type == "ctrTitle" {
+		return dml.Xfrm{OffX: w / 20, OffY: h / 20, ExtCX: w * 9 / 10, ExtCY: h / 5}
+	}
+	return dml.Xfrm{OffX: w / 20, OffY: h / 3, ExtCX: w * 9 / 10, ExtCY: h * 3 / 5}
+}
+
+func (a painter) vector(s *pptx.SpShape, r geom.Rect) {
+	if s.Geom == "" && s.Fill.Kind == "" && s.Line.Kind == "" {
+		return
+	}
+	props := s.DrawingProperties()
+	ns := drawingNS(props)
+	adj := map[string]float64{}
+	for _, gd := range props.Child(ns, "prstGeom").Child(ns, "avLst").Elements(ns, "gd") {
+		if _, value, ok := strings.Cut(gd.Get("", "fmla"), " "); ok {
+			if v, err := strconv.ParseFloat(value, 64); err == nil {
+				adj[gd.Get("", "name")] = v
+			}
+		}
+	}
+	fill, line := s.Fill, s.Line
+	refs := s.StyleReferences()
+	if refs != nil {
+		if fill.Kind == "" {
+			fill = stylePaint(refs, "fillRef", ns)
+		}
+		if line.Kind == "" {
+			line = stylePaint(refs, "lnRef", ns)
+		}
+	}
+	for _, path := range presetPaths(s.Geom, float64(r.W), float64(r.H), adj) {
+		p := tangoPath(path.Ops)
+		if path.Fill != "none" {
+			f := fill
+			if path.Fill != "" && path.Fill != "norm" && f.Color.Kind != "" {
+				f.Color.Transforms += " " + map[string]string{"lighten": "tint=60000", "lightenLess": "tint=80000", "darken": "shade=60000", "darkenLess": "shade=80000"}[path.Fill]
+			}
+			a.fill(p, r, f)
+		}
+		if path.Stroke {
+			a.stroke(p, path.Ops, line, props.Child(ns, "ln"), ns)
+		}
+	}
+}
+
+func stylePaint(refs *xmlx.Node, tag, ns string) dml.Paint {
+	ref := refs.Child(ns, tag)
+	if ref.Int("", "idx") == 0 {
+		return dml.Paint{}
+	}
+	return dml.Paint{Kind: "solidFill", Color: dml.ReadColor(ref, ns)}
+}
+
+func tangoPath(ops []PathOp) *paint.Path {
+	path := paint.NewPath()
+	for _, op := range ops {
+		x, y := float32(op.X), float32(op.Y)
+		switch op.Kind {
+		case MoveTo:
+			path.MoveTo(x, y)
+		case LineTo:
+			path.LineTo(x, y)
+		case QuadTo:
+			path.QuadTo(float32(op.X1), float32(op.Y1), x, y)
+		case CubeTo:
+			path.CubeTo(float32(op.X1), float32(op.Y1), float32(op.X2), float32(op.Y2), x, y)
+		case ClosePath:
+			path.Close()
+		}
+	}
+	return path
+}
+
+func (a painter) fill(path *paint.Path, r geom.Rect, p dml.Paint) {
+	if p.Kind == "noFill" {
+		return
+	}
+	if p.Kind == "gradFill" && p.Source != nil {
+		ns := drawingNS(p.Source)
+		var stops []paint.Stop
+		for _, s := range p.Source.Child(ns, "gsLst").Elements(ns, "gs") {
+			stops = append(stops, paint.Stop{Offset: float32(percentage(s.Get("", "pos"))), Color: ResolveColor(dml.ReadColor(s, ns), a.theme, a.mapping)})
+		}
+		if len(stops) > 0 {
+			ang := float64(p.Source.Child(ns, "lin").Int("", "ang")) * angleUnit
+			cx, cy := r.W/2, r.H/2
+			x, y := float32(math.Cos(ang)), float32(math.Sin(ang))
+			d := float32(math.Abs(float64(cx*x)) + math.Abs(float64(cy*y)))
+			start, end := geom.Pt(cx-x*d, cy-y*d), geom.Pt(cx+x*d, cy+y*d)
+			if path == nil {
+				a.c.LinearStops(r, geom.Rad(0), start, end, stops...)
+			} else {
+				a.gradientPath(path, r, start, end, stops)
+			}
+			return
+		}
+	}
+	c := ResolveColor(p.Color, a.theme, a.mapping)
+	if c.A == 0 {
+		return
+	}
+	if path == nil {
+		a.c.Fill(r, geom.Rad(0), c)
+	} else {
+		a.c.Path(path, c)
+	}
+}
+
+func (a painter) gradientPath(path *paint.Path, r geom.Rect, start, end geom.Point, stops []paint.Stop) {
+	if r.W <= 0 || r.H <= 0 {
+		return
+	}
+	var list paint.List
+	list.LinearStops(r, geom.Rad(0), start, end, stops...)
+	cpu := paint.NewCPU()
+	scale := min(1, 2048/max(r.W, r.H))
+	if cpu.Render(&list, geom.Size{W: r.W, H: r.H}, scale) != nil {
+		return
+	}
+	gradient := cpu.Image()
+	maskList := paint.List{}
+	maskList.Path(path, color.NRGBA{A: 255})
+	maskCPU := paint.NewCPU()
+	if maskCPU.Render(&maskList, geom.Size{W: r.W, H: r.H}, scale) != nil {
+		return
+	}
+	img := image.NewRGBA(gradient.Bounds())
+	draw.DrawMask(img, img.Bounds(), gradient, image.Point{}, maskCPU.Image(), image.Point{}, draw.Src)
+	a.c.DrawImage(img, r, geom.Rad(0))
+}
+
+func (a painter) stroke(path *paint.Path, ops []PathOp, line dml.Paint, source *xmlx.Node, ns string) {
+	if line.Kind == "noFill" {
+		return
+	}
+	c := ResolveColor(line.Color, a.theme, a.mapping)
+	if c.A == 0 {
+		return
+	}
+	w := a.px(line.WidthEMU)
+	if w <= 0 {
+		w = a.scale
+	}
+	style := paint.StrokeStyle{Width: w}
+	for _, d := range map[string][]float32{
+		"dash": {4, 3}, "dot": {1, 3}, "dashDot": {4, 3, 1, 3}, "lgDash": {8, 3},
+		"lgDashDot": {8, 3, 1, 3}, "lgDashDotDot": {8, 3, 1, 3, 1, 3},
+		"sysDash": {3, 1}, "sysDot": {1, 1}, "sysDashDot": {3, 1, 1, 1},
+	}[source.Child(ns, "prstDash").Get("", "val")] {
+		style.Dash = append(style.Dash, d*w)
+	}
+	a.c.StrokePath(path, style, c)
+	if len(ops) > 1 {
+		a.arrow(ops[0], ops[1], source.Child(ns, "headEnd").Get("", "type"), w, c)
+		a.arrow(ops[len(ops)-1], ops[len(ops)-2], source.Child(ns, "tailEnd").Get("", "type"), w, c)
+	}
+}
+
+func (a painter) arrow(tip, toward PathOp, kind string, w float32, c color.NRGBA) {
+	if kind == "" || kind == "none" {
+		return
+	}
+	dx, dy := toward.X-tip.X, toward.Y-tip.Y
+	len := math.Hypot(dx, dy)
+	if len == 0 {
+		return
+	}
+	dx, dy = dx/len, dy/len
+	x, y := float32(tip.X), float32(tip.Y)
+	size := max(4, 3*w)
+	ax, ay := float32(dx)*size, float32(dy)*size
+	path := paint.NewPath().MoveTo(x+ax-ay/2, y+ay+ax/2).LineTo(x, y).LineTo(x+ax+ay/2, y+ay-ax/2)
+	switch kind {
+	case "arrow":
+		a.c.StrokePath(path, paint.StrokeStyle{Width: w}, c)
+	case "oval":
+		a.c.Path(paint.NewPath().Circle(x+ax/2, y+ay/2, size/2), c)
+	case "diamond":
+		a.c.Path(path.LineTo(x+ax*2, y+ay*2).Close(), c)
+	default:
+		a.c.Path(path.Close(), c)
+	}
+}
+
+func (a painter) picture(s *pptx.Pic, r geom.Rect) {
+	var img image.Image
+	key := fmt.Sprintf("%p:%d:%s", a.s, s.ID, s.RelID)
+	if a.opt.Assets != nil {
+		img = a.opt.Assets[key]
+	}
+	if img == nil {
+		data, _ := a.p.ImageData(a.s, s.RelID)
+		img, _, _ = image.Decode(bytes.NewReader(data))
+		l, t, r, b := s.Crop()
+		if img != nil && (l != "" || t != "" || r != "" || b != "") {
+			bounds := img.Bounds()
+			w, h := float64(bounds.Dx()), float64(bounds.Dy())
+			crop := image.Rect(bounds.Min.X+int(w*percentage(l)), bounds.Min.Y+int(h*percentage(t)),
+				bounds.Max.X-int(w*percentage(r)), bounds.Max.Y-int(h*percentage(b))).Intersect(bounds)
+			if sub, ok := img.(interface {
+				SubImage(image.Rectangle) image.Image
+			}); ok && !crop.Empty() {
+				img = sub.SubImage(crop)
+			}
+		}
+		if a.opt.Assets != nil && img != nil {
+			a.opt.Assets[key] = img
+		}
+	}
+	if img != nil {
+		a.c.DrawImage(img, r, geom.Rad(0))
+	} else {
+		a.placeholder(r, "图片")
+	}
+}
+
+func (a painter) text(body *dml.TextBody, r geom.Rect) {
+	box := layoutText(body, float64(r.W/a.scale), float64(r.H/a.scale), a.theme, a.mapping, a.opt.Shaper)
+	for _, b := range box.Paras {
+		a.paragraph(b, r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale)
+	}
+}
+
+func (a painter) paragraph(p layout.ParaBox, x, y float32) {
+	starts := make([]int, len(p.Runs))
+	for i := 1; i < len(starts); i++ {
+		starts[i] = starts[i-1] + len([]rune(p.Runs[i-1].Text))
+	}
+	for _, line := range p.Lines {
+		baseline := y + float32(line.Y+line.Ascent)*a.scale
+		if line.Label != nil && len(p.Runs) > 0 {
+			a.drawSpan("•", *line.Label, p.Runs[0], x, baseline)
+		}
+		for _, sp := range line.Spans {
+			r := p.Runs[sp.Run]
+			runes := []rune(r.Text)
+			start, end := sp.Start-starts[sp.Run], sp.End-starts[sp.Run]
+			if start >= 0 && end <= len(runes) && start < end {
+				a.drawSpan(string(runes[start:end]), sp, r, x, baseline)
+			}
+		}
+	}
+}
+
+func (a painter) drawSpan(value string, sp layout.Span, r layout.Run, x, y float32) {
+	c := hexColor(r.Color[:6])
+	alpha, _ := strconv.ParseUint(r.Color[6:], 16, 8)
+	c.A = uint8(alpha)
+	span := TextSpan{Text: value, Font: r.Font, Origin: geom.Pt(x+float32(sp.X)*a.scale, y),
+		Size: float32(sp.SizePt) * a.scale, Width: float32(sp.Width) * a.scale, Color: c, Underline: r.Underline != "" && r.Underline != "none"}
+	if a.opt.DrawText != nil {
+		a.opt.DrawText(a.c, span)
+	} else {
+		DrawText(a.c, span)
+	}
+}
+
+func DrawText(c PaintTarget, sp TextSpan) {
+	if strings.TrimSpace(sp.Text) == "" || sp.Size <= 0 {
+		return
+	}
+	shaped := text.Shape(sp.Text, textStyle(sp.Font, float64(sp.Size)), text.Options{NoWrap: true})
+	if len(shaped.Glyphs) == 0 {
+		return
+	}
+	origin := sp.Origin
+	origin.Y -= shaped.Glyphs[0].Y
+	c.Glyphs(origin, shaped.Glyphs, sp.Color)
+	if sp.Underline {
+		c.Fill(geom.R(sp.Origin.X, sp.Origin.Y+sp.Size*.12, sp.Width, max(1, sp.Size*.055)), geom.Rad(0), sp.Color)
+	}
+}
+
+func (a painter) placeholder(r geom.Rect, label string) {
+	a.c.Fill(r, geom.Rad(0), hexColor("f1f5f9"))
+	a.c.Stroke(r, geom.Rad(0), 1, hexColor("cbd5e1"))
+	a.text(&dml.TextBody{Paras: []dml.Para{{Align: "ctr", Runs: []dml.Run{{Text: label}}}}}, r)
+}

@@ -29,6 +29,7 @@ type Presentation struct {
 }
 
 type Slide struct {
+	SlideStyle
 	Layout     *Layout
 	Shapes     []Shape
 	Notes      string
@@ -46,12 +47,14 @@ type Slide struct {
 }
 
 type Layout struct {
+	SlideStyle
 	Name, Kind, PartName string
 	Shapes               []Shape
 	Master               *Master
 }
 
 type Master struct {
+	SlideStyle
 	Name, PartName string
 	Shapes         []Shape
 	Layouts        []*Layout
