@@ -58,6 +58,7 @@ type Shell struct {
 	homeStars    bool
 	settingsOpen bool
 	settingsTab  int
+	about        aboutState
 	paletteOpen  bool
 	paletteNew   bool
 	paletteQuery string
