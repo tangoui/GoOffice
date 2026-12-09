@@ -240,12 +240,20 @@ func (m *importer) character(raw []byte) characterFormat {
 			toggle(b[0], &p.Italic, &p.ItalicOff)
 		case 0x0837:
 			toggle(b[0], &p.Strike, &p.StrikeOff)
+		case 0x083a:
+			toggle(b[0], &p.SmallCaps, &p.SmallCapsOff)
+		case 0x083c:
+			toggle(b[0], &p.Hidden, &p.HiddenOff)
+		case 0x8840:
+			p.SpacingTwips = i16(b)
+		case 0x2a0c:
+			if int(b[0]) < len(wordHighlights) {
+				p.Highlight = wordHighlights[b[0]]
+			}
 		case 0x2a3e:
-			p.Underline = "none"
-			if b[0] == 1 {
-				p.Underline = "single"
-			} else if b[0] == 3 {
-				p.Underline = "double"
+			styles := [...]string{"none", "single", "words", "double", "dotted"}
+			if int(b[0]) < len(styles) {
+				p.Underline = styles[b[0]]
 			}
 		case 0x2a42:
 			const colors = "auto 000000 0000FF 00FFFF 00FF00 FF00FF FF0000 FFFF00 FFFFFF 000080 008080 008000 800080 800000 808000 808080 C0C0C0"
@@ -309,6 +317,23 @@ func (m *importer) applyParagraph(f *paragraphFormat, raw []byte, depth int) {
 			p.KeepNext = b[0] != 0
 		case 0x2407:
 			p.PageBreakBefore = b[0] != 0
+		case 0x2640:
+			p.OutlineLevel, p.OutlineSet = int(b[0]), b[0] < 9
+		case 0x2431:
+			value := b[0] != 0
+			p.WidowControl = &value
+		case 0xc60d:
+			if len(b) >= 2 {
+				add := 1 + int(b[0])*2
+				if add < len(b) {
+					count := int(b[add])
+					if add+1+count*3 <= len(b) {
+						for i := range count {
+							p.TabStopsTwips = append(p.TabStopsTwips, i16(b[add+1+i*2:]))
+						}
+					}
+				}
+			}
 		case 0x840e, 0x845d:
 			p.IndentRightTwips = i16(b)
 		case 0x840f, 0x845e:

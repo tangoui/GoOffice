@@ -22,7 +22,11 @@ func (m *importer) readBody() error {
 			break
 		}
 		section := m.section(u32(items[i*12+2:]))
-		blocks = append(blocks, m.blocks(first, last, true)...)
+		contentEnd := last
+		if last < end && last > first && m.text[last-1] == 12 {
+			contentEnd--
+		}
+		blocks = append(blocks, m.blocks(first, contentEnd, true)...)
 		if last < end {
 			if len(blocks) > 0 {
 				if _, ok := blocks[len(blocks)-1].(*docx.Paragraph); !ok {

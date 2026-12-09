@@ -11,6 +11,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
+	"gooffice/internal/core/legacydoc"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/widget"
 )
@@ -24,7 +25,11 @@ type wordSaveState struct {
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "Word 文档", Patterns: []string{"*.docx"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
+			Filters: []dialog.FileFilter{
+				{Name: "Word 文档", Patterns: []string{"*.docx"}},
+				{Name: "Word 97–2003 文档", Patterns: []string{"*.doc"}},
+				{Name: "PDF", Patterns: []string{"*.pdf"}},
+			}})
 	}
 }
 
@@ -66,7 +71,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 		if saveAs && !closeAfter && strings.EqualFold(filepath.Ext(path), ".pdf") {
 			return s.saveOfficePDFPath(path)
 		}
-		if !strings.EqualFold(filepath.Ext(path), ".docx") {
+		if ext := strings.ToLower(filepath.Ext(path)); ext != ".docx" && ext != ".doc" {
 			path += ".docx"
 		}
 		path, err = filepath.Abs(path)
@@ -87,8 +92,24 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			return false
 		}
 	}
-	if err := v.editor.Document.SaveWithPassword(context.Background(), path, s.officePasswords[doc]); err != nil {
-		widget.Toast("保存失败：" + err.Error())
+	ctx := context.Background()
+	password := s.officePasswords[doc]
+	var saveErr error
+	if strings.EqualFold(filepath.Ext(path), ".doc") {
+		if password != "" {
+			widget.Toast("加密文档请另存为 .docx")
+			return false
+		}
+		if path == doc.Path && doc.PartialContent {
+			widget.Toast("此文档有部分内容未能导入，请改用新文件名")
+			return false
+		}
+		saveErr = legacydoc.Save(ctx, path, v.editor.Document)
+	} else {
+		saveErr = v.editor.Document.SaveWithPassword(ctx, path, password)
+	}
+	if saveErr != nil {
+		widget.Toast("保存失败：" + saveErr.Error())
 		return false
 	}
 	v.origin, _ = os.Stat(path)

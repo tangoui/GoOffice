@@ -205,3 +205,31 @@ func TestWpsUnknownRecordKeepsKnownCells(t *testing.T) {
 		t.Fatalf("opening workbook with an unknown record gave %+v", tab)
 	}
 }
+
+func TestSaveWordAsLegacy(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	source, err := filepath.Abs(filepath.Join("..", "..", "core", "legacydoc", "testdata", "simple.doc"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.OpenPaths([]string{source})
+	tab := s.ws.Active()
+	view := s.activeDocument()
+	output := filepath.Join(t.TempDir(), "output.doc")
+	s.docSave.pick = func(string) (string, error) { return output, nil }
+	if view == nil || !s.saveWord(tab, view, true, false, false) {
+		t.Fatal("Word save-as did not save the .doc")
+	}
+	if tab.Path != output || tab.Dirty {
+		t.Fatalf("tab after save = %+v", tab)
+	}
+	preview, err := loadVersionPreview(context.Background(), kind.DOC, output, "")
+	if err != nil || preview.count == 0 {
+		t.Fatalf("preview saved .doc: %v", err)
+	}
+	s.finishClose(tab)
+	s.OpenPaths([]string{output})
+	if s.activeDocument() == nil || s.ws.Active().Path != output {
+		t.Fatal("GoOffice did not reopen its .doc")
+	}
+}

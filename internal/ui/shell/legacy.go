@@ -152,7 +152,9 @@ func loadLegacyFile(ctx context.Context, path, password string, progress func(in
 			Password:             password,
 			ReportUnknownRecords: strings.EqualFold(filepath.Ext(path), ".et"),
 			Progress: func(p sheet.BIFFProgress) {
-				progress(int(p.Bytes * 100 / max(1, p.Total)))
+				if progress != nil {
+					progress(int(p.Bytes * 100 / max(1, p.Total)))
+				}
 			},
 		})
 		got.book, got.partial, err = result.Workbook, result.Partial, e
