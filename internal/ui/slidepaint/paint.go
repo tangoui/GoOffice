@@ -264,7 +264,9 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 	case *pptx.Pic:
 		a.picture(s, r)
 	case *pptx.GraphicFrame:
-		if s.Table != nil {
+		if s.SmartArt != nil {
+			a.smartArt(s.SmartArt, r, xfrm.ExtCX, xfrm.ExtCY)
+		} else if s.Table != nil {
 			a.table(s.Table, r)
 		} else {
 			a.chart(s, r)
@@ -304,7 +306,10 @@ func (a painter) vector(s *pptx.SpShape, r geom.Rect) {
 		return
 	}
 	props := s.DrawingProperties()
-	ns := drawingNS(props)
+	a.drawingVector(r, s.Geom, s.Fill, s.Line, props, s.StyleReferences(), drawingNS(props))
+}
+
+func (a painter) drawingVector(r geom.Rect, geometry string, fill, line dml.Paint, props, refs *xmlx.Node, ns string) {
 	adj := map[string]float64{}
 	for _, gd := range props.Child(ns, "prstGeom").Child(ns, "avLst").Elements(ns, "gd") {
 		if _, value, ok := strings.Cut(gd.Get("", "fmla"), " "); ok {
@@ -313,8 +318,6 @@ func (a painter) vector(s *pptx.SpShape, r geom.Rect) {
 			}
 		}
 	}
-	fill, line := s.Fill, s.Line
-	refs := s.StyleReferences()
 	if refs != nil {
 		if fill.Kind == "" {
 			fill = stylePaint(refs, "fillRef", ns)
@@ -323,7 +326,11 @@ func (a painter) vector(s *pptx.SpShape, r geom.Rect) {
 			line = stylePaint(refs, "lnRef", ns)
 		}
 	}
-	for _, path := range presetPaths(s.Geom, float64(r.W), float64(r.H), adj) {
+	paths := presetPaths(geometry, float64(r.W), float64(r.H), adj)
+	if custom := props.Child(ns, "custGeom"); custom != nil {
+		paths = customPaths(custom, float64(r.W), float64(r.H))
+	}
+	for _, path := range paths {
 		p := tangoPath(path.Ops)
 		if path.Fill != "none" {
 			f := fill

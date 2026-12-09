@@ -376,6 +376,8 @@ func (v *pptDocument) contextTabs() []string {
 		case *pptx.GraphicFrame:
 			if shaped.Table != nil {
 				add("表格工具")
+			} else if v.chartFrame(id) != nil {
+				add("绘图工具")
 			}
 		}
 	}

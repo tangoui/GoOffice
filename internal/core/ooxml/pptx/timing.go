@@ -16,6 +16,7 @@ func (p *Presentation) readTransition(n *xmlx.Node) *Transition {
 		return nil
 	}
 	out := &Transition{DurMs: n.Int(p14, "dur")}
+	p.readTransitionMedia(n, out)
 	if out.DurMs == 0 {
 		switch n.Get("", "spd") {
 		case "slow":
@@ -65,6 +66,7 @@ func (p *Presentation) writeTransition(parent, old *xmlx.Node, t Transition) xml
 			dml.RemoveChild(&n, previous)
 		}
 	}
+	p.writeTransitionMedia(&n, before, t)
 	return n
 }
 

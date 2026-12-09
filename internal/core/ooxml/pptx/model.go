@@ -7,6 +7,7 @@ import (
 
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
+	"gooffice/internal/core/ooxml/smartart"
 	"gooffice/internal/core/ooxml/xmlx"
 )
 
@@ -24,6 +25,8 @@ type Presentation struct {
 	root                         *xmlx.Node
 	p, a, r                      string
 	listDirty                    bool
+	sectionsDirty                bool
+	sections                     []sectionBoundary
 	themeDirty                   bool
 	detached                     map[*Slide]bool
 	nextSlideID                  int
@@ -94,6 +97,7 @@ type Pic struct {
 }
 
 type GraphicFrame struct {
+	SmartArt    *smartart.Diagram
 	ID          int
 	Name        string
 	Xfrm        dml.Xfrm
@@ -146,6 +150,8 @@ type Transition struct {
 	Direction string
 	Kind      string
 	DurMs     int
+	AdvanceMs *int
+	Sound     *TransitionSound
 }
 
 type Timing struct {

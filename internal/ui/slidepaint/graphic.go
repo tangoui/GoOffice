@@ -2,17 +2,17 @@ package slidepaint
 
 import (
 	"image/color"
-	"math"
-	"slices"
 	"strconv"
 	"strings"
 
+	"gooffice/internal/core/chart"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
+	chartview "gooffice/internal/ui/chart"
+	"gooffice/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/geom"
-	"github.com/tangoui/tango/ui/paint"
-	"gooffice/internal/core/ooxml/xmlx"
+	"github.com/tangoui/tango/ui/text"
 )
 
 func (a painter) table(t *pptx.Table, r geom.Rect) {
@@ -68,11 +68,6 @@ func (a painter) table(t *pptx.Table, r geom.Rect) {
 	}
 }
 
-type chartSeries struct {
-	values []float64
-	labels []string
-}
-
 func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 	if !strings.HasSuffix(s.URI, "/chart") {
 		a.placeholder(r, "对象")
@@ -84,139 +79,27 @@ func (a painter) chart(s *pptx.GraphicFrame, r geom.Rect) {
 	} else {
 		data, _ = a.p.ChartData(a.s, s.RelID)
 	}
-	node, err := xmlx.Parse(data)
-	if err != nil {
+	model, err := chart.Read(data)
+	if err != nil || len(model.Series) == 0 {
 		a.placeholder(r, "图表")
 		return
 	}
-	ns := node.Namespace()
-	plot := node.Child(ns, "chart").Child(ns, "plotArea")
-	for _, kind := range []string{"barChart", "lineChart", "pieChart", "doughnutChart"} {
-		part := plot.Child(ns, kind)
-		if part == nil {
-			continue
-		}
-		var series []chartSeries
-		for _, ser := range part.Elements(ns, "ser") {
-			var item chartSeries
-			for _, v := range chartPoints(ser.Child(ns, "val"), ns, "numRef", "numCache", "numLit") {
-				n, err := strconv.ParseFloat(v, 64)
-				if err != nil || math.IsInf(n, 0) || math.IsNaN(n) {
-					n = 0
-				}
-				item.values = append(item.values, n)
+	chartview.Draw(a.c, r, model, chartview.Options{
+		Scale: a.scale, Unit: a.px(a.p.SlideWEMU) / 100,
+		Color: func(index int) color.NRGBA {
+			return ResolveColor(dml.Color{Kind: "schemeClr", Value: "accent" + strconv.Itoa(index%6+1)}, a.theme, a.mapping)
+		},
+		Label: func(value string, pos geom.Point, size float32, ink color.NRGBA) {
+			if model.Kind != chart.Bar {
+				shaped := text.Shape(value, textStyle(layout.FontSpec{}, float64(size)), text.Options{NoWrap: true})
+				pos.X -= shaped.Width / 2
 			}
-			item.labels = chartPoints(ser.Child(ns, "cat"), ns, "strRef", "strCache", "strLit")
-			if len(item.values) > 0 {
-				series = append(series, item)
-			}
-		}
-		if len(series) == 0 {
-			break
-		}
-		if kind == "pieChart" || kind == "doughnutChart" {
-			a.pie(series[0].values, r, kind == "doughnutChart")
-		} else {
-			a.xyChart(series, r, kind == "lineChart")
-		}
-		return
-	}
-	a.placeholder(r, "图表")
-}
-
-func chartPoints(parent *xmlx.Node, ns, ref, cache, lit string) []string {
-	n := parent.Child(ns, lit)
-	if n == nil {
-		n = parent.Child(ns, ref).Child(ns, cache)
-	}
-	points := n.Elements(ns, "pt")
-	slices.SortFunc(points, func(a, b *xmlx.Node) int { return a.Int("", "idx") - b.Int("", "idx") })
-	var out []string
-	for _, p := range points {
-		out = append(out, p.Child(ns, "v").Content())
-	}
-	return out
-}
-func (a painter) seriesColor(index int) color.NRGBA {
-	return ResolveColor(dml.Color{Kind: "schemeClr", Value: "accent" + strconv.Itoa(index%6+1)}, a.theme, a.mapping)
-}
-func (a painter) pie(vals []float64, r geom.Rect, hole bool) {
-	var total float64
-	for _, v := range vals {
-		total += max(0, v)
-	}
-	if total <= 0 {
-		return
-	}
-	rad := min(r.W, r.H) * .42
-	cx, cy := r.W/2, r.H/2
-	start := -math.Pi / 2
-	for i, v := range vals {
-		if v <= 0 {
-			continue
-		}
-		sweep := max(0, v) / total * 2 * math.Pi
-		x, y := cx+rad*float32(math.Cos(start)), cy+rad*float32(math.Sin(start))
-		ops := arcOps(float64(x), float64(y), float64(rad), float64(rad), start, sweep, 1, 1)
-		path := paint.NewPath().MoveTo(cx, cy).LineTo(x, y).Append(tangoPath(ops)).Close()
-		a.c.Path(path, a.seriesColor(i))
-		start += sweep
-	}
-	if hole {
-		a.c.Path(paint.NewPath().Circle(cx, cy, rad/2), color.NRGBA{255, 255, 255, 255})
-	}
-}
-func (a painter) xyChart(series []chartSeries, r geom.Rect, lines bool) {
-	var maxVal, minVal float64
-	var count int
-	for _, s := range series {
-		count = max(count, len(s.values))
-		for _, v := range s.values {
-			maxVal = max(maxVal, v)
-			minVal = min(minVal, v)
-		}
-	}
-	if maxVal == minVal {
-		maxVal = 1
-	}
-	bounds := geom.R(r.X+r.W*.045, r.Y+r.H*.06, r.W*.91, r.H*.81)
-	width := bounds.W / float32(count)
-	valueY := func(v float64) float32 { return bounds.Y + bounds.H*(1-float32((v-minVal)/(maxVal-minVal))) }
-	base := valueY(0)
-	a.c.Fill(geom.R(bounds.X, base, bounds.W, max(1, a.scale)), geom.Rad(0), hexColor("cbd5e1"))
-	for j, s := range series {
-		col := a.seriesColor(j)
-		path := paint.NewPath()
-		for i, v := range s.values {
-			x := bounds.X + width*(float32(i)+.5)
-			y := valueY(v)
-			if lines {
-				if i == 0 {
-					path.MoveTo(x, y)
-				} else {
-					path.LineTo(x, y)
-				}
-				a.c.Path(paint.NewPath().Circle(x, y, max(2, a.scale*3)), col)
+			span := TextSpan{Text: value, Origin: pos, Size: size, Color: ink}
+			if a.opt.DrawText != nil {
+				a.opt.DrawText(a.c, span)
 			} else {
-				w := width * .71 / float32(len(series))
-				bar := geom.R(x-width*.355+float32(j)*w, min(y, base), w*.93, max(1, float32(math.Abs(float64(y-base)))))
-				top := color.NRGBA{R: uint8(float32(col.R)*.7 + 76.5), G: uint8(float32(col.G)*.7 + 76.5), B: uint8(float32(col.B)*.7 + 76.5), A: col.A}
-				a.c.LinearStops(bar, geom.Rad(2), geom.Pt(bar.X, bar.Y), geom.Pt(bar.X, bar.Y+bar.H), paint.Stop{Offset: 0, Color: top}, paint.Stop{Offset: 1, Color: col})
-				if bounds.W > 65 && len(series) == 1 {
-					value := strconv.FormatFloat(v, 'f', -1, 64)
-					size := min(width*.18, r.H*.065)
-					DrawText(a.c, TextSpan{Text: value, Origin: geom.Pt(x-size*float32(len(value))*.27, y-size*.35), Size: size, Color: hexColor("334155")})
-				}
+				DrawText(a.c, span)
 			}
-			if j == 0 && i < len(s.labels) && bounds.W > 60 {
-				size := min(width*.18, r.H*.06)
-				if size > 1 {
-					DrawText(a.c, TextSpan{Text: s.labels[i], Origin: geom.Pt(x-width*.29, bounds.Y+bounds.H+size*1.12), Size: size, Color: hexColor("64748b")})
-				}
-			}
-		}
-		if lines {
-			a.c.StrokePath(path, paint.StrokeStyle{Width: max(1, a.scale*1.5)}, col)
-		}
-	}
+		},
+	})
 }
