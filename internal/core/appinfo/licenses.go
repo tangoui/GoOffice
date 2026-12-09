@@ -33,5 +33,6 @@ func ThirdPartyLicenses() ([]ThirdPartyLicense, error) {
 		{Component: "libmpv", Name: "LGPL-2.1-or-later", URL: "https://github.com/mpv-player/mpv/blob/v0.36.0/Copyright", Source: "0.36.0 · " + source},
 		{Component: "Tesseract OCR", Name: "Apache-2.0", URL: "https://github.com/tesseract-ocr/tesseract/blob/5.5.2/LICENSE", Source: "5.5.2 · 编译为 WebAssembly 内置"},
 		{Component: "Noto Sans SC", Name: "OFL-1.1", URL: "https://github.com/notofonts/noto-cjk/blob/main/Sans/LICENSE", Source: "PDF 编辑回退字体子集"},
+		{Component: "go-pkcs12", Name: "BSD-3-Clause", URL: "https://github.com/SSLMate/go-pkcs12/blob/v0.7.3/LICENSE"},
 	}, entries...), nil
 }

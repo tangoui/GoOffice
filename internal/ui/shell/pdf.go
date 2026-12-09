@@ -48,6 +48,7 @@ type pdfShell struct {
 	password                                     string
 	loads                                        sync.WaitGroup
 	sessions                                     sync.Map
+	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
