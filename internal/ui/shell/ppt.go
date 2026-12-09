@@ -26,6 +26,10 @@ type pptDocument struct {
 	show              *pptShowState
 	brush             *pptx.SpShape
 	dialog            pptDialogState
+	chartEdit         chartEditor
+	smartArt          pptSmartArtEditor
+	review            pptReviewState
+	chartEditID       int
 	flags             map[string]bool
 	p                 *pptx.Presentation
 	index             int

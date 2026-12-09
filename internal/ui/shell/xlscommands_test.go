@@ -52,17 +52,17 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				}
 			}
 			_, _, stage := s.reg.State(action)
-			if action == "x:chart" {
-				if stage != "M5" {
-					t.Fatalf("chart stage = %q", stage)
-				}
-				return
-			}
 			if stage != "" {
 				t.Fatalf("unexpected stage %q", stage)
 			}
 			if err := s.reg.Run(action); err != nil {
 				t.Fatal(err)
+			}
+			if strings.HasPrefix(action, "x:chart:") {
+				if len(x.book.Charts("Sheet1")) != 1 {
+					t.Fatal("chart command did not insert a chart")
+				}
+				return
 			}
 			ws, view := x.current()
 			style := x.activeStyle()
@@ -82,6 +82,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:dp:1": style.NumFmt == "0.0", "x:dp:-1": style.NumFmt == "0",
 				"x:fmtdlg:0": x.format.open && x.format.tab == 0, "x:fmtdlg:1": x.format.open && x.format.tab == 1,
 				"x:fmtdlg:2": x.format.open && x.format.tab == 2, "x:cond": x.conditions.open,
+				"x:pivot": x.advanced.pivot.open, "x:validation": x.advanced.validation.open,
 				"x:sum": x.pendingFormula == "=SUM(", "x:insfx": x.functions.open, "x:filter": filtered,
 				"x:sort": x.sort.open, "x:recalc": ws.Cell(0, 1).Value.Num == 4, "x:showf": view.showFormulas,
 				"flag:xgrid": view.hideGrid, "flag:xfbar": x.hideFormulaBar, "flag:xfreeze": frozenRows == 1,

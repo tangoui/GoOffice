@@ -60,6 +60,10 @@ type xlsDocument struct {
 	size                xlsSizeDialog
 	structure           xlsStructureDialog
 	namesOpen           bool
+	chartDialog         xlsChartDialog
+	objectDialog        xlsObjectDialog
+	shapeInsert         xlsShapeInsert
+	advanced            xlsAdvanced
 	protection          xlsProtection
 	groupSheets         bool
 	source              xlsSource
@@ -80,6 +84,8 @@ type xlsSheetView struct {
 	resize                      *xlsResizeDrag
 	textCache                   map[xlsTextKey]*text.Layout
 	numericGlyphs               []paint.Glyph
+	chartID                     string
+	chartDrag                   xlsChartDrag
 }
 
 func (s *Shell) activeXLS() *xlsDocument {
@@ -312,7 +318,10 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 			s.drawXLSConditions(c, x)
 			s.drawXLSSize(c, x)
 			s.drawXLSStructure(c, x)
-			s.drawXLSNames(c, x)
+			s.drawXLSAdvanced(c, x)
+			s.drawXLSChartDialog(c, x)
+			s.drawXLSObjectDialog(c, x)
+			s.drawXLSShapeGallery(c, x)
 			s.drawXLSProtection(c, x)
 		})
 	})

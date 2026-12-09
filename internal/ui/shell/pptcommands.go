@@ -27,7 +27,7 @@ import (
 
 var pptActions = map[string]string{
 	"new": "新建幻灯片", "reset": "重置", "ins:text": "文本框", "ins:table": "表格", "ins:img": "图片", "ins:art": "艺术字",
-	"ins:shape": "形状", "b": "加粗", "i": "倾斜", "u": "下划线", "s": "删除线", "font": "字体", "size": "字号",
+	"ins:shape": "形状", "ins:chart": "图表", "b": "加粗", "i": "倾斜", "u": "下划线", "s": "删除线", "font": "字体", "size": "字号",
 	"grow": "增大字号", "shrink": "减小字号", "color": "字体颜色", "fill": "形状填充", "line": "形状轮廓",
 	"list": "项目符号", "olist": "编号", "indent": "增加缩进", "outdent": "减少缩进",
 	"al:left": "左对齐", "al:center": "居中", "al:right": "右对齐", "al:justify": "两端对齐",
@@ -38,6 +38,7 @@ var pptActions = map[string]string{
 
 func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	s.registerPPTContext(add)
+	s.registerPPTReview(add)
 	s.registerPPTAnimation(add)
 	for id, label := range pptActions {
 		add(command.Command{ID: "p:" + id, Label: label, Enabled: func() bool { return s.activePPT() != nil },
@@ -46,9 +47,7 @@ func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	for _, name := range []string{"品牌蓝", "简白", "深夜", "暖橙"} {
 		add(command.Command{ID: "p:theme:" + name, Label: name, Enabled: func() bool { return s.activePPT() != nil }, Run: func(string) { s.pptCommand("theme", name) }})
 	}
-	for _, item := range []struct{ id, label string }{{"p:ins:chart", "图表"}, {"p:rehearse", "排练计时"}, {"brush", "格式刷"}} {
-		add(command.Command{ID: item.id, Label: item.label, Stage: "M5"})
-	}
+	add(command.Command{ID: "brush", Label: "格式刷", Stage: "M5"})
 	for _, item := range []struct{ id, label string }{{"pgrid", "网格线"}, {"pguide", "智能参考线"}, {"ploop", "循环放映"}} {
 		add(command.Command{ID: "flag:" + item.id, Label: item.label, Enabled: func() bool { return s.activePPT() != nil },
 			Run: func(string) { v := s.activePPT(); v.flags[item.id] = !v.flags[item.id] }, Checked: func() bool {
@@ -118,6 +117,12 @@ func (s *Shell) pptCommand(action, arg string) {
 		did = v.insertTable(3, 4)
 	case "ins:shape":
 		did = v.insertShape("rect")
+	case "ins:chart":
+		if err := v.insertChart(); err != nil {
+			widget.Toast(err.Error())
+		} else {
+			did = true
+		}
 	case "ins:img":
 		if s.pdf.pickImage != nil {
 			data, err := s.pdf.pickImage()
@@ -268,6 +273,9 @@ func (s *Shell) drawPPTDialogs(c *ui.Context, v *pptDocument, tab *workspace.Doc
 		s.drawPPTGallery(c, v, tab)
 	}
 	s.drawPPTExtraDialogs(c, v, tab)
+	s.drawPPTChartEditor(c, v, tab)
+	s.drawPPTSmartArtEditor(c, v, tab)
+	s.drawPPTReview(c, v, tab)
 	if !v.dialog.open {
 		return
 	}
@@ -322,6 +330,34 @@ var pptShapeGroups = []struct {
 	{"标注", []string{"对话气泡", "椭圆标注", "大括号"}, []string{"wedgeRectCallout", "wedgeEllipseCallout", "bracePair"}},
 }
 
+func (s *Shell) drawShapeGrid(c *ui.Context, k kind.Kind, pick func(string)) {
+	p := s.palette()
+	ui.Column(c, func() {
+		for _, group := range pptShapeGroups {
+			label(c, group.title, 11, p.Ink3)
+			for start := 0; start < len(group.names); start += 8 {
+				ui.Row(c, func() {
+					for i := start; i < min(start+8, len(group.names)); i++ {
+						name := group.names[i]
+						box := ui.Div(c, layout.Size(28, 28)).Radius(5).Paint(func(l *paint.List, r geom.Rect) {
+							ops := slidepaint.PresetPath(name, 16, 12, nil)
+							path := slidepaint.PresetOutline(ops)
+							l.StrokePath(path.Transformed(1, r.X+6, r.Y+8), paint.StrokeStyle{Width: 1.2}, p.Ink2)
+							if name == "straightConnector1" {
+								l.Line(geom.Pt(r.X+17, r.Y+20), geom.Pt(r.X+22, r.Y+20), 1.2, p.Ink2)
+								l.Line(geom.Pt(r.X+22, r.Y+15), geom.Pt(r.X+22, r.Y+20), 1.2, p.Ink2)
+							}
+						})
+						if buttonHit(c, box, group.labels[i], false, p.KindSoft(k)).Clicked {
+							pick(name)
+						}
+					}
+				}, layout.Gap(3))
+			}
+		}
+	}, layout.W(248), layout.Gap(3))
+}
+
 func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc) {
 	d := &v.dialog
 	p := s.palette()
@@ -331,33 +367,12 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 	popup = ui.Overlay(c, ui.OverlayOptions{Place: ui.BottomStart, AnchorRect: d.anchor, Offset: 2}, func() {
 		switch mode {
 		case "形状":
-			ui.Column(c, func() {
-				for _, group := range pptShapeGroups {
-					label(c, group.title, 11, p.Ink3)
-					for start := 0; start < len(group.names); start += 8 {
-						ui.Row(c, func() {
-							for i := start; i < min(start+8, len(group.names)); i++ {
-								name := group.names[i]
-								box := ui.Div(c, layout.Size(28, 28)).Radius(5).Paint(func(l *paint.List, r geom.Rect) {
-									ops := slidepaint.PresetPath(name, 16, 12, nil)
-									path := slidepaint.PresetOutline(ops)
-									l.StrokePath(path.Transformed(1, r.X+6, r.Y+8), paint.StrokeStyle{Width: 1.2}, p.Ink2)
-									if name == "straightConnector1" {
-										l.Line(geom.Pt(r.X+17, r.Y+20), geom.Pt(r.X+22, r.Y+20), 1.2, p.Ink2)
-										l.Line(geom.Pt(r.X+22, r.Y+15), geom.Pt(r.X+22, r.Y+20), 1.2, p.Ink2)
-									}
-								})
-								if buttonHit(c, box, group.labels[i], false, p.KindSoft(kind.PPT)).Clicked {
-									if v.insertShape(name) {
-										v.changed(tab)
-									}
-									close()
-								}
-							}
-						}, layout.Gap(3))
-					}
+			s.drawShapeGrid(c, kind.PPT, func(name string) {
+				if v.insertShape(name) {
+					v.changed(tab)
 				}
-			}, layout.W(248), layout.Gap(3))
+				close()
+			})
 
 		case "版式", "新建幻灯片":
 			for start := 0; start < len(v.p.Layouts); start += 3 {

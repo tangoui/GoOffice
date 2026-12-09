@@ -61,13 +61,10 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 	register("transall", "应用到全部", func(v *pptDocument) {
 		v.recordDeck()
 		for _, slide := range v.p.Slides {
-			var t *pptx.Transition
-			if v.current().Transition != nil {
-				src := *v.current().Transition
-				t = &src
+			if err := slide.CopyTransitionEffect(v.current()); err != nil {
+				widget.Toast("无法应用切换设置：" + err.Error())
+				break
 			}
-			slide.Transition = t
-			slide.Touch()
 		}
 		v.changed(s.ws.Active())
 	})
@@ -75,18 +72,21 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 	register("playcur", "当页开始", func(v *pptDocument) { s.startPPTShow(v, v.index, false) })
 	register("speaker", "演讲者视图", func(v *pptDocument) { s.startPPTShow(v, v.index, true) })
 	register("showset", "放映设置", func(v *pptDocument) { v.anim.settings = true })
+	s.registerPPTMedia(register)
 	for title, value := range pptTransitions {
 		register("trans:"+title, title, func(v *pptDocument) {
 			v.view().Checkpoint()
 			if value == "" {
-				v.current().Transition = nil
-			} else {
-				tr := &pptx.Transition{Kind: value, DurMs: 700}
-				if v.current().Transition != nil {
-					tr.DurMs = v.current().Transition.DurMs
-					tr.Direction = v.current().Transition.Direction
+				if t := v.current().Transition; t != nil && (t.AdvanceMs != nil || t.Sound != nil) {
+					t.Kind, t.Direction = "", ""
+				} else {
+					v.current().Transition = nil
 				}
-				v.current().Transition = tr
+			} else {
+				if v.current().Transition == nil {
+					v.current().Transition = &pptx.Transition{DurMs: 700}
+				}
+				v.current().Transition.Kind = value
 			}
 			v.current().Touch()
 			v.changed(s.ws.Active())
