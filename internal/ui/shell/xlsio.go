@@ -164,7 +164,7 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 }
 
 func (s *Shell) writeXLS(x *xlsDocument, path string) error {
-	if err := x.book.Save(context.Background(), path); err != nil {
+	if err := x.book.SaveWithPassword(context.Background(), path, s.officePasswords[x.doc]); err != nil {
 		return fmt.Errorf("保存失败：%w", err)
 	}
 	var err error

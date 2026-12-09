@@ -7,6 +7,7 @@ import (
 	"path"
 	"strings"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/ooxml/xmlx"
@@ -22,6 +23,10 @@ const (
 
 // Open reads a PowerPoint presentation without changing its source file.
 func Open(ctx context.Context, name string) (*Presentation, error) {
+	return OpenWithPassword(ctx, name, "")
+}
+
+func OpenWithPassword(ctx context.Context, name, password string) (*Presentation, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -34,7 +39,11 @@ func Open(ctx context.Context, name string) (*Presentation, error) {
 	if err != nil {
 		return nil, err
 	}
-	pkg, err := opc.OpenContext(ctx, f, info.Size())
+	reader, packageSize, err := agile.Reader(ctx, f, info.Size(), password)
+	if err != nil {
+		return nil, err
+	}
+	pkg, err := opc.OpenContext(ctx, reader, packageSize)
 	if err != nil {
 		return nil, err
 	}

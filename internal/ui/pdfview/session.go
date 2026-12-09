@@ -319,6 +319,15 @@ func (s *Session) Move(pages []int, before int) error {
 
 func (s *Session) Extract(pages []int, out string, eachFile bool) error {
 	return s.WithDoc(func(doc engine.Doc) error {
+		if !engine.SecurityOf(doc).Annotate {
+			return errors.New("此文档禁止添加或修改批注")
+		}
+		if !engine.SecurityOf(doc).Annotate {
+			return errors.New("此文档禁止添加或修改批注")
+		}
+		if !engine.SecurityOf(doc).Annotate {
+			return errors.New("此文档禁止添加或修改批注")
+		}
 		if err := validatePages(pages, doc.PageCount()); err != nil {
 			return err
 		}
@@ -363,6 +372,9 @@ var errUnchanged = errors.New("pdfview: page order is unchanged")
 
 func (s *Session) editPages(transform func(context.Context, string, string) error) error {
 	return s.WithDoc(func(doc engine.Doc) error {
+		if !engine.SecurityOf(doc).Edit {
+			return errors.New("此文档禁止修改内容")
+		}
 		files, cleanup, err := s.stage()
 		if err != nil {
 			return err

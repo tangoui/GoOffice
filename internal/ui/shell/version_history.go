@@ -231,17 +231,17 @@ func (s *Shell) restoreVersion(doc *workspace.Doc, v history.Version, overwrite 
 	switch payload := doc.Payload.(type) {
 	case *wordDocument:
 		origin = payload.origin
-		err = payload.editor.Document.Save(ctx, current)
+		err = payload.editor.Document.SaveWithPassword(ctx, current, s.officePasswords[doc])
 	case *xlsDocument:
 		if !payload.commitBeforeSave() || payload.calculating {
 			widget.Toast("请等待工作簿计算完成")
 			return false
 		}
 		origin = payload.source.info
-		err = payload.book.WriteCopy(ctx, current)
+		err = payload.book.WriteCopyWithPassword(ctx, current, s.officePasswords[doc])
 	case *pptDocument:
 		origin = payload.origin
-		err = payload.p.Save(ctx, current)
+		err = payload.p.SaveWithPassword(ctx, current, s.officePasswords[doc])
 	case *pdfDocument:
 		origin = payload.Session.SourceInfo()
 		err = payload.Session.WriteCopy(ctx, current)

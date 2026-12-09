@@ -80,7 +80,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 			return false
 		}
 	}
-	if err := v.editor.Document.Save(context.Background(), path); err != nil {
+	if err := v.editor.Document.SaveWithPassword(context.Background(), path, s.officePasswords[doc]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}

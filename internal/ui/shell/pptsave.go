@@ -65,7 +65,7 @@ func (s *Shell) savePPT(tab *workspace.Doc, v *pptDocument, saveAs, overwrite, c
 			return false
 		}
 	}
-	if err := v.p.Save(context.Background(), path); err != nil {
+	if err := v.p.SaveWithPassword(context.Background(), path, s.officePasswords[tab]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
 	}

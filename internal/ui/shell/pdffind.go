@@ -154,6 +154,10 @@ func (s *Shell) paintPDFText(l *paint.List, v *pdfDocument, pb pdfview.PageBox, 
 }
 
 func copyPDFSelection(v *pdfDocument, write func(string)) {
+	if v.Session != nil && !v.Session.Security().Copy {
+		widget.Toast("此文档禁止复制")
+		return
+	}
 	if v.Selection.Text != "" {
 		write(v.Selection.Text)
 		widget.Toast("已复制")

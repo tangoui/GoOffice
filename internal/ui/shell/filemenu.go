@@ -44,21 +44,20 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		{Label: "页面设置…", Icon: "margin", Stage: stage},
 		{Separator: true},
 		{Label: "历史版本", Icon: "clock", Disabled: doc.Path == "" || !s.canSaveDocument(), Run: s.openHistory},
-		{Label: "文档加密…", Icon: "lock", Stage: "M5"},
-		{Label: "文档属性", Icon: "info", Stage: stage},
+		{Label: "文档加密…", Icon: "lock", Disabled: !s.canProtectActive(), Run: func() { s.openDocumentProtection(false) }},
+		{Label: "文档属性", Icon: "info", Disabled: !s.canSaveDocument(), Run: s.openDocumentProperties},
 		{Separator: true},
 		{Label: "设置", Icon: "gear", Shortcut: "⌘,", Run: func() { s.openSettings(0) }},
 		{Label: "关闭", Icon: "close", Shortcut: "⌘W", Run: func() { s.close(doc.ID) }},
 	}
 	if view := s.activePDF(); view != nil {
-		for _, i := range []int{4, 5, 8, 9, 14} {
+		for _, i := range []int{4, 5, 8, 9} {
 			items[i].Stage = ""
 		}
 		items[4].Run = func() { s.saveActivePDF(false) }
 		items[5].Run = func() { s.saveActivePDF(true) }
 		items[8].Run = func() { s.openPDFPrint(view, nil) }
 		items[9].Run = items[8].Run
-		items[14].Run = func() { view.infoOpen = true }
 	}
 	if view := s.activeDocument(); view != nil && view.editor != nil {
 		for _, i := range []int{4, 5, 6, 8, 9, 10} {

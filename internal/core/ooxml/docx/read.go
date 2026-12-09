@@ -9,6 +9,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"gooffice/internal/core/ooxml/agile"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/opc"
 	"gooffice/internal/core/ooxml/xmlx"
@@ -40,6 +41,10 @@ func emptyDocument(p *opc.Package) *Document {
 
 // Open reads a Word document without modifying its source file.
 func Open(ctx context.Context, filename string) (*Document, error) {
+	return OpenWithPassword(ctx, filename, "")
+}
+
+func OpenWithPassword(ctx context.Context, filename, password string) (*Document, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -52,7 +57,11 @@ func Open(ctx context.Context, filename string) (*Document, error) {
 	if err != nil {
 		return nil, err
 	}
-	p, err := opc.OpenContext(ctx, file, info.Size())
+	reader, size, err := agile.Reader(ctx, file, info.Size(), password)
+	if err != nil {
+		return nil, err
+	}
+	p, err := opc.OpenContext(ctx, reader, size)
 	if err != nil {
 		return nil, err
 	}

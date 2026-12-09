@@ -42,7 +42,11 @@ func (s *Shell) openHistoryPreview(doc *workspace.Doc, v history.Version) {
 	err = s.versions.Extract(ctx, doc.Path, v.ID, path)
 	var preview *versionPreview
 	if err == nil {
-		preview, err = loadVersionPreview(ctx, doc.Kind, path)
+		password := s.officePasswords[doc]
+		if v, ok := doc.Payload.(*pdfDocument); ok {
+			password = v.Session.Password()
+		}
+		preview, err = loadVersionPreview(ctx, doc.Kind, path, password)
 	}
 	if err != nil {
 		os.RemoveAll(dir)
@@ -61,11 +65,11 @@ func (s *Shell) openHistoryPreview(doc *workspace.Doc, v history.Version) {
 	tab.Payload = preview
 }
 
-func loadVersionPreview(ctx context.Context, k kind.Kind, path string) (*versionPreview, error) {
+func loadVersionPreview(ctx context.Context, k kind.Kind, path, password string) (*versionPreview, error) {
 	p := &versionPreview{}
 	switch k {
 	case kind.DOC:
-		d, err := docx.Open(ctx, path)
+		d, err := docx.OpenWithPassword(ctx, path, password)
 		if err != nil {
 			return nil, err
 		}
@@ -76,7 +80,7 @@ func loadVersionPreview(ctx context.Context, k kind.Kind, path string) (*version
 			return renderWordPrintPage(page, 1, false)
 		})
 	case kind.PPT:
-		d, err := pptx.Open(ctx, path)
+		d, err := pptx.OpenWithPassword(ctx, path, password)
 		if err != nil {
 			return nil, err
 		}
@@ -85,7 +89,7 @@ func loadVersionPreview(ctx context.Context, k kind.Kind, path string) (*version
 			return slidepaint.Thumbnail(d.Slides[index], d, 960, 540, slidepaint.Opt{}), nil
 		})
 	case kind.XLS:
-		book, err := sheet.Open(ctx, path)
+		book, err := sheet.OpenWithPassword(ctx, path, password)
 		if err != nil {
 			return nil, err
 		}
@@ -107,7 +111,7 @@ func loadVersionPreview(ctx context.Context, k kind.Kind, path string) (*version
 		if err != nil {
 			return nil, err
 		}
-		d, err := eng.Open(ctx, path, "")
+		d, err := eng.Open(ctx, path, password)
 		if err != nil {
 			return nil, err
 		}

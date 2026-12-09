@@ -115,6 +115,7 @@ func (s *Shell) finishClose(d *workspace.Doc) {
 	s.releasePDF(d)
 	s.releaseXLS(d)
 	releaseVersionPreview(d)
+	delete(s.officePasswords, d)
 }
 
 func (s *Shell) closePDFTabGroup(keep string, rightOnly bool) {

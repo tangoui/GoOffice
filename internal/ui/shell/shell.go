@@ -38,6 +38,10 @@ type Shell struct {
 	history          historyDrawer
 	historyLimitText string
 	templates        templateLibrary
+	protection       documentProtection
+	properties       documentProperties
+	lockedOffice     lockedOffice
+	officePasswords  map[*workspace.Doc]string
 
 	chrome      keys.Platform
 	themeName   string
@@ -78,6 +82,7 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		tabDragFrom: -1,
 	}
 	s.versions = history.New(st.DataDir())
+	s.officePasswords = make(map[*workspace.Doc]string)
 	settings := st.Settings()
 	s.SetTheme(settings.Theme)
 	switch settings.Chrome {
@@ -195,6 +200,9 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawSettings(c)
 	s.drawHistory(c)
 	s.drawTemplates(c)
+	s.drawDocumentProtection(c)
+	s.drawLockedOffice(c)
+	s.drawDocumentProperties(c)
 	s.drawMissing(c)
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
@@ -286,6 +294,7 @@ func (s *Shell) close(id string) {
 				s.releasePDF(d)
 				s.releaseXLS(d)
 				releaseVersionPreview(d)
+				delete(s.officePasswords, d)
 			}
 			return
 		}

@@ -236,6 +236,10 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 }
 
 func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage string) {
+	if title == "加密" && s.activePDF() != nil {
+		widget.OpenMenu(c, title, s.pdfProtectionMenu(), geom.Pt(r.X, r.Bottom()+3))
+		return
+	}
 	if s.openPPTDropdown(c, r, title) {
 		return
 	}
