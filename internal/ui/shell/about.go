@@ -5,11 +5,13 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"time"
 	"unicode/utf8"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/service/updater"
+	systemshell "github.com/tangoui/tango/sys/shell"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
@@ -21,18 +23,24 @@ import (
 )
 
 type aboutState struct {
-	ctx     context.Context
-	post    func(func())
-	restart func()
-	source  *updater.Updater
-	busy    bool
-	status  string
-	release *updater.Release
+	ctx          context.Context
+	post         func(func())
+	restart      func()
+	openURL      func(string) error
+	source       *updater.Updater
+	busy         bool
+	status       string
+	release      *updater.Release
+	licenses     []appinfo.ThirdPartyLicense
+	showLicenses bool
 }
 
 func (s *Shell) StartUpdates(ctx context.Context, app *tango.App, runner *ui.Runner, manifestURL, publicKey string) {
 	source, err := update.NewSource(manifestURL, publicKey, "")
-	state := aboutState{ctx: ctx, post: runner.Post, restart: app.Quit, source: source}
+	state := aboutState{
+		ctx: ctx, post: runner.Post, restart: app.Quit, source: source,
+		openURL: func(url string) error { return systemshell.OpenURL(app, url) },
+	}
 	if err == nil {
 		outcome, err := source.Confirm()
 		switch {
@@ -165,6 +173,10 @@ func (a *aboutState) updateFailed(err error) {
 func (s *Shell) drawAbout(c *ui.Context) {
 	p := s.palette()
 	a := &s.about
+	if a.showLicenses {
+		s.drawThirdPartyLicenses(c)
+		return
+	}
 	ui.Column(c, func() {
 		initial, _ := utf8.DecodeRuneInString(appinfo.Name)
 		ui.Row(c, func() { label(c, string(initial), 24, p.OnAccent).Weight(text.Weight(700)) },
@@ -185,14 +197,58 @@ func (s *Shell) drawAbout(c *ui.Context) {
 				c.Invalidate()
 			}
 		}
-	}, layout.AlignItems(layout.AlignCenter), layout.Margin(geom.Insets{Top: 24, Bottom: 10}))
-	s.settingRow(c, "许可证", "", func() { label(c, "待定", 12.5, p.Ink3) })
-	s.stagedSetting(c, "第三方组件", "PDF 渲染、表格读写等开源库", "查看", "M5")
+	}, layout.AlignItems(layout.AlignCenter), layout.Margin(geom.Insets{Top: 28, Bottom: 12}))
+	s.settingRow(c, "许可证", "", func() { label(c, appinfo.License, 12.5, p.Ink3) })
+	s.settingRow(c, "第三方组件", "PDF 渲染、表格读写等开源库", func() {
+		if s.aboutButton(c, "查看", false) {
+			entries, err := appinfo.ThirdPartyLicenses()
+			if err != nil {
+				widget.Toast("无法读取许可证：" + err.Error())
+				return
+			}
+			a.licenses, a.showLicenses = entries, true
+			c.Invalidate()
+		}
+	})
+	s.settingRow(c, "官网", "", func() {
+		if strings.HasSuffix(appinfo.Website, ".invalid") || appinfo.Website == "" {
+			label(c, "待定", 12.5, p.Ink3)
+			return
+		}
+		if s.aboutButton(c, "打开官网", a.openURL == nil) {
+			a.openLink(appinfo.Website)
+			c.Invalidate()
+		}
+	})
+}
+
+func (s *Shell) drawThirdPartyLicenses(c *ui.Context) {
+	a := &s.about
+	s.settingRow(c, "第三方组件", "开源许可证", func() {
+		if s.aboutButton(c, "返回关于", false) {
+			a.showLicenses = false
+			c.Invalidate()
+		}
+	})
+	for _, entry := range a.licenses {
+		s.settingRow(c, entry.Name, entry.Component, func() {
+			if s.aboutButton(c, "许可证全文", a.openURL == nil) {
+				a.openLink(entry.URL)
+				c.Invalidate()
+			}
+		})
+	}
+}
+
+func (a *aboutState) openLink(url string) {
+	if err := a.openURL(url); err != nil {
+		widget.Toast("无法打开链接：" + err.Error())
+	}
 }
 
 func (s *Shell) aboutButton(c *ui.Context, title string, disabled bool) bool {
 	p := s.palette()
-	box := ui.Row(c, func() { label(c, title, 13, p.Ink2) },
-		layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(p.Panel).Border(1, p.Line).Radius(6)
+	box := ui.Row(c, func() { label(c, title, 13.5, p.Ink) },
+		layout.H(30), layout.PadVH(0, 14), layout.Middle()).Bg(p.Panel).Border(1, p.Line).Radius(6)
 	return buttonHit(c, box, title, disabled, p.Hover).Clicked && !disabled
 }

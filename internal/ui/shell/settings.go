@@ -15,6 +15,7 @@ var settingSections = [][2]string{{"常规", "gear"}, {"外观", "moon"}, {"保�
 
 func (s *Shell) openSettings(tab int) {
 	s.settingsOpen, s.settingsTab = true, tab
+	s.about.showLicenses = false
 }
 
 func (s *Shell) toggleTheme() {
