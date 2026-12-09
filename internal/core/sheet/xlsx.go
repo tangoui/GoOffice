@@ -204,6 +204,12 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, name string, s 
 			continue
 		}
 		switch start.Name.Local {
+		case "sparklineGroup":
+			if start.Name.Space == spreadsheetX14 {
+				if err := s.readSparklines(d, start); err != nil {
+					return err
+				}
+			}
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
 		case "sheetProtection":

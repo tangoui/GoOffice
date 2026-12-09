@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"slices"
 	"testing"
 
 	"gooffice/internal/core/i18n"
@@ -93,6 +94,7 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 	case kind.XLS:
 		bindings = map[string]string{
 			"数据透视表": "x:pivot", "数据验证": "x:validation",
+			"表格": "x:table", "重复项": "x:duplicates",
 			"柱形图": "x:chart:column", "饼图": "x:chart:pie", "更多图表": "x:chart:more",
 		}
 	case kind.PPT:
@@ -112,6 +114,15 @@ func applyM5CommandBindings(k kind.Kind, tabs []Tab) {
 	}
 	for i := range tabs {
 		bind(tabs[i].Items)
+		if k == kind.XLS && tabs[i].Name == "插入" {
+			items := tabs[i].Items
+			for j, item := range items {
+				if item.Action == "x:chart:more" {
+					tabs[i].Items = slices.Insert(items, j+1, B("迷你图", "chart", "x:sparkline"), B("切片器", "filter", "x:slicer"))
+					break
+				}
+			}
+		}
 		if k == kind.PPT && tabs[i].Name == "放映" {
 			items := tabs[i].Items
 			controls := &items[len(items)-1]

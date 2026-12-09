@@ -48,6 +48,7 @@ type Sheet struct {
 	hiddenRows                        map[int]bool
 	hiddenCols                        map[int]bool
 	merges                            []Range
+	sparklines                        []Sparkline
 	frozenRows                        int
 	frozenCols                        int
 	defaultColWidth, defaultRowHeight float64
