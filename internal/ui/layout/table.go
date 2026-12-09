@@ -1,6 +1,7 @@
 package layout
 
 import (
+	"maps"
 	"slices"
 	"sort"
 
@@ -12,6 +13,7 @@ type TableBox struct {
 	Path  []int
 	Rows  []TableRowBox
 	Cells []CellBox
+	Edges []TableEdge
 	Table *docx.Table
 }
 
@@ -30,6 +32,7 @@ type CellBox struct {
 	Path                            []int
 	Cell                            *docx.TableCell
 	Content                         []Box
+	merged                          []*docx.TableCell
 }
 
 type measuredTable struct {
@@ -38,6 +41,7 @@ type measuredTable struct {
 	width        float64
 	rows         []TableRowBox
 	cells        []CellBox
+	edges        []TableEdge
 	headerHeight float64
 	cuts         []float64
 }
@@ -47,13 +51,15 @@ const cellPadding = 3
 func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fields fieldContext) measuredTable {
 	columns := tableColumns(t, maxWidth)
 	out := measuredTable{table: t, path: path, width: columns[len(columns)-1]}
+	borders, margins := tableStyle(l.doc.Styles, t)
 	mergeAbove := map[[2]int]int{}
 	var endedHeader bool
 	var y float64
 	for ri := range t.Rows {
 		row := &t.Rows[ri]
+		rowY := y
 		nextMerged := map[[2]int]int{}
-		height := float64(2 * cellPadding)
+		var height float64
 		col := 0
 		for ci := range row.Cells {
 			cell := &row.Cells[ci]
@@ -61,16 +67,19 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 			key := [2]int{col, span}
 			if previous, ok := mergeAbove[key]; ok && cell.VMerge == "continue" {
 				nextMerged[key] = previous
+				out.cells[previous].merged = append(out.cells[previous].merged, cell)
 				col += span
 				continue
 			}
 			width := columns[col+span] - columns[col]
 			cellPath := pathPlus(path, ri, ci)
-			boxes, contentHeight := l.stack(cell.Blocks, cellPath, max(1, width-2*cellPadding), fields)
-			boxes = moveBoxes(boxes, cellPadding, cellPadding)
-			height = max(height, 2*cellPadding+contentHeight)
+			padding := cellMargins(margins, cell.Margins)
+			contentWidth := max(1, width-padding.Left-padding.Right)
+			boxes, contentHeight := l.stack(cell.Blocks, cellPath, contentWidth, fields.shift(columns[col]+padding.Left, y+padding.Top))
+			boxes = moveBoxes(boxes, padding.Left, padding.Top)
+			height = max(height, padding.Top+padding.Bottom+contentHeight)
 			box := CellBox{
-				Bounds:    Rect{X: columns[col], Y: y, W: width, H: 2*cellPadding + contentHeight},
+				Bounds:    Rect{X: columns[col], Y: y, W: width},
 				OriginRow: ri, Column: col, ColumnSpan: span, Path: cellPath, Cell: cell, Content: boxes,
 			}
 			if cell.VMerge == "restart" {
@@ -78,6 +87,15 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 			}
 			out.cells = append(out.cells, box)
 			col += span
+		}
+		height = max(height, 1)
+		if row.HeightTwips > 0 {
+			switch row.HeightRule {
+			case "exact":
+				height = pt(row.HeightTwips)
+			case "", "atLeast":
+				height = max(height, pt(row.HeightTwips))
+			}
 		}
 		for ci := len(out.cells) - 1; ci >= 0 && out.cells[ci].OriginRow == ri; ci-- {
 			out.cells[ci].Bounds.H = height
@@ -89,14 +107,61 @@ func (l *DocLayout) measureTable(t *docx.Table, path []int, maxWidth float64, fi
 		}
 		mergeAbove = nextMerged
 		header := row.Header && !endedHeader
-		out.rows = append(out.rows, TableRowBox{Index: ri, Y: y - height, Height: height, Header: header})
+		out.rows = append(out.rows, TableRowBox{Index: ri, Y: rowY, Height: height, Header: header})
 		endedHeader = endedHeader || !header
 		if header {
 			out.headerHeight = y
 		}
 	}
+	out.edges = tableEdges(out, columns, borders)
 	out.cuts = tableCuts(out)
 	return out
+}
+
+func tableStyle(styles *docx.Styles, table *docx.Table) (map[string]docx.Border, map[string]int) {
+	borders, margins := map[string]docx.Border{}, map[string]int{}
+	if styles != nil {
+		id := table.Props.StyleID
+		if id == "" {
+			id = styles.DefaultTable
+		}
+		for _, style := range styleChain(styles, id) {
+			if style.Kind == "table" {
+				mergeTableEdges(borders, style.TableBorders)
+				mergeTableEdges(margins, style.CellMargins)
+			}
+		}
+	}
+	mergeTableEdges(borders, table.Props.Borders)
+	mergeTableEdges(margins, table.Props.CellMargins)
+	return borders, margins
+}
+
+func mergeTableEdges[T any](dst, src map[string]T) {
+	maps.Copy(dst, src)
+	if value, ok := src["start"]; ok {
+		dst["left"] = value
+	}
+	if value, ok := src["end"]; ok {
+		dst["right"] = value
+	}
+}
+
+func cellMargins(table, cell map[string]int) Margins {
+	padding := Margins{cellPadding, cellPadding, cellPadding, cellPadding}
+	for _, edge := range []struct {
+		name, logical string
+		value         *float64
+	}{{"top", "", &padding.Top}, {"right", "end", &padding.Right}, {"bottom", "", &padding.Bottom}, {"left", "start", &padding.Left}} {
+		if value, ok := cell[edge.logical]; ok {
+			*edge.value = max(0, pt(value))
+		} else if value, ok := cell[edge.name]; ok {
+			*edge.value = max(0, pt(value))
+		} else if value, ok := table[edge.name]; ok {
+			*edge.value = max(0, pt(value))
+		}
+	}
+	return padding
 }
 
 func tableColumns(t *docx.Table, maxWidth float64) []float64 {
@@ -147,19 +212,26 @@ func tableCuts(table measuredTable) []float64 {
 		cuts = append(cuts, row.Y+row.Height)
 	}
 	for _, cell := range table.cells {
+		cellEnd := cell.Bounds.Y + cell.Bounds.H
 		for _, box := range cell.Content {
 			r := box.Bounds()
 			y := cell.Bounds.Y + r.Y
 			if p, ok := box.(ParaBox); ok {
 				for _, line := range p.Lines {
 					top := y + line.Y
-					bottom := top + line.Height
+					bottom := min(cellEnd, top+line.Height)
+					if top >= bottom {
+						continue
+					}
 					cuts = append(cuts, bottom)
 					occupied = append(occupied, lineInterval{top, bottom})
 				}
 			} else {
-				cuts = append(cuts, y+r.H)
-				occupied = append(occupied, lineInterval{y, y + r.H})
+				bottom := min(cellEnd, y+r.H)
+				if y < bottom {
+					cuts = append(cuts, bottom)
+					occupied = append(occupied, lineInterval{y, bottom})
+				}
 			}
 		}
 	}
@@ -204,6 +276,7 @@ func (t measuredTable) fragment(start, end, x, y float64, repeat bool) TableBox 
 }
 
 func (t measuredTable) appendFragment(out *TableBox, start, end, dy float64, repeat bool) {
+	out.Edges = appendTableEdges(out.Edges, t.edges, start, end, dy)
 	for _, row := range t.rows {
 		lo, hi := max(row.Y, start), min(row.Y+row.Height, end)
 		if lo < hi {
@@ -219,7 +292,9 @@ func (t measuredTable) appendFragment(out *TableBox, start, end, dy float64, rep
 		cell := c
 		cell.Bounds.Y, cell.Bounds.H = dy+lo-start, hi-lo
 		cell.ContinuesBefore, cell.ContinuesAfter = lo > c.Bounds.Y, hi < c.Bounds.Y+c.Bounds.H
-		cell.Content = clipCellContent(c.Content, lo-c.Bounds.Y, hi-c.Bounds.Y)
+		if cell.ContinuesBefore || cell.ContinuesAfter {
+			cell.Content = clipCellContent(c.Content, lo-c.Bounds.Y, hi-c.Bounds.Y)
+		}
 		out.Cells = append(out.Cells, cell)
 	}
 }
@@ -257,13 +332,17 @@ func clipCellContent(boxes []Box, top, bottom float64) []Box {
 }
 
 func (t measuredTable) offset(width float64) float64 {
-	switch t.table.Props.Align {
+	return tableOffset(t.table, width, t.width)
+}
+
+func tableOffset(table *docx.Table, width, tableWidth float64) float64 {
+	switch table.Props.Align {
 	case "center":
-		return max(0, width-t.width) / 2
+		return max(0, width-tableWidth) / 2
 	case "right", "end":
-		return max(0, width-t.width)
+		return max(0, width-tableWidth)
 	default:
-		return pt(t.table.Props.IndentTwips)
+		return pt(table.Props.IndentTwips)
 	}
 }
 
@@ -291,6 +370,19 @@ func (p *paginator) placeTable(table *docx.Table, path []int) {
 		end := start
 		if cut > 0 {
 			end = t.cuts[cut-1]
+		}
+		if next := sort.Search(len(t.rows), func(i int) bool { return t.rows[i].Y+t.rows[i].Height > maxEnd+1e-8 }); next < len(t.rows) {
+			row, source := t.rows[next], t.table.Rows[next]
+			emptyRoom := p.page().Size.H - p.page().Margins.Bottom - p.page().Margins.Top
+			// Move a row intact if its minimum height can fit on a fresh page.
+			// Over-height rows still use the existing line-aware split.
+			if row.Y >= start && row.Y < end && row.Height <= emptyRoom-t.headerHeight &&
+				(source.CantSplit || source.HeightTwips > 0 && source.HeightRule != "auto") {
+				end = start
+				if cut := sort.SearchFloat64s(t.cuts, row.Y+1e-8); cut > 0 {
+					end = max(start, t.cuts[cut-1])
+				}
+			}
 		}
 		if end <= start || start == 0 && end <= t.headerHeight && end < t.height() {
 			if p.y > p.page().Margins.Top {

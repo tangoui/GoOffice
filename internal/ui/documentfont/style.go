@@ -58,8 +58,11 @@ func choose(key fontKey) choice {
 			candidates = append(candidates, "monospace")
 		default:
 			named = true
-			if usable(family, key.script, key.italic) {
-				candidates = append(candidates, family)
+			for _, equivalent := range append([]string{family}, fontfallback.Equivalents(runtime.GOOS, family)...) {
+				if usable(equivalent, key.script, key.italic) {
+					candidates = append(candidates, equivalent)
+					break
+				}
 			}
 		}
 	}

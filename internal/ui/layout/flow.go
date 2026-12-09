@@ -294,8 +294,8 @@ func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields
 		case *docx.Paragraph:
 			key := paraKey{node, width, l.labels[node]}
 			m, ok := l.cache[key]
-			if !ok {
-				m = l.paragraph(node, width, l.sh, fields, nil)
+			if !ok || fields.anchor != nil {
+				m = l.paragraph(node, width, l.sh, fields.shift(0, y), nil)
 			}
 			for _, image := range m.floats {
 				image.Path = childPath
@@ -307,11 +307,14 @@ func (l *DocLayout) stack(blocks []docx.Block, path []int, width float64, fields
 			boxes = append(boxes, p)
 			y += p.Height
 		case *docx.Table:
-			table := l.measureTable(node, childPath, tableAvailableWidth(node, width), fields)
-			boxes = append(boxes, table.fragment(0, table.height(), table.offset(width), y, false))
+			available := tableAvailableWidth(node, width)
+			columns := tableColumns(node, available)
+			x := tableOffset(node, width, columns[len(columns)-1])
+			table := l.measureTable(node, childPath, available, fields.shift(x, y))
+			boxes = append(boxes, table.fragment(0, table.height(), x, y, false))
 			y += table.height()
 		case *docx.SDT:
-			child, h := l.stack(node.Blocks, childPath, width, fields)
+			child, h := l.stack(node.Blocks, childPath, width, fields.shift(0, y))
 			boxes = append(boxes, moveBoxes(child, 0, y)...)
 			y += h
 		}

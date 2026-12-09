@@ -48,10 +48,20 @@ func (d *Document) writeTable(parent *xmlx.Node, table *Table) xmlx.Node {
 		tr := originalOr(row.state.source, d.node(&n, "tr"))
 		if row.state.source == nil || table.state.dirty {
 			props := d.node(&tr, "trPr")
+			if row.CantSplit {
+				props.Children = append(props.Children, d.node(&props, "cantSplit"))
+			}
+			if row.HeightRule != "" || row.HeightTwips != 0 {
+				height := d.val(&props, "trHeight", strconv.Itoa(row.HeightTwips))
+				if row.HeightRule != "" {
+					d.attr(&height, "hRule", row.HeightRule)
+				}
+				props.Children = append(props.Children, height)
+			}
 			if row.Header {
 				props.Children = append(props.Children, d.node(&props, "tblHeader"))
 			}
-			d.patchTableProperties(&tr, "trPr", props, []string{"tblHeader"})
+			d.patchTableProperties(&tr, "trPr", props, []string{"cantSplit", "trHeight", "tblHeader"})
 		}
 		cells := make([]xmlx.Node, 0, len(row.Cells))
 		for _, cell := range row.Cells {
