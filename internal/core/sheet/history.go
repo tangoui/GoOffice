@@ -160,9 +160,9 @@ func (w *Workbook) checkpoint() (workbookState, error) {
 
 func cloneSheet(s *Sheet) Sheet {
 	model := *s
-	model.cells = make(map[int]map[int]Cell, len(s.cells))
+	model.cells = make(map[int]cellRow, len(s.cells))
 	for r, row := range s.cells {
-		model.cells[r] = maps.Clone(row)
+		model.cells[r] = row.clone()
 	}
 	model.colWidths = maps.Clone(s.colWidths)
 	model.rowHeights = maps.Clone(s.rowHeights)

@@ -114,7 +114,8 @@ func (s *Shell) drawPalette(c *ui.Context) {
 						label(c, group, 10.9, p.Ink3).Layout(layout.Margin(geom.Insets{Top: 9, Bottom: 3, Left: 16}))
 						top += 27
 					}
-					visible := top+33 >= s.paletteScroll-165 && top < s.paletteScroll+380+165
+					const overscan = 66
+					visible := top+33 >= s.paletteScroll-overscan && top < s.paletteScroll+380+overscan
 					top += 33
 					box := ui.Row(c, func() {
 						if !visible {

@@ -85,7 +85,7 @@ func (w *Workbook) RemoveDuplicates(name string, region Range, columns []int, he
 	}
 	removed := bottom + 1 - dst
 	for row := dst; row <= bottom; row++ {
-		for col := range s.cells[row] {
+		for col := range s.cells[row].each {
 			if col >= left && col <= right {
 				edits.edits = append(edits.edits, cellEdit{row: row, col: col})
 			}

@@ -10,6 +10,9 @@ import (
 	"path"
 	"strconv"
 	"strings"
+	"time"
+
+	"gooffice/internal/core/pdf/perftrace"
 )
 
 type relationship struct {
@@ -313,6 +316,11 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 		reader = f
 	}
 	d := xml.NewDecoder(contextReader{ctx, reader})
+	observe := perftrace.Reporter(ctx)
+	var modelWall time.Duration
+	if observe != nil {
+		defer func() { observe("xlsx_cell_model", modelWall) }()
+	}
 	row := 0
 	var data rowXML
 	var filter *filterXML
@@ -392,7 +400,15 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			if row < 0 || row >= MaxRows {
 				return fmt.Errorf("invalid row %d", row+1)
 			}
-			if err := w.readSheetRow(s, row, data, shared); err != nil {
+			var start time.Time
+			if observe != nil {
+				start = time.Now()
+			}
+			err := w.readSheetRow(s, row, data, shared)
+			if observe != nil {
+				modelWall += time.Since(start)
+			}
+			if err != nil {
 				return err
 			}
 			row++
@@ -502,14 +518,16 @@ func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string)
 			}
 		}
 		if cell != (Cell{}) {
-			if cells == nil {
-				cells = make(map[int]Cell, len(data.Cells))
-				s.cells[row] = cells
+			if cells.empty() {
+				cells = newCellRow(len(data.Cells))
 			}
-			cells[col] = cell
+			cells.put(col, cell)
 			s.extendBounds(row, col)
 		}
 		col++
+	}
+	if !cells.empty() {
+		s.cells[row] = cells
 	}
 	return nil
 }
