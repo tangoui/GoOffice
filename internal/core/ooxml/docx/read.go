@@ -66,7 +66,12 @@ func OpenWithPassword(ctx context.Context, filename, password string) (*Document
 	if err != nil {
 		return nil, err
 	}
+	return readDocumentPackage(ctx, p)
+}
+
+func readDocumentPackage(ctx context.Context, p *opc.Package) (*Document, error) {
 	d := emptyDocument(p)
+	var err error
 	for _, rel := range p.Rels("") {
 		if !rel.External && (rel.Type == transitional.rel+"/officeDocument" || rel.Type == strict.rel+"/officeDocument") {
 			d.main, err = d.readPart(ctx, opc.Resolve("", rel.Target))

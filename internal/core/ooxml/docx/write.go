@@ -39,6 +39,16 @@ func (d *Document) Save(ctx context.Context, path string) error {
 }
 
 func (d *Document) SaveWithPassword(ctx context.Context, path, password string) error {
+	if err := d.prepareSave(ctx); err != nil {
+		return err
+	}
+	if password != "" {
+		return agile.Save(ctx, path, password, func(w io.Writer) error { return d.pkg.SaveContext(ctx, w) })
+	}
+	return opc.SaveFileContext(ctx, path, d.pkg)
+}
+
+func (d *Document) prepareSave(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -59,10 +69,7 @@ func (d *Document) SaveWithPassword(ctx context.Context, path, password string) 
 		}
 		d.pkg.Part(part.name).SetData(out.Bytes())
 	}
-	if password != "" {
-		return agile.Save(ctx, path, password, func(w io.Writer) error { return d.pkg.SaveContext(ctx, w) })
-	}
-	return opc.SaveFileContext(ctx, path, d.pkg)
+	return nil
 }
 
 // AddImage adds image bytes and a relationship scoped to the main document.
