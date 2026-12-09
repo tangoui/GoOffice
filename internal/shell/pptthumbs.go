@@ -166,6 +166,7 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 
 func (v *pptDocument) duplicateSlide() bool {
 	n := len(v.p.Slides)
+	v.recordDeck()
 	v.p.DuplicateSlide(v.index)
 	if len(v.p.Slides) == n {
 		return false

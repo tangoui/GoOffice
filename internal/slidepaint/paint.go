@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"image"
 	"image/color"
-	"image/draw"
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
@@ -28,6 +27,7 @@ import (
 type PaintTarget interface {
 	Fill(geom.Rect, geom.Radii, color.NRGBA)
 	LinearStops(geom.Rect, geom.Radii, geom.Point, geom.Point, ...paint.Stop)
+	Gradient(paint.Gradient)
 	Stroke(geom.Rect, geom.Radii, float32, color.NRGBA)
 	Path(*paint.Path, color.NRGBA)
 	StrokePath(*paint.Path, paint.StrokeStyle, color.NRGBA)
@@ -382,11 +382,18 @@ func (a painter) fill(path *paint.Path, r geom.Rect, p dml.Paint) {
 			x, y := float32(math.Cos(ang)), float32(math.Sin(ang))
 			d := float32(math.Abs(float64(cx*x)) + math.Abs(float64(cy*y)))
 			start, end := geom.Pt(cx-x*d, cy-y*d), geom.Pt(cx+x*d, cy+y*d)
-			if path == nil {
-				a.c.LinearStops(r, geom.Rad(0), start, end, stops...)
-			} else {
-				a.gradientPath(path, r, start, end, stops)
+			kind := paint.GradientLinear
+			if pathFill := p.Source.Child(ns, "path"); pathFill != nil {
+				kind = paint.GradientRadial
+				focus := pathFill.Child(ns, "fillToRect")
+				cx := r.W * float32((1+percentage(focus.Get("", "l"))-percentage(focus.Get("", "r")))/2)
+				cy := r.H * float32((1+percentage(focus.Get("", "t"))-percentage(focus.Get("", "b")))/2)
+				start = geom.Pt(cx, cy)
+				d := float32(math.Hypot(float64(max(cx, r.W-cx)), float64(max(cy, r.H-cy))))
+				end = geom.Pt(cx+d, cy)
 			}
+			a.c.Gradient(paint.Gradient{Kind: kind, Rect: r, Path: path, Start: start, End: end, Stops: stops})
+
 			return
 		}
 	}
@@ -399,29 +406,6 @@ func (a painter) fill(path *paint.Path, r geom.Rect, p dml.Paint) {
 	} else {
 		a.c.Path(path, c)
 	}
-}
-
-func (a painter) gradientPath(path *paint.Path, r geom.Rect, start, end geom.Point, stops []paint.Stop) {
-	if r.W <= 0 || r.H <= 0 {
-		return
-	}
-	var list paint.List
-	list.LinearStops(r, geom.Rad(0), start, end, stops...)
-	cpu := paint.NewCPU()
-	scale := min(1, 2048/max(r.W, r.H))
-	if cpu.Render(&list, geom.Size{W: r.W, H: r.H}, scale) != nil {
-		return
-	}
-	gradient := cpu.Image()
-	maskList := paint.List{}
-	maskList.Path(path, color.NRGBA{A: 255})
-	maskCPU := paint.NewCPU()
-	if maskCPU.Render(&maskList, geom.Size{W: r.W, H: r.H}, scale) != nil {
-		return
-	}
-	img := image.NewRGBA(gradient.Bounds())
-	draw.DrawMask(img, img.Bounds(), gradient, image.Point{}, maskCPU.Image(), image.Point{}, draw.Src)
-	a.c.DrawImage(img, r, geom.Rad(0))
 }
 
 func (a painter) stroke(path *paint.Path, ops []PathOp, line dml.Paint, source *xmlx.Node, ns string) {
@@ -447,7 +431,7 @@ func (a painter) stroke(path *paint.Path, ops []PathOp, line dml.Paint, source *
 	a.c.StrokePath(path, style, c)
 	if len(ops) > 1 {
 		a.arrow(ops[0], ops[1], source.Child(ns, "headEnd").Get("", "type"), w, c)
-		a.arrow(ops[len(ops)-1], ops[len(ops)-2], source.Child(ns, "tailEnd").Get("", "type"), w, c)
+		a.arrow(ops[len(ops)-1], ops[len(ops)-2], line.Tail, w, c)
 	}
 }
 
@@ -515,6 +499,17 @@ func (a painter) picture(s *pptx.Pic, r geom.Rect) {
 }
 
 func (a painter) text(body *dml.TextBody, r geom.Rect) {
+	if body != nil && (body.Vertical == "vert" || body.Vertical == "vert270") {
+		var at geom.Affine
+		if body.Vertical == "vert" {
+			at = geom.Translate(r.X+r.W, r.Y).Mul(geom.Rotate(math.Pi / 2))
+		} else {
+			at = geom.Translate(r.X, r.Y+r.H).Mul(geom.Rotate(-math.Pi / 2))
+		}
+		a.c.Transform(at)
+		defer a.c.Pop()
+		r = geom.R(0, 0, r.H, r.W)
+	}
 	box := layoutText(body, float64(r.W/a.scale), float64(r.H/a.scale), a.theme, a.mapping, a.opt.Shaper)
 	for _, b := range box.Paras {
 		a.paragraph(b, r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale)
@@ -617,13 +612,4 @@ func ReadMedia(p *pptx.Presentation, s *pptx.Slide) *Media {
 	return out
 }
 
-func PaintPreset(c PaintTarget, ops []PathOp, at geom.Point, ink color.NRGBA) {
-	c.Transform(geom.Translate(at.X, at.Y))
-	path := tangoPath(ops)
-	if len(ops) > 0 && ops[len(ops)-1].Kind == ClosePath {
-		c.Path(path, ink)
-	} else {
-		c.StrokePath(path, paint.StrokeStyle{Width: 1.35}, ink)
-	}
-	c.Pop()
-}
+func PresetOutline(ops []PathOp) *paint.Path { return tangoPath(ops) }

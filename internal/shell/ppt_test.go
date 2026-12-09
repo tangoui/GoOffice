@@ -4,6 +4,9 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
 	"gooffice/internal/command"
 	"gooffice/internal/kind"
 	"gooffice/internal/ribbon"
@@ -11,6 +14,7 @@ import (
 	"io/fs"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"gooffice/internal/ooxml/dml"
@@ -254,5 +258,101 @@ func TestNewPresentationSaveAndClearNotes(t *testing.T) {
 	}
 	if notes := got.Slides[0].Notes; notes != "" {
 		t.Fatalf("cleared notes reappeared: %q", notes)
+	}
+}
+
+func TestPPTStageTypingAndTab(t *testing.T) {
+	s := newTestShell(t, kind.PPT)
+	v := testPresentation(t)
+	s.ws.Active().Payload = v
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1400, Height: 900})
+	d.Settle()
+	d.Click(geom.Pt(460, 285))
+	if len(v.view().Selected) != 1 {
+		t.Fatalf("shape selection %v", v.view().Selected)
+	}
+	d.Key(input.KeyEnter, 0)
+	if active, _ := d.TextInputActive(); !active {
+		t.Fatal("the stage did not request native text input")
+	}
+	d.Type("春季")
+	if !strings.HasSuffix(v.editShape().Text.PlainText(), "春季") {
+		t.Fatal(v.editShape().Text.PlainText())
+	}
+	d.Key(input.KeyTab, 0)
+	if v.editShape().Text.Paras[0].Level != 1 {
+		t.Fatal("Tab did not indent")
+	}
+}
+
+func TestPPTUndoAcrossSlideOperations(t *testing.T) {
+	v := testPresentation(t)
+	first := v.current()
+	v.view().Selected = []int{2}
+	initial := v.view().Frame(2)
+	v.view().Move(slideview.Point{X: 18000})
+	v.goTo(1, false)
+	v.removeSlides()
+	if len(v.p.Slides) != 2 {
+		t.Fatal("delete failed")
+	}
+	if !v.travel(false) || len(v.p.Slides) != 3 || v.index != 1 {
+		t.Fatal("slide deletion was not undone")
+	}
+	if !v.travel(false) || v.current() != first || v.view().Frame(2) != initial {
+		t.Fatal("object edit was not undone across slides")
+	}
+	if !v.travel(true) || v.view().Frame(2).X != initial.X+18000 || !v.travel(true) || len(v.p.Slides) != 2 {
+		t.Fatal("could not replay both edits")
+	}
+}
+
+func TestAnimationOrderSurvivesSave(t *testing.T) {
+	v := testPresentation(t)
+	slide := v.current()
+	slide.Timing.Effects = append(slide.Timing.Effects, pptx.Effect{Shape: 3, Kind: "entr", Preset: "10", DurMs: 300, Trigger: "withPrev"})
+	slide.Touch()
+	path := filepath.Join(t.TempDir(), "动画.pptx")
+	if err := v.p.Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	p, err := pptx.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	view := newPPTDocument(p)
+	if !view.moveAnimation(1, 0) {
+		t.Fatal("could not reorder")
+	}
+	if err := p.Save(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	got, err := pptx.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if effects := got.Slides[0].Timing.Effects; len(effects) != 2 || effects[0].Shape != 3 || effects[0].Trigger != "withPrev" {
+		t.Fatalf("reopened order %+v", effects)
+	}
+}
+
+func TestPasteEmbeddedPictureAcrossSlides(t *testing.T) {
+	v := testPresentation(t)
+	first := v.current()
+	v.view().Selected = []int{3}
+	objects := v.view().Copy()
+	v.goTo(1, false)
+	next := v.current()
+	if !v.pasteObjects(first, objects) {
+		t.Fatal("paste failed")
+	}
+	image, ok := v.view().Shape(v.view().Selected[0]).(*pptx.Pic)
+	if !ok {
+		t.Fatal("paste produced no picture")
+	}
+	want, _ := v.p.ImageData(first, "rIdImage")
+	got, _ := v.p.ImageData(next, image.RelID)
+	if !bytes.Equal(want, got) || len(got) == 0 {
+		t.Fatal("pasted image lost its embedded bytes")
 	}
 }

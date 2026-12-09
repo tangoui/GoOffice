@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/screen"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
@@ -30,16 +31,27 @@ var showButton = color.NRGBA{R: 42, G: 46, B: 54, A: 255}
 type pptShowState struct {
 	state     *slideview.Show
 	presenter bool
+	kioskNext time.Time
 	close     func()
 }
 
 func (s *Shell) bindPPTShow(app *tango.App) {
+	s.pptDisplays = func() []screen.Display { displays, _ := screen.All(app); return displays }
 	s.pptLaunch = func(v *pptDocument, show *pptShowState) {
 		app.Post(func() {
-			_, surface, err := uihost.Open(app, uihost.Options{Surface: tango.SurfaceOptions{
+			surfaceOpts := tango.SurfaceOptions{
 				Title: "GoOffice 放映", Width: 1400, Height: 900, Centered: true, Resizable: true, Auxiliary: true,
 				Appearance: tango.Appearance{TitleBar: tango.TitleBarNone},
-			}, Flavor: NewTangoTheme}, func(c *ui.Context) { s.drawPPTShow(c, v, show) }, ui.RunnerOptions{})
+			}
+			for _, display := range s.pptDisplays() {
+				if display.ID == v.anim.display {
+					surfaceOpts.Centered = false
+					surfaceOpts.X, surfaceOpts.Y = display.Bounds.X+12, display.Bounds.Y+12
+					surfaceOpts.Width, surfaceOpts.Height = min(1400, display.WorkArea.Width-24), min(900, display.WorkArea.Height-24)
+					break
+				}
+			}
+			_, surface, err := uihost.Open(app, uihost.Options{Surface: surfaceOpts, Flavor: NewTangoTheme}, func(c *ui.Context) { s.drawPPTShow(c, v, show) }, ui.RunnerOptions{})
 			if err != nil {
 				v.show = nil
 				widget.Toast("无法启动放映：" + err.Error())
@@ -72,8 +84,11 @@ func (s *Shell) startPPTShow(v *pptDocument, index int, presenter bool) {
 		widget.Toast("没有可以放映的幻灯片")
 		return
 	}
-	state.Loop = v.flags["ploop"]
-	v.show = &pptShowState{state: state, presenter: presenter}
+	state.Loop = v.flags["ploop"] || v.anim.showMode == "kiosk"
+	v.show = &pptShowState{state: state, presenter: presenter || v.anim.showPresenter}
+	if v.anim.showMode == "kiosk" {
+		v.show.kioskNext = time.Now().Add(5 * time.Second)
+	}
 	if s.pptLaunch != nil {
 		s.pptLaunch(v, v.show)
 	}
@@ -81,6 +96,14 @@ func (s *Shell) startPPTShow(v *pptDocument, index int, presenter bool) {
 
 func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 	state := show.state
+	if !show.kioskNext.IsZero() {
+		now := time.Now()
+		if !now.Before(show.kioskNext) {
+			state.Next()
+			show.kioskNext = now.Add(5 * time.Second)
+		}
+		c.WakeAt(c.Now().Add(time.Until(show.kioskNext)))
+	}
 	if state.Moving() {
 		c.WakeAt(c.Now().Add(time.Second / 60))
 	}
@@ -90,11 +113,17 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 			return
 		}
 		page := ui.Div(c, layout.Fill()).Semantics(a11y.RoleGroup, "幻灯片放映")
-		page.Paint(func(l *paint.List, r geom.Rect) { paintShowFrame(l, v, state, r) })
+		page.Paint(func(l *paint.List, r geom.Rect) {
+			width := min(r.W*.96, 1100)
+			paintShowFrame(l, v, state, geom.R(r.X+(r.W-width)/2, r.Y, width, r.H))
+		})
 		if page.Interact(input.CursorPointer).Clicked {
 			state.Next()
 			c.Invalidate()
 		}
+		ui.Row(c, func() {
+			label(c, "← → 翻页 · 点击下一步 · Esc 退出放映", 12, color.NRGBA{R: 255, G: 255, B: 255, A: 145})
+		}, layout.Abs(0, layout.Unset, 0, 14), layout.Center()).A11yHidden()
 		ui.Row(c, func() {
 			for _, control := range []struct {
 				icon, title string
@@ -298,7 +327,11 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 	p := state.Presenter()
 	c.WakeAt(c.Now().Add(500 * time.Millisecond))
 	button := func(title string, run func()) {
-		box := ui.Row(c, func() { label(c, title, 13, showWhite) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(showButton).Radius(6)
+		buttonColor := showButton
+		if title == "结束放映" {
+			buttonColor = color.NRGBA{R: 229, G: 72, B: 77, A: 255}
+		}
+		box := ui.Row(c, func() { label(c, title, 13, showWhite) }, layout.H(30), layout.PadVH(0, 12), layout.Middle()).Bg(buttonColor).Radius(6)
 		if buttonHit(c, box, title, false, showDark).Clicked {
 			run()
 			c.Invalidate()
@@ -322,14 +355,18 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 		width := c.Size().W
 		ui.Row(c, func() {
 			current := ui.Div(c, layout.W((width-54)*.63), layout.Grow(1))
-			current.Paint(func(l *paint.List, r geom.Rect) { paintShowFrame(l, v, state, r) })
+			current.Paint(func(l *paint.List, r geom.Rect) {
+				bounds, _ := fitShow(r, v.p)
+				l.Shadows(bounds, geom.Rad(0), []paint.Shadow{{Y: 8, Blur: 30, Color: color.NRGBA{A: 128}}})
+				paintShowFrame(l, v, state, bounds)
+			})
 			if current.Interact(input.CursorPointer).Clicked {
 				state.Next()
 				c.Invalidate()
 			}
 			ui.Column(c, func() {
 				label(c, "下一张", 12, showWhite)
-				next := ui.Div(c, layout.H(min(270, (width-54)*.37*.5625))).Bg(showBlack)
+				next := ui.Div(c, layout.H((width-54)*.37*.5625)).Bg(showBlack)
 				next.Paint(func(l *paint.List, r geom.Rect) {
 					if p.Next >= 0 {
 						bounds, scale := fitShow(r, v.p)
@@ -345,7 +382,7 @@ func (s *Shell) drawPPTPresenter(c *ui.Context, v *pptDocument, show *pptShowSta
 						value = "（这一页没有备注）"
 					}
 					label(c, value, 15, showWhite)
-				}, layout.Grow(1), layout.Pad(14))
+				}, layout.Grow(1), layout.Pad(14)).Label("放映备注")
 			}, layout.Grow(1), layout.MinW(0), layout.Gap(10))
 		}, layout.Grow(1), layout.MinH(0), layout.Gap(18), layout.Pad(18))
 		ui.Row(c, func() {

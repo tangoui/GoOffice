@@ -315,11 +315,11 @@ var pptShapeGroups = []struct {
 	title         string
 	labels, names []string
 }{
-	{"线条", []string{"直线", "箭头", "括号"}, []string{"line", "straightConnector1", "bracePair"}},
-	{"矩形", []string{"矩形", "圆角矩形", "边框"}, []string{"rect", "roundRect", "frame"}},
-	{"基本形状", []string{"椭圆", "三角形", "直角三角形", "菱形", "五边形", "六边形", "心形", "云形"}, []string{"ellipse", "triangle", "rtTriangle", "diamond", "pentagon", "hexagon", "heart", "cloud"}},
-	{"箭头", []string{"右箭头", "双向箭头", "上箭头", "人字形"}, []string{"rightArrow", "leftRightArrow", "upArrow", "chevron"}},
-	{"星形与标注", []string{"五角星", "矩形标注", "椭圆标注"}, []string{"star5", "wedgeRectCallout", "wedgeEllipseCallout"}},
+	{"基本形状", []string{"矩形", "圆角矩形", "椭圆", "三角形", "直角三角形", "菱形", "五边形", "六边形", "五角星", "心形", "云形", "图文框"},
+		[]string{"rect", "roundRect", "ellipse", "triangle", "rtTriangle", "diamond", "pentagon", "hexagon", "star5", "heart", "cloud", "frame"}},
+	{"线条与箭头", []string{"直线", "箭头", "右箭头", "双向箭头", "上箭头", "燕尾形"},
+		[]string{"line", "straightConnector1", "rightArrow", "leftRightArrow", "upArrow", "chevron"}},
+	{"标注", []string{"对话气泡", "椭圆标注", "大括号"}, []string{"wedgeRectCallout", "wedgeEllipseCallout", "bracePair"}},
 }
 
 func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc) {
@@ -331,23 +331,34 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 	popup = ui.Overlay(c, ui.OverlayOptions{Place: ui.BottomStart, AnchorRect: d.anchor, Offset: 2}, func() {
 		switch mode {
 		case "形状":
-			for _, group := range pptShapeGroups {
-				label(c, group.title, 11, p.Ink3)
-				ui.Row(c, func() {
-					for i, name := range group.names {
-						box := ui.Div(c, layout.Size(35, 30)).Radius(4).Paint(func(l *paint.List, r geom.Rect) {
-							ops := slidepaint.PresetPath(name, 21, 15, nil)
-							slidepaint.PaintPreset(l, ops, geom.Pt(r.X+7, r.Y+7), p.PPT)
-						})
-						if buttonHit(c, box, group.labels[i], false, p.Hover).Clicked {
-							if v.insertShape(name) {
-								v.changed(tab)
+			ui.Column(c, func() {
+				for _, group := range pptShapeGroups {
+					label(c, group.title, 11, p.Ink3)
+					for start := 0; start < len(group.names); start += 8 {
+						ui.Row(c, func() {
+							for i := start; i < min(start+8, len(group.names)); i++ {
+								name := group.names[i]
+								box := ui.Div(c, layout.Size(28, 28)).Radius(5).Paint(func(l *paint.List, r geom.Rect) {
+									ops := slidepaint.PresetPath(name, 16, 12, nil)
+									path := slidepaint.PresetOutline(ops)
+									l.StrokePath(path.Transformed(1, r.X+6, r.Y+8), paint.StrokeStyle{Width: 1.2}, p.Ink2)
+									if name == "straightConnector1" {
+										l.Line(geom.Pt(r.X+17, r.Y+20), geom.Pt(r.X+22, r.Y+20), 1.2, p.Ink2)
+										l.Line(geom.Pt(r.X+22, r.Y+15), geom.Pt(r.X+22, r.Y+20), 1.2, p.Ink2)
+									}
+								})
+								if buttonHit(c, box, group.labels[i], false, p.KindSoft(kind.PPT)).Clicked {
+									if v.insertShape(name) {
+										v.changed(tab)
+									}
+									close()
+								}
 							}
-							close()
-						}
+						}, layout.Gap(3))
 					}
-				}, layout.Gap(2))
-			}
+				}
+			}, layout.W(248), layout.Gap(3))
+
 		case "版式", "新建幻灯片":
 			for start := 0; start < len(v.p.Layouts); start += 3 {
 				ui.Row(c, func() {
@@ -382,9 +393,9 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 			}
 		case "表格":
 			label(c, "插入表格", 12, p.Ink2)
-			for rows := 1; rows <= 7; rows++ {
+			for rows := 1; rows <= 8; rows++ {
 				ui.Row(c, func() {
-					for cols := 1; cols <= 9; cols++ {
+					for cols := 1; cols <= 10; cols++ {
 						box := ui.Div(c, layout.Size(20, 20)).Bg(p.Panel).Border(1, p.Line2)
 						hit := buttonHit(c, box, fmt.Sprintf("%d 行 %d 列", rows, cols), false, p.KindSoft(kind.PPT))
 						if hit.Clicked {

@@ -10,6 +10,7 @@ import (
 )
 
 type View struct {
+	OnCheckpoint  func()
 	Slide         *pptx.Slide
 	Width, Height float64
 	Selected      []int

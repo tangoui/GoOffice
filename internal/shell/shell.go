@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/go-text/typesetting/segmenter"
+	"github.com/tangoui/tango/sys/screen"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
@@ -25,6 +26,7 @@ import (
 )
 
 type Shell struct {
+	pptDisplays  func() []screen.Display
 	pptSave      pptSaveState
 	pptLaunch    func(*pptDocument, *pptShowState)
 	pptClipboard pptClipboardState

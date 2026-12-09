@@ -434,15 +434,8 @@ func (s *Shell) canTravelDocument() bool {
 }
 
 func (s *Shell) travelDocument(redo bool) {
-	if p := s.activePPT(); p != nil && p.view() != nil {
-		p.edit = nil
-		changed := false
-		if redo {
-			changed = p.view().Redo()
-		} else {
-			changed = p.view().Undo()
-		}
-		if changed {
+	if p := s.activePPT(); p != nil {
+		if p.travel(redo) {
 			p.changed(s.ws.Active())
 		}
 		return

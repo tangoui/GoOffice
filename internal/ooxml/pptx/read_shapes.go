@@ -83,7 +83,8 @@ func (p *Presentation) readIdentity(n *xmlx.Node) (int, string, *PH) {
 }
 
 func (p *Presentation) readTable(n *xmlx.Node) *Table {
-	t := &Table{}
+	props := n.Child(p.a, "tblPr")
+	t := &Table{FirstRow: dml.Flag(props.Get("", "firstRow")), Banded: dml.Flag(props.Get("", "bandRow"))}
 	for _, col := range n.Child(p.a, "tblGrid").Elements(p.a, "gridCol") {
 		t.ColumnWidthsEMU = append(t.ColumnWidthsEMU, col.Int64("", "w"))
 	}

@@ -26,6 +26,7 @@ type Color struct {
 }
 
 type Paint struct {
+	Tail     string
 	Kind     string // solidFill, noFill, gradFill, blipFill, pattFill or grpFill.
 	Color    Color
 	WidthEMU int64      // Line width, when used for a line.
@@ -106,7 +107,7 @@ func FindFill(n *xmlx.Node, ns string) *xmlx.Node {
 }
 
 func ReadPaint(n *xmlx.Node, ns string) Paint {
-	out := Paint{WidthEMU: n.Int64("", "w")}
+	out := Paint{WidthEMU: n.Int64("", "w"), Tail: n.Child(ns, "tailEnd").Get("", "type")}
 	if fill := FindFill(n, ns); fill != nil {
 		out.Kind = fill.Name.Local
 		out.Color = ReadColor(fill, ns)
@@ -119,6 +120,20 @@ func ReadPaint(n *xmlx.Node, ns string) Paint {
 
 func WritePaint(n *xmlx.Node, ns string, paint Paint) {
 	before := ReadPaint(n, ns)
+	if before.Tail != paint.Tail {
+		old := n.Child(ns, "tailEnd")
+		if paint.Tail == "" {
+			RemoveChild(n, old)
+		} else {
+			node := Element(n, old, ns, "a", "tailEnd")
+			node.SetAttr("", "", "type", paint.Tail)
+			if old != nil {
+				ReplaceChild(n, old, node)
+			} else {
+				InsertBefore(n, node, func(v *xmlx.Node) bool { return v.Is(ns, "extLst") })
+			}
+		}
+	}
 	SetInt(n, "w", before.WidthEMU, paint.WidthEMU)
 	if before.Kind == paint.Kind && before.Color == paint.Color {
 		return

@@ -35,6 +35,9 @@ func (v *pptDocument) insertShape(geometry string) bool {
 	if geometry == "line" || geometry == "straightConnector1" || geometry == "bracePair" {
 		frame = v.fraction(.38, .48, .24, .04)
 		line = dml.Paint{Kind: "solidFill", Color: pptAccent(), WidthEMU: 25400}
+		if geometry == "straightConnector1" {
+			line.Tail = "triangle"
+		}
 		if geometry != "bracePair" {
 			frame.ExtCY = 0
 		}
@@ -73,7 +76,7 @@ func (v *pptDocument) insertTable(rows, cols int) bool {
 		return false
 	}
 	frame := v.fraction(.10, .24, .80, min(.66, float64(rows)*.09))
-	table := &pptx.Table{ColumnWidthsEMU: make([]int64, cols)}
+	table := &pptx.Table{FirstRow: true, Banded: true, ColumnWidthsEMU: make([]int64, cols)}
 	for i := range table.ColumnWidthsEMU {
 		table.ColumnWidthsEMU[i] = frame.ExtCX / int64(cols)
 	}
@@ -82,7 +85,7 @@ func (v *pptDocument) insertTable(rows, cols int) bool {
 		for range cols {
 			run := dml.Run{SizeHundredthPt: 1440}
 			if y == 0 {
-				run.Text, run.Bold = "标题", true
+				run.Text, run.Bold, run.Color = "标题", true, pptRGB("FFFFFF")
 			}
 			row.Cells = append(row.Cells, pptx.TableCell{Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{run}}}}, GridSpan: 1, RowSpan: 1})
 		}
@@ -283,6 +286,7 @@ func (v *pptDocument) switchTheme(name string) bool {
 	if !ok {
 		return false
 	}
+	v.recordDeck()
 	theme := &dml.Theme{Name: name, Colors: map[string]dml.Color{}}
 	if old := v.p.Theme; old != nil {
 		theme.MajorFont, theme.MinorFont = old.MajorFont, old.MinorFont
@@ -305,6 +309,7 @@ func (v *pptDocument) resizeSlides(w, h int64) bool {
 	if w < 914400 || w > 51206400 || h < 914400 || h > 51206400 || w == v.p.SlideWEMU && h == v.p.SlideHEMU {
 		return false
 	}
+	v.recordDeck()
 	sx, sy := float64(w)/float64(v.p.SlideWEMU), float64(h)/float64(v.p.SlideHEMU)
 	for _, slide := range v.p.Slides {
 		for _, shape := range slide.Shapes {

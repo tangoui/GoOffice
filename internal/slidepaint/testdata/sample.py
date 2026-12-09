@@ -1,7 +1,8 @@
 """Build the editable five-slide prototype deck from the OOXML test package."""
 import sys
+from io import BytesIO
+from PIL import Image, ImageDraw, ImageFilter
 from pathlib import Path
-from xml.etree import ElementTree as ET
 from xml.sax.saxutils import escape
 from zipfile import ZipFile, ZIP_DEFLATED
 
@@ -52,10 +53,20 @@ def shape(i, x, y, w, h, value="", size=2.4, rgb="334155", bold=False,
     return p+'</p:sp>'
 
 
-def slide(bg, body, transition):
+def slide(bg, body, transition, effects=()):
+    timing = ''
+    for j, (shape_id, preset, duration) in enumerate(effects, 3):
+        timing += (f'<p:par><p:cTn id="{2*j}" presetID="{preset}" presetClass="entr" nodeType="clickEffect"><p:stCondLst>'
+                   f'<p:cond delay="0"/></p:stCondLst><p:childTnLst><p:animEffect transition="in" filter="fade"><p:cBhvr>'
+                   f'<p:cTn id="{2*j+1}" dur="{duration}"/><p:tgtEl><p:spTgt spid="{shape_id}"/></p:tgtEl>'
+                   '</p:cBhvr></p:animEffect></p:childTnLst></p:cTn></p:par>')
+    if timing:
+        timing = ('<p:timing><p:tnLst><p:par><p:cTn id="1" dur="indefinite" restart="never" nodeType="tmRoot"><p:childTnLst>'
+                  '<p:seq concurrent="1" nextAc="seek"><p:cTn id="2" dur="indefinite" nodeType="mainSeq"><p:childTnLst>'
+                  + timing + '</p:childTnLst></p:cTn></p:seq></p:childTnLst></p:cTn></p:par></p:tnLst></p:timing>')
     return (f'<p:sld {NS}><p:cSld><p:bg><p:bgPr>{bg}<a:effectLst/></p:bgPr></p:bg>'
             f'<p:spTree>{TREE}{body}</p:spTree></p:cSld>'
-            f'<p:transition spd="med"><p:{transition}/></p:transition></p:sld>')
+            f'<p:transition spd="med"><p:{transition}/></p:transition>{timing}</p:sld>')
 
 
 def shape_chart():
@@ -79,9 +90,9 @@ for i,(big,small) in enumerate([("320 万","月活跃用户，同比增长 2.4 �
     second += shape(5+i*3,x+.2,44,25,23,small,1.7,"475569")
 third = shape(2,7,10,46,11,"全新的 PDF 体验",3.6,"0F2A6B",True,ph="title")
 third += shape(3,7,27,46,52,"手写签名，一次保存，处处可用\n批注实时同步，团队一起审阅\n扫描件识别，准确率提升到 99.2%\n超大文件不卡顿，2,000 页随便翻",2.1,bullet=True,lines=1.7)
-third += shape(4,57,18,36,64,geom="roundRect",fill="DCE5F9")
-third += shape(5,60,24,20,50,geom="roundRect",fill="FFFFFF")
-third += shape(6,73,33,17,42,geom="roundRect",fill="FFFFFF")
+third += ('<p:pic><p:nvPicPr><p:cNvPr id="4" name="PDF 页面示意"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr>'
+          '<p:blipFill><a:blip r:embed="rIdIllustration"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+          '<p:spPr>' + frame(57,18,36,64) + '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>')
 fourth = shape(2,7,7,86,11,"各渠道用户增长（万人）",3.6,"0F2A6B",True,ph="title")+shape_chart()
 fifth = shape(2,10,36,80,18,"谢谢",6,"FFFFFF",True,align="ctr",anchor="ctr",ph="title")
 fifth += shape(3,10,56,80,8,"现在下载，免费使用全部 PDF 功能",2.2,"C8CDD6",align="ctr")
@@ -90,10 +101,28 @@ with ZipFile(SOURCE) as package:
     files = {name: package.read(name).decode() if name.endswith((".xml",".rels")) else package.read(name)
              for name in package.namelist()}
 
+# The prototype's decorative page illustration is a real, replaceable picture.
+art=Image.new("RGBA",(432,432))
+ctx=ImageDraw.Draw(art)
+ctx.rounded_rectangle((0,0,431,431),radius=16,fill="#EDF1FC",outline="#DBE4F9",width=4)
+shadows=Image.new("RGBA",art.size)
+shadow_draw=ImageDraw.Draw(shadows)
+for x,y,w,h in [(36,42,240,330),(188,94,205,281)]:
+    shadow_draw.rounded_rectangle((x,y+5,x+w,y+5+h),radius=7,fill="#0F2A6B28")
+art.alpha_composite(shadows.filter(ImageFilter.GaussianBlur(11)))
+ctx=ImageDraw.Draw(art)
+for x,y,w,h in [(36,42,240,330),(188,94,205,281)]:
+    ctx.rounded_rectangle((x,y,x+w,y+h),radius=7,fill="#FFFFFF")
+png=BytesIO()
+art.save(png,format="PNG")
+files["ppt/media/illustration.png"]=png.getvalue()
+
 for i,(bg,body,trans) in enumerate([(gradient(),first,"fade"),(solid("FFFFFF"),second,"push"),
                                    (solid("FFFFFF"),third,"fade"),(solid("FFFFFF"),fourth,"wipe"),
                                    (solid("0F172A"),fifth,"zoom")],1):
-    files[f"ppt/slides/slide{i}.xml"] = slide(bg,body,trans)
+    effects = {1: [(3,10,600),(4,42,600)], 2: [(3,42,500),(6,42,500),(9,42,500)],
+               3: [(3,10,500),(4,2,600)], 4: [(3,22,800)]}.get(i, ())
+    files[f"ppt/slides/slide{i}.xml"] = slide(bg,body,trans,effects)
 
 def add_rel(source, close, id, kind, target):
     files[source] = files[source].replace(close,
@@ -121,6 +150,33 @@ for i,value in enumerate(["开场先放 15 秒产品短片，灯光暗下来再�
         add_rel(f"ppt/slides/_rels/slide{i}.xml.rels","</Relationships>","rIdNotes","notesSlide",f"../notesSlides/notesSlide{i}.xml")
 
 add_rel("ppt/slides/_rels/slide4.xml.rels","</Relationships>","rIdChart","chart","../charts/chart1.xml")
+add_rel("ppt/slides/_rels/slide3.xml.rels","</Relationships>","rIdIllustration","image","../media/illustration.png")
+
+layouts = [
+    ("title","标题幻灯片",[("ctrTitle",10,32,80,18),("subTitle",15,54,70,10)]),
+    ("obj","标题和内容",[("title",7,7,86,12),("body",7,24,86,64)]),
+    ("twoObj","两栏内容",[("title",7,7,86,12),("body",7,24,41,64),("body",52,24,41,64)]),
+    ("titleOnly","仅标题",[("title",7,7,86,12)]),
+    ("blank","空白",[]),
+    ("twoTxTwoObj","比较",[("title",7,7,86,12),("subTitle",7,22,41,8),("body",7,32,41,56),("subTitle",52,22,41,8),("body",52,32,41,56)]),
+]
+for i,(kind,name,objects) in enumerate(layouts,1):
+    path=f"ppt/slideLayouts/slideLayout{i}.xml"
+    parts=[]
+    for j,(ph,x,y,w,h) in enumerate(objects):
+        obj=shape(j+2,x,y,w,h,ph=ph)
+        obj=obj.replace(f'type="{ph}"',f'type="{ph}" idx="{j}"',1)
+        size=3600 if ph in {"title","ctrTitle"} else 2200
+        parts.append(obj.replace("</p:sp>",f'<p:txBody><a:bodyPr/><a:lstStyle/><a:p><a:endParaRPr sz="{size}"/></a:p></p:txBody></p:sp>'))
+    files[path]=(f'<p:sldLayout {NS} type="{kind}" preserve="1"><p:cSld name="{name}">'
+                 f'<p:spTree>{TREE}{"".join(parts)}</p:spTree></p:cSld></p:sldLayout>')
+    if i>2:
+        files[f"ppt/slideLayouts/_rels/slideLayout{i}.xml.rels"]=files["ppt/slideLayouts/_rels/slideLayout1.xml.rels"]
+        part_type(path,"slideLayout")
+        add_rel("ppt/slideMasters/_rels/slideMaster1.xml.rels","</Relationships>",f"rIdLayout{i}","slideLayout",f"../slideLayouts/slideLayout{i}.xml")
+        files["ppt/slideMasters/slideMaster1.xml"]=files["ppt/slideMasters/slideMaster1.xml"].replace(
+            "</p:sldLayoutIdLst>",f'<p:sldLayoutId id="{2147483648+i}" r:id="rIdLayout{i}"/></p:sldLayoutIdLst>')
+
 files["ppt/theme/theme1.xml"] = files["ppt/theme/theme1.xml"].replace('name="Fixture"','name="品牌蓝"').replace("336699","1E4FD8")
 def points(tag, values):
     items = ''.join(f'<c:pt idx="{i}"><c:v>{v}</c:v></c:pt>' for i,v in enumerate(values))

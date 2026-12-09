@@ -25,6 +25,7 @@ type Presentation struct {
 	p, a, r                      string
 	listDirty                    bool
 	themeDirty                   bool
+	detached                     map[*Slide]bool
 	nextSlideID                  int
 	nextSlidePart, nextNotesPart int
 }
@@ -103,8 +104,9 @@ type GraphicFrame struct {
 }
 
 type Table struct {
-	ColumnWidthsEMU []int64
-	Rows            []TableRow
+	FirstRow, Banded bool
+	ColumnWidthsEMU  []int64
+	Rows             []TableRow
 }
 
 type TableRow struct {

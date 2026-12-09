@@ -7,9 +7,11 @@ import (
 	"fmt"
 	"image"
 	"path"
+	"slices"
 	"strings"
 
 	"gooffice/internal/ooxml/dml"
+	"gooffice/internal/ooxml/opc"
 	"gooffice/internal/ooxml/xmlx"
 )
 
@@ -162,5 +164,138 @@ func (s *Slide) ReplacePicture(pic *Pic, data []byte) error {
 	}
 	pic.RelID, pic.Linked = id, false
 	s.Touch()
+	return nil
+}
+
+// SetSlideOrder updates the visible slide list while retaining parts in memory
+// so the editor can restore deleted slides. Save excludes detached parts.
+func (p *Presentation) SetSlideOrder(order []*Slide) {
+	if p.detached == nil {
+		p.detached = map[*Slide]bool{}
+	}
+	for _, slide := range p.Slides {
+		p.detached[slide] = true
+	}
+	for _, slide := range order {
+		delete(p.detached, slide)
+	}
+	p.Slides = slices.Clone(order)
+	p.listDirty = true
+}
+
+func (p *Presentation) savePackage(ctx context.Context, path string) error {
+	if len(p.detached) == 0 {
+		return opc.SaveFileContext(ctx, path, p.pkg)
+	}
+	var encoded bytes.Buffer
+	if err := p.pkg.SaveContext(ctx, &encoded); err != nil {
+		return err
+	}
+	copy, err := opc.OpenContext(ctx, bytes.NewReader(encoded.Bytes()), int64(encoded.Len()))
+	if err != nil {
+		return err
+	}
+	for slide := range p.detached {
+		copy.RemovePart(slide.part)
+		if slide.notesPart != "" && !slices.ContainsFunc(p.Slides, func(current *Slide) bool { return current.notesPart == slide.notesPart }) {
+			copy.RemovePart(slide.notesPart)
+		}
+	}
+	return opc.SaveFileContext(ctx, path, copy)
+}
+
+// ImportShapeLinks recreates picture and chart relationships on the target
+// slide for detached shapes copied from another slide.
+func (s *Slide) ImportShapeLinks(source *Slide, shapes []Shape) error {
+	if s == source || source == nil {
+		return nil
+	}
+	if s.pres == nil || source.pres == nil {
+		return fmt.Errorf("uninitialized slide")
+	}
+	type linkEdit struct {
+		id    *string
+		value string
+	}
+	var updates []linkEdit
+	parts := map[string]string{}
+	var copyPart func(string) (string, error)
+	copyPart = func(name string) (string, error) {
+		from, to := source.pres.pkg, s.pres.pkg
+		if from == to {
+			return name, nil
+		}
+		if result := parts[name]; result != "" {
+			return result, nil
+		}
+		part := from.Part(name)
+		if part == nil {
+			return "", fmt.Errorf("part %s missing", name)
+		}
+		out := name
+		for i := 1; to.Part(out) != nil; i++ {
+			ext := path.Ext(name)
+			out = fmt.Sprintf("%s-paste-%d%s", strings.TrimSuffix(name, ext), i, ext)
+		}
+		parts[name] = out
+		to.AddPart(out, part.ContentType, part.Data())
+		for _, rel := range from.Rels(name) {
+			if !rel.External {
+				target, err := copyPart(opc.Resolve(name, rel.Target))
+				if err != nil {
+					return "", err
+				}
+				rel.Target = partTarget(target)
+			}
+			if to.AddRelationship(out, rel) == "" {
+				return "", fmt.Errorf("relationship %s could not be copied", rel.ID)
+			}
+		}
+		return out, nil
+	}
+	var firstError error
+	walkShapes(shapes, func(shape Shape) {
+		if firstError != nil {
+			return
+		}
+		var id *string
+		switch x := shape.(type) {
+		case *Pic:
+			id = &x.RelID
+		case *GraphicFrame:
+			id = &x.RelID
+		}
+		if id == nil || *id == "" {
+			return
+		}
+		for _, rel := range source.pres.pkg.Rels(source.part) {
+			if rel.ID != *id {
+				continue
+			}
+			if !rel.External {
+				target, err := copyPart(opc.Resolve(source.part, rel.Target))
+				if err != nil {
+					firstError = err
+					return
+				}
+				rel.Target = partTarget(target)
+			}
+			rel.ID = ""
+			newID := s.pres.pkg.AddRelationship(s.part, rel)
+			if newID == "" {
+				firstError = fmt.Errorf("无法复制对象资源")
+				return
+			}
+			updates = append(updates, linkEdit{id, newID})
+			return
+		}
+		firstError = fmt.Errorf("找不到对象资源 %s", *id)
+	})
+	if firstError != nil {
+		return firstError
+	}
+	for _, item := range updates {
+		*item.id = item.value
+	}
 	return nil
 }

@@ -341,6 +341,17 @@ func (p *Presentation) writeGraphic(parent *xmlx.Node, g *GraphicFrame) xmlx.Nod
 
 func (p *Presentation) writeTable(table *xmlx.Node, t *Table) xmlx.Node {
 	n := *table
+	oldProps := n.Child(p.a, "tblPr")
+	if t.FirstRow != dml.Flag(oldProps.Get("", "firstRow")) || t.Banded != dml.Flag(oldProps.Get("", "bandRow")) {
+		props := dml.Element(&n, oldProps, p.a, "a", "tblPr")
+		dml.SetBool(&props, "firstRow", dml.Flag(oldProps.Get("", "firstRow")), t.FirstRow)
+		dml.SetBool(&props, "bandRow", dml.Flag(oldProps.Get("", "bandRow")), t.Banded)
+		if oldProps != nil {
+			dml.ReplaceChild(&n, oldProps, props)
+		} else {
+			n.Children = append([]xmlx.Node{props}, n.Children...)
+		}
+	}
 	oldGrid := n.Child(p.a, "tblGrid")
 	grid := dml.Element(&n, oldGrid, p.a, "a", "tblGrid")
 	cols := grid.Elements(p.a, "gridCol")

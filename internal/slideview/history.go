@@ -15,12 +15,14 @@ type snapshot struct {
 	transition *pptx.Transition
 	notes      string
 	background dml.Paint
+	layout     *pptx.Layout
+	hidden     bool
 	selected   []int
 	parents    []int
 }
 
 func (v *View) capture() snapshot {
-	s := snapshot{shapes: CloneShapes(v.Slide.Shapes), notes: v.Slide.Notes,
+	s := snapshot{layout: v.Slide.Layout, hidden: v.Slide.Hidden, shapes: CloneShapes(v.Slide.Shapes), notes: v.Slide.Notes,
 		background: v.Slide.Background, selected: slices.Clone(v.Selected), parents: slices.Clone(v.parents)}
 	if v.Slide.Timing != nil {
 		t := *v.Slide.Timing
@@ -37,11 +39,15 @@ func (v *View) capture() snapshot {
 func (v *View) restore(s snapshot) {
 	v.Slide.Shapes, v.Slide.Timing, v.Slide.Transition = s.shapes, s.timing, s.transition
 	v.Slide.Notes, v.Slide.Background = s.notes, s.background
+	v.Slide.Layout, v.Slide.Hidden = s.layout, s.hidden
 	v.Selected, v.parents = s.selected, s.parents
 	v.Slide.Touch()
 }
 
 func (v *View) Checkpoint() {
+	if v.OnCheckpoint != nil {
+		v.OnCheckpoint()
+	}
 	v.undo = append(v.undo, v.capture())
 	if len(v.undo) > historyLimit {
 		v.undo = slices.Delete(v.undo, 0, 1)
@@ -111,4 +117,25 @@ func CloneShapes(shapes []pptx.Shape) []pptx.Shape {
 		}
 	}
 	return out
+}
+
+// SaveState captures the editable fields so a deck-wide operation can undo them together.
+func (v *View) SaveState() func() {
+	saved := v.capture()
+	return func() {
+		copy := saved
+		copy.shapes = CloneShapes(saved.shapes)
+		copy.selected = slices.Clone(saved.selected)
+		copy.parents = slices.Clone(saved.parents)
+		if saved.timing != nil {
+			t := *saved.timing
+			t.Effects = slices.Clone(t.Effects)
+			copy.timing = &t
+		}
+		if saved.transition != nil {
+			t := *saved.transition
+			copy.transition = &t
+		}
+		v.restore(copy)
+	}
 }

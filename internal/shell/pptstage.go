@@ -79,6 +79,11 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		shift := ev.Mods.Has(input.ModShift)
 		switch ev.Kind {
 		case input.Press:
+			if area.Contains(ev.Pos) && ev.Button == input.ButtonRight {
+				s.pptStageMenu(c, v, pt(ev.Pos), ev.Pos)
+				c.Invalidate()
+				continue
+			}
 			if !area.Contains(ev.Pos) || ev.Button != input.ButtonLeft {
 				continue
 			}
@@ -196,7 +201,17 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 			}
 			caret := pptCaret(boxText, activeCaret)
 			l.Fill(geom.R(float32(caret.X)*scale, float32(caret.Y)*scale, 1.4, float32(caret.H)*scale), geom.Rad(0), p.Accent)
+			if c.Focused() == v.focus {
+				at := frame.World(slideview.Point{X: caret.X * slidepaint.EMUPerPoint, Y: caret.Y * slidepaint.EMUPerPoint})
+				screen := pptScreen(v.view().World(at), area, scale)
+				c.WantTextInput(geom.R(screen.X, screen.Y, 1.4, float32(caret.H)*scale))
+			}
 			l.Pop()
+		} else if c.Focused() == v.focus && len(v.view().Selected) == 1 {
+			if _, ok := v.view().Shape(v.view().Selected[0]).(*pptx.SpShape); ok {
+				center := pptScreen(v.view().World(v.view().Frame(v.view().Selected[0]).Center()), area, scale)
+				c.WantTextInput(geom.R(center.X, center.Y, 1, 16))
+			}
 		}
 		l.Pop()
 	})
@@ -397,12 +412,7 @@ func (s *Shell) pptInput(c *ui.Context, tab *workspace.Doc, v *pptDocument, scal
 						}
 					}
 				case input.KeyZ:
-					v.edit = nil
-					if shift {
-						changed = view.Redo()
-					} else {
-						changed = view.Undo()
-					}
+					changed = v.travel(shift)
 				case input.KeyD:
 					changed = view.Paste(view.Copy(), true)
 				case input.KeyC, input.KeyX:

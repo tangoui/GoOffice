@@ -51,6 +51,11 @@ func (a painter) table(t *pptx.Table, r geom.Rect) {
 			fill := cell.Fill
 			if fill.Kind == "" {
 				fill = dml.Paint{Kind: "solidFill", Color: dml.Color{Kind: "schemeClr", Value: "accent1", Transforms: "tint=10000"}}
+				if t.FirstRow && y == 0 {
+					fill.Color.Transforms = ""
+				} else if t.Banded && y%2 == 1 {
+					fill.Color = dml.Color{Kind: "schemeClr", Value: "bg1"}
+				}
 			}
 			a.c.Transform(geom.Translate(bounds.X, bounds.Y))
 			a.fill(nil, geom.R(0, 0, bounds.W, bounds.H), fill)
@@ -194,7 +199,14 @@ func (a painter) xyChart(series []chartSeries, r geom.Rect, lines bool) {
 				a.c.Path(paint.NewPath().Circle(x, y, max(2, a.scale*3)), col)
 			} else {
 				w := width * .71 / float32(len(series))
-				a.c.Fill(geom.R(x-width*.355+float32(j)*w, min(y, base), w*.93, max(1, float32(math.Abs(float64(y-base))))), geom.Rad(2), col)
+				bar := geom.R(x-width*.355+float32(j)*w, min(y, base), w*.93, max(1, float32(math.Abs(float64(y-base)))))
+				top := color.NRGBA{R: uint8(float32(col.R)*.7 + 76.5), G: uint8(float32(col.G)*.7 + 76.5), B: uint8(float32(col.B)*.7 + 76.5), A: col.A}
+				a.c.LinearStops(bar, geom.Rad(2), geom.Pt(bar.X, bar.Y), geom.Pt(bar.X, bar.Y+bar.H), paint.Stop{Offset: 0, Color: top}, paint.Stop{Offset: 1, Color: col})
+				if bounds.W > 65 && len(series) == 1 {
+					value := strconv.FormatFloat(v, 'f', -1, 64)
+					size := min(width*.18, r.H*.065)
+					DrawText(a.c, TextSpan{Text: value, Origin: geom.Pt(x-size*float32(len(value))*.27, y-size*.35), Size: size, Color: hexColor("334155")})
+				}
 			}
 			if j == 0 && i < len(s.labels) && bounds.W > 60 {
 				size := min(width*.18, r.H*.06)

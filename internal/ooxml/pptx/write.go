@@ -51,7 +51,7 @@ func (p *Presentation) Save(ctx context.Context, path string) error {
 			slide.originalNotes = slide.Notes
 		}
 	}
-	return opc.SaveFileContext(ctx, path, p.pkg)
+	return p.savePackage(ctx, path)
 }
 
 func (p *Presentation) updatePart(ctx context.Context, name string, root xmlx.Node) error {

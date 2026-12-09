@@ -26,13 +26,15 @@ import (
 var pptTransitions = map[string]string{"无": "", "淡出": "fade", "推入": "push", "擦除": "wipe", "缩放": "zoom"}
 
 type pptAnimationState struct {
-	pane, settings bool
-	at             int
-	preview        slideview.Preview
-	transition     time.Time
-	dragFrom       int
-	dragStart      float32
-	dragging       bool
+	showPresenter     bool
+	showMode, display string
+	pane, settings    bool
+	at                int
+	preview           slideview.Preview
+	transition        time.Time
+	dragFrom          int
+	dragStart         float32
+	dragging          bool
 }
 
 func (s *Shell) registerPPTAnimation(add func(command.Command)) {
@@ -57,6 +59,7 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 		}
 	})
 	register("transall", "应用到全部", func(v *pptDocument) {
+		v.recordDeck()
 		for _, slide := range v.p.Slides {
 			var t *pptx.Transition
 			if v.current().Transition != nil {
@@ -387,13 +390,39 @@ func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) b
 }
 
 func (s *Shell) drawPPTShowSettings(c *ui.Context, v *pptDocument) {
+	if !v.anim.settings {
+		return
+	}
 	widget.Dialog(c, &widget.DialogSpec{Title: "设置放映方式", Width: 440, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
+		label(c, "放映类型", 13, p.Ink)
+		if v.anim.showMode == "" {
+			v.anim.showMode = "speaker"
+		}
+		ui.RadioGroup(c, &v.anim.showMode, []ui.Option{
+			{Label: "演讲者放映（全屏幕）", Value: "speaker"},
+			{Label: "展台自动循环放映", Value: "kiosk"},
+		})
 		label(c, "放映选项", 13, p.Ink)
 		loop := v.flags["ploop"]
 		if ui.Checkbox(c, "循环放映，按 Esc 键终止", &loop).Changed() {
 			v.flags["ploop"] = loop
 		}
+		label(c, "多显示器", 13, p.Ink)
+		options := []ui.Option{{Label: "主显示器", Value: ""}}
+		if s.pptDisplays != nil {
+			for i, display := range s.pptDisplays() {
+				if i > 0 {
+					name := display.Name
+					if name == "" {
+						name = fmt.Sprintf("显示器 %d", i+1)
+					}
+					options = append(options, ui.Option{Label: name, Value: display.ID})
+				}
+			}
+		}
+		ui.Select(c, &v.anim.display, options)
+		ui.Checkbox(c, "显示演讲者视图", &v.anim.showPresenter)
 	}, OnOK: func() bool { return true }}, &v.anim.settings)
 }
 

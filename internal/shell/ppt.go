@@ -20,6 +20,7 @@ import (
 )
 
 type pptDocument struct {
+	undo, redo        []pptHistoryEntry
 	print             pptPrintState
 	anim              pptAnimationState
 	show              *pptShowState
@@ -100,6 +101,10 @@ func (v *pptDocument) view() *slideview.View {
 	if slide == nil {
 		return nil
 	}
+	return v.viewFor(slide)
+}
+
+func (v *pptDocument) viewFor(slide *pptx.Slide) *slideview.View {
 	out := v.views[slide]
 	if out == nil {
 		out = slideview.New(slide, float64(v.p.SlideWEMU), float64(v.p.SlideHEMU))
@@ -112,6 +117,7 @@ func (v *pptDocument) view() *slideview.View {
 			}
 			return dml.Xfrm{}
 		}
+		out.OnCheckpoint = func() { v.record(pptHistoryEntry{slide: slide, local: out}) }
 		v.views[slide] = out
 	}
 	out.Width, out.Height = float64(v.p.SlideWEMU), float64(v.p.SlideHEMU)
@@ -145,6 +151,7 @@ func (v *pptDocument) addSlide(template *pptx.Layout) bool {
 		}
 	}
 	at := min(v.index+1, len(v.p.Slides))
+	v.recordDeck()
 	slide := v.p.AddSlide(template, at)
 	if slide == nil {
 		return false
@@ -184,11 +191,8 @@ func (v *pptDocument) reorder(indices []int, boundary int) bool {
 	if slices.Equal(order, v.p.Slides) {
 		return false
 	}
-	for i, slide := range order {
-		if current := slices.Index(v.p.Slides, slide); current != i {
-			v.p.MoveSlide(current, i)
-		}
-	}
+	v.recordDeck()
+	v.p.SetSlideOrder(order)
 	v.index = slices.Index(v.p.Slides, current)
 	v.selected = make([]int, len(moved))
 	for i := range moved {
@@ -217,25 +221,26 @@ func (v *pptDocument) changed(tab *workspace.Doc) {
 }
 
 func (v *pptDocument) removeSlides() bool {
-	indices := slices.Clone(v.selected)
+	indices := v.selected
 	if len(indices) == 0 {
 		indices = []int{v.index}
 	}
-	slices.Sort(indices)
-	done := false
-	for i := len(indices) - 1; i >= 0; i-- {
-		at := indices[i]
-		if len(v.p.Slides) <= 1 || at >= len(v.p.Slides) || at < 0 {
-			continue
+	keep := make([]*pptx.Slide, 0, len(v.p.Slides))
+	for i, s := range v.p.Slides {
+		if !slices.Contains(indices, i) || len(v.p.Slides) == 1 {
+			keep = append(keep, s)
 		}
-		slide := v.p.Slides[at]
-		v.p.DeleteSlide(at)
-		delete(v.views, slide)
-		delete(v.thumbs, slide)
-		done = true
 	}
-	v.goTo(min(v.index, len(v.p.Slides)-1), false)
-	return done
+	if len(keep) == 0 {
+		keep = append(keep, v.current())
+	}
+	if len(keep) == len(v.p.Slides) {
+		return false
+	}
+	v.recordDeck()
+	v.p.SetSlideOrder(keep)
+	v.goTo(min(v.index, len(keep)-1), false)
+	return true
 }
 
 func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {

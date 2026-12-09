@@ -3,6 +3,7 @@ package shell
 import (
 	"fmt"
 	"math"
+	"slices"
 	"strconv"
 
 	"github.com/tangoui/tango/ui"
@@ -134,6 +135,7 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 		}
 		if id == "background" {
 			items = append(items, run("应用到全部", "check", func() bool {
+				v.recordDeck()
 				bg := v.current().Background
 				for _, s := range v.p.Slides {
 					s.Background = bg
@@ -338,7 +340,7 @@ func (s *Shell) usePPTClipboard(c *ui.Context, v *pptDocument, action string) {
 			v.changed(s.ws.Active())
 		}
 	case "粘贴":
-		if s.pptClipboard.slide == v.current() && v.view().Paste(s.pptClipboard.shapes, false) {
+		if v.pasteObjects(s.pptClipboard.slide, s.pptClipboard.shapes) {
 			v.changed(s.ws.Active())
 		}
 	}
@@ -410,4 +412,61 @@ func (v *pptDocument) applyCrop() bool {
 type pptClipboardState struct {
 	shapes []pptx.Shape
 	slide  *pptx.Slide
+}
+
+func (v *pptDocument) pasteObjects(source *pptx.Slide, objects []pptx.Shape) bool {
+	shapes := slideview.CloneShapes(objects)
+	if len(shapes) == 0 {
+		return false
+	}
+	if err := v.current().ImportShapeLinks(source, shapes); err != nil {
+		widget.Toast("粘贴失败：" + err.Error())
+		return false
+	}
+	return v.view().Paste(shapes, false)
+}
+
+func (s *Shell) pptStageMenu(c *ui.Context, v *pptDocument, point slideview.Point, at geom.Point) {
+	view := v.view()
+	tab := s.ws.Active()
+	id := view.Hit(point)
+	var items []widget.MenuItem
+	action := func(title, icon, shortcut string, run func()) widget.MenuItem {
+		return widget.MenuItem{Label: title, Icon: icon, Shortcut: shortcut, Run: func() { run(); c.Invalidate() }}
+	}
+	command := func(title, icon, shortcut, id string) widget.MenuItem {
+		return action(title, icon, shortcut, func() { s.run(c, id) })
+	}
+	paste := action("粘贴", "paste", "⌘V", func() { s.usePPTClipboard(c, v, "粘贴") })
+	paste.Disabled = len(s.pptClipboard.shapes) == 0
+	if id != 0 {
+		if !slices.Contains(view.Selected, id) {
+			view.Selected = []int{id}
+		}
+		items = []widget.MenuItem{
+			action("剪切", "cut", "⌘X", func() { s.usePPTClipboard(c, v, "剪切") }),
+			action("复制", "copy", "⌘C", func() { s.usePPTClipboard(c, v, "复制") }),
+			paste, command("删除", "trash", "⌫", "p:del"), {Separator: true},
+		}
+		if _, ok := view.Shape(id).(*pptx.SpShape); ok {
+			items = append(items, action("编辑文字", "text", "↵", func() { v.startText(id, point, true); c.SetFocus(v.focus) }))
+		}
+		items = append(items, command("置于顶层", "up", "", "p:z:top"), command("置于底层", "down", "", "p:z:bottom"),
+			command("组合", "layout", "", "p:group"), command("取消组合", "layout", "", "p:ungroup"),
+			action("对齐", "layout", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), "对齐") }),
+			command("大小和位置…", "crop", "", "p:size2"),
+			action("设置对象格式", "fill", "", func() {
+				if tabs := v.contextTabs(); len(tabs) > 0 {
+					tab.RibbonTab = tabs[0]
+				}
+			}))
+	} else {
+		view.Selected = nil
+		items = []widget.MenuItem{paste, {Separator: true},
+			action("版式", "layout", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), "版式") }),
+			action("设置背景格式", "fill", "", func() { s.openPPTDropdown(c, geom.R(at.X, at.Y, 1, 1), "背景") }),
+			command("新建幻灯片", "newslide", "", "p:new"),
+		}
+	}
+	widget.OpenMenu(c, "幻灯片", items, at)
 }

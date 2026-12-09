@@ -174,6 +174,14 @@ func (p *Presentation) patchEffect(n *xmlx.Node, before, after Effect) xmlx.Node
 	var patch func(*xmlx.Node) xmlx.Node
 	patch = func(n *xmlx.Node) xmlx.Node {
 		result := *n
+		if n.Is(p.p, "animEffect") && (before.Kind != after.Kind || before.Preset != after.Preset) {
+			result.SetAttr("", "", "filter", effectFilter(after.Preset))
+			if after.Kind == "exit" {
+				result.SetAttr("", "", "transition", "out")
+			} else {
+				result.SetAttr("", "", "transition", "in")
+			}
+		}
 		if a, ok := patches[n]; ok {
 			result.SetAttr("", "", a.attr, strconv.Itoa(a.value))
 		}
@@ -185,7 +193,7 @@ func (p *Presentation) patchEffect(n *xmlx.Node, before, after Effect) xmlx.Node
 		}
 		return result
 	}
-	if len(patches) > 0 {
+	if len(patches) > 0 || before.Kind != after.Kind || before.Preset != after.Preset {
 		return patch(&out)
 	}
 	return out
@@ -202,37 +210,48 @@ func (p *Presentation) writeTiming(parent, original *xmlx.Node, t *Timing) xmlx.
 	} else {
 		n.Children = slices.Clone(t.Raw)
 	}
+	rebuild := before == nil || len(before.Effects) != len(t.Effects)
+	if !rebuild {
+		for i, effect := range t.Effects {
+			if effect.source != before.Effects[i].source {
+				rebuild = true
+				break
+			}
+		}
+	}
 	keep := map[*xmlx.Node]Effect{}
-	var newEffects []Effect
-	for _, effect := range t.Effects {
-		if _, exists := model[effect.source]; exists {
+	if !rebuild {
+		for _, effect := range t.Effects {
 			keep[effect.source] = effect
-		} else {
-			newEffects = append(newEffects, effect)
 		}
 	}
 	maxID := 0
-	var patch func(*xmlx.Node) (xmlx.Node, bool)
-	patch = func(n *xmlx.Node) (xmlx.Node, bool) {
+	var countIDs func(*xmlx.Node)
+	countIDs = func(n *xmlx.Node) {
 		if n.Is(p.p, "cTn") {
 			maxID = max(maxID, n.Int("", "id"))
 		}
+		for i := range n.Children {
+			countIDs(&n.Children[i])
+		}
+	}
+	countIDs(&n)
+	var patch func(*xmlx.Node) (xmlx.Node, bool)
+	patch = func(n *xmlx.Node) (xmlx.Node, bool) {
 		if prior, modeled := model[n]; modeled {
-			next, ok := keep[n]
-			if !ok {
+			next, exists := keep[n]
+			if !exists {
 				return xmlx.Node{}, false
 			}
 			if prior != next {
 				return p.patchEffect(n, prior, next), true
 			}
-			// Continue walking to count time-node IDs in the effect.
 		}
 		out := *n
 		if len(n.Children) > 0 {
 			out.Children = make([]xmlx.Node, 0, len(n.Children))
 			for i := range n.Children {
-				old := &n.Children[i]
-				if child, ok := patch(old); ok {
+				if child, ok := patch(&n.Children[i]); ok {
 					out.Children = append(out.Children, child)
 				}
 			}
@@ -246,18 +265,72 @@ func (p *Presentation) writeTiming(parent, original *xmlx.Node, t *Timing) xmlx.
 	if original != nil {
 		n, _ = patch(original)
 	}
-	if len(newEffects) > 0 {
-		tree := n.Child(p.p, "tnLst")
-		list := dml.Element(&n, tree, p.p, "p", "tnLst")
-		for _, effect := range newEffects {
-			list.Children = append(slices.Clone(list.Children), p.newEffect(&list, effect, maxID+1))
-			maxID += 2
+	if !rebuild || len(t.Effects) == 0 {
+		return n
+	}
+
+	appendEffects := func(list *xmlx.Node) {
+		for _, effect := range t.Effects {
+			prior, found := model[effect.source]
+			if !found {
+				list.Children = append(list.Children, p.newEffect(list, effect, maxID+1))
+				maxID += 2
+				continue
+			}
+			par := p.node(list, "par")
+			par.Children = []xmlx.Node{p.patchEffect(effect.source, prior, effect)}
+			list.Children = append(list.Children, par)
 		}
-		if tree != nil {
-			dml.ReplaceChild(&n, tree, list)
-		} else {
-			n.Children = append([]xmlx.Node{list}, n.Children...)
+	}
+	var place func(*xmlx.Node) bool
+	place = func(node *xmlx.Node) bool {
+		if node.Is(p.p, "cTn") && node.Get("", "nodeType") == "mainSeq" {
+			old := node.Child(p.p, "childTnLst")
+			list := dml.Element(node, old, p.p, "p", "childTnLst")
+			list.Children = slices.Clone(list.Children)
+			appendEffects(&list)
+			dml.ReplaceChild(node, old, list)
+			return true
 		}
+		for i := range node.Children {
+			if place(&node.Children[i]) {
+				return true
+			}
+		}
+		return false
+	}
+	if place(&n) {
+		return n
+	}
+	old := n.Child(p.p, "tnLst")
+	top := dml.Element(&n, old, p.p, "p", "tnLst")
+	par := p.node(&top, "par")
+	root := p.node(&par, "cTn")
+	root.SetAttr("", "", "id", strconv.Itoa(maxID+1))
+	root.SetAttr("", "", "dur", "indefinite")
+	root.SetAttr("", "", "restart", "never")
+	root.SetAttr("", "", "nodeType", "tmRoot")
+	child := p.node(&root, "childTnLst")
+	seq := p.node(&child, "seq")
+	seq.SetAttr("", "", "concurrent", "1")
+	seq.SetAttr("", "", "nextAc", "seek")
+	main := p.node(&seq, "cTn")
+	main.SetAttr("", "", "id", strconv.Itoa(maxID+2))
+	main.SetAttr("", "", "dur", "indefinite")
+	main.SetAttr("", "", "nodeType", "mainSeq")
+	maxID += 2
+	list := p.node(&main, "childTnLst")
+	appendEffects(&list)
+	main.Children = []xmlx.Node{list}
+	seq.Children = []xmlx.Node{main}
+	child.Children = []xmlx.Node{seq}
+	root.Children = []xmlx.Node{child}
+	par.Children = []xmlx.Node{root}
+	top.Children = append(slices.Clone(top.Children), par)
+	if old != nil {
+		dml.ReplaceChild(&n, old, top)
+	} else {
+		n.Children = append([]xmlx.Node{top}, n.Children...)
 	}
 	return n
 }
@@ -280,7 +353,7 @@ func (p *Presentation) newEffect(parent *xmlx.Node, e Effect, id int) xmlx.Node 
 		transition = "out"
 	}
 	anim.SetAttr("", "", "transition", transition)
-	anim.SetAttr("", "", "filter", "fade")
+	anim.SetAttr("", "", "filter", effectFilter(e.Preset))
 	bhvr := p.node(&anim, "cBhvr")
 	duration := p.node(&bhvr, "cTn")
 	duration.SetAttr("", "", "id", strconv.Itoa(id+1))
@@ -295,4 +368,15 @@ func (p *Presentation) newEffect(parent *xmlx.Node, e Effect, id int) xmlx.Node 
 	tn.Children = append(tn.Children, start, list)
 	par.Children = append(par.Children, tn)
 	return par
+}
+
+func effectFilter(preset string) string {
+	switch preset {
+	case "22":
+		return "wipe(right)"
+	case "23":
+		return "image"
+	default:
+		return "fade"
+	}
 }
