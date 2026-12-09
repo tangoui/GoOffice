@@ -15,19 +15,24 @@ import (
 var errShareRevealed = errors.New("shared by revealing the file")
 
 // bindShare sends files to the system share sheet. Where the desktop has
-// none (Windows, Linux) the file is shown in its folder instead, so it can
-// be dragged into mail or chat from there.
+// none (Windows, Linux), or the sheet cannot open (under tan dev the app
+// code runs in a worker process that owns no window to anchor it), the file
+// is shown in its folder instead, so it can be dragged into mail or chat.
 func (s *Shell) bindShare(app *tango.App) {
 	s.shareFile = func(path string) error {
 		err := share.Share(app, share.Options{Files: []string{path}, Title: filepath.Base(path)})
-		if errors.Is(err, share.ErrUnsupported) {
-			if err := systemshell.RevealPath(app, path); err != nil {
-				return err
-			}
-			return errShareRevealed
-		}
+		return shareOrReveal(err, func() error { return systemshell.RevealPath(app, path) })
+	}
+}
+
+func shareOrReveal(err error, reveal func() error) error {
+	if err == nil || errors.Is(err, share.ErrCanceled) {
 		return err
 	}
+	if revealErr := reveal(); revealErr != nil {
+		return errors.Join(err, revealErr)
+	}
+	return errShareRevealed
 }
 
 func (s *Shell) canShare() bool {
