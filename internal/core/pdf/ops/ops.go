@@ -24,12 +24,29 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
 )
 
+type passwordContextKey struct{}
+
+// WithPassword supplies the open password for PDF operations in ctx.
+func WithPassword(ctx context.Context, password string) context.Context {
+	if password == "" {
+		return ctx
+	}
+	return context.WithValue(ctx, passwordContextKey{}, password)
+}
+
 func pageConfig() *model.Configuration {
 	cfg := model.NewStatelessConfiguration()
 	cfg.Optimize = false
 	cfg.OptimizeBeforeWriting = false
 	cfg.OptimizeResourceDicts = false
 	cfg.Offline = true
+	return cfg
+}
+
+func pageConfigWithPassword(ctx context.Context) *model.Configuration {
+	cfg := pageConfig()
+	cfg.UserPW, _ = ctx.Value(passwordContextKey{}).(string)
+	cfg.OwnerPW = cfg.UserPW
 	return cfg
 }
 
@@ -42,7 +59,7 @@ func MergeWithBookmarks(ctx context.Context, out string, preserve bool, in ...st
 	if len(in) == 0 {
 		return errors.New("pdf: merge requires an input")
 	}
-	cfg := pageConfig()
+	cfg := pageConfigWithPassword(ctx)
 	if preserve {
 		cfg.MergeBookmarkMode = model.MergeBookmarkModePreserve
 	} else {
@@ -82,7 +99,7 @@ func Split(ctx context.Context, in, outDir string, ranges [][2]int) ([]string, e
 			return nil, err
 		}
 		publish, abort, err := atomicfile.Prepare(ctx, dest, func(w io.Writer) error {
-			return api.Collect(ctx, f, w, []string{fmt.Sprintf("%d-%d", r[0], r[1])}, pageConfig())
+			return api.Collect(ctx, f, w, []string{fmt.Sprintf("%d-%d", r[0], r[1])}, pageConfigWithPassword(ctx))
 		})
 		if err != nil {
 			return nil, err
@@ -106,28 +123,28 @@ func Rotate(ctx context.Context, in, out string, pages []int, deg int) error {
 		return fmt.Errorf("pdf: unsupported rotation %d", deg)
 	}
 	return selected(ctx, in, out, pages, false, func(r io.ReadSeeker, w io.Writer, selection []string) error {
-		return api.Rotate(ctx, r, w, deg, selection, pageConfig())
+		return api.Rotate(ctx, r, w, deg, selection, pageConfigWithPassword(ctx))
 	})
 }
 
 // Delete removes the selected pages.
 func Delete(ctx context.Context, in, out string, pages []int) error {
 	return selected(ctx, in, out, pages, false, func(r io.ReadSeeker, w io.Writer, selection []string) error {
-		return api.RemovePages(ctx, r, w, selection, pageConfig())
+		return api.RemovePages(ctx, r, w, selection, pageConfigWithPassword(ctx))
 	})
 }
 
 // Extract writes the requested pages in caller order.
 func Extract(ctx context.Context, in, out string, pages []int) error {
 	return selected(ctx, in, out, pages, false, func(r io.ReadSeeker, w io.Writer, selection []string) error {
-		return api.Collect(ctx, r, w, selection, pageConfig())
+		return api.Collect(ctx, r, w, selection, pageConfigWithPassword(ctx))
 	})
 }
 
 // Reorder writes a permutation of all pages.
 func Reorder(ctx context.Context, in, out string, order []int) error {
 	return selected(ctx, in, out, order, true, func(r io.ReadSeeker, w io.Writer, _ []string) error {
-		doc, err := api.ReadContext(ctx, r, pageConfig())
+		doc, err := api.ReadContext(ctx, r, pageConfigWithPassword(ctx))
 		if err != nil {
 			return err
 		}
@@ -194,7 +211,7 @@ func InsertBlank(ctx context.Context, in, out string, after int, w, h float64) e
 			return fmt.Errorf("pdf: invalid insertion page %d", after)
 		}
 		config := &pdfcpu.PageConfiguration{PageDim: &types.Dim{Width: w, Height: h}, UserDim: true, InpUnit: types.POINTS}
-		return api.InsertPages(ctx, r, dest, selection, before, config, pageConfig())
+		return api.InsertPages(ctx, r, dest, selection, before, config, pageConfigWithPassword(ctx))
 	})
 }
 
@@ -206,7 +223,7 @@ func openCounted(ctx context.Context, path string) (*os.File, int, error) {
 	if err != nil {
 		return nil, 0, err
 	}
-	n, err := api.PageCount(ctx, f, pageConfig())
+	n, err := api.PageCount(ctx, f, pageConfigWithPassword(ctx))
 	if err == nil {
 		_, err = f.Seek(0, io.SeekStart)
 	}
@@ -265,7 +282,7 @@ func Compress(ctx context.Context, in, out string) (before, after int64, err err
 	before = st.Size()
 	err = atomicfile.Write(ctx, out, func(w io.Writer) error {
 		dest := w.(*os.File)
-		cfg := pageConfig()
+		cfg := pageConfigWithPassword(ctx)
 		cfg.Optimize = true
 		if err := api.Optimize(ctx, f, dest, cfg, nil); err != nil {
 			return err
@@ -309,4 +326,15 @@ func (r checkedReader) Read(p []byte) (int, error) {
 		return 0, err
 	}
 	return r.Reader.Read(p)
+}
+
+func Unlock(ctx context.Context, from, to string) error {
+	in, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	return atomicfile.Write(ctx, to, func(w io.Writer) error {
+		return api.Decrypt(ctx, in, w, pageConfigWithPassword(ctx))
+	})
 }

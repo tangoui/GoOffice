@@ -1,0 +1,149 @@
+package shell
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+
+	"github.com/tangoui/tango/service/paths"
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/layout"
+
+	"gooffice/internal/core/appinfo"
+	"gooffice/internal/core/pdf/atomicfile"
+	"gooffice/internal/core/pdf/engine"
+	"gooffice/internal/core/pdf/ocr"
+)
+
+func pdfOCRModels() (ocr.Models, error) {
+	dir := os.Getenv("GOOFFICE_DATA_DIR")
+	if dir == "" {
+		var err error
+		dir, err = paths.Data(appinfo.ID)
+		if err != nil {
+			return ocr.Models{}, err
+		}
+	}
+	return ocr.NewModels(filepath.Join(dir, "ocr")), nil
+}
+
+func ocrPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
+	models, err := pdfOCRModels()
+	if err != nil {
+		return pdfToolResult{}, err
+	}
+	rec := ocr.Tesseract{Models: models}
+	if err := rec.Models.Fetch(ctx, job.language, func(code string, received, total int64) {
+		if job.progress != nil {
+			if total > 0 {
+				job.progress(fmt.Sprintf("正在下载 OCR 语言包 %s · %d%%", code, received*100/total))
+			} else {
+				job.progress(fmt.Sprintf("正在下载 OCR 语言包 %s · %s", code, formatPDFBytes(received)))
+			}
+		}
+	}); err != nil {
+		return pdfToolResult{}, err
+	}
+	e, err := sharedPDFEngine()
+	if err != nil {
+		return pdfToolResult{}, err
+	}
+	f := job.files[0]
+	doc, err := e.Open(ctx, f.path, f.password)
+	if err != nil {
+		return pdfToolResult{}, err
+	}
+	defer doc.Close()
+	data, err := ocr.RecognizePDF(ctx, doc, rec, ocr.Options{
+		Language: job.language, SkipText: true, Progress: func(page, total int) {
+			if job.progress != nil {
+				job.progress(fmt.Sprintf("正在识别第 %d / %d 页…", page, total))
+			}
+		},
+	})
+	if err != nil {
+		return pdfToolResult{}, err
+	}
+	if err := atomicfile.Write(ctx, job.out, func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	}); err != nil {
+		return pdfToolResult{}, err
+	}
+	return pdfToolResult{paths: []string{job.out}}, nil
+}
+
+func (s *Shell) drawPDFOCRLanguages(c *ui.Context, t *pdfToolView) {
+	p := s.palette()
+	ui.Row(c, func() {
+		for _, model := range []struct{ code, name, note string }{
+			{"chi_sim+eng", "简体中文 + 英文", "识别中英文混排"},
+			{"chi_tra+eng", "繁体中文 + 英文", "适合港台文件"},
+			{"eng", "只识别英文", "速度最快"},
+		} {
+			card := ui.Column(c, func() {
+				label(c, model.name, 13, p.Ink).Strong()
+				ui.Text(c, model.note).Color(p.Ink3).Size(12)
+			}, layout.Grow(1), layout.Basis(0), layout.Pad(12), layout.Gap(4)).Bg(p.Panel).Border(1, p.Line).Radius(7)
+			if model.code == t.language {
+				card.Border(1, p.PDF).A11yState(a11y.Selected)
+			}
+			if buttonHit(c, card, model.name, t.busy, p.Hover).Clicked {
+				t.language = model.code
+				c.Invalidate()
+			}
+		}
+	}, layout.PadVH(12, 14), layout.Gap(8))
+}
+
+func (s *Shell) scanPDFForConversion(ctx context.Context, doc engine.Doc, pages []int, progress func(string)) (engine.Doc, error) {
+	if len(pages) == 0 {
+		pages = make([]int, doc.PageCount())
+		for i := range pages {
+			pages[i] = i
+		}
+	}
+	var scans []int
+	for _, p := range pages {
+		page, err := doc.Text(ctx, p)
+		if err != nil {
+			return nil, err
+		}
+		hasText := false
+		for _, r := range page.Runes {
+			if r > ' ' {
+				hasText = true
+				break
+			}
+		}
+		if !hasText {
+			scans = append(scans, p)
+		}
+	}
+	if len(scans) == 0 {
+		return nil, nil
+	}
+	models, err := pdfOCRModels()
+	if err != nil {
+		return nil, err
+	}
+	const language = "chi_sim+eng"
+	if err := models.Fetch(ctx, language, func(code string, received, total int64) {
+		if total > 0 {
+			progress(fmt.Sprintf("正在下载 OCR 语言包 %s · %d%%", code, received*100/total))
+		}
+	}); err != nil {
+		return nil, err
+	}
+	data, err := ocr.RecognizePDF(ctx, doc, ocr.Tesseract{Models: models}, ocr.Options{
+		Language: language, Pages: scans,
+		Progress: func(page, total int) { progress(fmt.Sprintf("正在识别扫描页 %d / %d…", page, total)) },
+	})
+	if err != nil {
+		return nil, err
+	}
+	return engine.OpenDerived(ctx, doc, data)
+}

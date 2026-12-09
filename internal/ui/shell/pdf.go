@@ -105,6 +105,10 @@ type pdfDocument struct {
 	geometryCancel           context.CancelFunc
 	exportFormat             string
 	infoOpen                 bool
+	redact                   pdfRedactView
+	advanced                 pdfAdvanced
+	appearance               pdfAppearance
+	conversion               pdfConvertView
 	ownerPassword            string
 }
 
@@ -288,6 +292,9 @@ func (s *Shell) ClosePDFs() {
 func (s *Shell) releasePDF(d *workspace.Doc) {
 	if view, ok := d.Payload.(*pdfDocument); ok {
 		view.closed = true
+		if view.conversion.cancel != nil {
+			view.conversion.cancel()
+		}
 		view.renderer.queue.stop()
 		if view.geometryCancel != nil {
 			view.geometryCancel()
@@ -315,8 +322,15 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 		if left > 0 {
 			s.drawPDFSide(c, view, left)
 		}
-		ui.StackBox(c, func() {
-			s.drawPDFDesk(c, view, c.Size().W-left-right, height, doc.Zoom, view.Dual)
+		ui.Column(c, func() {
+			deskHeight := height
+			if view.advanced.editing {
+				deskHeight -= 39
+				s.drawPDFOriginalTextBar(c, view)
+			}
+			ui.StackBox(c, func() {
+				s.drawPDFDesk(c, view, c.Size().W-left-right, deskHeight, doc.Zoom, view.Dual)
+			}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
 		}, layout.Grow(1), layout.MinW(0), layout.MinH(0))
 		if right > 0 {
 			s.drawPDFProperties(c, view, right)
@@ -328,6 +342,10 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
 	s.drawPDFInfoDialog(c, view)
+	s.drawPDFRedactionDialogs(c, view)
+	s.drawPDFAdvanced(c, view)
+	s.drawPDFAppearanceDialogs(c, view)
+	s.drawPDFConversion(c, view)
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {

@@ -346,3 +346,41 @@ func TestBudgetFixtureMatchesPrototype(t *testing.T) {
 		}
 	}
 }
+
+func TestAnnotRepliesRoundTrip(t *testing.T) {
+	doc := redactFixture(t)
+	ctx := t.Context()
+	parent := engine.Annot{Type: "note", Author: "甲", Contents: "原批注", Rect: region(20, 70, 40, 90)}
+	id, err := doc.AddAnnot(ctx, 0, parent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := time.Date(2026, 12, 8, 9, 0, 0, 0, time.UTC)
+	if _, err := doc.AddAnnot(ctx, 0, engine.Annot{
+		Type: "note", Author: "乙", Contents: "收到", Rect: parent.Rect, ReplyTo: id, Modified: at,
+	}); err != nil {
+		t.Fatal(err)
+	}
+	parent.ID, parent.Resolved = id, true
+	if err := doc.UpdateAnnot(ctx, 0, parent); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(t.TempDir(), "replies.pdf")
+	if err := doc.Save(ctx, path); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := testEngine.Open(ctx, path, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	marks, err := reopened.Annotations(ctx, 0)
+	if err != nil || len(marks) != 1 {
+		t.Fatalf("annotations = %+v, %v", marks, err)
+	}
+	a := marks[0]
+	if !a.Resolved || a.ReplyCount != 1 || len(a.Replies) != 1 ||
+		a.Replies[0].Author != "乙" || a.Replies[0].Text != "收到" || !a.Replies[0].Modified.Equal(at) {
+		t.Fatalf("saved discussion = %+v", a)
+	}
+}

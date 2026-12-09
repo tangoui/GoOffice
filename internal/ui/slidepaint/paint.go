@@ -561,7 +561,8 @@ func DrawText(c PaintTarget, sp TextSpan) {
 	if strings.TrimSpace(sp.Text) == "" || sp.Size <= 0 {
 		return
 	}
-	shaped := text.Shape(sp.Text, textStyle(sp.Font, float64(sp.Size)), text.Options{NoWrap: true})
+	style, _ := textStyle(sp.Font, float64(sp.Size), []rune(sp.Text))
+	shaped := text.Shape(sp.Text, style, text.Options{NoWrap: true})
 	if len(shaped.Glyphs) == 0 {
 		return
 	}

@@ -312,7 +312,11 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 			if align == "" && cell.Value.Kind == sheet.Number {
 				align = "right"
 			}
-			xlsGridText(c, l, xlsDisplay(cell.Value, style.NumFmt), rect.Inset(geom.VH(0, 5)), align, style.VAlign, font, ink, style.Wrap, false, false)
+			value := xlsDisplay(cell.Value, style.NumFmt)
+			if value != "" {
+				font, _ = xlsDocumentFont(font, style.Font, value)
+				xlsGridText(c, l, value, rect.Inset(geom.VH(0, 5)), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+			}
 		}
 		y += row.size
 	}

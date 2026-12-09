@@ -24,7 +24,7 @@ type wordSaveState struct {
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
-			Filters: []dialog.FileFilter{{Name: "Word 文档", Patterns: []string{"*.docx"}}}})
+			Filters: []dialog.FileFilter{{Name: "Word 文档", Patterns: []string{"*.docx"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})
 	}
 }
 
@@ -62,6 +62,9 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 		if err != nil {
 			s.pdfDialogError(err)
 			return false
+		}
+		if saveAs && !closeAfter && strings.EqualFold(filepath.Ext(path), ".pdf") {
+			return s.saveOfficePDFPath(path)
 		}
 		if !strings.EqualFold(filepath.Ext(path), ".docx") {
 			path += ".docx"

@@ -187,3 +187,57 @@ func TestCloseRemovesTemp(t *testing.T) {
 		t.Fatalf("working directory still exists: %v", err)
 	}
 }
+
+func TestRedactSessionCanUndoUntilSaved(t *testing.T) {
+	s, path := openSession(t)
+	ctx := t.Context()
+	if _, err := s.AddAnnot(ctx, 0, note()); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.ApplyRedactions(ctx, map[int][]engine.Rect{0: {note().Rect}}); err != nil {
+		t.Fatal(err)
+	}
+	if !s.Dirty() || len(notes(t, s.Doc())) != 0 {
+		t.Fatal("redaction should remove the annotation in the working copy")
+	}
+	if !s.Undo() || len(notes(t, s.Doc())) != 1 {
+		t.Fatal("undo should recover the original annotation before saving")
+	}
+	if !s.Redo() || len(notes(t, s.Doc())) != 0 {
+		t.Fatal("redo should reapply the redaction")
+	}
+	if err := s.Save(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if s.Undo() || s.Dirty() {
+		t.Fatal("saving must drop access to the pre-redaction revision in undo")
+	}
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Count(data, []byte("startxref")) != 1 {
+		t.Fatal("saving redaction preserved source history")
+	}
+}
+
+func TestEncryptedPageOrganizationUsesOpenPassword(t *testing.T) {
+	eng, err := testEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(t.Context(), eng, "../../core/pdf/testdata/encrypted.pdf", "fixture-owner")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	if err := s.Rotate([]int{1}, 90); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.Doc().PageRotation(0); got != 90 {
+		t.Fatalf("rotation = %d", got)
+	}
+}

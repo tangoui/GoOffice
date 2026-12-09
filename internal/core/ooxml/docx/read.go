@@ -286,6 +286,11 @@ func (d *Document) readInline(n *xmlx.Node, part *partState) Inline {
 		return d.readRun(n, part)
 	case n.Is(ns, "fldSimple"):
 		return &Field{Instruction: n.Get(ns, "instr"), Kind: "simple", Inlines: d.readInlines(n, part), state: state}
+	case n.Is(ns, "sdt"):
+		if content := n.Child(ns, "sdtContent"); content != nil {
+			return &Field{Kind: "sdt", Inlines: d.readInlines(content, part), state: state}
+		}
+		return &RawInline{Node: *n}
 	case n.Is(ns, "commentRangeStart"):
 		return &CommentRange{ID: n.Int(ns, "id"), Kind: "start", state: state}
 	case n.Is(ns, "commentRangeEnd"):

@@ -1,0 +1,7 @@
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p>
+  <w:r><w:t xml:space="preserve">before </w:t></w:r>
+  <w:sdt><w:sdtPr><w:alias w:val="Original label"/><w:tag w:val="control-id"/></w:sdtPr>
+    <w:sdtContent><w:r><w:rPr><w:b/></w:rPr><w:t>inside</w:t></w:r></w:sdtContent>
+  </w:sdt>
+  <w:r><w:t xml:space="preserve"> after</w:t></w:r>
+</w:p></w:body></w:document>

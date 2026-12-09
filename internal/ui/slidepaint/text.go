@@ -6,9 +6,11 @@ import (
 	"slices"
 	"strconv"
 
+	"gooffice/internal/core/fontfallback"
 	"gooffice/internal/core/ooxml/dml"
 	"gooffice/internal/core/ooxml/pptx"
 	"gooffice/internal/core/ooxml/xmlx"
+	"gooffice/internal/ui/documentfont"
 	"gooffice/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/text"
@@ -260,18 +262,26 @@ func fontFamily(name string, theme *dml.Theme) string {
 	return name
 }
 
-type TangoShaper struct{}
+type TangoShaper struct{ OnReplace func() }
 
-func textStyle(font layout.FontSpec, size float64) text.Style {
+func textStyle(font layout.FontSpec, size float64, runes []rune) (text.Style, bool) {
 	style := text.Style{FontFamily: font.Family, Size: float32(size), Italic: font.Italic}
 	if font.Bold {
 		style.Weight = text.Bold
 	}
-	return style
+	script := fontfallback.ScriptFor(runes, font.Family)
+	if font.Family == "" && script == fontfallback.Western {
+		return style, false
+	}
+	return documentfont.Resolve(style, script, false)
 }
 
-func (TangoShaper) Shape(runes []rune, font layout.FontSpec, size float64) []layout.Glyph {
-	shaped := text.Shape(string(runes), textStyle(font, size), text.Options{NoWrap: true})
+func (s TangoShaper) Shape(runes []rune, font layout.FontSpec, size float64) []layout.Glyph {
+	style, replaced := textStyle(font, size, runes)
+	if replaced && s.OnReplace != nil {
+		s.OnReplace()
+	}
+	shaped := text.Shape(string(runes), style, text.Options{NoWrap: true})
 	offsets := []int{0}
 	for _, at := range shaped.GlyphCluster {
 		if at > 0 && int(at) < len(runes) {
