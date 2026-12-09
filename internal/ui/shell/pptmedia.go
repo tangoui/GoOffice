@@ -27,6 +27,7 @@ type pptMediaWindow struct {
 	app          *tango.App
 	surface      *tango.Surface
 	exportCancel context.CancelFunc
+	screenSource func(context.Context) (pptmedia.CaptureSource, error)
 }
 
 func (s *Shell) pptVideoMenu() widget.MenuItem {

@@ -419,6 +419,7 @@ func (p *paginator) material(para *docx.Paragraph, width float64, useFloats bool
 	}
 	fields := p.fields
 	fields.page = len(p.Pages)
+	fields.grid = p.sectionProps().Grid
 	m := p.paragraph(para, width, p.sh, fields, exclusions)
 	dynamic := m.toc
 	for _, inline := range para.Inlines {

@@ -220,6 +220,7 @@ func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float3
 	for _, match := range p.view.review.matches {
 		p.paintWordRange(box, line, x, y, match, color.NRGBA{R: 255, G: 196, B: 48, A: 85})
 	}
+	p.paintWordRange(box, line, x, y, p.view.speech.highlight, color.NRGBA{R: 57, G: 176, B: 113, A: 95})
 	p.paintWordRange(box, line, x, y, p.view.editor.Selection, color.NRGBA{R: 93, G: 135, B: 255, A: 56})
 }
 
@@ -290,7 +291,11 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 			p.list.Fill(geom.Rect{X: x, Y: y, W: w, H: h}, geom.Rad(0), wordColor(hColor, p.ink))
 		}
 	}
-	drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	if span.Typography != nil {
+		p.drawWordTypography(span, run, x, baseline, ink)
+	} else {
+		drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
+	}
 	if run.Emphasis != "" && run.Emphasis != "none" {
 		offset := float32(0)
 		for _, glyph := range span.Glyphs {

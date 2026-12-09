@@ -9,6 +9,7 @@ require (
 	github.com/go-text/typesetting v0.3.5
 	github.com/klippa-app/go-pdfium v1.21.6
 	github.com/lib/pq v1.12.3
+	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/ncruces/go-sqlite3 v0.30.0
 	github.com/pdfcpu/pdfcpu v0.16.0
 	github.com/tangoui/tango v0.7.1-0.20261208133807-cc1f70d047a4

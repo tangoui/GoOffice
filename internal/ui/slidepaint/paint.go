@@ -65,6 +65,8 @@ type Opt struct {
 	Assets           map[string]image.Image
 	Object           func(id int) ObjectFrame
 	PlaceholderHints bool
+	TemplatePart     string
+	InkOverride      *[]pptx.InkStroke
 	SkipTextID       int
 }
 
@@ -76,6 +78,7 @@ type painter struct {
 	mapping ColorMap
 	scale   float32 // Pixels per point.
 	opt     Opt
+	part    string
 }
 
 func SlideSize(p *pptx.Presentation) (w, h float32) {
@@ -123,11 +126,19 @@ func Paint(c PaintTarget, s *pptx.Slide, p *pptx.Presentation, scale float32, op
 	a.fill(nil, r, bg)
 	if s.Layout != nil && s.ShowMasterShapes {
 		if master := s.Layout.Master; master != nil && s.Layout.ShowMasterShapes {
+			a.part = master.PartName
 			a.shapes(master.Shapes, true)
 		}
+		a.part = s.Layout.PartName
 		a.shapes(s.Layout.Shapes, true)
 	}
+	a.part = opt.TemplatePart
 	a.shapes(s.Shapes, false)
+	strokes := s.Ink()
+	if opt.InkOverride != nil {
+		strokes = *opt.InkOverride
+	}
+	paintInk(c, r, strokes)
 	c.Pop()
 	if opt.Origin != (geom.Point{}) {
 		c.Pop()
@@ -472,12 +483,17 @@ func (a painter) arrow(tip, toward PathOp, kind string, w float32, c color.NRGBA
 func (a painter) picture(s *pptx.Pic, r geom.Rect) {
 	var img image.Image
 	key := fmt.Sprintf("%p:%d:%s", a.s, s.ID, s.RelID)
+	if a.part != "" {
+		key = fmt.Sprintf("%s:%d:%s", a.part, s.ID, s.RelID)
+	}
 	if a.opt.Assets != nil {
 		img = a.opt.Assets[key]
 	}
 	if img == nil {
 		var data []byte
-		if a.opt.Media != nil {
+		if a.part != "" {
+			data = a.p.PictureData(a.part, s.RelID)
+		} else if a.opt.Media != nil {
 			data = a.opt.Media.Images[s.RelID]
 		} else {
 			data, _ = a.p.ImageData(a.s, s.RelID)

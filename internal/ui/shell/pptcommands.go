@@ -40,6 +40,11 @@ var pptActions = i18n.ByLocale(func() map[string]string {
 })
 
 func (s *Shell) registerPPTCommands(add func(command.Command)) {
+	s.registerPPTScreenCapture(add)
+	add(command.Command{ID: "p:view:master", Label: i18n.T("m6d.slideMaster"),
+		Enabled: func() bool { v := s.activePPT(); return v != nil && len(v.p.Masters) > 0 },
+		Run:     func(string) { s.activePPT().openMaster() },
+		Checked: func() bool { v := s.activePPT(); return v != nil && v.viewMode == pptMasterMode }})
 	s.registerPPTContext(add)
 	s.registerPPTReview(add)
 	s.registerPPTAnimation(add)
@@ -189,6 +194,10 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 	if v := s.activePPT(); v != nil {
 		tabs = slices.Clone(tabs)
 		for i := range tabs {
+			if tabs[i].Name == "ribbon.tab.insert" {
+				tabs[i].Items = append(slices.Clone(tabs[i].Items), ribbon.Sep(),
+					ribbon.B(i18n.T("m6d.screenRecord"), "video", "p:record:screen"))
+			}
 			if tabs[i].Name == "ribbon.tab.view" {
 				tabs[i].Items = slices.Clone(tabs[i].Items)
 				for j := range tabs[i].Items {
@@ -197,6 +206,7 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 					}
 				}
 				tabs[i].Items = append(tabs[i].Items, ribbon.B(i18n.T("slides.commands.notesPage"), "notes", "p:view:notes"))
+				tabs[i].Items = append(tabs[i].Items, ribbon.B(i18n.T("m6d.slideMaster"), "layout", "p:view:master", ribbon.Item{Pressed: "p:view:master"}))
 			}
 		}
 		for _, name := range v.contextTabs() {
@@ -441,10 +451,13 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 }
 
 func pptLayoutName(l *pptx.Layout) string {
+	if l.Name != "" && l.Name != pptx.DefaultLayoutName(l.Kind) {
+		return l.Name
+	}
 	if title := map[string]string{"title": i18n.T("slides.commands.titleSlide"), "obj": i18n.T("slides.commands.titleAndContent"), "twoObj": i18n.T("slides.commands.twoContent"), "titleOnly": i18n.T("slides.commands.titleOnly"), "blank": i18n.T("slides.commands.blank"), "twoTxTwoObj": i18n.T("ribbon.toolbar.compare")}[l.Kind]; title != "" {
 		return title
 	}
-	return l.Name
+	return i18n.T("m6d.layoutName")
 }
 
 func (s *Shell) pptGallerySwatch(l *paint.List, r geom.Rect, name string) {

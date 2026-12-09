@@ -75,7 +75,9 @@ func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 		return node != nil && !on(node, ns)
 	}
 	return RunProps{
-		StyleID: n.Child(ns, "rStyle").Get(ns, "val"), FontASCII: fonts.Get(ns, "ascii"), FontEastAsia: fonts.Get(ns, "eastAsia"),
+		Combine:         flag(n.Child(ns, "eastAsianLayout").Get(ns, "combine")),
+		CombineBrackets: n.Child(ns, "eastAsianLayout").Get(ns, "combineBrackets"),
+		StyleID:         n.Child(ns, "rStyle").Get(ns, "val"), FontASCII: fonts.Get(ns, "ascii"), FontEastAsia: fonts.Get(ns, "eastAsia"),
 		SizeHalfPt: n.Child(ns, "sz").Int(ns, "val"), Bold: on(n.Child(ns, "b"), ns), Italic: on(n.Child(ns, "i"), ns),
 		SpacingTwips: n.Child(ns, "spacing").Int(ns, "val"),
 		BoldOff:      off("b"), ItalicOff: off("i"), StrikeOff: off("strike"),
@@ -151,6 +153,8 @@ func (d *Document) readSection(n *xmlx.Node) Section {
 		ColumnGapTwips: n.Child(ns, "cols").Int(ns, "space"),
 		HeaderTwips:    mar.Int(ns, "header"), FooterTwips: mar.Int(ns, "footer")}
 	s.PageBorder = d.readBorders(n.Child(ns, "pgBorders"))["top"]
+	grid := n.Child(ns, "docGrid")
+	s.Grid = ManuscriptGrid{Type: grid.Get(ns, "type"), LinePitch: grid.Int(ns, "linePitch"), CharSpace: grid.Int(ns, "charSpace")}
 	for _, r := range n.Elements(ns, "headerReference") {
 		s.HeaderRefs[r.Get(ns, "type")] = r.Get(d.words.rel, "id")
 	}

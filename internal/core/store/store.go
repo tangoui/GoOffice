@@ -33,6 +33,7 @@ type Settings struct {
 	Chrome         string
 	HistoryLimitMB int
 	Locale         string `json:",omitempty"` // An empty value follows the system language.
+	TranslationURL string `json:",omitempty"`
 }
 
 type Store struct {
