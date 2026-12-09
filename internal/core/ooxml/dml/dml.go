@@ -34,8 +34,10 @@ type Paint struct {
 }
 
 type Theme struct {
-	Name, MajorFont, MinorFont string
-	Colors                     map[string]Color
+	Name, MajorFont, MinorFont         string
+	Colors                             map[string]Color
+	MajorEastAsia, MinorEastAsia       string
+	MajorScriptFonts, MinorScriptFonts map[string]string
 }
 
 func Flag(value string) bool { return value == "1" || value == "true" }
@@ -176,6 +178,8 @@ func ReadTheme(root *xmlx.Node, ns string) *Theme {
 	t := &Theme{Name: root.Get("", "name"), Colors: map[string]Color{},
 		MajorFont: fonts.Child(ns, "majorFont").Child(ns, "latin").Get("", "typeface"),
 		MinorFont: fonts.Child(ns, "minorFont").Child(ns, "latin").Get("", "typeface")}
+	t.MajorEastAsia, t.MajorScriptFonts = readThemeScriptFonts(fonts.Child(ns, "majorFont"), ns)
+	t.MinorEastAsia, t.MinorScriptFonts = readThemeScriptFonts(fonts.Child(ns, "minorFont"), ns)
 	if colors := elements.Child(ns, "clrScheme"); colors != nil {
 		for i := range colors.Children {
 			color := &colors.Children[i]
@@ -185,6 +189,17 @@ func ReadTheme(root *xmlx.Node, ns string) *Theme {
 		}
 	}
 	return t
+}
+
+func readThemeScriptFonts(node *xmlx.Node, ns string) (string, map[string]string) {
+	var scripts map[string]string
+	for _, f := range node.Elements(ns, "font") {
+		if scripts == nil {
+			scripts = make(map[string]string)
+		}
+		scripts[f.Get("", "script")] = f.Get("", "typeface")
+	}
+	return node.Child(ns, "ea").Get("", "typeface"), scripts
 }
 
 // BlipReference returns the embedded relationship, or the linked one when
