@@ -24,6 +24,7 @@ import (
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindWordSave(app, surface)
+	s.bindDiagramOutput(app, surface)
 	s.bindWordTranslation(app)
 	s.bindOFDOutput(app, surface)
 	s.bindPPTShow(app)
@@ -99,7 +100,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: i18n.T("shell.open.supportedDocuments"), Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.xls", "*.ppt", "*.wps", "*.et", "*.dps", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd"}}}
+		filters := []dialog.FileFilter{{Name: i18n.T("shell.open.supportedDocuments"), Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.xls", "*.ppt", "*.wps", "*.et", "*.dps", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd", "*.gflow", "*.gmind"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}
@@ -135,6 +136,9 @@ func (s *Shell) OpenPaths(paths []string) {
 			}
 		}
 		switch k {
+		case kind.Flow, kind.Mind:
+			s.openDiagram(p, k)
+			continue
 		case kind.PDF:
 			s.openPDF(p)
 			continue

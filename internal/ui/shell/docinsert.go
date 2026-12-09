@@ -60,6 +60,9 @@ type wordObjectDrag struct {
 }
 
 func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
+	if diagramKind(tab.Kind) {
+		return diagramTabs(tab.Kind)
+	}
 	if tab.Kind == kind.PPT {
 		return s.pptTabs(tab)
 	}
@@ -228,6 +231,9 @@ func (s *Shell) pickWordImage(v *wordDocument, replace bool) {
 }
 
 func (s *Shell) insertWordImageData(v *wordDocument, bytesData []byte, replace bool) bool {
+	if v.editor == nil || v.editor.Document.Settings.ReadOnly {
+		return false
+	}
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(bytesData))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || int64(cfg.Width)*int64(cfg.Height) > 80_000_000 {
 		widget.Toast(i18n.T("word.insert.couldnTReadThePicture"))

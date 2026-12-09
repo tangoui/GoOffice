@@ -21,6 +21,7 @@ import (
 )
 
 type pptDocument struct {
+	poster            bool
 	fontsReplaced     bool
 	undo, redo        []pptHistoryEntry
 	print             pptPrintState
@@ -152,6 +153,9 @@ func (v *pptDocument) goTo(index int, extend bool) {
 }
 
 func (v *pptDocument) addSlide(template *pptx.Layout) bool {
+	if v.poster {
+		return false
+	}
 	if template == nil {
 		if len(v.p.Layouts) > 1 {
 			template = v.p.Layouts[1]

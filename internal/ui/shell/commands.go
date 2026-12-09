@@ -102,6 +102,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerWordViews(add)
 	s.registerXLSCommands(add)
 	s.registerPPTCommands(add)
+	s.registerDiagramCommands(add)
 	for _, flag := range []struct{ id, label string }{
 		{"pdfSide", i18n.T("ribbon.toolbar.sidebar")}, {"pdfRight", i18n.T("ribbon.toolbar.propertiesBar")}, {"docSide", i18n.T("ribbon.toolbar.navigationPane")}, {"docCmt", i18n.T("ribbon.toolbar.comment")}, {"ruler", i18n.T("ribbon.toolbar.ruler")},
 	} {

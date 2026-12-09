@@ -17,6 +17,8 @@ const (
 	PPT
 	AI
 	Tools
+	Flow
+	Mind
 )
 
 func FromPath(path string) (Kind, bool) {
@@ -29,6 +31,10 @@ func FromPath(path string) (Kind, bool) {
 		return DOC, true
 	case ".pptx", ".ppt", ".dps", ".odp":
 		return PPT, true
+	case ".gflow":
+		return Flow, true
+	case ".gmind":
+		return Mind, true
 	default:
 		return Home, false
 	}
@@ -50,6 +56,8 @@ func (k Kind) Label() string {
 		return "转给 AI"
 	case Tools:
 		return "PDF 工具"
+	case Flow, Mind:
+		return k.DisplayLabel()
 	}
 	return ""
 }
@@ -70,6 +78,10 @@ func (k Kind) DisplayLabel() string {
 		return i18n.T("workspace.kind.ai")
 	case Tools:
 		return i18n.T("workspace.kind.pdfTools")
+	case Flow:
+		return i18n.T("addons.flowchart")
+	case Mind:
+		return i18n.T("addons.mindMap")
 	default:
 		return ""
 	}
@@ -85,6 +97,10 @@ func (k Kind) Badge() string {
 		return "DOC"
 	case PPT:
 		return "PPT"
+	case Flow:
+		return "FLOW"
+	case Mind:
+		return "MIND"
 	}
 	return ""
 }

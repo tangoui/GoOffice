@@ -48,8 +48,12 @@ func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	s.registerPPTContext(add)
 	s.registerPPTReview(add)
 	s.registerPPTAnimation(add)
+	s.registerPosterCommands(add)
 	for id, label := range pptActions() {
-		add(command.Command{ID: "p:" + id, Label: label, Enabled: func() bool { return s.activePPT() != nil },
+		add(command.Command{ID: "p:" + id, Label: label, Enabled: func() bool {
+			v := s.activePPT()
+			return v != nil && (!v.poster || id != "new")
+		},
 			Run: func(arg string) { s.pptCommand(id, arg) }, Checked: func() bool { return s.pptChecked(id) }})
 	}
 	for _, name := range []string{i18n.T("ribbon.toolbar.brandBlue"), i18n.T("ribbon.toolbar.minimalWhite"), i18n.T("ribbon.toolbar.midnight"), i18n.T("ribbon.toolbar.warmOrange")} {
@@ -194,6 +198,9 @@ func (s *Shell) pptTabs(tab *workspace.Doc) []ribbon.Tab {
 	if v := s.activePPT(); v != nil {
 		tabs = slices.Clone(tabs)
 		for i := range tabs {
+			if v.poster && (tabs[i].Name == "ribbon.tab.home" || tabs[i].Name == "ribbon.tab.insert") {
+				tabs[i].Items = posterRibbonItems(tabs[i].Items, tabs[i].Name == "ribbon.tab.home")
+			}
 			if tabs[i].Name == "ribbon.tab.insert" {
 				tabs[i].Items = append(slices.Clone(tabs[i].Items), ribbon.Sep(),
 					ribbon.B(i18n.T("m6d.screenRecord"), "video", "p:record:screen"))

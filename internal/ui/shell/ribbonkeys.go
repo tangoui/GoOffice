@@ -62,7 +62,7 @@ func (s *Shell) handleRibbonKey(c *ui.Context, key input.KeyEvent) bool {
 	switch key.Key {
 	case input.KeyF6:
 		switch s.ws.Active().Kind {
-		case kind.DOC, kind.XLS, kind.PPT, kind.PDF:
+		case kind.DOC, kind.XLS, kind.PPT, kind.PDF, kind.Flow, kind.Mind:
 			state.shown = true
 			s.collapsed = false
 			if len(state.tabs) != 0 && c.Focused() != state.tabs[0] {
@@ -75,7 +75,7 @@ func (s *Shell) handleRibbonKey(c *ui.Context, key input.KeyEvent) bool {
 		return true
 	case input.KeyAltLeft, input.KeyAltRight:
 		switch s.ws.Active().Kind {
-		case kind.DOC, kind.XLS, kind.PPT, kind.PDF:
+		case kind.DOC, kind.XLS, kind.PPT, kind.PDF, kind.Flow, kind.Mind:
 			state.shown = !state.shown
 			if state.shown {
 				s.collapsed = false

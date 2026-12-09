@@ -48,27 +48,30 @@ type Shell struct {
 	lockedOffice     lockedOffice
 	officePasswords  map[*workspace.Doc]string
 
-	chrome          keys.Platform
-	themeName       string
-	themeDark       bool
-	themeContrast   bool
-	ribbonKeys      ribbonKeyState
-	keyboardPointer keyboardPointer
-	collapsed       bool
-	flags           map[string]bool
-	tabTitles       map[string]string
-	tabDragFrom     int
-	lastWidth       float32
-	closeDoc        *workspace.Doc
-	closeOpen       bool
-	pdf             pdfShell
-	capture         captureView
-	plugins         pluginState
-	docOpen         map[string]bool
-	docSave         wordSaveState
-	xlsOutput       func(string) (string, error)
-	xlsSaveDoc      *xlsDocument
-	xlsExternal     xlsExternalServices
+	chrome              keys.Platform
+	themeName           string
+	themeDark           bool
+	themeContrast       bool
+	ribbonKeys          ribbonKeyState
+	keyboardPointer     keyboardPointer
+	collapsed           bool
+	flags               map[string]bool
+	tabTitles           map[string]string
+	tabDragFrom         int
+	lastWidth           float32
+	closeDoc            *workspace.Doc
+	diagramOutput       func(title, name, ext string) (string, error)
+	formDesigner        formDesigner
+	posterTemplatesOpen bool
+	closeOpen           bool
+	pdf                 pdfShell
+	capture             captureView
+	plugins             pluginState
+	docOpen             map[string]bool
+	docSave             wordSaveState
+	xlsOutput           func(string) (string, error)
+	xlsSaveDoc          *xlsDocument
+	xlsExternal         xlsExternalServices
 
 	opener       func(kind.Kind) ([]string, error)
 	revealPath   func(string) error
@@ -245,6 +248,8 @@ func (s *Shell) draw(c *ui.Context) {
 	s.drawSettings(c)
 	s.drawHistory(c)
 	s.drawTemplates(c)
+	s.drawFormDesigner(c)
+	s.drawPosterTemplates(c)
 	s.drawDocumentProtection(c)
 	s.drawLockedOffice(c)
 	s.drawDocumentProperties(c)
@@ -379,6 +384,13 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*diagramDocument); ok {
+				if !s.saveDiagram(s.closeDoc, v, false) {
+					return false
+				}
+				s.finishClose(s.closeDoc)
+				return true
+			}
 			if v, ok := s.closeDoc.Payload.(*pptDocument); ok {
 				return s.savePPT(s.closeDoc, v, false, false, true) || s.pptSave.open
 			}
