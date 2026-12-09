@@ -231,7 +231,11 @@ func (s *Shell) drawThirdPartyLicenses(c *ui.Context) {
 		}
 	})
 	for _, entry := range a.licenses {
-		s.settingRow(c, entry.Name, entry.Component, func() {
+		description := entry.Component
+		if entry.Source != "" {
+			description += " · " + entry.Source
+		}
+		s.settingRow(c, entry.Name, description, func() {
 			if s.aboutButton(c, "许可证全文", a.openURL == nil) {
 				a.openLink(entry.URL)
 				c.Invalidate()
