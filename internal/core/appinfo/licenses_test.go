@@ -13,6 +13,8 @@ func TestThirdPartyLicenses(t *testing.T) {
 		"FFmpeg":                          "LGPL-2.1-or-later",
 		"libmpv":                          "LGPL-2.1-or-later",
 		"Tesseract OCR":                   "Apache-2.0",
+		"PDFium":                          "BSD-3-Clause AND Apache-2.0",
+		"Leptonica":                       "BSD-2-Clause",
 		"Noto Sans SC":                    "OFL-1.1",
 		"github.com/tangoui/tango":        "MIT",
 		"github.com/klippa-app/go-pdfium": "MIT",
