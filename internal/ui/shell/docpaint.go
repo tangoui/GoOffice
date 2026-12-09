@@ -12,6 +12,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
 	"github.com/tangoui/tango/ui"
@@ -363,11 +364,17 @@ func drawWordGlyphs(list *paint.List, span layout.Span, run layout.Run, runStart
 			continue
 		}
 		east := docEastAsian(runes[i])
+		small := run.SmallCaps && unicode.IsLower(runes[i])
 		end := i + 1
-		for end < len(runes) && runes[end] != '\t' && docEastAsian(runes[end]) == east {
+		for end < len(runes) && runes[end] != '\t' && docEastAsian(runes[end]) == east &&
+			(!run.SmallCaps || unicode.IsLower(runes[end]) == small) {
 			end++
 		}
-		shaped := text.Shape(string(runes[i:end]), docTextStyle(run.Font, span.SizePt*float64(scale), east), text.Options{NoWrap: true})
+		value, size := string(runes[i:end]), span.SizePt*float64(scale)
+		if small {
+			value, size = strings.ToUpper(value), size*.8
+		}
+		shaped := text.Shape(value, docTextStyle(run.Font, size, east), text.Options{NoWrap: true})
 		glyphs := slices.Clone(shaped.Glyphs)
 		base := span.Start + i
 		for j := range glyphs {

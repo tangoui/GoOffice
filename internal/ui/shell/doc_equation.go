@@ -57,13 +57,10 @@ func (s *Shell) drawWordEquation(c *ui.Context, v *wordDocument) {
 
 func (p wordPainter) drawEquation(box *wordlayout.MathBox, x, baseline float32) {
 	for _, label := range box.Labels {
-		runes := []rune(label.Text)
-		glyphs := make([]wordlayout.Glyph, len(runes))
-		for i, r := range runes {
-			glyphs[i].Rune = r
-		}
+		font := wordlayout.FontSpec{Family: "Cambria Math", Italic: true}
+		glyphs := (docShaper{}).Shape([]rune(label.Text), font, label.Size)
 		span := wordlayout.Span{Run: -1, SizePt: label.Size, Glyphs: glyphs}
-		drawWordGlyphs(p.list, span, wordlayout.Run{Font: wordlayout.FontSpec{Family: "Cambria Math", Italic: true}},
+		drawWordGlyphs(p.list, span, wordlayout.Run{Font: font},
 			0, x+float32(label.X)*p.scale, baseline+float32(label.Baseline)*p.scale, p.scale, p.ink)
 	}
 	for _, rule := range box.Rules {
