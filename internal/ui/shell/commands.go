@@ -65,6 +65,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerPDFTools(add)
 	s.registerPDFPages(add)
 	s.registerPDFToolPages(add)
+	s.registerBatch(add)
 	canEditOffice := func() bool { return s.wordReady() || s.xlsReady() }
 	add(command.Command{
 		ID: "brush", Label: i18n.T("ribbon.toolbar.formatPainter"), Enabled: canEditOffice,

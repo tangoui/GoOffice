@@ -50,6 +50,11 @@ func pageConfigWithPassword(ctx context.Context) *model.Configuration {
 	return cfg
 }
 
+// Validate checks a PDF before it is staged for a batch operation.
+func Validate(ctx context.Context, path string) error {
+	return api.ValidateFile(ctx, path, pageConfigWithPassword(ctx), nil)
+}
+
 // Merge joins source documents in caller order.
 func Merge(ctx context.Context, out string, in ...string) error {
 	return MergeWithBookmarks(ctx, out, true, in...)

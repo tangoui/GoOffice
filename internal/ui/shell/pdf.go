@@ -57,6 +57,7 @@ type pdfShell struct {
 	conflictOpen, closeAfterSave                 bool
 	print                                        func([]byte, int) error
 	tools                                        pdfToolView
+	batch                                        batchView
 	ai                                           aiView
 	markdownOutput                               func(string) (string, error)
 	exportOutput                                 func(name, ext string) (string, error)

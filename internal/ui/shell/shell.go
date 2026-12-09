@@ -242,6 +242,7 @@ func (s *Shell) draw(c *ui.Context) {
 	s.drawMissing(c)
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
+	s.drawBatch(c)
 	s.drawPDFSaveConflict(c)
 	s.drawWordSaveConflict(c)
 	s.drawWordTextSave(c)
