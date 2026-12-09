@@ -20,6 +20,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tetratelabs/wazero"
+
 	"gooffice/internal/core/fidelity"
 	"gooffice/internal/core/pdf/engine"
 	"gooffice/internal/ui/shell"
@@ -45,9 +47,10 @@ func main() {
 	timeout := flag.Duration("timeout", 60*time.Second, "maximum time per document")
 	worker := flag.String("worker", "", "")
 	reference := flag.String("reference", "", "")
+	cache := flag.String("worker-cache", "", "")
 	flag.Parse()
 	if *worker != "" {
-		out := inspect(*worker, *reference)
+		out := inspect(*worker, *reference, *cache)
 		if err := json.NewEncoder(os.Stdout).Encode(out); err != nil {
 			log.Fatal(err)
 		}
@@ -76,6 +79,11 @@ func run(root, manifest, references, format string, timeout time.Duration, out i
 	if err != nil {
 		return err
 	}
+	cache, err := os.MkdirTemp("", "gooffice-fidelity-cache-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(cache)
 	enc := json.NewEncoder(out)
 	count := 0
 	for _, e := range entries {
@@ -95,7 +103,7 @@ func run(root, manifest, references, format string, timeout time.Duration, out i
 		if err := checkInput(path, e.SHA256); err != nil {
 			rec.Error = err.Error()
 		} else {
-			rec = runWorker(bin, path, ref, timeout)
+			rec = runWorker(bin, path, ref, cache, timeout)
 			rec.Path = e.Path
 		}
 		if err := enc.Encode(rec); err != nil {
@@ -124,11 +132,11 @@ func checkInput(path, want string) error {
 	return nil
 }
 
-func runWorker(bin, path, ref string, timeout time.Duration) result {
+func runWorker(bin, path, ref, cache string, timeout time.Duration) result {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 	start := time.Now()
-	cmd := exec.CommandContext(ctx, bin, "-worker", path, "-reference", ref)
+	cmd := exec.CommandContext(ctx, bin, "-worker", path, "-reference", ref, "-worker-cache", cache)
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
 	err := cmd.Run()
@@ -146,14 +154,24 @@ func runWorker(bin, path, ref string, timeout time.Duration) result {
 	return rec
 }
 
-func inspect(path, reference string) (rec result) {
+func inspect(path, reference, cacheDir string) (rec result) {
 	start := time.Now()
 	defer func() { rec.ElapsedMillis = millisSince(start) }()
 	ctx := context.Background()
 	var pdf engine.Engine
 	if strings.EqualFold(filepath.Ext(path), ".pdf") || reference != "" {
+		opts := engine.Options{Instances: 1}
+		if cacheDir != "" {
+			cache, err := wazero.NewCompilationCacheWithDir(cacheDir)
+			if err != nil {
+				rec.Status, rec.Error = "engine_error", err.Error()
+				return
+			}
+			defer cache.Close(ctx)
+			opts.CompilationCache = cache
+		}
 		var err error
-		pdf, err = engine.New(engine.Options{Instances: 1, Interpreter: true})
+		pdf, err = engine.New(opts)
 		if err != nil {
 			rec.Status, rec.Error = "engine_error", err.Error()
 			return

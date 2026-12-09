@@ -63,8 +63,16 @@ func New(opts Options) (Engine, error) {
 		n = 2
 	}
 	config := webassembly.Config{MaxTotal: n, MaxIdle: n}
-	if opts.Interpreter {
-		config.RuntimeConfig = wazero.NewRuntimeConfigInterpreter().WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling)
+	if opts.Interpreter || opts.CompilationCache != nil {
+		runtime := wazero.NewRuntimeConfig()
+		if opts.Interpreter {
+			runtime = wazero.NewRuntimeConfigInterpreter()
+		}
+		runtime = runtime.WithCoreFeatures(api.CoreFeaturesV2 | experimental.CoreFeaturesExceptionHandling)
+		if opts.CompilationCache != nil {
+			runtime = runtime.WithCompilationCache(opts.CompilationCache)
+		}
+		config.RuntimeConfig = runtime
 	}
 	pool, err := webassembly.Init(config)
 	if err != nil {
