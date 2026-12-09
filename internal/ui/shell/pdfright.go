@@ -1,9 +1,11 @@
 package shell
 
 import (
+	"context"
 	"fmt"
 	"image/color"
 	"strconv"
+	"strings"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
@@ -55,7 +57,12 @@ func (s *Shell) drawPDFAnnotProperties(c *ui.Context, v *pdfDocument, a pdfAnnot
 	ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 	ui.Key(c, a.ID, func() {
 		ui.Scroll(c, func() {
-			label(c, pdfAnnotLabels[a.Type], 11.5, p.Ink3)
+			ui.Row(c, func() {
+				label(c, pdfAnnotLabels[a.Type], 11.5, p.Ink3)
+				if a.Resolved {
+					label(c, "已完成", 10, p.OK)
+				}
+			}, layout.Gap(6))
 			ui.Column(c, func() {
 				if a.Type != "image" && a.Type != "link" {
 					colors, names := pdfInkColors, pdfInkNames
@@ -113,9 +120,33 @@ func (s *Shell) drawPDFAnnotProperties(c *ui.Context, v *pdfDocument, a pdfAnnot
 					}
 					s.updatePDFAnnot(v, a)
 				}
+				for _, reply := range a.Replies {
+					ui.Column(c, func() {
+						label(c, reply.Author, 12, p.Ink).Strong()
+						ui.Text(c, reply.Text).Size(12).Color(p.Ink2)
+						if !reply.Modified.IsZero() {
+							label(c, reply.Modified.Local().Format("2006-01-02 15:04"), 10.5, p.Ink3)
+						}
+					}, layout.Gap(3), layout.Pad(8)).Bg(p.Panel2).Radius(6)
+				}
+				draft := ui.State(c, pdfReplyDraftID, func() string { return "" })
+				reply := ui.Input(c, draft).A11yLabel("答复").Placeholder("答复…（回车发送）")
+				v.annotationFieldFocused = v.annotationFieldFocused || reply.Focused()
+				if reply.Submitted() && strings.TrimSpace(*draft) != "" {
+					s.addPDFReply(v, a, strings.TrimSpace(*draft))
+					*draft = ""
+				}
 				ui.Row(c, func() {
 					if ui.Button(c, "删除").Danger().Clicked() {
 						s.deletePDFAnnot(v, a.ID)
+					}
+					status := "标为完成"
+					if a.Resolved {
+						status = "重新打开"
+					}
+					if ui.Button(c, status).Clicked() {
+						a.Resolved = !a.Resolved
+						s.updatePDFAnnot(v, a)
 					}
 					ui.Div(c, layout.Grow(1))
 					if ui.Button(c, "完成").Clicked() {
@@ -214,4 +245,16 @@ func pdfToolTitle(tool string) string {
 		return "裁剪"
 	}
 	return pdfTools[tool]
+}
+
+const pdfReplyDraftID ui.ID = 0x17893c5a99bee031
+
+func (s *Shell) addPDFReply(v *pdfDocument, parent pdfAnnotation, reply string) {
+	if _, err := v.Session.AddAnnot(context.Background(), parent.page, engine.Annot{
+		Type: "note", Author: "我", Contents: reply, Rect: parent.Rect, ReplyTo: parent.ID, Color: parent.Color,
+	}); err != nil {
+		widget.Toast(err.Error())
+		return
+	}
+	s.refreshPDFAnnots(v)
 }

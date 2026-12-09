@@ -113,3 +113,21 @@ func (d *pdfDoc) appendTextOverlay(page requests.Page, g pageGeometry, font refe
 	inserted = err == nil
 	return err
 }
+
+// OpenDerived opens a written document with the credentials of its source.
+func OpenDerived(ctx context.Context, source Doc, data []byte) (Doc, error) {
+	d, ok := source.(*pdfDoc)
+	if !ok {
+		return nil, errors.New("pdf: PDFium source required")
+	}
+	return d.engine.OpenBytes(ctx, data, d.password)
+}
+
+// CopyDocument opens an independent copy of the working PDF for long jobs.
+func CopyDocument(ctx context.Context, source Doc) (Doc, error) {
+	d, ok := source.(*pdfDoc)
+	if !ok {
+		return nil, errors.New("pdf: PDFium source required")
+	}
+	return d.engine.OpenBytes(ctx, d.source, d.password)
+}

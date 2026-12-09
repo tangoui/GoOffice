@@ -125,7 +125,7 @@ func (s *Shell) drawPDFConversion(c *ui.Context, v *pdfDocument) {
 							ui.Select(c, &d.dpi, []ui.Option{{Label: "标准（150 dpi）", Value: "150"}, {Label: "高清（300 dpi）", Value: "300"}, {Label: "超清（600 dpi）", Value: "600"}}).Layout(layout.Grow(1))
 						})
 					}
-					ui.Checkbox(c, "扫描页自动识别文字（OCR）", &d.recognize).Disabled(true)
+					ui.Checkbox(c, "扫描页自动识别文字（OCR）", &d.recognize)
 					s.pdfFormRow(c, "保存到", func() {
 						ui.Input(c, &d.destination).A11yLabel("保存到").Layout(layout.Grow(1))
 						if s.pdf.output != nil && ui.Button(c, "浏览…").Clicked() {
@@ -193,19 +193,44 @@ func (s *Shell) startPDFConversion(v *pdfDocument) {
 	if post == nil {
 		post = func(f func()) { f() }
 	}
-	opt.Progress = func(i, total int) {
-		post(func() { d.progress = fmt.Sprintf("正在转换第 %d / %d 页…", i, total) })
+	update := func(message string) { post(func() { d.progress = message }) }
+	opt.Progress = func(i, total int) { update(fmt.Sprintf("正在转换第 %d / %d 页…", i, total)) }
+	recognize := d.recognize
+	var source engine.Doc
+	if err := v.Session.WithDoc(func(doc engine.Doc) error {
+		var err error
+		source, err = engine.CopyDocument(ctx, doc)
+		return err
+	}); err != nil {
+		cancel()
+		d.busy, d.cancel = false, nil
+		widget.Toast(err.Error())
+		return
 	}
 	work := func() {
 		defer cancel()
+		defer source.Close()
 		var files []string
-		err := v.Session.WithDoc(func(doc engine.Doc) error {
+		err := func(doc engine.Doc) error {
+			if recognize && opt.Kind != convert.Images {
+				recognized, err := s.scanPDFForConversion(ctx, doc, pages, update)
+				if err != nil {
+					return err
+				}
+				if recognized != nil {
+					defer recognized.Close()
+					doc = recognized
+				}
+			}
 			var err error
 			files, err = convert.Convert(ctx, doc, path, opt)
 			return err
-		})
+		}(source)
 		post(func() {
 			d.busy, d.cancel = false, nil
+			if v.closed {
+				return
+			}
 			if err != nil {
 				widget.Toast(err.Error())
 				return

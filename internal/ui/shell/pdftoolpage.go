@@ -38,6 +38,8 @@ type pdfToolJob struct {
 	ranges         [][2]int
 	stripBookmarks bool
 	compression    ops.CompressionProfile
+	language       string
+	progress       func(string)
 }
 type pdfToolResult struct {
 	before, after int64
@@ -46,7 +48,7 @@ type pdfToolResult struct {
 type pdfToolView struct {
 	mode                            string
 	merge                           []pdfToolFile
-	split, compress                 []pdfToolFile
+	split, compress, scan           []pdfToolFile
 	splitMode, rangeText, countText string
 	preserveBookmarks               bool
 	initialized                     bool
@@ -57,6 +59,7 @@ type pdfToolView struct {
 	compression                     ops.CompressionProfile
 	passwordOpen, passwordRetry     bool
 	password                        string
+	language                        string
 	passwordPaths                   []string
 }
 
@@ -104,6 +107,8 @@ func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 	case "compress":
 		before, after, err := ops.CompressImages(ops.WithPassword(ctx, job.files[0].password), job.files[0].path, job.out, job.compression)
 		return pdfToolResult{before: before, after: after, paths: []string{job.out}}, err
+	case "ocr":
+		return ocrPDFTool(ctx, job)
 	default:
 		return pdfToolResult{}, errors.New("未知的 PDF 工具")
 	}
@@ -116,6 +121,7 @@ func (s *Shell) registerPDFToolPages(add func(command.Command)) {
 	}{
 		{"merge", "合并 PDF", []string{"tools:merge", "merge"}}, {"split", "拆分 PDF", []string{"tools:split", "split"}},
 		{"compress", "压缩 PDF", []string{"tools:compress", "zip"}},
+		{"ocr", "扫描件识别", []string{"tools:ocr", "ocr"}},
 	} {
 		for _, id := range item.aliases {
 			add(command.Command{ID: id, Label: item.title, Run: func(string) { s.openPDFTools(item.id) }})
@@ -129,6 +135,7 @@ func (s *Shell) openPDFTools(mode string) {
 		t.initialized, t.preserveBookmarks = true, true
 		t.splitMode = "每页一个文件"
 		t.compression = ops.Balanced
+		t.language = "chi_sim+eng"
 		t.countText = "1"
 	}
 	if !t.busy {
@@ -187,6 +194,8 @@ func (s *Shell) loadPDFToolFiles() {
 			t.split = []pdfToolFile{f}
 		case "compress":
 			t.compress = []pdfToolFile{f}
+		case "ocr":
+			t.scan = []pdfToolFile{f}
 		}
 		if t.mode != "merge" {
 			t.passwordPaths = nil
@@ -214,6 +223,8 @@ func (s *Shell) currentPDFToolFiles() []pdfToolFile {
 		return t.split
 	case "compress":
 		return t.compress
+	case "ocr":
+		return t.scan
 	default:
 		return t.merge
 	}
@@ -278,11 +289,8 @@ func (s *Shell) drawPDFTools(c *ui.Context) {
 					if t.mode == entry[0] {
 						box.Bg(p.Panel).Border(1, p.Line).A11yState(a11y.Selected)
 					}
-					hit := buttonHit(c, box, entry[1], t.busy || entry[0] == "ocr", p.Hover)
-					if entry[0] == "ocr" {
-						s.controlTip(c, box, hit, entry[1], "", "M5")
-					}
-					if hit.Clicked && !t.busy && entry[0] != "ocr" {
+					hit := buttonHit(c, box, entry[1], t.busy, p.Hover)
+					if hit.Clicked && !t.busy {
 						t.mode = entry[0]
 						t.message = ""
 						c.Invalidate()
@@ -360,6 +368,10 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 			s.drawPDFCompressionProfiles(c, t)
 			label(c, "文字和矢量图形不压缩，只降低图片分辨率", 13, p.Ink2).Layout(layout.PadVH(8, 14))
 		}
+		if t.mode == "ocr" && len(files) > 0 {
+			s.drawPDFOCRLanguages(c, t)
+			label(c, "识别后可以搜索、选中和复制文字。首次使用会下载语言包。", 13, p.Ink2).Layout(layout.PadVH(8, 14))
+		}
 		ui.Div(c, layout.H(1)).Bg(p.Line)
 		ui.Row(c, func() {
 			status := t.message
@@ -391,6 +403,8 @@ func (s *Shell) drawPDFToolCard(c *ui.Context) {
 				title, required = "开始拆分", 1
 			} else if t.mode == "compress" {
 				title, required = "压缩", 1
+			} else if t.mode == "ocr" {
+				title, required = "开始识别", 1
 			}
 			if ui.Button(c, title).Primary().Disabled(len(files) < required).Clicked() {
 				s.startPDFTool()
@@ -467,7 +481,7 @@ func (s *Shell) startPDFTool() {
 	if s.pdf.output == nil || len(files) == 0 || t.busy {
 		return
 	}
-	job := pdfToolJob{mode: t.mode, files: slices.Clone(files), stripBookmarks: !t.preserveBookmarks, compression: t.compression}
+	job := pdfToolJob{mode: t.mode, files: slices.Clone(files), stripBookmarks: !t.preserveBookmarks, compression: t.compression, language: t.language}
 	base := strings.TrimSuffix(filepath.Base(files[0].path), filepath.Ext(files[0].path))
 	name := base + "（合并）.pdf"
 	if t.mode == "split" {
@@ -479,6 +493,8 @@ func (s *Shell) startPDFTool() {
 		name = "拆分结果"
 	} else if t.mode == "compress" {
 		name = base + "（压缩）.pdf"
+	} else if t.mode == "ocr" {
+		name = base + "（OCR）.pdf"
 	}
 	out, err := s.pdf.output("选择输出位置", name, t.mode == "split")
 	if err != nil {
@@ -502,6 +518,13 @@ func (s *Shell) startPDFTool() {
 	t.busy = true
 	t.message = "正在处理…"
 	post := s.pdf.post
+	job.progress = func(message string) {
+		if post != nil {
+			post(func() { t.message = message })
+		} else {
+			t.message = message
+		}
+	}
 	work := func() {
 		result, err := runPDFTool(ctx, job)
 		complete := func() {
@@ -514,6 +537,8 @@ func (s *Shell) startPDFTool() {
 				t.message = err.Error()
 			case job.mode == "compress":
 				t.message = fmt.Sprintf("压缩完成 · %s → %s", formatPDFBytes(result.before), formatPDFBytes(result.after))
+			case job.mode == "ocr":
+				t.message = "识别完成，已保存为“" + filepath.Base(job.out) + "”"
 			case job.mode == "split":
 				t.message = fmt.Sprintf("已拆分为 %d 个文件", len(result.paths))
 			default:

@@ -94,7 +94,8 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 	}
 	var out []Annot
 	parents := make(map[types.IndirectRef]int)
-	replies := make(map[types.IndirectRef]int)
+	replies := make(map[types.IndirectRef][]AnnotReply)
+	states := make(map[types.IndirectRef]string)
 	for index := range p.list {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -104,7 +105,16 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 			return nil, err
 		}
 		if parent, ok := dict["IRT"].(types.IndirectRef); ok {
-			replies[parent]++
+			state := p.text(dict["State"])
+			if state != "" && p.text(dict["StateModel"]) == "Review" {
+				states[parent] = state
+			}
+			if value := p.text(dict["Contents"]); value != "" || state == "" {
+				replies[parent] = append(replies[parent], AnnotReply{
+					ID: id, Author: p.text(dict["T"]), Text: value,
+					Modified: parsePDFDate(p.text(dict["M"])),
+				})
+			}
 			continue
 		}
 		if a, ok := p.read(dict, id); ok {
@@ -115,7 +125,11 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 		}
 	}
 	for ref, i := range parents {
-		out[i].ReplyCount = replies[ref]
+		out[i].Replies = replies[ref]
+		out[i].ReplyCount = len(replies[ref])
+		if state, ok := states[ref]; ok && !out[i].Resolved {
+			out[i].Resolved = state == "Completed"
+		}
 	}
 	return out, nil
 }
@@ -168,6 +182,7 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 	}
 	a := Annot{ID: id, Type: kind, Author: p.text(dict["T"]), Contents: p.text(dict["Contents"]),
 		Modified: parsePDFDate(p.text(dict["M"])), Opacity: 1}
+	a.Resolved = p.text(dict["State"]) == "Completed"
 	if a.Rect, _ = p.bounds(p.numbers(dict["Rect"])); a.Rect.empty() {
 		return Annot{}, false
 	}
@@ -496,6 +511,11 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 	}
 	dict["P"], dict["NM"], dict["T"], dict["Contents"] = p.ref, pdfString(a.ID), pdfString(a.Author), pdfString(a.Contents)
 	dict["M"] = types.StringLiteral(types.DateString(a.Modified.UTC()))
+	if a.Resolved {
+		dict["StateModel"], dict["State"] = types.StringLiteral("Review"), types.StringLiteral("Completed")
+	} else if dict["StateModel"] != nil && p.text(dict["StateModel"]) == "Review" {
+		dict["State"] = types.StringLiteral("None")
+	}
 	dict["Rect"] = pdfArray(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y)
 	dict["C"] = pdfArray(float64(a.Color.R)/255, float64(a.Color.G)/255, float64(a.Color.B)/255)
 	dict["CA"], dict["GoOfficeColorAlpha"] = types.Float(a.Opacity), types.Float(float64(a.Color.A)/255)

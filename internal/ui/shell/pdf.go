@@ -290,6 +290,9 @@ func (s *Shell) ClosePDFs() {
 func (s *Shell) releasePDF(d *workspace.Doc) {
 	if view, ok := d.Payload.(*pdfDocument); ok {
 		view.closed = true
+		if view.conversion.cancel != nil {
+			view.conversion.cancel()
+		}
 		view.renderer.queue.stop()
 		if view.geometryCancel != nil {
 			view.geometryCancel()

@@ -243,6 +243,7 @@ func setModified(a *engine.Annot) {
 }
 
 func cloneAnnot(a engine.Annot) engine.Annot {
+	a.Replies = slices.Clone(a.Replies)
 	a.QuadRects = slices.Clone(a.QuadRects)
 	a.Image = slices.Clone(a.Image)
 	a.Ink = slices.Clone(a.Ink)

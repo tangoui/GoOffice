@@ -451,6 +451,9 @@ func (s *Shell) drawPDFAnnots(c *ui.Context, v *pdfDocument, width float32) {
 					ui.Row(c, func() {
 						pdfDeskTitle(c, title, p)
 						label(c, fmt.Sprintf("第 %d 页 · %s", a.page+1, a.Author), 10.5, p.Ink3).Ellipsis()
+						if a.Resolved {
+							label(c, "完成", 10, p.OK)
+						}
 					}, layout.Gap(6), layout.Middle())
 					body := a.Comment
 					if body == "" {
