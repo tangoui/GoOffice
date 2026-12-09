@@ -140,7 +140,7 @@ build_meson() {
 	local source=$1
 	shift
 	meson setup "$work/$source-build" "$work/src/$source" --prefix "$prefix" --libdir lib \
-		--buildtype release --wrap-mode nodownload --auto-features disabled "${meson_host[@]}" "$@"
+		--buildtype release --wrap-mode nodownload --auto-features disabled ${meson_host[@]+"${meson_host[@]}"} "$@"
 	meson compile -C "$work/$source-build" -j "$jobs"
 	meson install -C "$work/$source-build" --no-rebuild
 }
@@ -170,7 +170,7 @@ build_meson() {
 	make install
 )
 
-build_meson freetype-VER-2-14-3 -Ddefault_library=static -Dtests=disabled "${freetype_options[@]}"
+build_meson freetype-VER-2-14-3 -Ddefault_library=static -Dtests=disabled ${freetype_options[@]+"${freetype_options[@]}"}
 build_meson harfbuzz-10.4.0 -Ddefault_library=static -Dfreetype=enabled -Dtests=disabled -Dutilities=disabled
 build_meson fribidi-1.0.16 -Ddefault_library=shared -Ddocs=false -Dbin=false -Dtests=false
 build_meson libass-0.17.4 -Ddefault_library=static -Drequire-system-font-provider=false

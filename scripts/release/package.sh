@@ -159,5 +159,10 @@ for arch in "${archs[@]}"; do
 	if [[ ! -d "$media" ]]; then
 		"$release/media-runtime.sh" build "$media_root" "$platform/$arch"
 	fi
+	# macOS 自带 bash 3.2 遇到 set -u 错误时 EXIT trap 会把退出码变成 0，这里兜底。
+	if [[ ! -d "$media" ]]; then
+		printf 'Media runtime build did not produce %s\n' "$media" >&2
+		exit 1
+	fi
 	"package_$platform" "$arch" "$(cd "$media" && pwd)"
 done
