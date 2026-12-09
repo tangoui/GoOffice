@@ -18,8 +18,14 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 	left, indicators, controls := statusItems(d.Kind)
 	view := s.activePDF()
 	x := s.activeXLS()
+	word := s.activeDocument()
+	xlsReady := x != nil && x.book != nil
+	wordReady := word != nil && word.editor != nil
 	if view != nil {
 		left, indicators = pdfStatus(d, view)
+	}
+	if word != nil {
+		left, indicators = wordStatus(d, word)
 	}
 	if x != nil {
 		if x.aggregate != "" {
@@ -33,6 +39,17 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 			for _, title := range left {
 				label(c, title, 11.8, p.Ink3)
 			}
+			if wordReady {
+				words := fmt.Sprintf("字数 %d", word.editor.WordCount().Words)
+				box := ui.Row(c, func() { label(c, words, 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				if buttonHit(c, box, words, false, p.Hover).Clicked {
+					s.wordFormatCommand("d:count", "")
+					c.Invalidate()
+				}
+				check := ui.Row(c, func() { label(c, "拼写检查", 11.8, p.Ink3) }, layout.H(24), layout.Middle())
+				hit := buttonHit(c, check, "拼写检查", true, p.Hover)
+				s.controlTip(c, check, hit, "拼写检查", "", "M5")
+			}
 			ui.Div(c, layout.Grow(1))
 			for _, title := range indicators {
 				label(c, title, 11.8, p.Ink3)
@@ -45,7 +62,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						selected = i == 0 && !view.Dual || i == 1 && view.Dual
 						stage = ""
 					}
-					if x != nil && x.book != nil {
+					if wordReady {
+						selected = word.mode == wordViewTitle(i)
+						stage = ""
+					}
+					if xlsReady {
 						_, current := x.current()
 						selected = i == 0 && !current.eye || i == 2 && current.eye
 						stage = ""
@@ -58,7 +79,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					if selected {
 						box.Bg(p.KindSoft(d.Kind))
 					}
-					hit := buttonHit(c, box, control.label, view == nil && (x == nil || x.book == nil), p.Hover)
+					hit := buttonHit(c, box, control.label, view == nil && !wordReady && !xlsReady, p.Hover)
 					s.controlTip(c, box, hit, control.label, "", stage)
 					if view != nil && hit.Clicked {
 						if i == 2 {
@@ -68,7 +89,11 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						}
 						c.Invalidate()
 					}
-					if x != nil && x.book != nil && hit.Clicked {
+					if wordReady && hit.Clicked {
+						s.setWordView(word, wordViewTitle(i))
+						c.Invalidate()
+					}
+					if xlsReady && hit.Clicked {
 						s.runXLSRibbon(c, control.label)
 					}
 				}

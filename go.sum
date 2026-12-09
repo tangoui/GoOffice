@@ -49,8 +49,6 @@ github.com/stretchr/objx v0.1.0/go.mod h1:HFkY916IF+rwdDfMAkV7OtwuqBVzrE8GR6GFx+
 github.com/stretchr/testify v1.7.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
 github.com/stretchr/testify v1.12.1 h1:EuwCh5fleGS7H32xRwO3wRGT7DxrDhLAT6FF8MpWDWE=
 github.com/stretchr/testify v1.12.1/go.mod h1:MDEgiDPPsNp5cuIrHPPCyornHKgEVbtFUmoNlxoYthg=
-github.com/tangoui/tango v0.7.0 h1:QDg8YyRuMsM7ZndltEA5TiKV+Bj1lZtWnd1qhUqgnEs=
-github.com/tangoui/tango v0.7.0/go.mod h1:T9sdHDwSQlwi0ac9TE5eMDpwMyDckx4QbSxzVdiMwcc=
 github.com/tangoui/tango v0.7.1-0.20261208133807-cc1f70d047a4 h1:IMixnPYaACedu0qC9ISPCpj0j6C1AnEzOS45g58tdXc=
 github.com/tangoui/tango v0.7.1-0.20261208133807-cc1f70d047a4/go.mod h1:T9sdHDwSQlwi0ac9TE5eMDpwMyDckx4QbSxzVdiMwcc=
 github.com/tetratelabs/wazero v1.12.0 h1:DuWcpNu/FzgEXgGBDp8J1Spc+CWOvvtvVyjKlaZopYU=

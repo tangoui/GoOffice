@@ -62,8 +62,9 @@ func (s *nodeState) touch() {
 type Block interface{ isBlock() }
 
 type Paragraph struct {
-	Props   ParaProps
-	Inlines []Inline
+	Props       ParaProps
+	Inlines     []Inline
+	EndDeletion *Revision
 	// Raw lists unknown children in original order. Their positions are also
 	// reflected by RawInline entries in Inlines.
 	Raw   []xmlx.Node
@@ -83,6 +84,9 @@ type ParaProps struct {
 	NumID, NumLevel                                     int
 	KeepNext, PageBreakBefore                           bool
 	OutlineLevel                                        int
+	OutlineSet                                          bool
+	WidowControl                                        *bool
+	TabStopsTwips                                       []int
 	Raw                                                 []xml.Attr
 }
 
@@ -92,6 +96,7 @@ type Run struct {
 	Props                 RunProps
 	Text                  string
 	Tab, Break            bool
+	BreakTypes            map[int]string // Non-default breaks keyed by rune offset in Text.
 	state                 nodeState
 	textDirty             bool
 	format, restoreFormat *formatChange
@@ -101,7 +106,9 @@ type Run struct {
 type RunProps struct {
 	StyleID, FontASCII, FontEastAsia       string
 	SizeHalfPt                             int
+	SpacingTwips                           int
 	Bold, Italic, Strike                   bool
+	BoldOff, ItalicOff, StrikeOff          bool
 	Underline, Color, Highlight, VertAlign string
 }
 
@@ -109,9 +116,18 @@ type Image struct {
 	RelID                  string
 	WidthEMU, HeightEMU    int64
 	Floating               bool
+	Border                 bool
 	Wrap                   string // inline, square, tight, topBottom, behind or front
 	OffsetXEMU, OffsetYEMU int64
 	drawingID              int
+	state                  nodeState
+}
+
+type TextBox struct {
+	Blocks                 []Block
+	WidthEMU, HeightEMU    int64
+	OffsetXEMU, OffsetYEMU int64
+	Vertical               bool
 	state                  nodeState
 }
 
@@ -179,8 +195,9 @@ type Border struct {
 }
 
 type Row struct {
-	Cells []TableCell
-	state nodeState
+	Cells  []TableCell
+	Header bool
+	state  nodeState
 }
 
 type TableCell struct {
@@ -193,15 +210,24 @@ type TableCell struct {
 }
 
 type Section struct {
-	PageWTwips, PageHTwips int
-	Landscape              bool
-	Margins                [4]int            // Top, right, bottom, left in twips.
-	HeaderRefs, FooterRefs map[string]string // Keyed by default, first or even.
-	Cols                   int
-	TitlePg                bool
+	PageWTwips, PageHTwips   int
+	Landscape                bool
+	Margins                  [4]int            // Top, right, bottom, left in twips.
+	HeaderRefs, FooterRefs   map[string]string // Keyed by default, first or even.
+	Cols                     int
+	ColumnGapTwips           int
+	TitlePg                  bool
+	EndBlock                 int // Exclusive body index. Zero denotes the final section.
+	BreakType                string
+	HeaderTwips, FooterTwips int
 }
 
-type Styles struct{ ByID map[string]Style }
+type Styles struct {
+	ByID             map[string]Style
+	DefaultParagraph string
+	Paragraph        ParaProps
+	Run              RunProps
+}
 
 type Style struct {
 	ID, Name, Kind, BasedOn, Next string
@@ -234,6 +260,7 @@ func (n *Numbering) Level(numID, level int) NumberLevel {
 type Settings struct {
 	TrackChanges        bool
 	DefaultTabStopTwips int
+	EvenAndOddHeaders   bool
 }
 
 type Comment struct {
@@ -252,6 +279,7 @@ func (*RawBlock) isBlock()  {}
 
 func (*Run) isInline()          {}
 func (*Image) isInline()        {}
+func (*TextBox) isInline()      {}
 func (*Field) isInline()        {}
 func (*FootnoteRef) isInline()  {}
 func (*CommentRange) isInline() {}
@@ -279,6 +307,8 @@ func appendText(text *strings.Builder, inlines []Inline) {
 			if v.Break && !strings.Contains(v.Text, "\n") {
 				text.WriteByte('\n')
 			}
+		case *Equation:
+			text.WriteString(v.Text)
 		case *Ins:
 			appendText(text, v.Inlines)
 		case *Hyperlink:
@@ -387,6 +417,8 @@ func bindInlines(part *partState, inlines []Inline) {
 		switch n := item.(type) {
 		case *Run:
 			n.state.part = part
+		case *Image:
+			n.state.part = part
 		case *Ins:
 			n.state.part = part
 			bindInlines(part, n.Inlines)
@@ -399,6 +431,9 @@ func bindInlines(part *partState, inlines []Inline) {
 		case *Hyperlink:
 			n.state.part = part
 			bindInlines(part, n.Inlines)
+		case *TextBox:
+			n.state.part = part
+			bindBlocks(part, n.Blocks)
 		}
 	}
 }

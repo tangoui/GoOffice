@@ -16,11 +16,13 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/kind"
+	"gooffice/internal/pdfview"
 	"gooffice/internal/widget"
 	"gooffice/internal/workspace"
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.bindWordSave(app, surface)
 	surface.OnClosed(func() {
 		for _, doc := range s.ws.Docs() {
 			s.releaseXLS(doc)
@@ -37,6 +39,9 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.pdf.print = func(data []byte, copies int) error {
 		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
+	}
+	s.pdf.exportOutput = func(name, ext string) (string, error) {
+		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "导出批注", Filename: name, Filters: []dialog.FileFilter{{Name: strings.ToUpper(ext[1:]), Patterns: []string{"*" + ext}}}})
 	}
 	s.pdf.markdownOutput = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为 .md", Filename: name, Filters: []dialog.FileFilter{{Name: "Markdown", Patterns: []string{"*.md"}}}})
@@ -112,6 +117,9 @@ func (s *Shell) OpenPaths(paths []string) {
 				widget.Toast("打开失败：" + err.Error())
 			}
 			continue
+		case kind.DOC:
+			s.openDocument(p)
+			continue
 		}
 		d, err := s.ws.Open(p)
 		switch {
@@ -165,6 +173,12 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if !ok {
 		return false
 	}
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape && (v.mode == wordReading || v.print.open) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
 	if s.paletteOpen && (key.Key == input.KeyDown || key.Key == input.KeyUp) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
@@ -184,7 +198,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 			}
 		}
 	}
-	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots {
+	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
 		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
 		if stop || remove {
@@ -194,10 +208,34 @@ func (s *Shell) captureKey(event input.Event) bool {
 			return true
 		}
 	}
+	if view := s.activePDF(); view != nil {
+		if view.inlineText != nil {
+			if key.Key == input.KeyEscape || key.Key == input.KeyS && (key.Mods.Has(input.ModMeta) || key.Mods.Has(input.ModCtrl)) {
+				if key.Down {
+					s.queuedKeys = append(s.queuedKeys, key)
+				}
+				return true
+			}
+			return false
+		}
+		toolKey := key.Mods == 0 && (key.Key == input.KeyV || key.Key == input.KeyH || key.Key == input.KeyN)
+		if toolKey && !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.signature.open && !view.stampOpen && !view.pagesDialog.extractOpen && !view.pagesDialog.deleteOpen && !view.exportOpen && !view.printView.open && !view.infoOpen {
+			if key.Down {
+				s.queuedKeys = append(s.queuedKeys, key)
+			}
+			return true
+		}
+	}
 	if !key.Mods.Has(input.ModMeta) && !key.Mods.Has(input.ModCtrl) {
 		return false
 	}
-	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || key.Key == input.KeyC && !view.FindOpen && view.Selection.Text != "") {
+	if s.wordReady() && (key.Key == input.KeyF || key.Key == input.KeyH) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	if view := s.activePDF(); view != nil && (key.Key == input.KeyF || !view.FindOpen && !view.annotationFieldFocused && !view.annotOpen && !view.printView.open && (key.Key == input.KeyA || key.Key == input.KeyC && view.Selection.Text != "")) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
 		}
@@ -230,10 +268,39 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		return
 	}
-	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || widget.MenuOpen(c) {
+	if s.settingsOpen || s.closeOpen || s.missingOpen || s.pdf.passwordOpen || s.pdf.conflictOpen || s.docSave.conflictOpen || widget.MenuOpen(c) {
+		return
+	}
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {
+		if v.print.open {
+			v.print.open = false
+		} else if v.mode == wordReading {
+			s.setWordView(v, wordPage)
+		}
+		c.Invalidate()
 		return
 	}
 	if view := s.activePDF(); view != nil {
+		if view.inlineText != nil {
+			s.finishPDFInlineText(view)
+			c.Invalidate()
+			if key.Key == input.KeyEscape {
+				return
+			}
+		}
+		if key.Mods == 0 {
+			switch key.Key {
+			case input.KeyV:
+				s.run(c, "tool:select")
+				return
+			case input.KeyH:
+				s.run(c, "tool:hand")
+				return
+			case input.KeyN:
+				s.run(c, "tool:note")
+				return
+			}
+		}
 		switch key.Key {
 		case input.KeyEscape:
 			if view.printView.open {
@@ -254,6 +321,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		case input.KeyC:
 			copyPDFSelection(view, c.Window().WriteClipboard)
 			return
+		case input.KeyA:
+			page := s.pdfPageText(view, view.Current)
+			view.Selection = pdfview.TextSelection{Page: view.Current, Text: string(page.Runes), Rects: page.Rects(0, len(page.Runes))}
+			view.SelectedAnnot = ""
+			c.Invalidate()
+			return
 		case input.KeyDelete, input.KeyBackspace:
 			s.deletePDFAnnot(view, view.SelectedAnnot)
 			c.Invalidate()
@@ -262,6 +335,12 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 	}
 	d := s.ws.Active()
 	switch key.Key {
+	case input.KeyF:
+		s.run(c, "find")
+	case input.KeyH:
+		if s.wordReady() {
+			s.run(c, "fr:replace")
+		}
 	case input.KeyZ:
 		if key.Mods.Has(input.ModShift) {
 			s.run(c, "redo")

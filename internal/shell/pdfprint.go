@@ -138,9 +138,12 @@ func renderPrintPage(ctx context.Context, v *pdfDocument, page int, scale float6
 }
 
 func (s *Shell) drawPDFPrint(c *ui.Context, v *pdfDocument) {
-	p := s.palette()
-	state := &v.printView
 	pages := v.printPages()
+	s.drawPrintPreview(c, &v.printView, pages, v.Sizes, func(index int) { s.requestPrintPreview(v, index) }, func() { s.dispatchPDFPrint(v, pages) })
+}
+
+func (s *Shell) drawPrintPreview(c *ui.Context, state *pdfPrintView, pages []int, sizes [][2]float64, preview func(int), dispatch func()) {
+	p := s.palette()
 	ui.StackBox(c, func() {
 		ui.Row(c, func() {
 			ui.Scroll(c, func() {
@@ -171,7 +174,7 @@ func (s *Shell) drawPDFPrint(c *ui.Context, v *pdfDocument) {
 						c.Invalidate()
 					}
 					if ui.Button(c, "打印").Primary().Disabled(state.busy || len(pages) == 0).Clicked() {
-						s.dispatchPDFPrint(v, pages)
+						dispatch()
 						c.Invalidate()
 					}
 				}, layout.Gap(8))
@@ -183,9 +186,9 @@ func (s *Shell) drawPDFPrint(c *ui.Context, v *pdfDocument) {
 						label(c, fmt.Sprintf("其余 %d 页将一并打印", len(pages)-i), 13, p.Ink3)
 						break
 					}
-					s.requestPrintPreview(v, page-1)
+					preview(page - 1)
 					im := state.images[page-1]
-					w, h := float32(420), float32(420*v.Sizes[page-1][1]/v.Sizes[page-1][0])
+					w, h := float32(420), float32(420*sizes[page-1][1]/sizes[page-1][0])
 					if state.landscape && h > w {
 						w, h = h, w
 					}

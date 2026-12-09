@@ -31,7 +31,7 @@ type pdfGesture struct {
 }
 
 func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBox, box *ui.Box) {
-	if v.Reading {
+	if v.Reading || v.inlineText != nil {
 		return
 	}
 	tool := pdfTool(v)
@@ -303,22 +303,67 @@ func (s *Shell) refreshPDFAnnots(v *pdfDocument) {
 	}
 }
 
+type pdfInlineText struct {
+	annotation pdfAnnotation
+	value      string
+	focus      bool
+	field      ui.ID
+}
+
 func (s *Shell) editPDFAnnot(v *pdfDocument, a pdfAnnotation, mode string) {
+	if mode == "text" {
+		v.inlineText = &pdfInlineText{annotation: a, value: a.Contents, focus: true}
+		v.annotGesture = nil
+		return
+	}
 	v.annotDraft = &a
-	v.annotEditMode = mode
 	v.annotOpen = true
-	if mode == "link" {
-		v.annotLinkType = "url"
-		v.annotEditor = a.URI
-		if a.Destination > 0 {
-			v.annotLinkType = "page"
-			v.annotEditor = strconv.Itoa(a.Destination)
+	v.annotLinkType = "url"
+	v.annotEditor = a.URI
+	if a.Destination > 0 {
+		v.annotLinkType = "page"
+		v.annotEditor = strconv.Itoa(a.Destination)
+	}
+	if v.annotEditor == "" {
+		v.annotEditor = "https://"
+	}
+}
+
+func (s *Shell) drawPDFInlineText(c *ui.Context, v *pdfDocument) {
+	edit := v.inlineText
+	if edit == nil || edit.annotation.page >= len(v.Layout.Pages) {
+		return
+	}
+	page := v.Layout.Pages[edit.annotation.page]
+	rect := page.DisplayRect(geom.R(page.X, page.Y, page.W, page.H), edit.annotation.Rect)
+	ui.Key(c, "pdf-inline-text", func() {
+		field := ui.TextArea(c, &edit.value).A11yLabel("编辑文本框批注").Rows(1).
+			Layout(layout.Abs(rect.X, rect.Y, layout.Unset, layout.Unset), layout.Size(max(50, rect.W), max(28, rect.H)))
+		edit.field = field.ID()
+		if edit.focus {
+			c.SetFocus(field.ID())
+			edit.focus = false
+			c.Invalidate()
 		}
-		if v.annotEditor == "" {
-			v.annotEditor = "https://"
+		field.Changed()
+	})
+}
+
+func (s *Shell) finishPDFInlineText(v *pdfDocument) {
+	edit := v.inlineText
+	if edit == nil {
+		return
+	}
+	v.inlineText = nil
+	a := edit.annotation
+	if a.ID == "" {
+		if strings.TrimSpace(edit.value) != "" {
+			a.Contents = edit.value
+			s.addPDFAnnot(v, a)
 		}
-	} else {
-		v.annotEditor = a.Contents
+	} else if a.Contents != edit.value {
+		a.Contents = edit.value
+		s.updatePDFAnnot(v, a)
 	}
 }
 
@@ -343,44 +388,29 @@ func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 	if !v.annotOpen || v.annotDraft == nil {
 		return
 	}
-	title := "文本框"
-	if v.annotEditMode == "link" {
-		title = "添加链接"
-	}
-	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 420, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: "添加链接", Width: 420, Body: func(c *ui.Context, _ int) {
 		ui.Column(c, func() {
-			if v.annotEditMode == "link" {
-				ui.Select(c, &v.annotLinkType, []ui.Option{{Label: "网页地址", Value: "url"}, {Label: "本文件的页面", Value: "page"}}).A11yLabel("链接到")
-				ui.Input(c, &v.annotEditor).A11yLabel("地址").Placeholder("地址")
-			} else {
-				ui.TextArea(c, &v.annotEditor).A11yLabel("文本框").Placeholder("输入文字").Rows(4)
-			}
+			ui.Select(c, &v.annotLinkType, []ui.Option{{Label: "网页地址", Value: "url"}, {Label: "本文件的页面", Value: "page"}}).A11yLabel("链接到")
+			ui.Input(c, &v.annotEditor).A11yLabel("地址").Placeholder("地址")
 		}, layout.Pad(16), layout.Gap(8))
 	}, OnOK: func() bool {
 		a := *v.annotDraft
 		value := strings.TrimSpace(v.annotEditor)
-		if v.annotEditMode == "link" {
-			a.Destination, a.URI = 0, ""
-			if v.annotLinkType == "page" {
-				page, err := strconv.Atoi(value)
-				if err != nil || page < 1 || page > len(v.Sizes) {
-					widget.Toast("页面范围不对")
-					return false
-				}
-				a.Destination = page
-			} else {
-				u, err := url.Parse(value)
-				if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
-					widget.Toast("请输入有效的网页地址")
-					return false
-				}
-				a.URI = value
+		a.Destination, a.URI = 0, ""
+		if v.annotLinkType == "page" {
+			page, err := strconv.Atoi(value)
+			if err != nil || page < 1 || page > len(v.Sizes) {
+				widget.Toast("页面范围不对")
+				return false
 			}
+			a.Destination = page
 		} else {
-			a.Contents = value
-			if value == "" && a.ID == "" {
-				return true
+			u, err := url.Parse(value)
+			if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" {
+				widget.Toast("请输入有效的网页地址")
+				return false
 			}
+			a.URI = value
 		}
 		if a.ID == "" {
 			s.addPDFAnnot(v, a)
@@ -430,6 +460,27 @@ func (s *Shell) pdfPageMenu(c *ui.Context, v *pdfDocument, page int) []widget.Me
 				s.addPDFAnnot(v, pdfAnnotation{v.Selection.Page, a})
 			}
 		}},
-		{Separator: true}, {Label: "向右旋转 90°", Icon: "rotate", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, 90)) }},
+		{Separator: true},
+		{Label: "选择工具", Icon: "select", Checked: pdfTool(v) == "select", Run: func() { s.setPDFTool(v, "select") }},
+		{Label: "抓手工具", Icon: "hand", Checked: pdfTool(v) == "hand", Run: func() { s.setPDFTool(v, "hand") }},
+		{Label: "添加便签", Icon: "note", Run: func() { s.setPDFTool(v, "note") }},
+		{Label: "添加文本框", Icon: "textbox", Run: func() { s.setPDFTool(v, "text") }},
+		{Separator: true},
+		{Label: fmt.Sprintf("旋转第 %d 页", page+1), Icon: "rotate", Sub: func() []widget.MenuItem {
+			return []widget.MenuItem{
+				{Label: "顺时针 90°", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, 90)) }},
+				{Label: "逆时针 90°", Run: func() { s.applyPDFPageOp(v, v.Session.Rotate([]int{page + 1}, -90)) }},
+			}
+		}},
+		{Label: "在后面插入空白页", Icon: "inspage", Run: func() { s.applyPDFPageOp(v, v.Session.InsertBlank(page+1)) }},
+		{Label: fmt.Sprintf("提取第 %d 页…", page+1), Icon: "extract", Run: func() {
+			v.pagesDialog = pdfPagesDialog{extractOpen: true, rangeText: strconv.Itoa(page + 1)}
+		}},
+		{Label: fmt.Sprintf("删除第 %d 页", page+1), Icon: "delpage", Disabled: len(v.Sizes) <= 1, Run: func() {
+			v.pagesDialog = pdfPagesDialog{deleteOpen: true, pages: []int{page + 1}}
+		}},
+		{Separator: true},
+		{Label: "打印…", Icon: "print", Shortcut: "⌘P", Run: func() { s.openPDFPrint(v, []int{page + 1}) }},
+		{Label: "文档属性", Icon: "info", Run: func() { v.infoOpen = true }},
 	}
 }

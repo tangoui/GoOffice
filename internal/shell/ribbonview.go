@@ -21,7 +21,7 @@ import (
 func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 	p := s.palette()
 	var items []ribbon.Item
-	for _, tab := range ribbon.For(d.Kind) {
+	for _, tab := range s.wordTabs(d) {
 		if tab.Name == d.RibbonTab {
 			items = tab.Items
 			break
@@ -66,13 +66,38 @@ func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item)
 }
 
 func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
+	if k == kind.DOC && it.Action == "exec:underline" && s.wordReady() {
+		it.Dropdown = true
+	}
+	s.drawRibbonButtonPart(c, k, it)
+}
+
+func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	p := s.palette()
 	enabled, checked, stage := s.reg.State(it.Action)
 	xls := k == kind.XLS && s.activeXLS() != nil && s.activeXLS().book != nil
 	if xls {
 		enabled, checked, stage = s.xlsRibbonState(it, enabled, checked, stage)
 	}
-	if stage == "" && it.Action == "" && !enabled {
+	word := k == kind.DOC && s.wordRibbonEnabled(it)
+	if word {
+		enabled, stage = true, ""
+	}
+	if k == kind.DOC && s.wordReady() {
+		switch it.Label {
+		case "分栏", "符号", "大小", "底纹", "页边距", "纸张方向", "纸张大小":
+			if it.Action == "" && it.Dropdown {
+				enabled, stage = true, ""
+			}
+		case "删除":
+			if s.ws.Active().RibbonTab == "表格工具" {
+				enabled, stage = true, ""
+			}
+		case "图表", "限制编辑":
+			stage = "M5"
+		}
+	}
+	if stage == "" && it.Action == "" && !(xls && enabled) {
 		stage = stageForKind(k)
 		if k == kind.PDF && (it.Label == "加密" || it.Label == "水印" || it.Label == "背景" || it.Label == "更多转换") {
 			stage = "M5"
@@ -126,7 +151,7 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			ui.Row(c, func() {
 				split := it
 				split.Dropdown = false
-				s.drawRibbonButton(c, k, split)
+				s.drawRibbonButtonPart(c, k, split)
 				arrow := ui.Row(c, func() { chevron(c, arrowInk) }, layout.Size(12, 24), layout.Center(), layout.Middle())
 				hit := xlsRibbonHit(c, arrow, it.Label+"选项", xls && !enabled, p.Hover, xls)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
@@ -152,6 +177,14 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			if xls {
 				value = s.activeXLS().ribbonValue(it, value)
 			}
+			if word {
+				font := s.activeDocument().editor.CurrentFont()
+				if it.ID == "d-size" {
+					value = wordSizeDisplay(font.SizeHalfPt)
+				} else {
+					value = wordFontDisplay(font)
+				}
+			}
 			label(c, value, 12, labelInk).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
 			chevron(c, arrowInk)
 		}, layout.Size(float32(it.Width), 24), layout.PadSE(0, 7, 5), layout.Middle(), layout.Shrink(0),
@@ -170,6 +203,16 @@ func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
 	}
 	s.controlTip(c, box, hit, it.Label, "", stage)
 	if hit.Clicked {
+		if k == kind.DOC && enabled && it.Action == "d:table" {
+			s.run(c, it.Action)
+			return
+		}
+		if word && s.handleWordButton(c, it, hit, box.Rect()) {
+			return
+		}
+		if word && it.Kind == ribbon.Select && s.openWordDropdown(c, box.Rect(), it.Label) {
+			return
+		}
 		if it.Dropdown || xls && it.Kind == ribbon.Select {
 			s.openRibbonDropdown(c, box.Rect(), it.Label, stage)
 		} else if xls && it.Action == "" {
@@ -186,6 +229,9 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 			widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 			return
 		}
+	}
+	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
+		return
 	}
 	if v := s.activePDF(); v != nil && (title == "旋转" || title == "插入页面") {
 		widget.OpenMenu(c, title, s.pdfPageRibbonMenu(v, title), geom.Pt(r.X, r.Y+r.H+3))
@@ -228,8 +274,17 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 				}
 				label(c, item.Label, 10.6, p.Ink3)
 			}, layout.W(68), layout.AlignItems(layout.AlignCenter), layout.Center(), layout.Gap(1), layout.Shrink(0)).Radius(4)
-			hit := buttonHit(c, box, item.Label, true, p.Hover)
-			s.controlTip(c, box, hit, item.Label, "", stageForKind(k))
+			action := it.Action + ":" + item.Value
+			enabled, _, stage := s.reg.State(action)
+			enabled = k == kind.DOC && enabled && s.wordReady()
+			if !enabled && stage == "" {
+				stage = stageForKind(k)
+			}
+			hit := buttonHit(c, box, item.Label, !enabled, p.Hover)
+			s.controlTip(c, box, hit, item.Label, "", stage)
+			if hit.Clicked && enabled {
+				s.run(c, action)
+			}
 		}
 		button := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.W(16), layout.Center(), layout.Middle())
 		hit := buttonHit(c, button, "更多样式", false, p.Hover)

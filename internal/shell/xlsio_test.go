@@ -40,7 +40,17 @@ func TestOpenSaveXlsx(t *testing.T) {
 	if err := x.setCellInput(x.book.ActiveSheet().Name(), sheet.Ref{Row: 16}, "保存验证"); err != nil {
 		t.Fatal(err)
 	}
-	if !s.saveXLS(x, false, false) || x.doc.Dirty {
+	if err := s.reg.Run("undo"); err != nil || x.book.ActiveSheet().Cell(16, 0).Value.Str != "" {
+		t.Fatalf("document undo did not restore the cell: %v", err)
+	}
+	if err := s.reg.Run("redo"); err != nil || x.book.ActiveSheet().Cell(16, 0).Value.Str != "保存验证" {
+		t.Fatalf("document redo did not restore the edit: %v", err)
+	}
+	if err := s.reg.Run("print"); err != nil || !x.printView.open || len(x.printView.pages) == 0 {
+		t.Fatalf("document print did not open the sheet preview: %v", err)
+	}
+	x.printView.open = false
+	if err := s.reg.Run("save"); err != nil || x.doc.Dirty {
 		t.Fatal("save did not clear the dirty flag")
 	}
 	reopened, err := sheet.Open(context.Background(), path)
@@ -66,7 +76,7 @@ func TestCSVSaveAsWarnsSingleSheet(t *testing.T) {
 	t.Cleanup(func() { s.releaseXLS(x.doc) })
 	path := filepath.Join(t.TempDir(), "out.csv")
 	s.xlsOutput = func(string) (string, error) { return path, nil }
-	if s.saveXLS(x, true, false) || !x.save.csv || x.save.path != path {
+	if err := s.reg.Run("saveas"); err != nil || !x.save.csv || x.save.path != path {
 		t.Fatal("CSV save did not ask about the active worksheet")
 	}
 	if err := s.writeXLS(x, path); err != nil {

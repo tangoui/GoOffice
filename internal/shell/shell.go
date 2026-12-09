@@ -40,6 +40,8 @@ type Shell struct {
 	closeDoc    *workspace.Doc
 	closeOpen   bool
 	pdf         pdfShell
+	docOpen     map[string]bool
+	docSave     wordSaveState
 	xlsOutput   func(string) (string, error)
 	xlsSaveDoc  *xlsDocument
 
@@ -99,9 +101,19 @@ func (s *Shell) Draw(c *ui.Context) {
 		s.handleShortcut(c, key)
 	}
 	s.queuedKeys = s.queuedKeys[:0]
+	if view := s.activePDF(); view != nil && view.inlineText != nil {
+		if bounds, ok := c.RectOf(view.inlineText.field); ok && c.PointerDownOutside(bounds) {
+			s.finishPDFInlineText(view)
+			c.Invalidate()
+		}
+	}
 	zone := ui.DropZone(c, func(bool) {
 		root := ui.Column(c, func() {
 			doc := s.ws.Active()
+			if v := s.activeDocument(); v != nil && v.editor != nil && v.mode == wordReading {
+				s.drawWordReading(c, v)
+				return
+			}
 			if view := s.activePDF(); view != nil && view.Reading {
 				s.drawPDFReading(c, doc, view)
 				return
@@ -113,6 +125,10 @@ func (s *Shell) Draw(c *ui.Context) {
 			}
 			if x := s.activeXLS(); x != nil && x.printView.open {
 				s.drawXLSPrint(c, x)
+				return
+			}
+			if v := s.activeDocument(); v != nil && v.print.open {
+				s.drawWordPrint(c, v)
 				return
 			}
 			if view := s.activePDF(); view != nil && view.printView.open {
@@ -166,6 +182,7 @@ func (s *Shell) Draw(c *ui.Context) {
 	s.drawPalette(c)
 	s.drawPDFPassword(c)
 	s.drawPDFSaveConflict(c)
+	s.drawWordSaveConflict(c)
 	s.drawXLSSave(c)
 	widget.DrawPopups(c)
 	c.TerminalEvents(c.Focused(), s.captureKey)
@@ -268,6 +285,12 @@ func (s *Shell) drawClose(c *ui.Context) {
 			}, layout.Pad(16))
 		},
 		OnOK: func() bool {
+			if v, ok := s.closeDoc.Payload.(*wordDocument); ok {
+				if !s.saveWord(s.closeDoc, v, false, false, true) {
+					return s.docSave.conflictOpen
+				}
+				return true
+			}
 			if x, ok := s.closeDoc.Payload.(*xlsDocument); ok {
 				if s.saveXLS(x, false, true) {
 					s.finishXLSClose(x)

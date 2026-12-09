@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gooffice/internal/ooxml/dml"
 	"gooffice/internal/ooxml/opc"
@@ -113,19 +114,28 @@ func (d *Document) readPart(ctx context.Context, name string) (*partState, error
 func (d *Document) initMain(body *xmlx.Node) {
 	word := d.words.word
 	d.Body = d.readBlocks(body, d.main, "sectPr")
+	blockEnd := 0
 	for i := range body.Children {
 		child := &body.Children[i]
 		if child.Is(word, "sectPr") {
 			d.Sections = append(d.Sections, d.readSection(child))
-		} else if child.Is(word, "p") {
+			continue
+		}
+		if child.Kind == xmlx.Element {
+			blockEnd++
+		}
+		if child.Is(word, "p") {
 			if section := child.Child(word, "pPr").Child(word, "sectPr"); section != nil {
-				d.Sections = append(d.Sections, d.readSection(section))
+				parsed := d.readSection(section)
+				parsed.EndBlock = blockEnd
+				d.Sections = append(d.Sections, parsed)
 			}
 		}
 	}
 	d.main.render = func() xmlx.Node {
 		root := *d.main.root
 		replacement := d.writeBlocks(body, d.Body, "sectPr")
+		replacement = d.writeSections(&replacement)
 		replaceChild(&root, body, replacement)
 		return root
 	}
@@ -142,7 +152,8 @@ func (d *Document) loadRelated(part *partState, kind, id string) {
 		d.settingsPart = part
 		d.initSettingsWriter(part)
 		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
-			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val")}
+			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val"),
+			EvenAndOddHeaders:   on(root.Child(d.words.word, "evenAndOddHeaders"), d.words.word)}
 	case "header", "footer":
 		container := d.Headers
 		if kind == "footer" {
@@ -212,6 +223,9 @@ func (d *Document) readBlocks(parent *xmlx.Node, part *partState, skip ...string
 		switch {
 		case n.Is(ns, "p"):
 			p := &Paragraph{Props: d.readParaProps(n.Child(ns, "pPr")), state: state}
+			if end := n.Child(ns, "pPr").Child(ns, "rPr").Child(ns, "del"); end != nil {
+				p.EndDeletion = &Revision{ID: end.Int(ns, "id"), Kind: RevisionDelete, Author: end.Get(ns, "author"), Date: readDate(end.Get(ns, "date"))}
+			}
 			p.Inlines = d.readInlines(n, part, "pPr")
 			for _, item := range p.Inlines {
 				if raw, ok := item.(*RawInline); ok {
@@ -248,6 +262,9 @@ func (d *Document) readInlines(parent *xmlx.Node, part *partState, skip ...strin
 func (d *Document) readInline(n *xmlx.Node, part *partState) Inline {
 	ns := d.words.word
 	state := nodeState{source: n, part: part}
+	if eq := readEquation(n); eq != nil {
+		return eq
+	}
 	switch {
 	case n.Is(ns, "r"):
 		return d.readRun(n, part)
@@ -284,9 +301,14 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 	}
 	if count == 1 {
 		switch {
-		case only.Is(ns, "drawing"):
-			if img := d.readImage(only, state); img != nil {
-				return img
+		case only.Is(ns, "pict"), only.Is(ns, "drawing"):
+			if box := d.readTextBox(only, state); box != nil {
+				return box
+			}
+			if only.Is(ns, "drawing") {
+				if img := d.readImage(only, state); img != nil {
+					return img
+				}
 			}
 			return &RawInline{Node: *n}
 		case only.Is(ns, "footnoteReference"), only.Is(ns, "endnoteReference"):
@@ -311,6 +333,12 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 			text.WriteByte('\t')
 			r.Tab = true
 		case child.Is(ns, "br"), child.Is(ns, "cr"):
+			if kind := child.Get(ns, "type"); kind == "page" || kind == "column" {
+				if r.BreakTypes == nil {
+					r.BreakTypes = map[int]string{}
+				}
+				r.BreakTypes[utf8.RuneCountInString(text.String())] = kind
+			}
 			text.WriteByte('\n')
 			r.Break = true
 		}
@@ -348,6 +376,7 @@ func (d *Document) readImage(n *xmlx.Node, state nodeState) *Image {
 	}
 	extent := container.Child(wp, "extent")
 	return &Image{RelID: id, WidthEMU: extent.Int64("", "cx"), HeightEMU: extent.Int64("", "cy"), Floating: floating, Wrap: wrap,
+		Border:     descendant(container, a, "ln") != nil,
 		OffsetXEMU: textInt(container.Child(wp, "positionH").Child(wp, "posOffset")),
 		OffsetYEMU: textInt(container.Child(wp, "positionV").Child(wp, "posOffset")), state: state}
 }

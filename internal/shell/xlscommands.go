@@ -11,8 +11,12 @@ import (
 	"gooffice/internal/sheet"
 )
 
+func (s *Shell) xlsReady() bool {
+	x := s.activeXLS()
+	return x != nil && x.book != nil
+}
+
 func (s *Shell) registerXLSCommands(add func(command.Command)) {
-	ready := func() bool { x := s.activeXLS(); return x != nil && x.book != nil }
 	labels := make(map[string]string)
 	var labelsOf func([]ribbon.Item)
 	labelsOf = func(items []ribbon.Item) {
@@ -27,8 +31,7 @@ func (s *Shell) registerXLSCommands(add func(command.Command)) {
 		labelsOf(tab.Items)
 	}
 	for _, action := range ribbon.Actions(kind.XLS) {
-		if !strings.HasPrefix(action, "x:") && !strings.HasPrefix(action, "flag:x") &&
-			action != "brush" && action != "fr:find" {
+		if !strings.HasPrefix(action, "x:") && !strings.HasPrefix(action, "flag:x") {
 			continue
 		}
 		if action == "x:chart" {
@@ -37,7 +40,7 @@ func (s *Shell) registerXLSCommands(add func(command.Command)) {
 		}
 		add(command.Command{
 			ID: action, Label: labels[action], Shortcut: prototypeTips[labels[action]][0],
-			Enabled: ready, Checked: func() bool {
+			Enabled: s.xlsReady, Checked: func() bool {
 				x := s.activeXLS()
 				return x != nil && x.book != nil && x.commandChecked(action)
 			},

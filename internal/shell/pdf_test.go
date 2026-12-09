@@ -14,6 +14,7 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/input"
 
 	"gooffice/internal/kind"
 	"gooffice/internal/pdf/engine"
@@ -475,5 +476,123 @@ func TestToolMergeSplitCompress(t *testing.T) {
 		if count != want {
 			t.Fatalf("%s has %d pages, want %d", name, count, want)
 		}
+	}
+}
+
+func TestPDFSelectAllShortcut(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	d := driverFor(s)
+	d.Key(input.KeyA, input.ModMeta)
+	d.Key(input.KeyC, input.ModMeta)
+	if !strings.Contains(d.Clipboard(), "page 1 of the GoOffice PDF fixture") {
+		t.Fatalf("selected text copied %q", d.Clipboard())
+	}
+}
+
+func TestCloseOtherTabsReleasesPDFSession(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	pdf := s.ws.Active()
+	s.OpenPaths([]string{filepath.Join("..", "ooxml", "testdata", "basic.docx")})
+	d := driverFor(s)
+	s.closePDFTabGroup(s.ws.Active().ID, false)
+	d.Settle()
+	if pdf.Payload != nil || len(s.ws.Docs()) != 2 {
+		t.Fatal("closing other tabs left the PDF session open")
+	}
+}
+
+func TestExportPDFAnnotationFormats(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("annots")})
+	v := s.activePDF()
+	s.loadPDFAnnots(v)
+	markdown := pdfAnnotationSummary(v.annotations, true)
+	if !strings.Contains(markdown, "### 第 1 页") || !strings.Contains(markdown, "Existing highlight") {
+		t.Fatalf("Markdown summary = %q", markdown)
+	}
+	xlsx, err := pdfAnnotationWorkbook(v.annotations)
+	if err != nil || !bytes.HasPrefix(xlsx, []byte("PK")) {
+		t.Fatalf("XLSX export = %d bytes, %v", len(xlsx), err)
+	}
+	fdf, err := engine.ExportFDF(t.Context(), v.Session.Doc())
+	if err != nil || !bytes.HasPrefix(fdf, []byte("%FDF-")) || !bytes.Contains(fdf, []byte("/Page 0")) {
+		t.Fatalf("FDF export = %q, %v", fdf, err)
+	}
+}
+
+func TestPDFAnnotationSidebarKeepsStartToolsEnabled(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("annots")})
+	d := driverFor(s)
+	s.activePDF().SideTab = 2
+	s.loadPDFAnnots(s.activePDF())
+	d.Settle()
+	for _, name := range []string{"选择", "抓手", "高亮", "下划线"} {
+		n, ok := d.A11yFind(a11y.RoleButton, name)
+		if !ok || n.States&a11y.Disabled != 0 {
+			t.Errorf("PDF toolbar %q unavailable with annotation sidebar", name)
+		}
+	}
+	if _, ok := d.A11yFind(a11y.RoleButton, "高亮批注"); !ok {
+		t.Fatal("annotation entry needs a distinct accessible name")
+	}
+}
+
+func TestPDFTextAnnotationEditsOnPageWithIME(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	d := driverFor(s)
+	click(t, d, a11y.RoleButton, "文本框")
+	d.Click(geom.Pt(560, 360))
+	d.Settle()
+	field, ok := d.A11yFind(a11y.RoleTextbox, "编辑文本框批注")
+	if !ok || field.Bounds.Y < 349 || field.Bounds.Y > 375 {
+		t.Fatalf("inline text field missing at page click: %+v", field)
+	}
+	if _, ok := d.A11yFind(a11y.RoleDialog, "文本框"); ok {
+		t.Fatal("editing raised a dialog")
+	}
+	if on, _ := d.TextInputActive(); !on {
+		t.Fatal("input method client is inactive")
+	}
+	d.Compose("yu", 2)
+	d.Type("预算报告")
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	items, err := s.activePDF().Session.Doc().Annotations(t.Context(), 0)
+	if err != nil || len(items) != 1 || items[0].Contents != "预算报告" {
+		t.Fatalf("annotation after inline edit = %+v, %v", items, err)
+	}
+}
+
+func TestPDFInlineTextCommitsWhenSwitchingTabs(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("simple")})
+	d := driverFor(s)
+	view := s.activePDF()
+	click(t, d, a11y.RoleButton, "文本框")
+	d.Click(geom.Pt(560, 360))
+	d.Settle()
+	d.Type("切换标签前保存")
+	click(t, d, a11y.RoleTab, "首页")
+	items, err := view.Session.Doc().Annotations(t.Context(), 0)
+	if err != nil || len(items) != 1 || items[0].Contents != "切换标签前保存" {
+		t.Fatalf("annotation after switching tabs = %+v, %v", items, err)
+	}
+}
+
+func TestPDFAnnotationCardReservesBothCommentLines(t *testing.T) {
+	s := newTestShell(t, kind.Home)
+	s.OpenPaths([]string{pdfFixture("2026 年度预算报告")})
+	v := s.activePDF()
+	v.SideTab = 2
+	s.loadPDFAnnots(v)
+	d := driverFor(s)
+	body, ok := d.FindText("这个比例要在董事会上重点说明")
+	reply, found := d.FindText("1 条答复")
+	if !ok || !found || reply.Y < body.Y+32 {
+		t.Fatalf("comment and reply must reserve separate rows: %+v, %+v", body, reply)
 	}
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"gooffice/internal/pdf/engine"
+	"gooffice/internal/widget"
 )
 
 var pdfInkColors = []color.NRGBA{
@@ -183,4 +184,21 @@ func (s *Shell) findSelectedPDFAnnot(v *pdfDocument) (pdfAnnotation, bool) {
 		}
 	}
 	return pdfAnnotation{Annot: engine.Annot{}}, false
+}
+
+func (s *Shell) drawPDFInfoDialog(c *ui.Context, v *pdfDocument) {
+	if !v.infoOpen {
+		return
+	}
+	widget.Dialog(c, &widget.DialogSpec{Title: "文档属性", OK: "关闭", NoCancel: true, Width: 450, Centered: true, Body: func(c *ui.Context, _ int) {
+		p := s.palette()
+		ui.Column(c, func() {
+			for _, f := range [][2]string{{"文件", s.ws.Active().Title}, {"标题", v.Metadata.Title}, {"作者", v.Metadata.Author}, {"主题", v.Metadata.Subject}, {"页数", fmt.Sprint(len(v.Sizes))}, {"生成工具", v.Metadata.Producer}} {
+				ui.Row(c, func() {
+					label(c, f[0], 13, p.Ink3).Layout(layout.W(76))
+					label(c, f[1], 13, p.Ink).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
+				}, layout.Gap(8), layout.Middle())
+			}
+		}, layout.Pad(16), layout.Gap(10))
+	}}, &v.infoOpen)
 }

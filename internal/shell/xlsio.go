@@ -199,8 +199,7 @@ func (s *Shell) releaseXLS(doc *workspace.Doc) {
 }
 
 func (s *Shell) finishXLSClose(x *xlsDocument) {
-	s.ws.ForceClose(x.doc.ID)
-	s.releaseXLS(x.doc)
+	s.finishClose(x.doc)
 }
 
 func (s *Shell) drawXLSSave(c *ui.Context) {
