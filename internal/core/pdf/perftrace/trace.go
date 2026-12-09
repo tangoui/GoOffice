@@ -9,6 +9,11 @@ type observerKey struct{}
 
 type Observer func(string, time.Duration)
 
+func Reporter(ctx context.Context) Observer {
+	observe, _ := ctx.Value(observerKey{}).(Observer)
+	return observe
+}
+
 func WithObserver(ctx context.Context, observe Observer) context.Context {
 	if observe == nil {
 		return ctx

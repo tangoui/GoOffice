@@ -15,6 +15,7 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"gooffice/internal/core/ooxml/agile"
+	"gooffice/internal/core/pdf/perftrace"
 )
 
 // Workbook owns the editable sheets and original spreadsheet package. Use it
@@ -108,7 +109,9 @@ func openXLSX(ctx context.Context, path, password string) (*Workbook, error) {
 	if err != nil {
 		return nil, err
 	}
+	unpack := perftrace.Start(ctx, "xlsx_unpack")
 	file, err := excelize.OpenReader(contextReader{ctx, io.NewSectionReader(reader, 0, size)}, excelize.Options{UnzipXMLSizeLimit: 64 << 20})
+	unpack()
 	if err != nil {
 		if file != nil {
 			_ = file.Close()
@@ -116,7 +119,10 @@ func openXLSX(ctx context.Context, path, password string) (*Workbook, error) {
 		return nil, err
 	}
 	book := &Workbook{file: file}
-	if err := book.readPackage(ctx, z, true); err != nil {
+	read := perftrace.Start(ctx, "xlsx_parse_and_model")
+	err = book.readPackage(ctx, z, true)
+	read()
+	if err != nil {
 		_ = book.Close()
 		return nil, err
 	}
@@ -263,7 +269,7 @@ func (w *Workbook) writeCell(s *Sheet, r, c int, cell Cell) error {
 		return fmt.Errorf("cell coordinates outside worksheet: %d, %d", r, c)
 	}
 	axis := FormatRef(ref)
-	before := s.cells[r][c]
+	before := s.cells[r].get(c)
 	if before.Value != cell.Value || before.Formula != cell.Formula {
 		var err error
 		switch cell.Value.Kind {

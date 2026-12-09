@@ -407,7 +407,7 @@ func conditionalStylePatch(style *excelize.Style) StylePatch {
 func (s *Sheet) CondStyle(r, c int) (StylePatch, *Bar, bool) {
 	s.guard.Lock()
 	defer s.guard.Unlock()
-	value := s.cells[r][c].Value
+	value := s.cells[r].get(c).Value
 	for i := range s.conditions {
 		cond := &s.conditions[i]
 		if cond.rule.Kind == CondIconSet || !cond.contains(r, c) {
@@ -431,7 +431,7 @@ func knownIconSet(set IconSet) bool {
 func (s *Sheet) ConditionalIconAt(row, col int) ConditionalIcon {
 	s.guard.Lock()
 	defer s.guard.Unlock()
-	value := s.cells[row][col].Value
+	value := s.cells[row].get(col).Value
 	if value.Kind != Number {
 		return ConditionalIcon{}
 	}
@@ -470,13 +470,13 @@ func (cond *condition) contains(r, c int) bool {
 	return false
 }
 
-func (cond *condition) collect(cells map[int]map[int]Cell) *condStats {
+func (cond *condition) collect(cells map[int]cellRow) *condStats {
 	stats := &condStats{}
 	if cond.rule.Kind == CondDuplicate {
 		stats.counts = make(map[Value]int)
 	}
 	for r, row := range cells {
-		for c, cell := range row {
+		for c, cell := range row.each {
 			value := cell.Value
 			if value.Kind == Empty || !cond.contains(r, c) {
 				continue

@@ -32,6 +32,10 @@ type nativeResult struct {
 const nativeMarker = "GOOFFICE_NATIVE_PERF "
 
 func TestMain(m *testing.M) {
+	if os.Getenv("GOOFFICE_STARTUP_SAMPLE") == "1" {
+		runStartupSample()
+		os.Exit(0)
+	}
 	if os.Getenv("GOOFFICE_NATIVE_PPT_PATH") != "" {
 		os.Exit(runNativePPT())
 	}

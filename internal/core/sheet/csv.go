@@ -111,7 +111,7 @@ func (w *Workbook) writeCSV(out io.Writer) error {
 		for c, value := range s.spill[r] {
 			record[c] = valueText(value)
 		}
-		for c, cell := range s.cells[r] {
+		for c, cell := range s.cells[r].each {
 			if cell.Value.Kind != Empty || cell.Formula != "" {
 				record[c] = valueText(cell.Value)
 			}

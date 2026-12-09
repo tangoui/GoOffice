@@ -59,7 +59,7 @@ func (w *Workbook) emptyUnstyledSheet(s *Sheet) (swapSheetCells, bool) {
 	// Cell style, formulas and row-level attributes require the regular
 	// sparse editor. Rows with a numeric index and no other attribute can go.
 	for _, row := range s.cells {
-		for _, cell := range row {
+		for _, cell := range row.each {
 			if cell.StyleID != 0 || cell.Formula != "" {
 				return swapSheetCells{}, false
 			}
@@ -87,13 +87,13 @@ func (w *Workbook) emptyUnstyledSheet(s *Sheet) (swapSheetCells, bool) {
 	replacement = append(replacement, raw[:from]...)
 	replacement = append(replacement, empty...)
 	replacement = append(replacement, raw[to+len("</sheetData>"):]...)
-	return swapSheetCells{s.name, replacement, make(map[int]map[int]Cell)}, true
+	return swapSheetCells{s.name, replacement, make(map[int]cellRow)}, true
 }
 
 type swapSheetCells struct {
 	name  string
 	part  []byte
-	cells map[int]map[int]Cell
+	cells map[int]cellRow
 }
 
 func (op swapSheetCells) Apply(w *Workbook) (Op, error) {

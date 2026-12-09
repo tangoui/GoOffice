@@ -14,7 +14,7 @@ import (
 func (s *Sheet) saveSpillCache(file *excelize.File) error {
 	for anchor, region := range s.spillAreas {
 		kind, ref := excelize.STCellFormulaTypeArray, advancedRangeText(region)
-		expression := replaceSpillRefs(s.cells[anchor.Row][anchor.Col].Formula)
+		expression := replaceSpillRefs(s.cells[anchor.Row].get(anchor.Col).Formula)
 		expression = dynamicFunction.ReplaceAllStringFunc(expression, func(match string) string {
 			name := strings.ToUpper(strings.TrimSpace(strings.TrimSuffix(match, "(")))
 			if name == "TRANSPOSE" {
@@ -54,7 +54,7 @@ func (w *Workbook) loadSpillCache(ws *Sheet) error {
 				if at == anchor {
 					continue
 				}
-				cell := ws.cells[row][col]
+				cell := ws.cells[row].get(col)
 				if cell.Formula != "" || cell.Value.Kind == Empty {
 					continue
 				}
@@ -116,7 +116,7 @@ func (w *Workbook) recalcDynamic(ctx context.Context) error {
 		if ws == nil {
 			return arrayError("#REF!")
 		}
-		cell := ws.cells[at.Row][at.Col]
+		cell := ws.cells[at.Row].get(at.Col)
 		if cell.Formula == "" {
 			if value, ok := spills[at]; ok {
 				return scalar(value)
@@ -199,7 +199,7 @@ func (w *Workbook) recalcDynamic(ctx context.Context) error {
 						continue
 					}
 					ref := Ref{Sheet: at.Sheet, Row: at.Row + r, Col: at.Col + c}
-					dst := ws.cells[ref.Row][ref.Col]
+					dst := ws.cells[ref.Row].get(ref.Col)
 					_, occupied := spills[ref]
 					if occupied || dst.Formula != "" || dst.Value.Kind != Empty {
 						blocked = true
@@ -244,9 +244,7 @@ func (w *Workbook) recalcDynamic(ctx context.Context) error {
 	}
 	for ref, result := range values {
 		ws := w.Sheet(ref.Sheet)
-		cell := ws.cells[ref.Row][ref.Col]
-		cell.Value = result.scalar()
-		ws.cells[ref.Row][ref.Col] = cell
+		ws.setCalculatedValue(ref, result.scalar())
 	}
 	for ref, value := range spills {
 		ws := w.Sheet(ref.Sheet)

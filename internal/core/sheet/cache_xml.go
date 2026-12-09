@@ -181,7 +181,7 @@ func (w *Workbook) cachedParts(ctx context.Context) (map[string]map[Ref]Value, e
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			for c, cell := range cells {
+			for c, cell := range cells.each {
 				if cell.Value.Kind != Error && (cell.Formula == "" || cell.Value.Kind == Empty) {
 					continue
 				}

@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"time"
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
@@ -12,6 +13,7 @@ import (
 	"gooffice/internal/core/appinfo"
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/pdf/cacheworker"
+	"gooffice/internal/core/pdf/perftrace"
 	"gooffice/internal/core/policy"
 	"gooffice/internal/core/store"
 	"gooffice/internal/core/update"
@@ -24,8 +26,12 @@ import (
 
 var startupFirstPresent func(uihost.FirstPresent)
 var startupSurfaceKind tango.SurfaceKind
+var startupObserve perftrace.Observer
+var startupReadyHook func(*tango.App, *tango.Surface, *ui.Runner, *shell.Shell, *command.Registry)
 
 func main() {
+	probeCtx := perftrace.WithObserver(context.Background(), startupObserve)
+	prepare := perftrace.Start(probeCtx, "prepare_application")
 	if len(os.Args) == 3 && os.Args[1] == cacheworker.Argument {
 		if err := cacheworker.Run(os.Args[2]); err != nil {
 			log.Fatal(err)
@@ -47,8 +53,10 @@ func main() {
 	s := shell.New(reg, ws, st)
 	shell.RegisterCommands(reg, s)
 	defer s.ClosePDFs()
+	s.BindStartupObserver(startupObserve)
 	width, height := startupSize()
 	quitOnClose := true
+	prepare()
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
@@ -63,6 +71,10 @@ func main() {
 		openFiles(paths)
 	})
 	app.OnReady(func() {
+		if startupObserve != nil {
+			startupObserve("native_ready_marker", 0)
+		}
+		openWindow := perftrace.Start(probeCtx, "open_native_surface")
 		runner, surface, err := uihost.Open(app, uihost.Options{
 			Surface: tango.SurfaceOptions{
 				Title:       appinfo.Name,
@@ -78,7 +90,12 @@ func main() {
 			},
 			Flavor:         shell.NewTangoTheme,
 			OnFirstPresent: startupFirstPresent,
-		}, s.Draw, ui.RunnerOptions{})
+		}, func(c *ui.Context) {
+			stop := perftrace.Start(probeCtx, "shell_draw")
+			s.Draw(c)
+			stop()
+		}, ui.RunnerOptions{})
+		openWindow()
 		if err != nil {
 			log.Fatal(err)
 		}
@@ -87,11 +104,21 @@ func main() {
 		s.StartUpdates(ctx, app, runner, update.ManifestURL, update.PublicKey)
 		configureStartupCapture(surface, runner)
 		openFiles = func(paths []string) {
-			runner.Post(func() { openStartupPaths(ws, s, paths) })
+			runner.Post(func() {
+				if startupObserve != nil {
+					startupObserve("file_dispatch_marker", time.Duration(0))
+				}
+				stop := perftrace.Start(probeCtx, "file_dispatch")
+				openStartupPaths(ws, s, paths)
+				stop()
+			})
 		}
 		if len(launchFiles) != 0 {
 			openFiles(launchFiles)
 			launchFiles = nil
+		}
+		if startupReadyHook != nil {
+			startupReadyHook(app, surface, runner, s, reg)
 		}
 	})
 	if err := app.Run(); err != nil {

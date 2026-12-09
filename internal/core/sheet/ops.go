@@ -70,7 +70,7 @@ func (op cellEdits) Apply(w *Workbook) (Op, error) {
 	top, left, bottom, right := MaxRows, MaxCols, -1, -1
 	for _, edit := range op.edits {
 		r, c := edit.row, edit.col
-		before := s.cells[r][c]
+		before := s.cells[r].get(c)
 		if before == edit.cell {
 			continue
 		}
@@ -318,7 +318,7 @@ func (w *Workbook) resizeExcelize(name string, rows bool, at, n int, insert bool
 func (w *Workbook) rewriteFormulas(rewrite func(Ref, string) (Ref, string, bool)) error {
 	for _, sheet := range w.sheets {
 		for row, cells := range sheet.cells {
-			for col, cell := range cells {
+			for col, cell := range cells.each {
 				if cell.Formula == "" {
 					continue
 				}

@@ -43,7 +43,7 @@ type Sheet struct {
 	conditions                        []condition
 	guard                             *sync.RWMutex
 	name                              string
-	cells                             map[int]map[int]Cell
+	cells                             map[int]cellRow
 	boundsRows, boundsCols            int
 	boundsValid                       bool
 	colWidths                         map[int]float64
@@ -61,7 +61,7 @@ type Sheet struct {
 
 func newSheet(name string) *Sheet {
 	return &Sheet{
-		guard: &sync.RWMutex{}, name: name, cells: make(map[int]map[int]Cell), boundsValid: true,
+		guard: &sync.RWMutex{}, name: name, cells: make(map[int]cellRow), boundsValid: true,
 		print: PrintSettings{Margins: PrintMargins{Left: .7, Right: .7, Top: .75, Bottom: .75}},
 	}
 }
@@ -75,7 +75,7 @@ func (s *Sheet) Protected() bool { return s.protected }
 func (s *Sheet) Cell(r, c int) Cell {
 	s.guard.RLock()
 	defer s.guard.RUnlock()
-	cell := s.cells[r][c]
+	cell := s.cells[r].get(c)
 	if value, exists := s.spill[r][c]; exists && cell.Value.Kind == Empty && cell.Formula == "" {
 		cell.Value = value
 	}
@@ -98,7 +98,7 @@ func (s *Sheet) Bounds() (rows, cols int) {
 	rows, cols = 0, 0
 	for r, row := range s.cells {
 		rows = max(rows, r+1)
-		for c := range row {
+		for c := range row.each {
 			cols = max(cols, c+1)
 		}
 	}
@@ -191,9 +191,9 @@ func (s *Sheet) iter(rng Range, styles bool, fn func(r, c int, cell Cell) bool) 
 	}
 	s.guard.RUnlock()
 	for _, r := range rows {
-		row := s.cells[r]
 		s.guard.RLock()
-		cols := keysBetween(colScratch[:0], row, left, right)
+		row := s.cells[r]
+		cols := row.columns(colScratch[:0], left, right)
 		if len(spill[r]) != 0 {
 			cols = append(cols, keysBetween(nil, spill[r], left, right)...)
 			sort.Ints(cols)
@@ -234,21 +234,28 @@ func (s *Sheet) setCell(r, c int, cell Cell) {
 	s.invalidateConditions()
 	row := s.cells[r]
 	if cell == (Cell{}) {
-		if _, exists := row[c]; exists && (r+1 == s.boundsRows || c+1 == s.boundsCols) {
+		if row.get(c) != (Cell{}) && (r+1 == s.boundsRows || c+1 == s.boundsCols) {
 			s.boundsValid = false
 		}
-		delete(row, c)
-		if len(row) == 0 {
+		row.remove(c)
+		if row.empty() {
 			delete(s.cells, r)
+		} else {
+			s.cells[r] = row
 		}
 		return
 	}
-	if row == nil {
-		row = make(map[int]Cell)
-		s.cells[r] = row
-	}
-	row[c] = cell
+	row.put(c, cell)
+	s.cells[r] = row
 	s.extendBounds(r, c)
+}
+
+func (s *Sheet) setCalculatedValue(ref Ref, value Value) {
+	row := s.cells[ref.Row]
+	cell := row.get(ref.Col)
+	cell.Value = value
+	row.put(ref.Col, cell)
+	s.cells[ref.Row] = row
 }
 
 func (s *Sheet) invalidateConditions() {

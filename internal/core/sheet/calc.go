@@ -33,7 +33,7 @@ func (w *Workbook) buildGraph(ctx context.Context) error {
 			if err := ctx.Err(); err != nil {
 				return err
 			}
-			for c, cell := range row {
+			for c, cell := range row.each {
 				if cell.Formula == "" {
 					continue
 				}
@@ -154,9 +154,7 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 	}
 	for ref, value := range values {
 		s := w.Sheet(ref.Sheet)
-		cell := s.cells[ref.Row][ref.Col]
-		cell.Value = value
-		s.cells[ref.Row][ref.Col] = cell
+		s.setCalculatedValue(ref, value)
 	}
 	for _, sheet := range w.sheets {
 		sheet.clearSpill()

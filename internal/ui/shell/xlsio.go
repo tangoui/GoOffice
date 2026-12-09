@@ -15,6 +15,7 @@ import (
 	"gooffice/internal/core/convert/markdown"
 	"gooffice/internal/core/i18n"
 	"gooffice/internal/core/kind"
+	"gooffice/internal/core/pdf/perftrace"
 	"gooffice/internal/core/workspace"
 	"gooffice/internal/ui/pdfview"
 	"gooffice/internal/ui/widget"
@@ -55,7 +56,7 @@ func (s *Shell) openXLS(name string) error {
 	if err != nil {
 		return err
 	}
-	book, err := loadSheetFile(context.Background(), path)
+	book, err := loadSheetFile(perftrace.WithObserver(context.Background(), s.frameObserve), path)
 	if err != nil {
 		return err
 	}
