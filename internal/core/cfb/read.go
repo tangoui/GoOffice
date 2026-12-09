@@ -162,8 +162,15 @@ func (f *File) readFAT(header []byte, used []bool) error {
 		}
 		f.fat = appendWords(f.fat, data)
 	}
-	for _, id := range fatIDs {
-		if f.fat[id] != fatSector {
+	// Some older producers link FAT sectors as if they were an ordinary
+	// stream. The DIFAT still owns those sectors, and no data stream may
+	// reference them.
+	for i, id := range fatIDs {
+		next := uint32(endOfChain)
+		if i+1 < len(fatIDs) {
+			next = fatIDs[i+1]
+		}
+		if f.fat[id] != fatSector && f.fat[id] != next {
 			return corrupt("unmarked FAT sector")
 		}
 	}

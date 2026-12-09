@@ -107,6 +107,8 @@ func (p *Presentation) writeSlide(s *Slide) xmlx.Node {
 	if before := v == "0" || v == "false"; before != s.Hidden {
 		dml.SetBool(&n, "show", !before, !s.Hidden)
 	}
+	oldShowMaster := n.Get("", "showMasterSp")
+	dml.SetBool(&n, "showMasterSp", oldShowMaster != "0" && oldShowMaster != "false", s.ShowMasterShapes)
 	cs := *n.Child(p.p, "cSld")
 	p.writeBackground(&cs, s.Background)
 	tree := cs.Child(p.p, "spTree")
