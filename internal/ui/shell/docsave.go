@@ -28,6 +28,7 @@ func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
 				{Name: "Word 文档", Patterns: []string{"*.docx"}},
+				{Name: "Word 97–2003 文档", Patterns: []string{"*.doc"}},
 				{Name: "OpenDocument 文字", Patterns: []string{"*.odt"}},
 				{Name: "RTF 文档", Patterns: []string{"*.rtf"}},
 				{Name: "纯文本", Patterns: []string{"*.txt"}},
@@ -72,7 +73,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 	if formatExt != "" && formatExt != extension(path) && !(formatExt == ".html" && extension(path) == ".htm") {
 		saveAs = true
 	}
-	if saveAs || path == "" {
+	if promptLegacySave(doc, saveAs, ".docx") || path == "" {
 		if s.docSave.pick == nil {
 			return false
 		}
@@ -81,7 +82,7 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 		if formatExt != "" {
 			defaultExt = formatExt
 		}
-		if !writableWordExtension(defaultExt) {
+		if doc.ConvertOnSave || !writableWordExtension(defaultExt) {
 			defaultExt = ".docx"
 		}
 		base := strings.TrimSuffix(doc.Title, filepath.Ext(doc.Title))
@@ -127,6 +128,10 @@ func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite,
 }
 
 func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string, encoding textformat.Encoding, closeAfter bool) bool {
+	if extension(path) == ".doc" && path == doc.Path && doc.PartialContent {
+		widget.Toast("此文档有部分内容未能导入，请改用新文件名")
+		return false
+	}
 	if err := writeWordFile(context.Background(), path, v.editor.Document, encoding, s.officePasswords[doc]); err != nil {
 		widget.Toast("保存失败：" + err.Error())
 		return false
@@ -135,6 +140,7 @@ func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string,
 	v.editor.MarkSaved()
 	v.textFormat, v.textEncoding = textformat.Sniff(path, nil), encoding
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
+	doc.ConvertOnSave = false
 	s.addRecent(path)
 	widget.Toast("所有修改已保存")
 	s.recordVersion(path)

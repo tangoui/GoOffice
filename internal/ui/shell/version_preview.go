@@ -6,6 +6,7 @@ import (
 	"image/color"
 	"os"
 	"path/filepath"
+	"strings"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
@@ -69,7 +70,17 @@ func loadVersionPreview(ctx context.Context, k kind.Kind, path, password string)
 	p := &versionPreview{}
 	switch k {
 	case kind.DOC:
-		d, err := docx.OpenWithPassword(ctx, path, password)
+		var d *docx.Document
+		var err error
+		if strings.EqualFold(filepath.Ext(path), ".doc") {
+			result, loadErr := loadLegacyFile(ctx, path, password, nil)
+			d, err = result.word, loadErr
+			if err == nil && d == nil {
+				err = workspace.ErrUnsupported
+			}
+		} else {
+			d, err = docx.OpenWithPassword(ctx, path, password)
+		}
 		if err != nil {
 			return nil, err
 		}

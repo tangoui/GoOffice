@@ -27,6 +27,10 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindPPTShow(app)
 	s.bindPPTSave(app, surface)
 	surface.OnClosed(func() {
+		for path, task := range s.legacy.tasks {
+			task.cancel()
+			delete(s.legacy.tasks, path)
+		}
 		for _, doc := range s.ws.Docs() {
 			s.releaseXLS(doc)
 			releaseVersionPreview(doc)
@@ -37,6 +41,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 			Parent: surface, Title: "另存为", Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{
 				{Name: "Excel 工作簿", Patterns: []string{"*.xlsx"}},
+				{Name: "Excel 97–2003 工作簿", Patterns: []string{"*.xls"}},
 				{Name: "CSV（逗号分隔）", Patterns: []string{"*.csv"}},
 				{Name: "OpenDocument 表格", Patterns: []string{"*.ods"}},
 				{Name: "PDF", Patterns: []string{"*.pdf"}},
@@ -88,7 +93,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	}
 	s.revealPath = func(path string) error { return systemshell.RevealPath(app, path) }
 	s.opener = func(k kind.Kind) ([]string, error) {
-		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd"}}}
+		filters := []dialog.FileFilter{{Name: "支持的文档", Patterns: []string{"*.pdf", "*.docx", "*.xlsx", "*.xlsm", "*.csv", "*.pptx", "*.odt", "*.ods", "*.odp", "*.doc", "*.xls", "*.ppt", "*.wps", "*.et", "*.dps", "*.rtf", "*.txt", "*.html", "*.htm", "*.ofd"}}}
 		if k == kind.PDF {
 			filters = []dialog.FileFilter{{Name: "PDF", Patterns: []string{"*.pdf"}}}
 		}
@@ -114,6 +119,9 @@ func (s *Shell) chooseFiles(k kind.Kind) {
 func (s *Shell) OpenPaths(paths []string) {
 	var unsupported []string
 	for _, p := range paths {
+		if s.openLegacyCandidate(p) {
+			continue
+		}
 		k, _ := kind.FromPath(p)
 		if k == kind.XLS || k == kind.DOC || k == kind.PPT {
 			if absolute, err := filepath.Abs(p); err == nil && s.queueProtectedOffice(absolute) {

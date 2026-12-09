@@ -75,6 +75,7 @@ type Shell struct {
 	paletteIndex int
 	missingPath  string
 	missingOpen  bool
+	legacy       legacyOpenState
 }
 
 func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell {
@@ -141,6 +142,7 @@ func (s *Shell) Draw(c *ui.Context) {
 			} else {
 				s.drawTabs(c)
 			}
+			s.drawLegacyProgress(c)
 			if v, ok := doc.Payload.(*versionPreview); ok {
 				s.drawVersionPreview(c, v)
 				return

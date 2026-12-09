@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"gooffice/internal/core/legacydoc"
 	"gooffice/internal/core/odf"
 	"gooffice/internal/core/ooxml/docx"
 	"gooffice/internal/core/ooxml/pptx"
@@ -57,7 +58,7 @@ func wordTextExtension(format textformat.Format) string {
 
 func writableWordExtension(ext string) bool {
 	switch ext {
-	case ".docx", ".odt", ".rtf", ".txt", ".html", ".htm":
+	case ".docx", ".doc", ".odt", ".rtf", ".txt", ".html", ".htm":
 		return true
 	}
 	return false
@@ -65,6 +66,11 @@ func writableWordExtension(ext string) bool {
 
 func writeWordFile(ctx context.Context, path string, doc *docx.Document, encoding textformat.Encoding, password string) error {
 	switch extension(path) {
+	case ".doc":
+		if password != "" {
+			return openFormatPasswordError
+		}
+		return legacydoc.Save(ctx, path, doc)
 	case ".odt":
 		if password != "" {
 			return openFormatPasswordError
@@ -88,17 +94,24 @@ func loadSheetFile(ctx context.Context, path string) (*sheet.Workbook, error) {
 }
 
 func writeSheetFile(ctx context.Context, path string, book *sheet.Workbook, password string) error {
-	if extension(path) != ".ods" {
+	switch extension(path) {
+	case ".xls":
+		if password != "" {
+			return openFormatPasswordError
+		}
+		return book.SaveBIFF8(ctx, path)
+	case ".ods":
+		if password != "" {
+			return openFormatPasswordError
+		}
+		if err := odf.SaveSheet(ctx, path, book); err != nil {
+			return err
+		}
+		book.MarkSaved()
+		return nil
+	default:
 		return book.SaveWithPassword(ctx, path, password)
 	}
-	if password != "" {
-		return openFormatPasswordError
-	}
-	if err := odf.SaveSheet(ctx, path, book); err != nil {
-		return err
-	}
-	book.MarkSaved()
-	return nil
 }
 
 func loadPresentationFile(ctx context.Context, path string) (*pptx.Presentation, error) {

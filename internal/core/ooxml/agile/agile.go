@@ -21,12 +21,12 @@ import (
 	"path/filepath"
 	"unicode/utf16"
 
-	cfb "github.com/abemedia/go-cfb"
+	"gooffice/internal/core/cfb"
 )
 
 var ErrPassword = errors.New("需要正确的打开密码")
 
-var signature = []byte{0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1}
+var signature = []byte(cfb.Signature)
 
 const (
 	encryptionNS = "http://schemas.microsoft.com/office/2006/encryption"
@@ -179,21 +179,7 @@ func writeContainer(ctx context.Context, path string, info, pack []byte) error {
 			return err
 		}
 	}
-	w := cfb.NewWriterV3(f)
-	for _, entry := range []struct {
-		name string
-		data []byte
-	}{{"EncryptionInfo", info}, {"EncryptedPackage", pack}} {
-		stream, err := w.CreateStream(entry.name)
-		if err != nil {
-			return err
-		}
-		_, err = stream.Write(entry.data)
-		if err := errors.Join(err, stream.Close()); err != nil {
-			return err
-		}
-	}
-	if err := w.Close(); err != nil {
+	if err := cfb.Write(f, 512, map[string][]byte{"EncryptionInfo": info, "EncryptedPackage": pack}); err != nil {
 		return err
 	}
 	if err := f.Sync(); err != nil {
@@ -212,7 +198,7 @@ func Decrypt(container []byte, password string) ([]byte, error) {
 	if password == "" {
 		return nil, ErrPassword
 	}
-	storage, err := cfb.NewReader(bytes.NewReader(container))
+	storage, err := cfb.Open(bytes.NewReader(container), int64(len(container)))
 	if err != nil {
 		return nil, err
 	}
@@ -304,15 +290,15 @@ func decryptPackage(spec descriptor, secret, pack []byte) ([]byte, error) {
 	return out[:int(size)], nil
 }
 
-func readStream(r *cfb.Reader, name string, maxSize int64) ([]byte, error) {
-	stream, err := r.OpenStream(name)
+func readStream(r *cfb.File, name string, maxSize int64) ([]byte, error) {
+	stream, err := r.Stream(name)
 	if err != nil {
 		return nil, err
 	}
-	if int64(stream.Size) < 0 || int64(stream.Size) > maxSize {
+	if stream.Size() > maxSize {
 		return nil, errors.New("Office 加密数据大小无效")
 	}
-	return io.ReadAll(stream.Open())
+	return io.ReadAll(stream)
 }
 
 func (p *parameters) validate() error {

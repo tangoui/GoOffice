@@ -78,6 +78,15 @@ func OpenWithPassword(ctx context.Context, path, password string) (*Workbook, er
 	if strings.EqualFold(filepath.Ext(path), ".csv") {
 		return OpenCSV(ctx, path)
 	}
+	return openXLSX(ctx, path, password)
+}
+
+// OpenXLSX loads an OOXML workbook regardless of its filename extension.
+func OpenXLSX(ctx context.Context, path string) (*Workbook, error) {
+	return openXLSX(ctx, path, "")
+}
+
+func openXLSX(ctx context.Context, path, password string) (*Workbook, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}

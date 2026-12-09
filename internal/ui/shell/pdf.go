@@ -20,6 +20,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/kind"
 	"gooffice/internal/core/ofd"
 	"gooffice/internal/core/pdf/cache"
 	"gooffice/internal/core/pdf/engine"
@@ -182,7 +183,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 				widget.Toast("打开失败：" + err.Error())
 				return
 			}
-			doc, err := s.ws.Open(path)
+			doc, err := s.ws.OpenAs(path, kind.PDF)
 			if err != nil {
 				s.pdf.sessions.Delete(view.Session)
 				_ = view.Session.Close()
