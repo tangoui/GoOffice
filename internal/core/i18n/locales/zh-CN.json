@@ -1,0 +1,9 @@
+{
+  "format.date": "2006/1/2",
+  "home.fileCount": {"other": "{number} 个文件"},
+  "settings.title": "设置",
+  "settings.done": "完成",
+  "settings.language.label": "语言",
+  "settings.language.system": "跟随系统",
+  "settings.saveError": "无法保存设置：{error}"
+}

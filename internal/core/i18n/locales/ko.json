@@ -1,0 +1,9 @@
+{
+  "format.date": "2006. 1. 2.",
+  "home.fileCount": {"other": "파일 {number}개"},
+  "settings.title": "설정",
+  "settings.done": "완료",
+  "settings.language.label": "언어",
+  "settings.language.system": "시스템 언어",
+  "settings.saveError": "설정을 저장할 수 없습니다: {error}"
+}

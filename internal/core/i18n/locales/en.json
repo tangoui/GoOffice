@@ -1,0 +1,9 @@
+{
+  "format.date": "1/2/2006",
+  "home.fileCount": {"one": "{number} file", "other": "{number} files"},
+  "settings.title": "Settings",
+  "settings.done": "Done",
+  "settings.language.label": "Language",
+  "settings.language.system": "System language",
+  "settings.saveError": "Couldn't save settings: {error}"
+}

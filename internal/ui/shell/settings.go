@@ -7,11 +7,44 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
+	"gooffice/internal/core/i18n"
 	"gooffice/internal/ui/keys"
 	"gooffice/internal/ui/widget"
 )
 
 var settingSections = [][2]string{{"常规", "gear"}, {"外观", "moon"}, {"保存与备份", "save"}, {"编辑", "text"}, {"快捷键", "cmd"}, {"关于", "info"}}
+
+var languageOptions = []ui.Option{
+	{Value: "zh-CN", Label: "简体中文"},
+	{Value: "zh-TW", Label: "繁體中文"},
+	{Value: "en", Label: "English"},
+	{Value: "ja", Label: "日本語"},
+	{Value: "ko", Label: "한국어"},
+}
+
+func (s *Shell) drawLanguageSetting(c *ui.Context) {
+	name := i18n.T("settings.language.label")
+	s.settingRow(c, name, "", func() {
+		settings := s.st.Settings()
+		options := append([]ui.Option{{Value: "system", Label: i18n.T("settings.language.system")}}, languageOptions...)
+		value := settings.Locale
+		if value == "" {
+			value = "system"
+		}
+		if !ui.Select(c, &value, options).Width(180).A11yLabel(name).Changed() {
+			return
+		}
+		if value == "system" {
+			value = ""
+		}
+		i18n.SetLocale(value)
+		settings.Locale = value
+		if err := s.st.SaveSettings(settings); err != nil {
+			widget.Toast(i18n.T("settings.saveError", "error", err))
+		}
+		c.Invalidate()
+	})
+}
 
 func (s *Shell) openSettings(tab int) {
 	s.settingsOpen, s.settingsTab = true, tab
@@ -53,7 +86,7 @@ func (s *Shell) changeChrome(name string) {
 
 func (s *Shell) drawSettings(c *ui.Context) {
 	p := s.palette()
-	widget.Dialog(c, &widget.DialogSpec{Title: "设置", Width: 680, OK: "完成", NoCancel: true, Centered: true, Body: func(c *ui.Context, _ int) {
+	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("settings.title"), Width: 680, OK: i18n.T("settings.done"), NoCancel: true, Centered: true, Body: func(c *ui.Context, _ int) {
 		ui.Row(c, func() {
 			ui.Column(c, func() {
 				for i, section := range settingSections {
@@ -91,7 +124,7 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 	case 0:
 		s.stagedSetting(c, "启动时打开", "", "首页", "M5")
 		s.stagedSetting(c, "默认保存格式", "选 Office 格式，别人用 Word、Excel 都能打开", "Office 格式（.docx / .xlsx / .pptx）", "M5")
-		s.stagedSetting(c, "语言", "", "简体中文", "M5")
+		s.drawLanguageSetting(c)
 		s.stagedSetting(c, "默认打开 PDF", "把本应用设为 PDF 的默认打开方式", "设为默认", "M5")
 	case 1:
 		s.settingRow(c, "主题", "", func() {
