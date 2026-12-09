@@ -33,6 +33,9 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 				{Label: "导出为图片", Stage: stage},
 				{Label: "导出为 Markdown（给 AI）", Stage: "M1"},
 			}
+			if s.xlsReady() || s.activePPT() != nil {
+				items[0].Run, items[0].Stage = s.exportOfficePDF, ""
+			}
 			if doc.Kind == kind.PPT {
 				items = append(items, s.pptVideoMenu())
 			}
@@ -67,7 +70,7 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 		items[5].Run = func() { s.saveActiveDocument(true) }
 		items[6].Sub = func() []widget.MenuItem {
 			return []widget.MenuItem{
-				{Label: "导出为 PDF", Run: s.exportWordPDF},
+				{Label: "导出为 PDF", Run: s.exportOfficePDF},
 				{Label: "导出为 Markdown（给 AI）", Run: s.openAI},
 			}
 		}
@@ -81,6 +84,15 @@ func (s *Shell) fileMenuItems() []widget.MenuItem {
 			items[index].Run = func() { _ = s.reg.Run(action) }
 		}
 	}
+	if s.wordReady() || s.xlsReady() || s.activePPT() != nil {
+		items[6].Stage = ""
+	}
+	if s.activePPT() != nil {
+		items[4].Stage, items[5].Stage = "", ""
+		items[4].Run = func() { s.saveActiveDocument(false) }
+		items[5].Run = func() { s.saveActiveDocument(true) }
+	}
+
 	return items
 }
 

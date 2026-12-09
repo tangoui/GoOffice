@@ -130,11 +130,13 @@ func (s *Shell) saveXLS(x *xlsDocument, saveAs, closeAfter bool) bool {
 			return false
 		}
 		switch strings.ToLower(filepath.Ext(path)) {
+		case ".pdf":
+			return saveAs && !closeAfter && s.saveOfficePDFPath(path)
 		case "":
 			path += ".xlsx"
 		case ".xlsx", ".csv":
 		default:
-			widget.Toast("请选择 .xlsx 或 .csv 文件")
+			widget.Toast("请选择 .xlsx、.csv 或 .pdf 文件")
 			return false
 		}
 		if open := s.ws.FindPath(path); open != nil && open != x.doc {

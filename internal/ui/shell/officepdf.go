@@ -1,0 +1,212 @@
+package shell
+
+import (
+	"context"
+	"errors"
+	"io"
+	"path/filepath"
+	"strings"
+
+	"gooffice/internal/core/ooxml/pptx"
+	"gooffice/internal/core/pdf/atomicfile"
+	"gooffice/internal/core/pdf/engine"
+	"gooffice/internal/ui/layout"
+	"gooffice/internal/ui/widget"
+)
+
+func (s *Shell) exportOfficePDF() {
+	if s.pdf.output == nil {
+		return
+	}
+	name := s.ws.Active().Title
+	name = strings.TrimSuffix(name, filepath.Ext(name)) + ".pdf"
+	path, err := s.pdf.output("导出为 PDF", name, false)
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	if filepath.Ext(path) == "" {
+		path += ".pdf"
+	}
+	s.saveOfficePDFPath(path)
+}
+
+func (s *Shell) saveOfficePDFPath(path string) bool {
+	if s.ws.FindPath(path) != nil {
+		widget.Toast("该文件已在其他标签中打开")
+		return false
+	}
+	if _, err := s.writeOfficePDF(context.Background(), path); err != nil {
+		widget.Toast("导出失败：" + err.Error())
+		return false
+	}
+	widget.Toast("已导出 PDF")
+	return true
+}
+
+func (s *Shell) writeOfficePDF(ctx context.Context, path string) (int, error) {
+	var bitmap []byte
+	var err error
+	layers := make(map[int][]engine.TextOverlay)
+	count := 0
+	switch {
+	case s.wordReady():
+		v := s.activeDocument()
+		pages := v.editor.Layout.Pages
+		count = len(pages)
+		order := make([]int, count)
+		for i, page := range pages {
+			order[i] = i + 1
+			for _, section := range [][]layout.Box{page.Header, page.Body, page.Footnotes, page.Footer} {
+				layers[i] = append(layers[i], wordPDFText(section)...)
+			}
+		}
+		bitmap, err = buildWordPrintPDF(ctx, wordPrintFrames(v, order, false), false)
+	case s.xlsReady():
+		v := s.activeXLS()
+		if !v.commitBeforeSave() {
+			return 0, errors.New("请完成当前单元格编辑")
+		}
+		previous := v.printView
+		v.printView = xlsPrintView{rangeMode: xlsPrintBook, scaling: xlsNoFit, paper: xlsA4}
+		v.refreshPrint()
+		pages := v.printView.pages
+		v.printView = previous
+		count = len(pages)
+		for i, page := range pages {
+			layers[i] = sheetPDFText(page)
+		}
+		bitmap, err = makeXLSPrintPDF(pages, true, false, false)
+	case s.activePPT() != nil:
+		v := s.activePPT()
+		frames := pptHandouts(v, 1, false)
+		count = len(frames)
+		p := 0
+		for _, slide := range v.p.Slides {
+			if slide.Hidden {
+				continue
+			}
+			layers[p] = slidePDFText(slide.Shapes, 30, 30)
+			p++
+		}
+		bitmap, err = buildWordPrintPDF(ctx, frames, false)
+	default:
+		return 0, errors.New("当前文档无法导出为 PDF")
+	}
+	if err != nil {
+		return 0, err
+	}
+	eng, err := sharedPDFEngine()
+	if err != nil {
+		return 0, err
+	}
+	doc, err := eng.OpenBytes(ctx, bitmap, "")
+	if err != nil {
+		return 0, err
+	}
+	defer doc.Close()
+	for i := range layers {
+		// System print maps image pixels to PDF dimensions.
+		w, h := doc.PageSize(i)
+		if s.xlsReady() {
+			page := layers[i]
+			for j := range page {
+				r := &page[j].Bounds
+				r.Min.X, r.Max.X = min(w-1, r.Min.X), min(w, r.Max.X)
+				r.Min.Y, r.Max.Y = min(h-1, r.Min.Y), min(h, r.Max.Y)
+			}
+		}
+	}
+	data, err := engine.AddTextLayer(ctx, doc, layers)
+	if err != nil {
+		return 0, err
+	}
+	if err := atomicfile.Write(ctx, path, func(w io.Writer) error {
+		_, err := w.Write(data)
+		return err
+	}); err != nil {
+		return 0, err
+	}
+	return count, nil
+}
+
+func wordPDFText(boxes []layout.Box) []engine.TextOverlay {
+	var lines []engine.TextOverlay
+	for _, b := range boxes {
+		switch b := b.(type) {
+		case layout.ParaBox:
+			var text strings.Builder
+			for _, r := range b.Runs {
+				text.WriteString(r.Text)
+			}
+			runes := []rune(text.String())
+			for _, l := range b.Lines {
+				start, end := min(l.Start, len(runes)), min(l.End, len(runes))
+				if end > start {
+					lines = append(lines, pdfOverlay(string(runes[start:end]), b.X+l.X, b.Y+l.Y, l.Width, l.Height))
+				}
+			}
+		case layout.TableBox:
+			for _, cell := range b.Cells {
+				lines = append(lines, wordPDFText(cell.Content)...)
+			}
+		case layout.TextBoxBox:
+			lines = append(lines, wordPDFText(b.Content)...)
+		}
+	}
+	return lines
+}
+
+func sheetPDFText(p xlsPrintPage) []engine.TextOverlay {
+	var lines []engine.TextOverlay
+	y := p.margin
+	for _, row := range p.rows {
+		x := p.margin
+		for _, col := range p.columns {
+			c := p.ws.Cell(row.index, col.index)
+			var format string
+			if p.book != nil {
+				format = p.book.Style(c.StyleID).NumFmt
+			}
+			if text := xlsDisplay(c.Value, format); text != "" {
+				lines = append(lines, pdfOverlay(text, float64(x+2), float64(y+1), float64(col.size*p.scale-4), float64(row.size*p.scale-2)))
+			}
+			x += col.size * p.scale
+		}
+		y += row.size * p.scale
+	}
+	return lines
+}
+
+func slidePDFText(shapes []pptx.Shape, x, y float64) []engine.TextOverlay {
+	var lines []engine.TextOverlay
+	for _, shape := range shapes {
+		switch shape := shape.(type) {
+		case *pptx.SpShape:
+			if shape.Text == nil {
+				continue
+			}
+			for _, p := range shape.Text.Paras {
+				var t strings.Builder
+				for _, r := range p.Runs {
+					t.WriteString(r.Text)
+				}
+				if t.Len() != 0 {
+					lines = append(lines, pdfOverlay(t.String(), x, y, min(510, float64(t.Len())*6), 10))
+					y += 12
+				}
+			}
+		case *pptx.Group:
+			nested := slidePDFText(shape.Shapes, x, y)
+			lines = append(lines, nested...)
+			y += float64(len(nested)) * 12
+		}
+	}
+	return lines
+}
+
+func pdfOverlay(text string, x, y, w, h float64) engine.TextOverlay {
+	return engine.TextOverlay{Text: text, Bounds: engine.Rect{
+		Min: engine.Point{X: x, Y: y}, Max: engine.Point{X: x + max(1, w), Y: y + max(1, h)},
+	}}
+}

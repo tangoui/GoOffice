@@ -100,6 +100,13 @@ type Annot struct {
 	Comment                    string
 	ReplyTo                    string // Existing annotation ID when creating a reply.
 	ReplyCount                 int    // Number of direct replies when reading the parent.
+	Replies                    []AnnotReply
+	Resolved                   bool
 	Image                      []byte
 	Modified                   time.Time
+}
+
+type AnnotReply struct {
+	ID, Author, Text string
+	Modified         time.Time
 }
