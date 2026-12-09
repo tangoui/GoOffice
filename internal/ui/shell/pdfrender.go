@@ -29,26 +29,44 @@ type pdfRenderQueue struct {
 }
 
 func (q *pdfRenderQueue) request(delay time.Duration, pages []int, render func(context.Context, int)) {
+	q.requestWithPrefetch(delay, pages, len(pages), render)
+}
+
+// A superseded render can only yield between PDFium calls. Let the visible
+// pages start first and hold off on speculative calls during an active zoom.
+func (q *pdfRenderQueue) requestWithPrefetch(delay time.Duration, pages []int, visible int, render func(context.Context, int)) {
 	q.stop()
 	ctx, cancel := context.WithCancel(context.Background())
 	q.cancel = cancel
 	go func() {
-		timer := time.NewTimer(delay)
-		defer timer.Stop()
-		select {
-		case <-ctx.Done():
-			return
-		case <-timer.C:
-		}
-		q.serial.Lock()
-		defer q.serial.Unlock()
-		for _, page := range pages {
-			if ctx.Err() != nil {
-				break
+		run := func(batch []int) {
+			q.serial.Lock()
+			defer q.serial.Unlock()
+			for _, page := range batch {
+				if ctx.Err() != nil {
+					return
+				}
+				render(ctx, page)
 			}
-			render(ctx, page)
+		}
+		if waitForPDFRender(ctx, delay) {
+			run(pages[:visible])
+		}
+		if visible < len(pages) && waitForPDFRender(ctx, 200*time.Millisecond) {
+			run(pages[visible:])
 		}
 	}()
+}
+
+func waitForPDFRender(ctx context.Context, delay time.Duration) bool {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return ctx.Err() == nil
+	}
 }
 
 func (q *pdfRenderQueue) stop() {
@@ -91,25 +109,30 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 	}
 	d.renderer.lastKeys = keys
 	d.renderer.zoom = d.Zoom
-	var missing []int
+	visible := d.Layout.Visible(d.ScrollY, d.ViewportH, 0)
+	var missing, prefetch []int
 	for i, key := range keys {
 		if _, ok := s.pdf.images.Get(key); ok {
 			d.renderer.previous[key.Page] = key
 		} else {
 			if key.Page == d.Current {
 				missing = append([]int{i}, missing...)
-			} else {
+			} else if slices.Contains(visible, key.Page) {
 				missing = append(missing, i)
+			} else {
+				prefetch = append(prefetch, i)
 			}
 		}
 	}
+	n := len(missing)
+	missing = append(missing, prefetch...)
 	if len(missing) == 0 {
 		d.renderer.queue.stop()
 		return
 	}
 	post, images, observe := s.pdf.post, s.pdf.images, s.pdf.observe
 	dequeued := sync.OnceFunc(perftrace.Start(perftrace.WithObserver(context.Background(), observe), "pdf.queue_wait"))
-	d.renderer.queue.request(delay, missing, func(ctx context.Context, i int) {
+	d.renderer.queue.requestWithPrefetch(delay, missing, n, func(ctx context.Context, i int) {
 		key := keys[i]
 		ctx = perftrace.WithObserver(ctx, observe)
 		dequeued()

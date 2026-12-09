@@ -174,7 +174,9 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 		}
 		c.Invalidate()
 	}
-	s.queuePPTThumbnails(v)
+	_, offset := scroll.Offset()
+	first, end := pptThumbWindow(offset, float64(max(scroll.Rect().H, c.Size().H/2)), float64(thumbH+10), len(v.p.Slides))
+	s.queuePPTThumbnailsIn(v, first, end)
 }
 
 func (v *pptDocument) duplicateSlide() bool {
@@ -233,12 +235,22 @@ func (s *Shell) pptThumbMenu(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 }
 
 func (s *Shell) queuePPTThumbnails(v *pptDocument) {
+	s.queuePPTThumbnailsIn(v, 0, len(v.p.Slides))
+}
+
+func pptThumbWindow(offset, height, stride float64, count int) (first, end int) {
+	return max(0, min(count, int((offset-12)/stride)-1)),
+		min(count, int(math.Ceil((offset+height)/stride))+2)
+}
+
+func (s *Shell) queuePPTThumbnailsIn(v *pptDocument, first, end int) {
 	if len(v.pending) > 0 {
 		return
 	}
 	post := s.pdf.post
 	var indices []int
-	for i, slide := range v.p.Slides {
+	for i := first; i < end; i++ {
+		slide := v.p.Slides[i]
 		if v.thumbs[slide] == nil {
 			indices = append(indices, i)
 		}
@@ -271,8 +283,9 @@ func (s *Shell) queuePPTThumbnails(v *pptDocument) {
 		jobs = append(jobs, job{slide, copySlide, v.versions[slide], slidepaint.ReadMedia(v.p, slide)})
 	}
 	go func() {
+		var thumbnails slidepaint.ThumbnailRenderer
 		for _, job := range jobs {
-			img := slidepaint.Thumbnail(&job.slide, &presentation, 176, 99, slidepaint.Opt{Media: job.assets})
+			img := thumbnails.Draw(&job.slide, &presentation, 176, 99, slidepaint.Opt{Media: job.assets})
 			post(func() {
 				delete(v.pending, job.target)
 				if v.versions[job.target] == job.generation && slices.Contains(v.p.Slides, job.target) {

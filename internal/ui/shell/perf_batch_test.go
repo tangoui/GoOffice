@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"runtime/pprof"
 	"slices"
 	"strings"
 	"sync"
@@ -123,7 +124,7 @@ func TestPerfBatch(t *testing.T) {
 		for i, sample := range samples {
 			name := ext + "/" + cases[i]
 			t.Run(name, func(t *testing.T) {
-				session := perfRun{t: t, name: name, rows: &rows}
+				session := perfRun{t: t, name: name, output: out, rows: &rows}
 				t.Cleanup(session.close)
 				session.measure(sample)
 			})
@@ -134,6 +135,7 @@ func TestPerfBatch(t *testing.T) {
 type perfRun struct {
 	t          *testing.T
 	name       string
+	output     string
 	rows       *[]perfmeasure.Row
 	s          *Shell
 	driver     *ui.Driver
@@ -207,10 +209,29 @@ func (p *perfRun) measure(sample perfSample) {
 	}
 	*p.rows = append(*p.rows, perfmeasure.Row{Case: p.name, Metric: "open.process_memory", MemoryMiB: current.MiB(), Detail: current.MemoryMetric + " after GC, shared process"})
 	p.memory("open")
+	if *perfProbe && (p.s.activePDF() != nil || p.s.activeXLS() != nil) {
+		p.writeHeap()
+	}
 	p.interactions()
 	p.memory("post_interaction")
 	p.addPhases("interaction")
 	p.close()
+}
+
+func (p *perfRun) writeHeap() {
+	if err := os.MkdirAll(p.output, 0755); err != nil {
+		p.t.Fatal(err)
+	}
+	name := strings.ReplaceAll(p.name, "/", "-") + "-open.heap"
+	f, err := os.Create(filepath.Join(p.output, name))
+	if err != nil {
+		p.t.Fatal(err)
+	}
+	err = pprof.WriteHeapProfile(f)
+	closeErr := f.Close()
+	if err != nil || closeErr != nil {
+		p.t.Fatalf("write heap profile: %v, close: %v", err, closeErr)
+	}
 }
 
 func (p *perfRun) memory(group string) {
@@ -379,12 +400,20 @@ func (p *perfRun) interactions() {
 func (p *perfRun) replay() {
 	list := *p.driver.Runner().List()
 	size, scale := p.driver.Runner().FrameMetrics()
-	for _, metric := range []string{"full", "without_images", "without_shadows", "without_text"} {
+	metrics := []string{"full", "without_images", "without_shadows", "without_text"}
+	if p.s.activePPT() != nil {
+		metrics = append(metrics, "without_stage_images", "without_thumbnail_images")
+	}
+	for _, metric := range metrics {
 		frame := paint.List{Ops: make([]paint.Op, 0, len(list.Ops))}
 		for _, op := range list.Ops {
-			switch op.(type) {
+			switch op := op.(type) {
 			case paint.Image:
-				if metric == "without_images" {
+				// The 1400 px stress viewport has a 150 px thumbnail strip
+				// and a large stage picture. This probe is for that fixture.
+				large := op.Rect.W > 200
+				if metric == "without_images" || metric == "without_stage_images" && large ||
+					metric == "without_thumbnail_images" && !large {
 					continue
 				}
 			case paint.ShadowRect:

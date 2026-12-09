@@ -116,7 +116,7 @@ func openXLSX(ctx context.Context, path, password string) (*Workbook, error) {
 		return nil, err
 	}
 	book := &Workbook{file: file}
-	if err := book.readPackage(ctx, z); err != nil {
+	if err := book.readPackage(ctx, z, true); err != nil {
 		_ = book.Close()
 		return nil, err
 	}
