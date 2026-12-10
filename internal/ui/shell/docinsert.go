@@ -317,6 +317,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 				})
 			})
 		}
+		add(i18n.T("doc.dropdown.moreColumns"), func() { s.openWordPageExtras(v, "columns") })
 	case i18n.T("ribbon.toolbar.tableOfContents"):
 		add(i18n.T("doc.dropdown.insertTOC"), func() { e.InsertTOC(3) })
 		add(i18n.T("doc.dropdown.removeTOC"), e.RemoveTOC)

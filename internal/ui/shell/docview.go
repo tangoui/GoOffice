@@ -343,6 +343,7 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 		items = append(items, widget.MenuItem{Label: label, Run: func() { s.changeWordPage(v, apply); c.Invalidate() }})
 	}
 	tab := 0
+	settings := "word.view.customSettings"
 	switch title {
 	case i18n.T("ribbon.toolbar.watermark"):
 		s.wordWatermarkMenu(c, v, bounds)
@@ -351,6 +352,7 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 		s.wordBackgroundMenu(c, v, bounds)
 		return true
 	case i18n.T("ribbon.toolbar.margins"):
+		settings = "doc.dropdown.customMargins"
 		for _, margin := range []struct {
 			label                string
 			vertical, horizontal float64
@@ -365,6 +367,7 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 		add(i18n.T("word.view.landscape"), func(sec *docx.Section) { sec.Landscape = true })
 	case i18n.T("ribbon.toolbar.size2"):
 		tab = 1
+		settings = "doc.dropdown.morePaperSizes"
 		for _, paper := range wordPapers() {
 			add(paper.name, func(sec *docx.Section) {
 				sec.PageWTwips, sec.PageHTwips = int(math.Round(paper.w*twipsPerCM)), int(math.Round(paper.h*twipsPerCM))
@@ -373,7 +376,7 @@ func (s *Shell) wordPageMenu(c *ui.Context, bounds geom.Rect, title string) bool
 	default:
 		return false
 	}
-	items = append(items, widget.MenuItem{Label: i18n.T("word.view.customSettings"), Run: func() { s.openWordPageSettings(v, tab); c.Invalidate() }})
+	items = append(items, widget.MenuItem{Separator: true}, widget.MenuItem{Label: i18n.T(settings), Run: func() { s.openWordPageSettings(v, tab); c.Invalidate() }})
 	widget.OpenMenu(c, title, items, geom.Pt(bounds.X, bounds.Y+bounds.H+3))
 	return true
 }

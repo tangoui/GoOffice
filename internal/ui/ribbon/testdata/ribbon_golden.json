@@ -2779,6 +2779,20 @@
         },
         {
           "k": "b",
+          "l": "空白页",
+          "i": "page1",
+          "a": "d:blank-page",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "目录",
+          "i": "toc",
+          "a": "d:toc",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "分隔符",
           "i": "pagebreak",
           "a": "d:pagebreak",
@@ -2804,6 +2818,13 @@
           "l": "页码",
           "i": "pagenum",
           "a": "d:num",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "a": "d:page-settings-menu",
           "dd": 1
         }
       ],

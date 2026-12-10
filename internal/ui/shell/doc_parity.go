@@ -58,6 +58,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:home-translate", "m6d.translation", false},
 		{"d:blank-page", "doc.parity.blankPage", true},
 		{"d:quick-parts", "doc.dropdown.quickParts", true},
+		{"d:page-settings-menu", "shell.commands.settings", true},
 		{"d:cover-page", "doc.parity.coverPage", true},
 		{"d:bookmark", "doc.parity.bookmark", false},
 		{"d:icon", "doc.parity.icons", true},
@@ -278,6 +279,13 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:paragraph-menu", "d:home-arrange", "d:home-settings":
 		widget.OpenMenu(c, item.Label, s.wordHomeMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:page-settings-menu":
+		v := s.activeDocument()
+		widget.OpenMenu(c, item.Label, []widget.MenuItem{
+			{Label: i18n.T("word.view.pageSetup"), Run: func() { s.openWordPageSettings(v, 0); c.Invalidate() }},
+			{Label: i18n.T("ribbon.toolbar.paragraph"), Run: func() { s.wordFormatCommand("d:para", ""); c.Invalidate() }},
+		}, geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))

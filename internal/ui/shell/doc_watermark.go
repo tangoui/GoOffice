@@ -20,6 +20,10 @@ type wordWatermark struct {
 }
 
 func (s *Shell) wordWatermarkMenu(c *ui.Context, v *wordDocument, bounds geom.Rect) {
+	widget.OpenMenu(c, i18n.T("ribbon.toolbar.watermark"), s.wordWatermarkMenuItems(v), geom.Pt(bounds.X, bounds.Bottom()+3))
+}
+
+func (s *Shell) wordWatermarkMenuItems(v *wordDocument) []widget.MenuItem {
 	current := v.editor.Document.Watermark(v.editor.SectionIndex(), -1)
 	items := []widget.MenuItem{{Label: i18n.T("word.watermark.presetWatermarks"), Disabled: true}}
 	for _, text := range []string{i18n.T("word.watermark.confidential"), i18n.T("word.watermark.doNotCopy"), i18n.T("word.watermark.draft"), i18n.T("word.watermark.sample"), i18n.T("word.watermark.internalUseOnly")} {
@@ -28,7 +32,7 @@ func (s *Shell) wordWatermarkMenu(c *ui.Context, v *wordDocument, bounds geom.Re
 		}})
 	}
 	items = append(items, widget.MenuItem{Separator: true},
-		widget.MenuItem{Label: i18n.T("word.watermark.customWatermark"), Run: func() {
+		widget.MenuItem{Label: i18n.T("doc.dropdown.insertWatermark"), Run: func() {
 			text := current.Text
 			if text == "" {
 				text = i18n.T("word.watermark.internalUseOnlyDoNotDistribute")
@@ -36,7 +40,7 @@ func (s *Shell) wordWatermarkMenu(c *ui.Context, v *wordDocument, bounds geom.Re
 			v.watermark = wordWatermark{open: true, text: text, color: "1F2328", orientation: i18n.T("ribbon.toolbar.italic"), scope: i18n.T("word.watermark.entireDocument")}
 		}},
 		widget.MenuItem{Label: i18n.T("word.watermark.removeWatermark"), Icon: "trash", Run: func() { s.applyWordWatermark(v, -1, docx.Watermark{}) }})
-	widget.OpenMenu(c, i18n.T("ribbon.toolbar.watermark"), items, geom.Pt(bounds.X, bounds.Bottom()+3))
+	return items
 }
 
 func (s *Shell) applyWordWatermark(v *wordDocument, block int, value docx.Watermark) bool {

@@ -60,6 +60,7 @@ type wordDocument struct {
 	mode              wordViewMode
 	folded            map[string]bool
 	pageSetup         wordPageSettings
+	pageExtras        wordPageExtras
 	selectionOpen     bool
 	parityDialog      string
 	wordViewFlags     wordViewFlags
@@ -269,6 +270,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordArtDialog(c, view)
 		s.drawWordProcessDialog(c, view)
 		s.drawWordBorder(c, view)
+		s.drawWordPageExtras(c, view)
 		s.drawWordSelectionPane(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)

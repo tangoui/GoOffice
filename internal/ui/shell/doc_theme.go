@@ -22,7 +22,7 @@ func (s *Shell) wordThemeMenu(c *ui.Context) []widget.MenuItem {
 	if theme := v.editor.Document.SmartArtTheme(); theme != nil {
 		active = theme.Name
 	}
-	items := make([]widget.MenuItem, 0, len(presets))
+	items := make([]widget.MenuItem, 0, len(presets)+3)
 	for _, entry := range presets {
 		swatch := wordColor(entry.preset.Accents[0], s.accent())
 		items = append(items, widget.MenuItem{Label: i18n.T(entry.key), Checked: active == entry.preset.Name, Swatch: &swatch, Run: func() {
@@ -31,5 +31,31 @@ func (s *Shell) wordThemeMenu(c *ui.Context) []widget.MenuItem {
 			c.Invalidate()
 		}})
 	}
-	return items
+	schemes := func(fonts bool) []widget.MenuItem {
+		result := make([]widget.MenuItem, 0, len(presets))
+		for _, entry := range presets {
+			item := widget.MenuItem{Label: i18n.T(entry.key), Run: func() {
+				if err := v.editor.ApplyThemeScheme(entry.preset, fonts); err != nil {
+					s.pdfDialogError(err)
+					return
+				}
+				s.wordChanged(v)
+				c.Invalidate()
+			}}
+			if fonts {
+				item.Label = entry.preset.Major
+				if entry.preset.Minor != entry.preset.Major {
+					item.Label += " / " + entry.preset.Minor
+				}
+			} else {
+				swatch := wordColor(entry.preset.Accents[0], s.accent())
+				item.Swatch = &swatch
+			}
+			result = append(result, item)
+		}
+		return result
+	}
+	return append(items, widget.MenuItem{Separator: true},
+		widget.MenuItem{Label: i18n.T("doc.dropdown.themeColors"), Sub: func() []widget.MenuItem { return schemes(false) }},
+		widget.MenuItem{Label: i18n.T("doc.dropdown.themeFonts"), Sub: func() []widget.MenuItem { return schemes(true) }})
 }
