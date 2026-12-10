@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.insertTOC": "Insert Table of Contents",
+  "doc.dropdown.removeTOC": "Remove Table of Contents",
+  "doc.dropdown.noteSettings": "Footnote and Endnote Settings",
+  "doc.dropdown.noteType": "Note Type",
+  "doc.dropdown.footnote": "Footnote",
+  "doc.dropdown.endnote": "Endnote",
+  "doc.dropdown.startNumber": "Start At",
   "doc.parity.sideBySide": "View Side by Side",
   "doc.parity.syncScrolling": "Synchronous Scrolling",
   "doc.parity.resetCompare": "Reset Position",

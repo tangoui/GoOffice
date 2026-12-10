@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.insertTOC": "目次の挿入",
+  "doc.dropdown.removeTOC": "目次の削除",
+  "doc.dropdown.noteSettings": "脚注と文末脚注の設定",
+  "doc.dropdown.noteType": "注の種類",
+  "doc.dropdown.footnote": "脚注",
+  "doc.dropdown.endnote": "文末脚注",
+  "doc.dropdown.startNumber": "開始番号",
   "doc.parity.sideBySide": "並べて比較",
   "doc.parity.syncScrolling": "同時にスクロール",
   "doc.parity.resetCompare": "位置をリセット",

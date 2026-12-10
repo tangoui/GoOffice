@@ -194,6 +194,20 @@ func (e *Editor) InsertNote(endnote bool, text string) int {
 	return id
 }
 
+func (e *Editor) SetNoteNumbering(endnote bool, options docx.NoteNumbering) {
+	before := e.Document.NoteNumbering(endnote)
+	if before == options {
+		return
+	}
+	e.apply([]action{{changed: []int{0}, apply: func(undo bool) {
+		value := options
+		if undo {
+			value = before
+		}
+		e.Document.SetNoteNumbering(endnote, value)
+	}}}, e.Selection, timeZero)
+}
+
 func (e *Editor) NoteLocation(id int, endnote bool) (page int, anchor Pos, found bool) {
 	for _, ref := range e.paragraphs {
 		offset := 0

@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.insertTOC": "插入目录",
+  "doc.dropdown.removeTOC": "删除目录",
+  "doc.dropdown.noteSettings": "脚注和尾注",
+  "doc.dropdown.noteType": "注释类型",
+  "doc.dropdown.footnote": "脚注",
+  "doc.dropdown.endnote": "尾注",
+  "doc.dropdown.startNumber": "起始编号",
   "doc.parity.sideBySide": "并排比较",
   "doc.parity.syncScrolling": "同步滚动",
   "doc.parity.resetCompare": "重设位置",

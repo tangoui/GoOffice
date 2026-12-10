@@ -28,6 +28,7 @@ import (
 )
 
 type wordInsertState struct {
+	noteSettings                                                               wordNoteSettings
 	iconGallery                                                                bool
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
 	reference                                                                  wordCaption
@@ -87,9 +88,10 @@ func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
 
 var wordInsertCommands = i18n.ByLocale(func() map[string]string {
 	return map[string]string{
-		"d:ref":       i18n.T("ribbon.toolbar.crossReference"),
-		"d:caption":   i18n.T("ribbon.toolbar.caption"),
-		"d:pagebreak": i18n.T("ribbon.toolbar.pageBreak"), "d:table": i18n.T("ribbon.toolbar.table"), "d:img": i18n.T("ribbon.toolbar.pictures"), "d:tb": i18n.T("ribbon.toolbar.textBox"),
+		"d:ref":           i18n.T("ribbon.toolbar.crossReference"),
+		"d:caption":       i18n.T("ribbon.toolbar.caption"),
+		"d:note-settings": i18n.T("doc.dropdown.noteSettings"),
+		"d:pagebreak":     i18n.T("ribbon.toolbar.pageBreak"), "d:table": i18n.T("ribbon.toolbar.table"), "d:img": i18n.T("ribbon.toolbar.pictures"), "d:tb": i18n.T("ribbon.toolbar.textBox"),
 		"d:hdr": i18n.T("ribbon.toolbar.headerFooter"), "d:num": i18n.T("ribbon.toolbar.pageNumber"), "dlg:link": i18n.T("ribbon.toolbar.link"), "d:eq": i18n.T("ribbon.toolbar.equation"),
 		"d:toc": i18n.T("ribbon.toolbar.tableOfContents"), "d:fn": i18n.T("ribbon.toolbar.insertFootnote"), "d:en": i18n.T("ribbon.toolbar.insertEndnote"),
 		"dt:hdr": i18n.T("ribbon.toolbar.headerRow"), "dt:band": i18n.T("ribbon.toolbar.bandedRows"), "dt:above": i18n.T("ribbon.toolbar.insertAbove"), "dt:below": i18n.T("ribbon.toolbar.insertBelow"),
@@ -138,6 +140,9 @@ func (s *Shell) wordInsertCommand(key string) {
 	}
 	e, p := v.editor, &v.insert
 	switch key {
+	case "d:note-settings":
+		p.noteSettings = wordNoteSettings{open: true}
+		p.noteSettings.load(v)
 	case "d:ref":
 		p.reference = wordCaption{open: true}
 		if options := e.Document.Captions(); len(options) > 0 {
@@ -307,6 +312,9 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 			})
 		}
 	case i18n.T("ribbon.toolbar.tableOfContents"):
+		add(i18n.T("doc.dropdown.insertTOC"), func() { e.InsertTOC(3) })
+		add(i18n.T("doc.dropdown.removeTOC"), e.RemoveTOC)
+		items = append(items, widget.MenuItem{Separator: true})
 		add(i18n.T("word.insert.automaticTableOfContents2Levels"), func() { e.InsertTOC(2) })
 		add(i18n.T("word.insert.automaticTableOfContents3Levels"), func() { e.InsertTOC(3) })
 		add(i18n.T("word.insert.updateTable"), e.UpdateTOC)
@@ -384,6 +392,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 }
 
 func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
+	s.drawWordNoteSettings(c, v)
 	s.drawWordCrop(c, v)
 	s.drawWordEquation(c, v)
 	s.drawWordCaption(c, v)

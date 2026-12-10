@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.insertTOC": "插入目錄",
+  "doc.dropdown.removeTOC": "刪除目錄",
+  "doc.dropdown.noteSettings": "註腳與章節附註",
+  "doc.dropdown.noteType": "註解類型",
+  "doc.dropdown.footnote": "註腳",
+  "doc.dropdown.endnote": "章節附註",
+  "doc.dropdown.startNumber": "起始編號",
   "doc.parity.sideBySide": "並排比較",
   "doc.parity.syncScrolling": "同步捲動",
   "doc.parity.resetCompare": "重設位置",

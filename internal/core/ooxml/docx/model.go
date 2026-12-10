@@ -309,10 +309,16 @@ func (n *Numbering) Level(numID, level int) NumberLevel {
 }
 
 type Settings struct {
-	ReadOnly, RestrictionPassword bool
-	TrackChanges                  bool
-	DefaultTabStopTwips           int
-	EvenAndOddHeaders             bool
+	FootnoteNumbering, EndnoteNumbering NoteNumbering
+	ReadOnly, RestrictionPassword       bool
+	TrackChanges                        bool
+	DefaultTabStopTwips                 int
+	EvenAndOddHeaders                   bool
+}
+
+type NoteNumbering struct {
+	Format string
+	Start  int
 }
 
 type Comment struct {

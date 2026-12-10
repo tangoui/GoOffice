@@ -287,7 +287,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				m.notes = append(m.notes, noteMarker{key, offset})
 				style := base
 				style.VertAlign = "superscript"
-				addText(noteLabel(w.notes[key], v.Endnote), style)
+				addText(noteLabel(w.doc, w.notes[key], v.Endnote), style)
 			}
 		}
 	}
@@ -352,12 +352,13 @@ func headingLevel(props docx.ParaProps) int {
 	return 0
 }
 
-func noteLabel(n int, endnote bool) string {
-	n = max(n, 1)
-	if endnote {
-		return formatNumber(n, "lowerRoman")
+func noteLabel(d *docx.Document, n int, endnote bool) string {
+	options := d.NoteNumbering(endnote)
+	n = max(n, 1) + max(options.Start, 1) - 1
+	if options.Format == "" && endnote {
+		options.Format = "lowerRoman"
 	}
-	return strconv.Itoa(n)
+	return formatNumber(n, options.Format)
 }
 
 func fieldWords(instruction string) []string {

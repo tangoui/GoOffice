@@ -170,6 +170,8 @@ func (d *Document) loadRelated(part *partState, kind, id string) {
 		d.settingsPart = part
 		d.initSettingsWriter(part)
 		d.Settings = Settings{TrackChanges: on(root.Child(d.words.word, "trackRevisions"), d.words.word),
+			FootnoteNumbering:   d.readNoteNumbering(root, "footnotePr"),
+			EndnoteNumbering:    d.readNoteNumbering(root, "endnotePr"),
 			DefaultTabStopTwips: root.Child(d.words.word, "defaultTabStop").Int(d.words.word, "val"),
 			EvenAndOddHeaders:   on(root.Child(d.words.word, "evenAndOddHeaders"), d.words.word)}
 		lock := root.Child(d.words.word, "documentProtection")

@@ -134,6 +134,8 @@ func (d *Document) initSettingsWriter(part *partState) {
 			d.attr(&n, "enforcement", "1")
 			root.Children = append(slices.Clone(root.Children), n)
 		}
+		d.writeNoteNumbering(&root, "footnotePr", d.Settings.FootnoteNumbering)
+		d.writeNoteNumbering(&root, "endnotePr", d.Settings.EndnoteNumbering)
 		return root
 	}
 }

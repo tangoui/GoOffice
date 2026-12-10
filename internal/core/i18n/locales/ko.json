@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.insertTOC": "목차 삽입",
+  "doc.dropdown.removeTOC": "목차 제거",
+  "doc.dropdown.noteSettings": "각주 및 미주 설정",
+  "doc.dropdown.noteType": "주 종류",
+  "doc.dropdown.footnote": "각주",
+  "doc.dropdown.endnote": "미주",
+  "doc.dropdown.startNumber": "시작 번호",
   "doc.parity.sideBySide": "나란히 비교",
   "doc.parity.syncScrolling": "동시 스크롤",
   "doc.parity.resetCompare": "위치 다시 설정",

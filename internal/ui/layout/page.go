@@ -75,10 +75,11 @@ type DocLayout struct {
 	sh      Shaper
 	options Options
 	wordContext
-	cache       map[paraKey]paragraphMaterial
-	checkpoints []checkpoint
-	toc         bool
-	themePart   string
+	cache         map[paraKey]paragraphMaterial
+	checkpoints   []checkpoint
+	toc           bool
+	themePart     string
+	noteNumbering [2]docx.NoteNumbering
 }
 
 type paraKey struct {
@@ -143,10 +144,12 @@ func (l *DocLayout) relayout(changed []int, textOnly bool) []int {
 		start--
 	}
 	oldNotes := l.notes
+	previousNumbering := l.noteNumbering
 	previousTheme := l.themePart
 	l.scan()
 	themeChanged := previousTheme != l.themePart
-	if l.toc || themeChanged || !maps.Equal(oldNotes, l.notes) {
+	numberingChanged := previousNumbering != l.noteNumbering
+	if l.toc || themeChanged || numberingChanged || !maps.Equal(oldNotes, l.notes) {
 		start = 0
 	}
 	invalid := map[*docx.Paragraph]bool{}
@@ -162,7 +165,7 @@ func (l *DocLayout) relayout(changed []int, textOnly bool) []int {
 			delete(l.cache, k)
 		}
 	}
-	if themeChanged || !maps.Equal(oldNotes, l.notes) {
+	if themeChanged || numberingChanged || !maps.Equal(oldNotes, l.notes) {
 		clear(l.cache)
 	}
 	first := 0
@@ -217,6 +220,7 @@ func walkParagraphs(blocks []docx.Block, parent []int, visit func(*docx.Paragrap
 }
 
 func (l *DocLayout) scan() {
+	l.noteNumbering = [2]docx.NoteNumbering{l.doc.NoteNumbering(false), l.doc.NoteNumbering(true)}
 	l.themePart = l.doc.ThemePart()
 	l.wordContext = wordContext{
 		doc: l.doc, options: l.options, labels: map[*docx.Paragraph]string{}, notes: map[noteKey]int{},
