@@ -1,11 +1,15 @@
 package shell
 
 import (
+	"context"
 	"fmt"
+	"image"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -13,26 +17,33 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/workspace"
 	"onepage-office/internal/ui/ribbon"
 )
 
 func TestWordDropdownAudit(t *testing.T) {
 	dir := os.Getenv("ONEPAGE_DOC_DROPDOWN_AUDIT")
-	if dir == "" {
-		t.Skip("ONEPAGE_DOC_DROPDOWN_AUDIT is unset")
-	}
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		t.Fatal(err)
-	}
 	menuDir := filepath.Join(dir, "menus")
-	if err := os.MkdirAll(menuDir, 0755); err != nil {
-		t.Fatal(err)
+	tabDir := filepath.Join(dir, "ribbon")
+	if dir != "" {
+		for _, folder := range []string{menuDir, tabDir} {
+			if err := os.MkdirAll(folder, 0755); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	s := newTestShell(t, kind.DOC)
+	s.opener = func(kind.Kind) ([]string, error) { return nil, nil }
+	s.pptWindows.arrangeMode = func(*workspace.Doc, string) {}
+	s.capture.source = func(context.Context, string) (image.Image, error) {
+		return image.NewRGBA(image.Rect(0, 0, 20, 20)), nil
+	}
+	s.capture.excludeSource = s.capture.source
 	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1760, Height: 1100, Accessibility: true})
 	defer d.Runner().Close()
 	d.Settle()
 	v := s.activeDocument()
+	v.review.sources.original = v
 	v.editor.InsertTable(3, 3, false)
 	if !s.insertWordIcon(v, "star") {
 		t.Fatal("could not initialize picture tools")
@@ -47,7 +58,7 @@ func TestWordDropdownAudit(t *testing.T) {
 			v.insert.tablePicker = false
 			d.Key(input.KeyEscape, 0)
 			d.Settle()
-			click(t, d, a11y.RoleTab, i18n.T(tab.Name))
+			clickWordAuditTab(t, d, tab)
 			fmt.Fprintf(&output, "### %s\n", name)
 			trigger, ok := d.A11yFind(a11y.RoleButton, name)
 			if !ok {
@@ -58,27 +69,64 @@ func TestWordDropdownAudit(t *testing.T) {
 				}
 			}
 			if !ok {
-				output.WriteString("  [按钮未暴露]\n")
+				t.Errorf("%s dropdown %q was not exposed", tabID, name)
 				continue
 			}
 			d.Click(center(trigger.Bounds))
 			d.Settle()
-			if err := d.SavePNG(filepath.Join(menuDir, fmt.Sprintf("%s-%02d.png", tabID, i+1))); err != nil {
-				t.Fatal(err)
-			}
 			if menus := d.A11yFindAll(a11y.RoleMenu, ""); len(menus) > 0 {
+				if dir != "" {
+					saveWordAuditPNG(t, d, filepath.Join(menuDir, fmt.Sprintf("%s-%02d.png", tabID, i+1)))
+				}
 				wordAuditMenu(t, d, menus[0].ID, &output, 1)
 			} else if v.insert.tablePicker {
 				output.WriteString("  [插入表格网格]\n")
 			} else {
-				output.WriteString("  [没有打开可读菜单]\n")
+				t.Errorf("%s dropdown %q did not open a readable menu", tabID, name)
 			}
 			d.Key(input.KeyEscape, 0)
 			d.Key(input.KeyEscape, 0)
 			d.Settle()
 		}
+		if dir != "" {
+			clickWordAuditTab(t, d, tab)
+			saveWordAuditPNG(t, d, filepath.Join(tabDir, tabID+".png"))
+		}
 	}
-	if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(output.String()), 0644); err != nil {
+	if dir != "" {
+		if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(output.String()), 0644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile("testdata/word_dropdowns.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Ignore the date and time examples generated from the current clock.
+	dates := regexp.MustCompile(`(?m)^    - (?:\d{4}/\d{2}/\d{2}(?: \d{2}:\d{2})?|\d{2}:\d{2})$`)
+	actual := strings.Split(dates.ReplaceAllString(output.String(), "    - [日期或时间示例]"), "\n")
+	expected := strings.Split(string(want), "\n")
+	for i := range min(len(actual), len(expected)) {
+		if actual[i] != expected[i] {
+			t.Fatalf("menu inventory line %d = %q, want %q", i+1, actual[i], expected[i])
+		}
+	}
+	if len(actual) != len(expected) {
+		t.Fatalf("menu inventory has %d lines, want %d", len(actual), len(expected))
+	}
+}
+
+func clickWordAuditTab(t *testing.T, d *ui.Driver, tab ribbon.Tab) {
+	t.Helper()
+	// Avoid the ribbon's double-click shortcut for collapsing the active tab.
+	d.Advance(time.Second)
+	click(t, d, a11y.RoleTab, i18n.T(tab.Name))
+}
+
+func saveWordAuditPNG(t *testing.T, d *ui.Driver, path string) {
+	t.Helper()
+	if err := d.SavePNG(path); err != nil {
 		t.Fatal(err)
 	}
 }

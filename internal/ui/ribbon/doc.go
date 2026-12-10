@@ -158,7 +158,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("doc.parity.updateIndex"), "toc", "d:index-update"),
 			Sep(),
 			B(i18n.T("m6d.mailMerge"), "link", "d:merge"),
-			L("d:note-settings", i18n.T("doc.dropdown.noteSettings")),
+			B(i18n.T("shell.commands.settings"), "gear", "d:note-settings", Item{Dropdown: true}),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
 			B(i18n.T("ribbon.toolbar.compare"), "compare", "d:compare", Item{Dropdown: true}),

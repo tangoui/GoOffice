@@ -2986,9 +2986,11 @@
           "a": "d:merge"
         },
         {
-          "k": "launch",
-          "l": "脚注和尾注",
-          "a": "d:note-settings"
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "a": "d:note-settings",
+          "dd": 1
         }
       ],
       "审阅": [

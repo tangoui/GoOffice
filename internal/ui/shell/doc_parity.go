@@ -261,6 +261,14 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 	case "d:arrange-windows":
 		widget.OpenMenu(c, item.Label, s.wordArrangeWindowMenu(), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
+	case "d:note-settings":
+		if !item.Dropdown {
+			return false
+		}
+		widget.OpenMenu(c, item.Label, []widget.MenuItem{
+			{Label: i18n.T("doc.dropdown.noteSettings"), Run: func() { s.run(c, "d:note-settings") }},
+		}, geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
 	case "d:document-view", "d:compare", "d:readAloud", "d:translate", "d:spell", "d:comment":
 		if !item.Dropdown {
 			return false

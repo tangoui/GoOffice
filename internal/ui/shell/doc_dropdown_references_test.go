@@ -27,7 +27,8 @@ func TestWordReferencesDropdowns(t *testing.T) {
 	if v.editor.Layout.Pages[0].Body == nil || !v.editor.Undo() || !v.editor.Redo() {
 		t.Fatal("directory change did not reach the editor history")
 	}
-	click(t, d, a11y.RoleButton, i18n.T("doc.dropdown.noteSettings"))
+	click(t, d, a11y.RoleButton, i18n.T("shell.commands.settings"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.dropdown.noteSettings"))
 	if _, ok := d.A11yFind(a11y.RoleDialog, i18n.T("doc.dropdown.noteSettings")); !ok {
 		t.Fatal("footnote numbering dialog missing")
 	}
