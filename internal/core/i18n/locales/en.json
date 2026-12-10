@@ -2629,5 +2629,6 @@
   "pdf.dropdown.updatePageNumber": "Update Page Numbers",
   "pdf.dropdown.deletePageNumber": "Remove Page Numbers",
   "pdf.dropdown.addHeaderFooter": "Add Header and Footer",
-  "pdf.dropdown.updateHeaderFooter": "Update Header and Footer"
+  "pdf.dropdown.updateHeaderFooter": "Update Header and Footer",
+  "pdf.dropdown.newSignature": "New Signature"
 }

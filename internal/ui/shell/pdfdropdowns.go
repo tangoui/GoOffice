@@ -46,6 +46,8 @@ func (s *Shell) openPDFContentDropdown(c *ui.Context, r geom.Rect, title string)
 	}
 	var items []widget.MenuItem
 	switch title {
+	case i18n.T("ribbon.toolbar.signature"):
+		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.newSignature", "sign", "sign")}
 	case i18n.T("ribbon.toolbar.addPicture"):
 		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.localImage", "image", "tool:img")}
 	case i18n.T("pdf.parity.insertTable"):

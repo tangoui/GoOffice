@@ -2628,5 +2628,6 @@
   "pdf.dropdown.updatePageNumber": "更新頁碼",
   "pdf.dropdown.deletePageNumber": "刪除頁碼",
   "pdf.dropdown.addHeaderFooter": "新增頁首及頁尾",
-  "pdf.dropdown.updateHeaderFooter": "更新頁首及頁尾"
+  "pdf.dropdown.updateHeaderFooter": "更新頁首及頁尾",
+  "pdf.dropdown.newSignature": "新增簽名"
 }

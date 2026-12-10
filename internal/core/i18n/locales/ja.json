@@ -2628,5 +2628,6 @@
   "pdf.dropdown.updatePageNumber": "ページ番号を更新",
   "pdf.dropdown.deletePageNumber": "ページ番号を削除",
   "pdf.dropdown.addHeaderFooter": "ヘッダーとフッターを追加",
-  "pdf.dropdown.updateHeaderFooter": "ヘッダーとフッターを更新"
+  "pdf.dropdown.updateHeaderFooter": "ヘッダーとフッターを更新",
+  "pdf.dropdown.newSignature": "署名を作成"
 }

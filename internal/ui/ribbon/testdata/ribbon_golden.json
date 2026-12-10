@@ -511,7 +511,9 @@
           "k": "b",
           "l": "页码",
           "i": "pagenum",
-          "a": "pd:hf:num"
+          "a": "pd:hf:num",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -535,21 +537,27 @@
           "l": "添加图片",
           "i": "image",
           "a": "tool:img",
-          "p": "tool:img"
+          "p": "tool:img",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "插入表格",
           "i": "table",
           "a": "pd:parity:insertTable",
-          "p": "pd:parity:insertTable"
+          "p": "pd:parity:insertTable",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "签名",
           "i": "sign",
           "a": "sign",
-          "ic": "var(--accent)"
+          "ic": "var(--accent)",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",

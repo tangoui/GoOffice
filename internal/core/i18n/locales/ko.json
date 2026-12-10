@@ -2628,5 +2628,6 @@
   "pdf.dropdown.updatePageNumber": "페이지 번호 업데이트",
   "pdf.dropdown.deletePageNumber": "페이지 번호 삭제",
   "pdf.dropdown.addHeaderFooter": "머리글 및 바닥글 추가",
-  "pdf.dropdown.updateHeaderFooter": "머리글 및 바닥글 업데이트"
+  "pdf.dropdown.updateHeaderFooter": "머리글 및 바닥글 업데이트",
+  "pdf.dropdown.newSignature": "새 서명"
 }
