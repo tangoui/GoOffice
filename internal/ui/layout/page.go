@@ -77,6 +77,7 @@ type DocLayout struct {
 	cache       map[paraKey]paragraphMaterial
 	checkpoints []checkpoint
 	toc         bool
+	themePart   string
 }
 
 type paraKey struct {
@@ -141,8 +142,10 @@ func (l *DocLayout) relayout(changed []int, textOnly bool) []int {
 		start--
 	}
 	oldNotes := l.notes
+	previousTheme := l.themePart
 	l.scan()
-	if l.toc || !maps.Equal(oldNotes, l.notes) {
+	themeChanged := previousTheme != l.themePart
+	if l.toc || themeChanged || !maps.Equal(oldNotes, l.notes) {
 		start = 0
 	}
 	invalid := map[*docx.Paragraph]bool{}
@@ -158,7 +161,7 @@ func (l *DocLayout) relayout(changed []int, textOnly bool) []int {
 			delete(l.cache, k)
 		}
 	}
-	if !maps.Equal(oldNotes, l.notes) {
+	if themeChanged || !maps.Equal(oldNotes, l.notes) {
 		clear(l.cache)
 	}
 	first := 0
@@ -213,6 +216,7 @@ func walkParagraphs(blocks []docx.Block, parent []int, visit func(*docx.Paragrap
 }
 
 func (l *DocLayout) scan() {
+	l.themePart = l.doc.ThemePart()
 	l.wordContext = wordContext{
 		doc: l.doc, options: l.options, labels: map[*docx.Paragraph]string{}, notes: map[noteKey]int{},
 	}

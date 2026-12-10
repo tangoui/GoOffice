@@ -1,4 +1,8 @@
 {
+  "doc.parity.themes": "佈景主題",
+  "doc.parity.themeModern": "現代",
+  "doc.parity.themeClassic": "經典",
+  "doc.parity.themeForest": "森林",
   "doc.parity.playMedia": "播放",
   "doc.parity.smartArt": "SmartArt",
   "doc.parity.processStep": "步驟 %d",

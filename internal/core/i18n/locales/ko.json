@@ -1,4 +1,8 @@
 {
+  "doc.parity.themes": "테마",
+  "doc.parity.themeModern": "모던",
+  "doc.parity.themeClassic": "클래식",
+  "doc.parity.themeForest": "숲",
   "doc.parity.playMedia": "재생",
   "doc.parity.smartArt": "SmartArt",
   "doc.parity.processStep": "단계 %d",

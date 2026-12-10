@@ -273,6 +273,7 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 		e.FormatText(func(p *docx.RunProps) {
 			switch key {
 			case "d:font":
+				p.FontASCIITheme, p.FontEastAsiaTheme = "", ""
 				for _, option := range wordFonts {
 					if option.label == arg {
 						p.FontEastAsia, p.FontASCII = option.east, option.latin
@@ -287,7 +288,7 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 					p.SizeHalfPt = size
 				}
 			case "d:fcolor":
-				p.Color = arg
+				p.Color, p.ColorTheme = arg, ""
 			case "d:hilite":
 				p.Highlight = arg
 			case "exec:increaseFontSize", "exec:decreaseFontSize":

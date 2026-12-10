@@ -1,4 +1,8 @@
 {
+  "doc.parity.themes": "Themes",
+  "doc.parity.themeModern": "Modern",
+  "doc.parity.themeClassic": "Classic",
+  "doc.parity.themeForest": "Forest",
   "doc.parity.playMedia": "Play",
   "doc.parity.smartArt": "SmartArt",
   "doc.parity.processStep": "Step %d",

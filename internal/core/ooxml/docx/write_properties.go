@@ -146,8 +146,14 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 	if before.FontASCII != props.FontASCII {
 		patch("rFonts", "ascii", props.FontASCII)
 	}
+	if before.FontASCIITheme != props.FontASCIITheme {
+		patch("rFonts", "asciiTheme", props.FontASCIITheme)
+	}
 	if before.FontEastAsia != props.FontEastAsia {
 		patch("rFonts", "eastAsia", props.FontEastAsia)
+	}
+	if before.FontEastAsiaTheme != props.FontEastAsiaTheme {
+		patch("rFonts", "eastAsiaTheme", props.FontEastAsiaTheme)
 	}
 	for _, toggle := range []struct {
 		name                string
@@ -172,6 +178,9 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 	}
 	if before.Color != props.Color {
 		patch("color", "val", props.Color)
+	}
+	if before.ColorTheme != props.ColorTheme {
+		patch("color", "themeColor", props.ColorTheme)
 	}
 	if before.SizeHalfPt != props.SizeHalfPt {
 		value := ""

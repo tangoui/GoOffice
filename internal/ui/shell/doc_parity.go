@@ -66,6 +66,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
 		{"d:line-numbers", "doc.parity.lineNumbers", true},
+		{"d:themes", "doc.parity.themes", true},
 		{"d:toc:update", "word.insert.updateTable", false},
 		{"d:figure-table", "doc.parity.figureTable", true},
 		{"d:index-mark", "doc.parity.markIndex", true},
@@ -240,6 +241,9 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:line-numbers":
 		widget.OpenMenu(c, item.Label, s.wordLineNumberMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:themes":
+		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:drop-cap":
 		v := s.activeDocument()

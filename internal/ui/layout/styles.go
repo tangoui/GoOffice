@@ -1,6 +1,8 @@
 package layout
 
 import (
+	"strings"
+
 	"onepage-office/internal/core/ooxml/docx"
 )
 
@@ -36,7 +38,55 @@ func (w wordContext) runStyle(base, direct docx.RunProps) docx.RunProps {
 	for _, style := range styleChain(w.doc.Styles, direct.StyleID) {
 		base = mergeRun(base, style.Run)
 	}
-	return mergeRun(base, direct)
+	return w.resolveTheme(mergeRun(base, direct))
+}
+
+func (w wordContext) resolveTheme(props docx.RunProps) docx.RunProps {
+	theme := w.doc.SmartArtTheme()
+	if theme == nil {
+		return props
+	}
+	if props.FontASCIITheme != "" || props.FontASCII == "" {
+		face := theme.MinorFont
+		if strings.HasPrefix(props.FontASCIITheme, "major") {
+			face = theme.MajorFont
+		}
+		if face != "" {
+			props.FontASCII = face
+		}
+	}
+	if props.FontEastAsiaTheme != "" || props.FontEastAsia == "" {
+		face := theme.MinorEastAsia
+		if strings.HasPrefix(props.FontEastAsiaTheme, "major") {
+			face = theme.MajorEastAsia
+		}
+		if face != "" {
+			props.FontEastAsia = face
+		}
+	}
+	key := props.ColorTheme
+	switch key {
+	case "dark1":
+		key = "dk1"
+	case "light1":
+		key = "lt1"
+	case "dark2":
+		key = "dk2"
+	case "light2":
+		key = "lt2"
+	case "hyperlink":
+		key = "hlink"
+	case "followedHyperlink":
+		key = "folHlink"
+	}
+	color := theme.Colors[key]
+	switch color.Kind {
+	case "srgbClr":
+		props.Color = color.Value
+	case "sysClr":
+		props.Color = color.Fallback
+	}
+	return props
 }
 
 func styleChain(styles *docx.Styles, id string) []docx.Style {
@@ -113,11 +163,11 @@ func mergeParagraph(base, next docx.ParaProps) docx.ParaProps {
 }
 
 func mergeRun(base, next docx.RunProps) docx.RunProps {
-	if next.FontASCII != "" {
-		base.FontASCII = next.FontASCII
+	if next.FontASCII != "" || next.FontASCIITheme != "" {
+		base.FontASCII, base.FontASCIITheme = next.FontASCII, next.FontASCIITheme
 	}
-	if next.FontEastAsia != "" {
-		base.FontEastAsia = next.FontEastAsia
+	if next.FontEastAsia != "" || next.FontEastAsiaTheme != "" {
+		base.FontEastAsia, base.FontEastAsiaTheme = next.FontEastAsia, next.FontEastAsiaTheme
 	}
 	if next.SizeHalfPt > 0 {
 		base.SizeHalfPt = next.SizeHalfPt
@@ -125,8 +175,8 @@ func mergeRun(base, next docx.RunProps) docx.RunProps {
 	if next.SpacingTwips != 0 {
 		base.SpacingTwips = next.SpacingTwips
 	}
-	if next.Color != "" {
-		base.Color = next.Color
+	if next.Color != "" || next.ColorTheme != "" {
+		base.Color, base.ColorTheme = next.Color, next.ColorTheme
 	}
 	if next.Underline != "" {
 		base.Underline = next.Underline

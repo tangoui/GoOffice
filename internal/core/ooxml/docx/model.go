@@ -122,6 +122,8 @@ type RunProps struct {
 	Combine                                    bool
 	CombineBrackets                            string
 	StyleID, FontASCII, FontEastAsia           string
+	FontASCIITheme, FontEastAsiaTheme          string
+	ColorTheme                                 string
 	SizeHalfPt                                 int
 	SpacingTwips                               int
 	Bold, Italic, Strike                       bool

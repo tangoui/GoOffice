@@ -1,4 +1,8 @@
 {
+  "doc.parity.themes": "テーマ",
+  "doc.parity.themeModern": "モダン",
+  "doc.parity.themeClassic": "クラシック",
+  "doc.parity.themeForest": "フォレスト",
   "doc.parity.playMedia": "再生",
   "doc.parity.smartArt": "SmartArt",
   "doc.parity.processStep": "手順 %d",

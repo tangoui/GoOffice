@@ -76,6 +76,7 @@ type anchoredTextBox struct {
 
 func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fields fieldContext, exclusions []ImageBox) paragraphMaterial {
 	props, base := w.styles(p)
+	base = w.resolveTheme(base)
 	m := paragraphMaterial{props: props}
 	word := Para{Props: ParaProps{
 		Align: Align(props.Align), LeftIndent: pt(props.IndentLeftTwips), RightIndent: pt(props.IndentRightTwips),
