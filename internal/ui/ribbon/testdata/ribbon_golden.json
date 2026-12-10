@@ -2901,7 +2901,8 @@
           "k": "b",
           "l": "比较",
           "i": "compare",
-          "a": "d:compare"
+          "a": "d:compare",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3004,6 +3005,13 @@
           "l": "显示标记",
           "i": "track",
           "a": "d:review-display",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "文档视图",
+          "i": "layout",
+          "a": "d:document-view",
           "dd": 1
         },
         {

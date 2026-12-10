@@ -129,6 +129,22 @@ func (e *Editor) ResolveRevision(id int, all, accept bool) {
 	})}, e.Selection, timeZero)
 }
 
+func (e *Editor) ResolveMatchingRevisions(accept bool, match func(docx.Revision) bool) {
+	changes := slices.DeleteFunc(e.Document.Revisions(), func(revision docx.Revision) bool { return !match(revision) })
+	if len(changes) == 0 {
+		return
+	}
+	e.apply([]action{e.documentReview(func() {
+		for _, change := range changes {
+			if accept {
+				e.Document.Accept(change.ID)
+			} else {
+				e.Document.Reject(change.ID)
+			}
+		}
+	})}, e.Selection, timeZero)
+}
+
 func (e *Editor) RevisionLocation(id int) (Selection, bool) {
 	for _, ref := range e.paragraphs {
 		if a, b, ok := revisionRange(ref.p.Inlines, id); ok {

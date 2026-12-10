@@ -147,7 +147,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			L("d:note-settings", i18n.T("doc.dropdown.noteSettings")),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
-			B(i18n.T("ribbon.toolbar.compare"), "compare", "d:compare"),
+			B(i18n.T("ribbon.toolbar.compare"), "compare", "d:compare", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.wordCount"), "count", "d:count"),
 			B(i18n.T("ribbon.toolbar.spelling"), "check", "d:spell"),
 			Sep(),
@@ -168,6 +168,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("m6d.hanConvert"), "conv", "d:chinese:convert"),
 			B(i18n.T("doc.parity.reviewDisplay"), "track", "d:review-display", Item{Dropdown: true}),
+			B(i18n.T("doc.dropdown.documentView"), "layout", "d:document-view", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.restrictEditing"), "lock", "d:restrict"),
 		}},

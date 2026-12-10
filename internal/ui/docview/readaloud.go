@@ -12,12 +12,16 @@ type SpeechSentence struct {
 }
 
 func (e *Editor) SpeechSentences() []SpeechSentence {
+	return e.SpeechSentencesFor(e.Selection)
+}
+
+func (e *Editor) SpeechSentencesFor(selection Selection) []SpeechSentence {
 	var result []SpeechSentence
-	start, end := e.Selection.Ordered()
+	start, end := selection.Ordered()
 	for _, ref := range e.paragraphs {
 		text := visible(ref.p)
 		from, to := 0, len(text)
-		if !e.Selection.Empty() {
+		if !selection.Empty() {
 			if slices.Compare(ref.pos.Path, start.Path) < 0 || slices.Compare(ref.pos.Path, end.Path) > 0 {
 				continue
 			}

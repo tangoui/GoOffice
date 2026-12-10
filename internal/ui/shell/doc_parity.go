@@ -250,6 +250,9 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 	case "d:arrange-windows":
 		widget.OpenMenu(c, item.Label, s.wordArrangeWindowMenu(), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
+	case "d:document-view", "d:compare", "d:readAloud", "d:translate":
+		widget.OpenMenu(c, item.Label, s.wordExtraReviewMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true

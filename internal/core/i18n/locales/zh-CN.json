@@ -1,4 +1,13 @@
 {
+  "doc.dropdown.documentView": "文档视图",
+  "doc.dropdown.changeAuthor": "修改用户名…",
+  "doc.dropdown.formatChanges": "文档中的格式修订",
+  "doc.dropdown.shownChanges": "文档中显示的修订",
+  "doc.dropdown.compareOther": "与其他文档比较",
+  "doc.dropdown.translateDocument": "文档翻译",
+  "doc.dropdown.speakDocument": "全文朗读",
+  "doc.dropdown.speakSelection": "选区朗读",
+  "doc.dropdown.speechToolbar": "显示朗读工具栏",
   "doc.dropdown.placeLeft": "靠左",
   "doc.dropdown.placeRight": "靠右",
   "doc.dropdown.hidePane": "隐藏",

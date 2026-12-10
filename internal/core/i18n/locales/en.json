@@ -1,4 +1,13 @@
 {
+  "doc.dropdown.documentView": "Document View",
+  "doc.dropdown.changeAuthor": "Change User Name…",
+  "doc.dropdown.formatChanges": "Format Changes in Document",
+  "doc.dropdown.shownChanges": "Shown Changes in Document",
+  "doc.dropdown.compareOther": "Compare with Other Document",
+  "doc.dropdown.translateDocument": "Translate Document",
+  "doc.dropdown.speakDocument": "Read Entire Document",
+  "doc.dropdown.speakSelection": "Read Selection",
+  "doc.dropdown.speechToolbar": "Show Speech Toolbar",
   "doc.dropdown.placeLeft": "Place on Left",
   "doc.dropdown.placeRight": "Place on Right",
   "doc.dropdown.hidePane": "Hide",

@@ -1,4 +1,13 @@
 {
+  "doc.dropdown.documentView": "文件檢視",
+  "doc.dropdown.changeAuthor": "變更使用者名稱…",
+  "doc.dropdown.formatChanges": "文件中的格式修訂",
+  "doc.dropdown.shownChanges": "文件中顯示的修訂",
+  "doc.dropdown.compareOther": "與其他文件比較",
+  "doc.dropdown.translateDocument": "文件翻譯",
+  "doc.dropdown.speakDocument": "朗讀全文",
+  "doc.dropdown.speakSelection": "朗讀選取範圍",
+  "doc.dropdown.speechToolbar": "顯示朗讀工具列",
   "doc.dropdown.placeLeft": "靠左",
   "doc.dropdown.placeRight": "靠右",
   "doc.dropdown.hidePane": "隱藏",

@@ -1,4 +1,13 @@
 {
+  "doc.dropdown.documentView": "文書の表示",
+  "doc.dropdown.changeAuthor": "ユーザー名の変更…",
+  "doc.dropdown.formatChanges": "書式の変更",
+  "doc.dropdown.shownChanges": "表示中の変更",
+  "doc.dropdown.compareOther": "他の文書と比較",
+  "doc.dropdown.translateDocument": "文書を翻訳",
+  "doc.dropdown.speakDocument": "文書全体を読み上げる",
+  "doc.dropdown.speakSelection": "選択範囲の読み上げ",
+  "doc.dropdown.speechToolbar": "読み上げツールバーを表示",
   "doc.dropdown.placeLeft": "左側に配置",
   "doc.dropdown.placeRight": "右側に配置",
   "doc.dropdown.hidePane": "非表示",
