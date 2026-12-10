@@ -74,6 +74,10 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 	if v == nil || v.current() == nil {
 		return false
 	}
+	if items := s.pptDesignDropdown(c, r, v, title); len(items) != 0 {
+		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+		return true
+	}
 	if items := s.pptHomeDropdown(c, r, v, title); len(items) != 0 {
 		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 		return true
@@ -122,8 +126,8 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 		}
 	case i18n.T("ribbon.toolbar.pictures"):
 		items = []widget.MenuItem{act(i18n.T("word.insert.thisDevice"), "image", "ins:img", "")}
-	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.shapeFill"), i18n.T("ribbon.toolbar.shapeOutline"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.wordartStyles"):
-		id := map[string]string{i18n.T("ribbon.toolbar.fontColor"): "color", i18n.T("ribbon.toolbar.shapeFill"): "fill", i18n.T("ribbon.toolbar.shapeOutline"): "line", i18n.T("ribbon.toolbar.background"): "background", i18n.T("ribbon.toolbar.shading"): "table-fill", i18n.T("ribbon.toolbar.wordartStyles"): "color"}[title]
+	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.shapeFill"), i18n.T("ribbon.toolbar.shapeOutline"), i18n.T("slides.dropdown.design.fill"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.wordartStyles"):
+		id := map[string]string{i18n.T("ribbon.toolbar.fontColor"): "color", i18n.T("ribbon.toolbar.shapeFill"): "fill", i18n.T("ribbon.toolbar.shapeOutline"): "line", i18n.T("slides.dropdown.design.fill"): "background", i18n.T("ribbon.toolbar.background"): "background", i18n.T("ribbon.toolbar.shading"): "table-fill", i18n.T("ribbon.toolbar.wordartStyles"): "color"}[title]
 		for _, col := range []struct{ label, value string }{{i18n.T("word.commands.black"), "0F172A"}, {i18n.T("word.appearance.white"), "FFFFFF"}, {i18n.T("ribbon.toolbar.blue"), "1E4FD8"}, {i18n.T("word.appearance.lightBlue"), "DBEAFE"}, {i18n.T("word.commands.red"), "E5484D"}, {i18n.T("slides.menus.orange"), "EA580C"}, {i18n.T("ribbon.toolbar.green"), "1F9D55"}, {i18n.T("word.commands.purple"), "7C5CFF"}} {
 			pick := run(col.label, "", func() bool { return v.applyPPTColor(id, col.value) })
 			swatch := slidepaint.ResolveColor(pptRGB(col.value), nil, nil)
@@ -158,8 +162,8 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 		}
 	case i18n.T("ribbon.toolbar.slideSize"):
 		items = []widget.MenuItem{
-			run(i18n.T("slides.menus.widescreen169"), "paper", func() bool { return v.resizeSlides(12192000, 6858000) }),
 			run(i18n.T("slides.menus.standard43"), "paper", func() bool { return v.resizeSlides(9144000, 6858000) }),
+			run(i18n.T("slides.menus.widescreen169"), "paper", func() bool { return v.resizeSlides(12192000, 6858000) }),
 			{Separator: true}, {Label: i18n.T("slides.menus.customSize"), Run: func() { v.openPPTSize(true); c.Invalidate() }},
 		}
 	case i18n.T("ribbon.toolbar.arrange"), i18n.T("ribbon.toolbar.align"), i18n.T("ribbon.toolbar.rotate"):

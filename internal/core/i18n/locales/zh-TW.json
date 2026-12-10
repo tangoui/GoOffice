@@ -1,4 +1,10 @@
 {
+  "slides.dropdown.design.fill": "填滿背景",
+  "slides.dropdown.design.savePicture": "另存背景圖片",
+  "slides.dropdown.design.importTemplate": "匯入範本",
+  "slides.dropdown.design.currentTemplate": "使用中的範本",
+  "slides.dropdown.design.customText": "自訂文字格式",
+  "slides.dropdown.design.bulkFont": "批次設定字型",
   "slides.dropdown.home.source": "保留來源格式",
   "slides.dropdown.home.destination": "使用目的地佈景主題",
   "slides.dropdown.home.picture": "貼上為圖片",

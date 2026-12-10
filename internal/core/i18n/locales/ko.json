@@ -1,4 +1,10 @@
 {
+  "slides.dropdown.design.fill": "배경 채우기",
+  "slides.dropdown.design.savePicture": "배경 그림 저장",
+  "slides.dropdown.design.importTemplate": "서식 파일 가져오기",
+  "slides.dropdown.design.currentTemplate": "현재 서식 파일",
+  "slides.dropdown.design.customText": "텍스트 서식 설정",
+  "slides.dropdown.design.bulkFont": "글꼴 일괄 설정",
   "slides.dropdown.home.source": "원본 서식 유지",
   "slides.dropdown.home.destination": "대상 테마 사용",
   "slides.dropdown.home.picture": "그림으로 붙여넣기",

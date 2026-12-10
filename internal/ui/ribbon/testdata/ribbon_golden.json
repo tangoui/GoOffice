@@ -3811,7 +3811,8 @@
           "k": "b",
           "l": "统一字体",
           "i": "text",
-          "a": "p:wps:font"
+          "a": "p:wps:font",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -3821,7 +3822,8 @@
           "l": "幻灯片母版",
           "i": "layout",
           "a": "p:view:master",
-          "p": "p:view:master"
+          "p": "p:view:master",
+          "dd": 1
         },
         {
           "k": "b",

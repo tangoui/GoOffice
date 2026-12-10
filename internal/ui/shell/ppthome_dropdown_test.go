@@ -21,6 +21,8 @@ func TestPPTHomeOutlineDropdownRoundTrip(t *testing.T) {
 	count := len(v.p.Slides)
 	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.newSlide"))
 	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.home.outline"))
+	click(t, d, a11y.RoleTextbox, i18n.T("slides.dropdown.home.outline"))
+
 	d.Type("First topic\n- Example\nSecond topic")
 	d.Settle()
 	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))

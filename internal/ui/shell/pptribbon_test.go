@@ -47,6 +47,7 @@ func TestPPTRibbonToolsAndViews(t *testing.T) {
 	}
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.design"))
 	click(t, d, a11y.RoleButton, i18n.T("m6d.slideMaster"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.design.currentTemplate"))
 	if v.viewMode != pptMasterMode {
 		t.Fatal("Design did not open Slide Master")
 	}

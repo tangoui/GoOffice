@@ -1,4 +1,10 @@
 {
+  "slides.dropdown.design.fill": "Fill Background",
+  "slides.dropdown.design.savePicture": "Save Background Picture",
+  "slides.dropdown.design.importTemplate": "Import Templates",
+  "slides.dropdown.design.currentTemplate": "Current Template",
+  "slides.dropdown.design.customText": "Custom Text Format",
+  "slides.dropdown.design.bulkFont": "Bulk Font Setting",
   "slides.dropdown.home.source": "Keep Source Formatting",
   "slides.dropdown.home.destination": "Use Destination Theme",
   "slides.dropdown.home.picture": "Paste as Picture",

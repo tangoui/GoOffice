@@ -1,4 +1,10 @@
 {
+  "slides.dropdown.design.fill": "背景の塗りつぶし",
+  "slides.dropdown.design.savePicture": "背景画像を保存",
+  "slides.dropdown.design.importTemplate": "テンプレートのインポート",
+  "slides.dropdown.design.currentTemplate": "現在のテンプレート",
+  "slides.dropdown.design.customText": "テキスト書式の設定",
+  "slides.dropdown.design.bulkFont": "フォントの一括設定",
   "slides.dropdown.home.source": "元の書式を保持",
   "slides.dropdown.home.destination": "貼り付け先のテーマを使用",
   "slides.dropdown.home.picture": "図として貼り付け",

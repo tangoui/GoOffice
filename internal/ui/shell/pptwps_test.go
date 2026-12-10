@@ -326,6 +326,8 @@ func TestPPTWPSDeckText(t *testing.T) {
 	}
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.design"))
 	button("slides.parity.unifyFont")
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.design.bulkFont"))
+
 	find("ribbon.toolbar.font")
 	d.Type("Noto Sans")
 	button("sheet.advanced.ok")
