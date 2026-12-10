@@ -3,6 +3,7 @@ module onepage-office
 go 1.27
 
 require (
+	github.com/boombuler/barcode v1.0.2
 	github.com/dop251/goja v0.0.0-20261203221755-2444fb574d84
 	github.com/ebitengine/purego v0.11.1
 	github.com/emmansun/gmsm v0.44.0
@@ -13,7 +14,7 @@ require (
 	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/ncruces/go-sqlite3 v0.30.0
 	github.com/pdfcpu/pdfcpu v0.16.0
-	github.com/tangoui/tango v0.8.1
+	github.com/tangoui/tango v0.8.2
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/xuri/efp v0.0.1
 	github.com/xuri/excelize/v2 v2.10.1
@@ -28,7 +29,6 @@ require (
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/Microsoft/go-winio v0.6.2 // indirect
-	github.com/boombuler/barcode v1.0.2
 	github.com/clipperhouse/uax29/v2 v2.7.0 // indirect
 	github.com/dlclark/regexp2/v2 v2.11.0 // indirect
 	github.com/go-sourcemap/sourcemap v2.1.3+incompatible // indirect
