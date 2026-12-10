@@ -1,4 +1,11 @@
 {
+  "slides.dropdown.animation.durationMs": "持续时间（毫秒）",
+  "slides.dropdown.animation.delayMs": "延迟（毫秒）",
+  "slides.dropdown.animation.object": "删除所选对象的所有动画",
+  "slides.dropdown.animation.slide": "删除当前幻灯片的所有动画",
+  "slides.dropdown.animation.deck": "删除演示文稿中的所有动画",
+  "slides.dropdown.animation.moreDelete": "更多选项",
+  "slides.dropdown.animation.moreText": "更多文本动画",
   "slides.dropdown.autoPreview": "自动预览",
   "slides.dropdown.previewTransition": "预览效果",
   "slides.dropdown.window.horizontal": "水平平铺",

@@ -1,4 +1,11 @@
 {
+  "slides.dropdown.animation.durationMs": "継続時間（ミリ秒）",
+  "slides.dropdown.animation.delayMs": "遅延（ミリ秒）",
+  "slides.dropdown.animation.object": "選択したオブジェクトのアニメーションをすべて削除",
+  "slides.dropdown.animation.slide": "現在のスライドのアニメーションをすべて削除",
+  "slides.dropdown.animation.deck": "プレゼンテーションのアニメーションをすべて削除",
+  "slides.dropdown.animation.moreDelete": "その他のオプション",
+  "slides.dropdown.animation.moreText": "その他のテキスト アニメーション",
   "slides.dropdown.autoPreview": "自動プレビュー",
   "slides.dropdown.previewTransition": "効果のプレビュー",
   "slides.dropdown.window.horizontal": "上下に並べて表示",

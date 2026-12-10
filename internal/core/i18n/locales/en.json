@@ -1,4 +1,11 @@
 {
+  "slides.dropdown.animation.durationMs": "Duration (ms)",
+  "slides.dropdown.animation.delayMs": "Delay (ms)",
+  "slides.dropdown.animation.object": "Delete All Animations from Selected Object",
+  "slides.dropdown.animation.slide": "Delete All Animations from Current Slide",
+  "slides.dropdown.animation.deck": "Delete All Animations from Presentation",
+  "slides.dropdown.animation.moreDelete": "More Options",
+  "slides.dropdown.animation.moreText": "More Text Animations",
   "slides.dropdown.autoPreview": "Auto Preview",
   "slides.dropdown.previewTransition": "Preview Effect",
   "slides.dropdown.window.horizontal": "Tile Horizontally",

@@ -327,6 +327,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPPTDialogs(c, v, tab)
 	s.drawPPTShowSettings(c, v)
+	s.drawPPTAnimationOptions(c, tab, v)
 }
 
 func (v *pptDocument) status() []string {

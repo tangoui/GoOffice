@@ -148,7 +148,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 		}},
 		{Name: "ribbon.tab.animations", Items: []Item{
 			B(i18n.T("slides.parity.animationPainter"), "brush", "p:wps:animation-painter", Item{Pressed: "p:wps:animation-painter"}),
-			B(i18n.T("ribbon.toolbar.previewEffect"), "play", "p:aprev"),
+			B(i18n.T("ribbon.toolbar.previewEffect"), "play", "p:aprev", Item{Dropdown: true}),
 			Sep(),
 			GAL([]GalleryItem{
 				{Label: i18n.T("ribbon.toolbar.appear"), Value: i18n.T("ribbon.toolbar.appear"), Preview: "<b>✦</b>"},
@@ -168,7 +168,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.animationPane"), "anim", "p:apane", Item{Pressed: "p:apane"}),
-			B(i18n.T("ribbon.toolbar.removeAnimation"), "trash", "p:adel"),
+			B(i18n.T("ribbon.toolbar.removeAnimation"), "trash", "p:adel", Item{Dropdown: true}),
 			B(i18n.T("slides.parity.smartAnimation"), "anim", "p:wps:smart-animation"),
 		}},
 		{Name: "ribbon.tab.slideShow", Items: []Item{

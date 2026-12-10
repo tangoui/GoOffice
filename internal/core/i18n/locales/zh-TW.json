@@ -1,4 +1,11 @@
 {
+  "slides.dropdown.animation.durationMs": "持續時間（毫秒）",
+  "slides.dropdown.animation.delayMs": "延遲（毫秒）",
+  "slides.dropdown.animation.object": "刪除選取物件的所有動畫",
+  "slides.dropdown.animation.slide": "刪除目前投影片的所有動畫",
+  "slides.dropdown.animation.deck": "刪除簡報中的所有動畫",
+  "slides.dropdown.animation.moreDelete": "更多選項",
+  "slides.dropdown.animation.moreText": "更多文字動畫",
   "slides.dropdown.autoPreview": "自動預覽",
   "slides.dropdown.previewTransition": "預覽效果",
   "slides.dropdown.window.horizontal": "水平並排",

@@ -31,6 +31,8 @@ var pptTransitions = i18n.ByLocale(func() map[string]string {
 type pptAnimationState struct {
 	showPresenter       bool
 	noTransitionPreview bool
+	noAnimationPreview  bool
+	options             pptAnimationOptions
 	showMode, display   string
 	pane, settings      bool
 	at                  int
@@ -101,7 +103,7 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 		register("anim:"+item.Label, item.Label, func(v *pptDocument) {
 			if v.setAnimation(item) {
 				v.changed(s.ws.Active())
-				v.previewAnimation()
+				v.autoPreviewAnimation()
 			}
 		})
 	}

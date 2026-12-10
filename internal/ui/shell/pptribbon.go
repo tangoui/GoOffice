@@ -131,6 +131,14 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 			{Label: i18n.T("slides.dropdown.autoPreview"), Checked: !v.anim.noTransitionPreview,
 				Run: func() { v.anim.noTransitionPreview = !v.anim.noTransitionPreview }},
 		}
+	case tab.RibbonTab == "ribbon.tab.animations" && title == i18n.T("ribbon.toolbar.previewEffect"):
+		items = []widget.MenuItem{
+			s.pptMenuCommand(c, "ribbon.toolbar.previewEffect", "play", "p:aprev"),
+			{Label: i18n.T("slides.dropdown.autoPreview"), Checked: !v.anim.noAnimationPreview,
+				Run: func() { v.anim.noAnimationPreview = !v.anim.noAnimationPreview }},
+		}
+	case tab.RibbonTab == "ribbon.tab.animations" && title == i18n.T("ribbon.toolbar.removeAnimation"):
+		items = s.pptDeleteAnimationMenu(c, v)
 	case title == i18n.T("slides.parity.transitionSpeed"):
 		items = s.pptTransitionSpeedItems(v)
 	case title == i18n.T("slides.parity.showOn"):
@@ -213,10 +221,17 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 			for _, mode := range []struct {
 				build pptx.TextBuild
 				label string
-			}{{"", "allText"}, {pptx.TextByParagraph, "byParagraph"}, {pptx.TextByWord, "byWord"}, {pptx.TextByLetter, "byLetter"}} {
+			}{{"", "allText"}, {pptx.TextByParagraph, "byParagraph"}, {pptx.TextByWord, "byWord"}} {
 				items = append(items, widget.MenuItem{Label: i18n.T("slides.parity." + mode.label),
 					Checked: effect.TextBuild == mode.build, Run: edit(func(e *pptx.Effect) { e.TextBuild = mode.build })})
 			}
+
+			items = append(items, widget.MenuItem{Separator: true},
+				widget.MenuItem{Label: i18n.T("slides.dropdown.animation.moreText"), Run: func() {
+					v.openPPTTextEffectOptions(i, effect)
+				}},
+				widget.MenuItem{Label: i18n.T("slides.parity.byLetter"), Checked: effect.TextBuild == pptx.TextByLetter,
+					Run: edit(func(e *pptx.Effect) { e.TextBuild = pptx.TextByLetter })})
 		case i18n.T("slides.anim.home"):
 			for _, trigger := range []string{"onClick", "withPrev", "afterPrev"} {
 				items = append(items, widget.MenuItem{Label: pptTriggerName(trigger), Checked: pptTriggerName(effect.Trigger) == pptTriggerName(trigger), Run: edit(func(e *pptx.Effect) { e.Trigger = trigger })})
