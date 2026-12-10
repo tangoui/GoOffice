@@ -60,6 +60,7 @@ type wordDocument struct {
 	mode             wordViewMode
 	folded           map[string]bool
 	pageSetup        wordPageSettings
+	parityDialog     string
 	print            pdfPrintView
 }
 
@@ -228,6 +229,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordSmartArtEditor(c, view)
 		s.drawWordReviewDialogs(c, view)
+		s.drawWordParityDialog(c, view)
 		s.drawWordChinese(c, view)
 		s.drawWordMailMerge(c, view)
 		s.drawWordTranslation(c, view)

@@ -17,7 +17,6 @@ import (
 	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/core/workspace"
 	"onepage-office/internal/ui/command"
-	"onepage-office/internal/ui/ribbon"
 	"onepage-office/internal/ui/widget"
 )
 
@@ -52,12 +51,6 @@ func (s *Shell) bindWordMailMerge(app *tango.App, parent *tango.Surface) {
 func (s *Shell) registerWordMailMerge(add func(command.Command)) {
 	add(command.Command{ID: "d:merge", Label: i18n.T("m6d.mailMerge"), Enabled: s.wordReady,
 		Run: func(string) { s.activeDocument().merge.open = true }})
-}
-
-func wordMailMergeTab() ribbon.Tab {
-	return ribbon.Tab{Name: "m6d.mailings", Items: []ribbon.Item{
-		ribbon.B(i18n.T("m6d.mailMerge"), "mail", "d:merge"),
-	}}
 }
 
 func (s *Shell) pickMailMergeSource(v *wordDocument) {

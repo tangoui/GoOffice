@@ -104,6 +104,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerWordInsert(add)
 	s.registerWordReview(add)
 	s.registerWordViews(add)
+	s.registerWordParity(add)
 	s.registerXLSCommands(add)
 	s.registerPPTCommands(add)
 	s.registerDiagramCommands(add)

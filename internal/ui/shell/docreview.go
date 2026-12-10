@@ -189,6 +189,8 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 			toggle = i18n.T("word.review.turnOffTrackChanges")
 		}
 		add(toggle, func() { s.wordReviewCommand("flag:dtrack") })
+		fallthrough
+	case i18n.T("doc.parity.reviewDisplay"):
 		for _, option := range []struct {
 			label string
 			mode  layout.RevisionView
@@ -198,6 +200,10 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 				e.SetRevisionDisplay(option.mode)
 				c.Invalidate()
 			}})
+		}
+		if title == i18n.T("doc.parity.reviewDisplay") {
+			items = append(items, widget.MenuItem{Label: i18n.T("doc.parity.reviewPane"), Checked: s.flags["docCmt"],
+				Run: func() { s.flags["docCmt"] = !s.flags["docCmt"]; c.Invalidate() }})
 		}
 	case i18n.T("ribbon.toolbar.accept"), i18n.T("ribbon.toolbar.reject"):
 		accept := title == i18n.T("ribbon.toolbar.accept")

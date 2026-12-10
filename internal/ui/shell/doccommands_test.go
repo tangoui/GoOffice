@@ -30,7 +30,8 @@ func TestEveryDocHomeCommandWired(t *testing.T) {
 			if it.Label == "查找替换" || it.Label == "文字工具" || it.Label == "排版" {
 				continue // Separate command groups.
 			}
-			if !s.wordRibbonEnabled(it) {
+			enabled, _, _ := s.reg.State(it.Action)
+			if !enabled && !s.wordRibbonEnabled(it) {
 				t.Errorf("home button %q has no document action", it.Label)
 			}
 		}

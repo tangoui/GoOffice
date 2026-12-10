@@ -1548,7 +1548,6 @@
           "k": "b",
           "l": "粘贴",
           "i": "paste",
-          "a": null,
           "dd": 1
         },
         {
@@ -1584,8 +1583,10 @@
               "x": [
                 {
                   "k": "sel",
-                  "id": "d-font",
+                  "a": "d:font",
                   "w": 96,
+                  "id": "d-font",
+                  "t": "字体",
                   "opts": [
                     "宋体",
                     "微软雅黑",
@@ -1593,14 +1594,14 @@
                     "楷体",
                     "仿宋",
                     "Arial"
-                  ],
-                  "a": "d:font",
-                  "t": "字体"
+                  ]
                 },
                 {
                   "k": "sel",
-                  "id": "d-size",
+                  "a": "d:size",
                   "w": 56,
+                  "id": "d-size",
+                  "t": "字号",
                   "opts": [
                     "五号",
                     "小四",
@@ -1608,26 +1609,24 @@
                     "三号",
                     "二号",
                     "小五"
-                  ],
-                  "a": "d:size",
-                  "t": "字号"
+                  ]
                 },
                 {
                   "k": "t",
-                  "i": "grow",
                   "l": "增大字号",
+                  "i": "grow",
                   "a": "exec:increaseFontSize"
                 },
                 {
                   "k": "t",
-                  "i": "shrink",
                   "l": "减小字号",
+                  "i": "shrink",
                   "a": "exec:decreaseFontSize"
                 },
                 {
                   "k": "t",
-                  "i": "clear",
                   "l": "清除格式",
+                  "i": "clear",
                   "a": "exec:removeFormat"
                 }
               ]
@@ -1637,57 +1636,57 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "bold",
                   "l": "加粗",
+                  "i": "bold",
                   "a": "exec:bold",
                   "p": "exec:bold"
                 },
                 {
                   "k": "t",
-                  "i": "italic",
                   "l": "倾斜",
+                  "i": "italic",
                   "a": "exec:italic",
                   "p": "exec:italic"
                 },
                 {
                   "k": "t",
-                  "i": "ul",
                   "l": "下划线",
+                  "i": "ul",
                   "a": "exec:underline",
                   "p": "exec:underline"
                 },
                 {
                   "k": "t",
-                  "i": "strike",
                   "l": "删除线",
+                  "i": "strike",
                   "a": "exec:strikeThrough",
                   "p": "exec:strikeThrough"
                 },
                 {
                   "k": "t",
-                  "i": "sup",
                   "l": "上标",
+                  "i": "sup",
                   "a": "exec:superscript",
                   "p": "exec:superscript"
                 },
                 {
                   "k": "t",
-                  "i": "sub",
                   "l": "下标",
+                  "i": "sub",
                   "a": "exec:subscript",
                   "p": "exec:subscript"
                 },
                 {
                   "k": "t",
-                  "i": "fcolor",
                   "l": "字体颜色",
+                  "i": "fcolor",
                   "a": "d:fcolor",
                   "dd": 1
                 },
                 {
                   "k": "t",
-                  "i": "hilite",
                   "l": "突出显示",
+                  "i": "hilite",
                   "a": "d:hilite",
                   "dd": 1
                 }
@@ -1697,8 +1696,8 @@
         },
         {
           "k": "launch",
-          "a": "d:fontdlg",
-          "l": "字体…"
+          "l": "字体…",
+          "a": "d:fontdlg"
         },
         {
           "k": "sep"
@@ -1711,30 +1710,30 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "list",
                   "l": "项目符号",
+                  "i": "list",
                   "a": "exec:insertUnorderedList",
                   "p": "exec:insertUnorderedList",
                   "dd": 1
                 },
                 {
                   "k": "t",
-                  "i": "olist",
                   "l": "编号",
+                  "i": "olist",
                   "a": "exec:insertOrderedList",
                   "p": "exec:insertOrderedList",
                   "dd": 1
                 },
                 {
                   "k": "t",
-                  "i": "outdent",
                   "l": "减少缩进",
+                  "i": "outdent",
                   "a": "exec:outdent"
                 },
                 {
                   "k": "t",
-                  "i": "indent",
                   "l": "增加缩进",
+                  "i": "indent",
                   "a": "exec:indent"
                 }
               ]
@@ -1744,36 +1743,36 @@
               "x": [
                 {
                   "k": "t",
-                  "i": "al",
                   "l": "左对齐",
+                  "i": "al",
                   "a": "exec:justifyLeft",
                   "p": "exec:justifyLeft"
                 },
                 {
                   "k": "t",
-                  "i": "alc",
                   "l": "居中",
+                  "i": "alc",
                   "a": "exec:justifyCenter",
                   "p": "exec:justifyCenter"
                 },
                 {
                   "k": "t",
-                  "i": "ar",
                   "l": "右对齐",
+                  "i": "ar",
                   "a": "exec:justifyRight",
                   "p": "exec:justifyRight"
                 },
                 {
                   "k": "t",
-                  "i": "aj",
                   "l": "两端对齐",
+                  "i": "aj",
                   "a": "exec:justifyFull",
                   "p": "exec:justifyFull"
                 },
                 {
                   "k": "t",
-                  "i": "spacing",
                   "l": "行距",
+                  "i": "spacing",
                   "a": "d:para",
                   "dd": 1
                 }
@@ -1783,14 +1782,15 @@
         },
         {
           "k": "launch",
-          "a": "d:para",
-          "l": "段落…"
+          "l": "段落…",
+          "a": "d:para"
         },
         {
           "k": "sep"
         },
         {
           "k": "g",
+          "a": "d:block",
           "items": [
             [
               "正文",
@@ -1812,8 +1812,7 @@
               "blockquote",
               "<b style='color:#86909c;font-style:italic'>AaBb</b>"
             ]
-          ],
-          "a": "d:block"
+          ]
         },
         {
           "k": "sep"
@@ -1830,8 +1829,26 @@
           "x": [
             {
               "k": "i",
+              "l": "替换",
+              "i": "text",
+              "a": "fr:replace"
+            },
+            {
+              "k": "i",
               "l": "选择",
               "i": "select"
+            }
+          ]
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "中文版式",
+              "i": "conv",
+              "a": "d:chinese:ruby",
+              "dd": 1
             },
             {
               "k": "i",
@@ -1849,45 +1866,15 @@
       "插入": [
         {
           "k": "b",
-          "l": "分页",
+          "l": "空白页",
+          "i": "page1",
+          "a": "d:blank-page"
+        },
+        {
+          "k": "b",
+          "l": "分隔符",
           "i": "pagebreak",
           "a": "d:pagebreak",
-          "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "表格",
-          "i": "table",
-          "a": "d:table",
-          "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "图片",
-          "i": "image",
-          "a": "d:img",
-          "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "形状",
-          "i": "shape",
-          "a": null,
-          "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "图表",
-          "i": "chart"
-        },
-        {
-          "k": "sep"
-        },
-        {
-          "k": "b",
-          "l": "文本框",
-          "i": "textbox",
-          "a": "d:tb",
           "dd": 1
         },
         {
@@ -1908,9 +1895,53 @@
         },
         {
           "k": "b",
+          "l": "表格",
+          "i": "table",
+          "a": "d:table",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图片",
+          "i": "image",
+          "a": "d:img",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "形状",
+          "i": "shape",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图表",
+          "i": "chart"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox",
+          "a": "d:tb",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
           "l": "超链接",
           "i": "link",
           "a": "dlg:link"
+        },
+        {
+          "k": "b",
+          "l": "日期",
+          "i": "count",
+          "a": "d:date"
         },
         {
           "k": "b",
@@ -1923,7 +1954,6 @@
           "k": "b",
           "l": "符号",
           "i": "symbol",
-          "a": null,
           "dd": 1
         },
         {
@@ -1941,28 +1971,24 @@
           "k": "b",
           "l": "页边距",
           "i": "margin",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "纸张方向",
           "i": "orient",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "纸张大小",
           "i": "paper",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
           "l": "分栏",
           "i": "cols",
-          "a": null,
           "dd": 1
         },
         {
@@ -1970,23 +1996,53 @@
         },
         {
           "k": "b",
-          "l": "水印",
-          "i": "water",
-          "a": null,
-          "dd": 1
+          "l": "页面边框",
+          "i": "border",
+          "a": "d:border"
         },
         {
           "k": "b",
           "l": "背景",
           "i": "fill",
-          "a": null,
           "dd": 1
         },
         {
           "k": "b",
-          "l": "页面边框",
-          "i": "border",
-          "a": "d:border"
+          "l": "水印",
+          "i": "water",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "稿纸设置",
+          "i": "grid",
+          "a": "d:chinese:grid"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "分隔符",
+          "i": "pagebreak",
+          "a": "d:pagebreak",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "页眉页脚",
+          "i": "header",
+          "a": "d:hdr"
+        },
+        {
+          "k": "b",
+          "l": "页码",
+          "i": "pagenum",
+          "a": "d:num",
+          "dd": 1
         }
       ],
       "引用": [
@@ -1998,6 +2054,12 @@
           "dd": 1
         },
         {
+          "k": "b",
+          "l": "更新目录",
+          "i": "toc",
+          "a": "d:toc:update"
+        },
+        {
           "k": "sep"
         },
         {
@@ -2007,10 +2069,44 @@
           "a": "d:fn"
         },
         {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上一条脚注",
+              "i": "up",
+              "a": "d:note:prev"
+            },
+            {
+              "k": "i",
+              "l": "下一条脚注",
+              "i": "down",
+              "a": "d:note:next"
+            }
+          ]
+        },
+        {
           "k": "b",
           "l": "插入尾注",
           "i": "foot",
           "a": "d:en"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上一条尾注",
+              "i": "up",
+              "a": "d:note:prev-end"
+            },
+            {
+              "k": "i",
+              "l": "下一条尾注",
+              "i": "down",
+              "a": "d:note:next-end"
+            }
+          ]
         },
         {
           "k": "sep"
@@ -2026,9 +2122,24 @@
           "l": "交叉引用",
           "i": "link",
           "a": "d:ref"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "邮件合并",
+          "i": "link",
+          "a": "d:merge"
         }
       ],
       "审阅": [
+        {
+          "k": "b",
+          "l": "比较",
+          "i": "compare",
+          "a": "d:compare"
+        },
         {
           "k": "b",
           "l": "字数统计",
@@ -2082,8 +2193,8 @@
           "l": "修订",
           "i": "track",
           "a": "flag:dtrack",
-          "dd": 1,
-          "p": "flag:dtrack"
+          "p": "flag:dtrack",
+          "dd": 1
         },
         {
           "k": "b",
@@ -2121,9 +2232,19 @@
         },
         {
           "k": "b",
-          "l": "比较",
-          "i": "compare",
-          "a": "d:compare"
+          "l": "繁简转换",
+          "i": "conv",
+          "a": "d:chinese:convert"
+        },
+        {
+          "k": "b",
+          "l": "显示标记",
+          "i": "track",
+          "a": "d:review-display",
+          "dd": 1
+        },
+        {
+          "k": "sep"
         },
         {
           "k": "b",
@@ -2207,7 +2328,7 @@
         },
         {
           "k": "b",
-          "l": "单页",
+          "l": "100%",
           "i": "page1",
           "a": "zoomto:100"
         },
@@ -2216,6 +2337,32 @@
           "l": "页宽",
           "i": "fit",
           "a": "zoomto:fitw"
+        },
+        {
+          "k": "b",
+          "l": "单页",
+          "i": "page1",
+          "a": "zoomto:100"
+        }
+      ],
+      "工具": [
+        {
+          "k": "b",
+          "l": "宏",
+          "i": "ppt-macro",
+          "a": "macros"
+        },
+        {
+          "k": "b",
+          "l": "宏安全性",
+          "i": "lock",
+          "a": "d:macro-security"
+        },
+        {
+          "k": "b",
+          "l": "加载项",
+          "i": "box",
+          "a": "d:addins"
         }
       ]
     },

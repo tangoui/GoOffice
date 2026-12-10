@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"slices"
 	"strconv"
 	"strings"
 
@@ -12,7 +11,6 @@ import (
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/ui/command"
-	"onepage-office/internal/ui/ribbon"
 	"onepage-office/internal/ui/widget"
 )
 
@@ -37,17 +35,6 @@ func (s *Shell) registerWordChinese(add func(command.Command)) {
 		},
 			Run: func(string) { s.openWordChinese(s.activeDocument(), action) }})
 	}
-}
-
-func (s *Shell) wordChineseTabs(tabs []ribbon.Tab) []ribbon.Tab {
-	return append(slices.Clone(tabs), ribbon.Tab{Name: "m6d.chineseType", Items: []ribbon.Item{
-		ribbon.B(i18n.T("m6d.hanConvert"), "conv", "d:chinese:convert"),
-		ribbon.B(i18n.T("m6d.pinyin"), "text", "d:chinese:ruby"),
-		ribbon.B(i18n.T("m6d.enclose"), "num", "d:chinese:enclose"),
-		ribbon.B(i18n.T("m6d.combine"), "layout", "d:chinese:combine"),
-		ribbon.Sep(),
-		ribbon.B(i18n.T("m6d.manuscript"), "grid", "d:chinese:grid"),
-	}})
 }
 
 func (s *Shell) openWordChinese(v *wordDocument, action string) {

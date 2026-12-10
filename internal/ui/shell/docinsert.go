@@ -71,8 +71,6 @@ func (s *Shell) wordTabs(tab *workspace.Doc) []ribbon.Tab {
 		return tabs
 	}
 	v := s.activeDocument()
-	tabs = s.wordChineseTabs(tabs)
-	tabs = append(tabs, wordMailMergeTab())
 	tabs = wordSpeechTabs(tabs)
 	if table, _, _ := v.editor.TableAtCaret(); table != nil {
 		tabs = append(slices.Clone(tabs), ribbon.Tab{Name: "ribbon.tab.tableTools", Items: ribbon.Contextual(kind.DOC, "ribbon.tab.tableTools")})
@@ -287,7 +285,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 		items = append(items, widget.MenuItem{Label: label, Run: func() { run(); s.wordChanged(v); c.Invalidate() }})
 	}
 	switch title {
-	case i18n.T("ribbon.toolbar.pageBreak"):
+	case i18n.T("ribbon.toolbar.pageBreak"), i18n.T("doc.parity.breaks"):
 		add(i18n.T("word.insert.pageBreak"), func() { e.InsertBreak("page") })
 		add(i18n.T("word.insert.columnBreak"), func() { e.InsertBreak("column") })
 		add(i18n.T("word.insert.sectionBreakNextPage"), func() { e.InsertSection(e.Document.Sections[e.SectionIndex()].Landscape) })
