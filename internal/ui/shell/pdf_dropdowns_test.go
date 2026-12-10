@@ -90,7 +90,7 @@ func inspectPDFDropdowns(t *testing.T, dir string) string {
 	if menus == 0 {
 		t.Fatal("PDF ribbon has no dropdowns")
 	}
-	return dump.String()
+	return strings.TrimRight(dump.String(), "\n") + "\n"
 }
 
 func pdfDropdownButtons(items []ribbon.Item) []ribbon.Item {

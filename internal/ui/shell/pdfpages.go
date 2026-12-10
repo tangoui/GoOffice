@@ -210,7 +210,11 @@ func (s *Shell) pdfPageRibbonMenu(v *pdfDocument, title string) []widget.MenuIte
 			}},
 		}
 	}
-	return []widget.MenuItem{{Label: i18n.T("pdf.pages.blankPage"), Icon: "inspage", Run: func() { s.insertPDFBlank(v) }},
+	source := pdfImportSources[0]
+	return []widget.MenuItem{
+		{Label: i18n.T("pdf.pages.blankPage"), Icon: "inspage", Run: func() { s.insertPDFBlank(v) }},
+		{Label: i18n.T(source.label), Icon: "open", Disabled: s.pdf.pickPageImport == nil, Run: func() { s.pickPDFPages(v, source) }},
+		{Separator: true},
 		{Label: i18n.T("pdf.pages.duplicateCurrentPage"), Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
 		{Label: i18n.T("pdf.pages.insertFromFile"), Icon: "open", Run: func() { s.insertPDFFile(v) }},
 		{Label: i18n.T("pdf.pages.fromScanner"), Stage: "M5"},
