@@ -27,15 +27,26 @@ func (s *Shell) pptInsertDropdown(c *ui.Context, v *pptDocument, title string) [
 	}
 	command := func(key, icon, id string) widget.MenuItem { return s.pptMenuCommand(c, key, icon, id) }
 	switch title {
+	case i18n.T("slides.dropdown.capture.menu"), i18n.T("slides.dropdown.capture.ocr"):
+		return s.pptCaptureMenu(title)
+	case i18n.T("ribbon.toolbar.chart"):
+		return []widget.MenuItem{command("ribbon.toolbar.chart", "chart", "p:ins:chart")}
 	case i18n.T("ribbon.toolbar.pictures"):
 		return []widget.MenuItem{
 			command("word.insert.thisDevice", "image", "p:ins:img"),
 			{Label: i18n.T("slides.dropdown.insert.multiPictures"), Icon: "image", Disabled: s.pptSave.media.app == nil, Run: func() { s.insertPicturesOnSlides(v) }},
+			s.pptImagePDFMenuItem(),
 		}
 	case i18n.T("ribbon.toolbar.video"):
-		return []widget.MenuItem{command("slides.dropdown.insert.localVideo", "video", "p:ins:video")}
+		return []widget.MenuItem{
+			command("slides.dropdown.insert.localVideo", "video", "p:ins:video"),
+			{Label: i18n.T("slides.dropdown.insert.linkVideo"), Icon: "link", Disabled: s.pptSave.media.app == nil, Run: func() { s.insertPPTLinkedMedia(v, pptx.VideoMedia) }},
+		}
 	case i18n.T("ribbon.toolbar.audio"):
-		return []widget.MenuItem{command("slides.dropdown.insert.localAudio", "speaker", "p:ins:audio")}
+		return []widget.MenuItem{
+			command("slides.dropdown.insert.localAudio", "speaker", "p:ins:audio"),
+			{Label: i18n.T("slides.dropdown.insert.linkAudio"), Icon: "link", Disabled: s.pptSave.media.app == nil, Run: func() { s.insertPPTLinkedMedia(v, pptx.AudioMedia) }},
+		}
 	case i18n.T("ribbon.toolbar.equation"):
 		return []widget.MenuItem{
 			{Label: i18n.T("slides.dropdown.insert.newEquation"), Icon: "eq", Run: func() {
@@ -226,4 +237,28 @@ func (s *Shell) drawPPTInsertExtras(c *ui.Context, tab *workspace.Doc, v *pptDoc
 	if !d.open {
 		*d = pptInsertExtras{}
 	}
+}
+
+func (s *Shell) insertPPTLinkedMedia(v *pptDocument, kind pptx.MediaKind) {
+	w := &s.pptSave.media
+	title, patterns, extent := "slides.dropdown.insert.linkAudio", pptAudioFiles, v.fraction(.42, .42, .16, .16)
+	if kind == pptx.VideoMedia {
+		title, patterns, extent = "slides.dropdown.insert.linkVideo", pptVideoFiles, v.fraction(.25, .25, .5, .5)
+	}
+	files, err := dialog.Open(w.app, dialog.FileOptions{Parent: w.surface, Title: i18n.T(title), Filters: []dialog.FileFilter{{Name: i18n.T(title), Patterns: patterns}}})
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	if len(files) == 0 {
+		return
+	}
+	v.view().Checkpoint()
+	pic, err := v.current().AddLinkedMedia(kind, files[0], extent)
+	if err != nil {
+		widget.Toast(err.Error())
+		return
+	}
+	v.view().Selected = []int{pic.ID}
+	v.changed(s.ws.Active())
 }

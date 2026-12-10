@@ -168,6 +168,17 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 				s.startPPTShowSequence(v, []*pptx.Slide{v.current()}, 0, true, pptShowRehearsal)
 			}},
 		}
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("slides.dropdown.show.capture"):
+		asset, found := v.pptLastRecording()
+		items = []widget.MenuItem{
+			{Label: i18n.T("slides.dropdown.show.viewRecording"), Icon: "play", Disabled: !found || s.pptSave.attachments.open == nil,
+				Run: func() {
+					if err := s.pptSave.attachments.openCopy("recording.mp4", asset.Data()); err != nil {
+						s.pdfDialogError(err)
+					}
+				}},
+			s.pptMenuCommand(c, "slides.dropdown.show.startRecording", "ppt-record-screen", "p:record:screen"),
+		}
 	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("slides.dropdown.show.speakerNotes"):
 		items = []widget.MenuItem{{Label: title, Checked: !v.hideNotes && v.viewMode == 0, Run: func() {
 			if v.viewMode != 0 {

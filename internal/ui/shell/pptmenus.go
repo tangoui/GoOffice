@@ -28,7 +28,7 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 		i18n.T("ribbon.toolbar.textAlignment"), i18n.T("ribbon.toolbar.textDirection"), i18n.T("ribbon.toolbar.wordartStyles"), i18n.T("ribbon.toolbar.table"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.headerFooter"):
 		return true, ""
 	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.autoAdvance"),
-		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"), i18n.T("slides.dropdown.show.speakerNotes"), i18n.T("slides.dropdown.review.speech"), i18n.T("slides.dropdown.home.selection"), i18n.T("slides.dropdown.home.settings"), i18n.T("slides.dropdown.insert.moreObjects"):
+		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"), i18n.T("slides.dropdown.show.speakerNotes"), i18n.T("slides.dropdown.review.speech"), i18n.T("slides.dropdown.home.selection"), i18n.T("slides.dropdown.home.settings"), i18n.T("slides.dropdown.insert.moreObjects"), i18n.T("slides.dropdown.capture.menu"), i18n.T("slides.dropdown.capture.ocr"):
 		return true, ""
 	}
 	return enabled, stage
@@ -129,7 +129,10 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 			}),
 		}
 	case i18n.T("ribbon.toolbar.pictures"):
-		items = []widget.MenuItem{act(i18n.T("word.insert.thisDevice"), "image", "ins:img", "")}
+		items = []widget.MenuItem{
+			act(i18n.T("word.insert.thisDevice"), "image", "ins:img", ""),
+			s.pptImagePDFMenuItem(),
+		}
 	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.shapeFill"), i18n.T("ribbon.toolbar.shapeOutline"), i18n.T("slides.dropdown.design.fill"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.wordartStyles"):
 		id := map[string]string{i18n.T("ribbon.toolbar.fontColor"): "color", i18n.T("ribbon.toolbar.shapeFill"): "fill", i18n.T("ribbon.toolbar.shapeOutline"): "line", i18n.T("slides.dropdown.design.fill"): "background", i18n.T("ribbon.toolbar.background"): "background", i18n.T("ribbon.toolbar.shading"): "table-fill", i18n.T("ribbon.toolbar.wordartStyles"): "color"}[title]
 		for _, col := range []struct{ label, value string }{{i18n.T("word.commands.black"), "0F172A"}, {i18n.T("word.appearance.white"), "FFFFFF"}, {i18n.T("ribbon.toolbar.blue"), "1E4FD8"}, {i18n.T("word.appearance.lightBlue"), "DBEAFE"}, {i18n.T("word.commands.red"), "E5484D"}, {i18n.T("slides.menus.orange"), "EA580C"}, {i18n.T("ribbon.toolbar.green"), "1F9D55"}, {i18n.T("word.commands.purple"), "7C5CFF"}} {

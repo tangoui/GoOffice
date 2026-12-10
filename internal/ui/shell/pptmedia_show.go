@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 	"image/color"
+	"net/url"
 	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -74,15 +77,27 @@ func (m *pptShowMedia) play(asset pptx.MediaAsset, id string, draw, loop bool) (
 	if err := bundle.CheckPlayback(); err != nil {
 		return nil, err
 	}
-	if m.dir == "" {
-		m.dir, err = os.MkdirTemp("", "onepage-office-ppt-play-")
+	var path string
+	if asset.FileURL != "" {
+		value, err := url.Parse(asset.FileURL)
+		if err != nil || value.Scheme != "file" || value.Host != "" {
+			return nil, fmt.Errorf("invalid local media link")
+		}
+		path = filepath.FromSlash(value.Path)
+		if runtime.GOOS == "windows" && len(path) > 2 && path[2] == ':' {
+			path = path[1:]
+		}
+	} else {
+		if m.dir == "" {
+			m.dir, err = os.MkdirTemp("", "onepage-office-ppt-play-")
+			if err != nil {
+				return nil, err
+			}
+		}
+		path, err = stagePPTMedia(m.dir, id, asset)
 		if err != nil {
 			return nil, err
 		}
-	}
-	path, err := stagePPTMedia(m.dir, id, asset)
-	if err != nil {
-		return nil, err
 	}
 	player, err := video.New(m.app, video.Options{LibraryPath: bundle.LibMPV, Video: draw, OnEvent: func(event video.Event) {
 		if m.post != nil {

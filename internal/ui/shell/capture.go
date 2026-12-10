@@ -36,27 +36,31 @@ import (
 )
 
 type captureView struct {
-	source    func(context.Context, string) (image.Image, error)
-	displays  []screen.Display
-	display   string
-	denied    bool
-	copyPNG   func([]byte) error
-	copyText  func(string) error
-	open      bool
-	busy      bool
-	snapshot  image.Image
-	region    image.Rectangle
-	marks     []image.Rectangle
-	marking   bool
-	dragging  bool
-	start     image.Point
-	end       image.Point
-	fields    [4]string
-	ocrText   string
-	language  string
-	ocrActive bool
-	err       string
-	cancel    context.CancelFunc
+	pptPreset   string
+	pptVertices []image.Point
+	pptExclude  bool
+	pptSource   func(context.Context, string, bool, bool) (image.Image, error)
+	source      func(context.Context, string) (image.Image, error)
+	displays    []screen.Display
+	display     string
+	denied      bool
+	copyPNG     func([]byte) error
+	copyText    func(string) error
+	open        bool
+	busy        bool
+	snapshot    image.Image
+	region      image.Rectangle
+	marks       []image.Rectangle
+	marking     bool
+	dragging    bool
+	start       image.Point
+	end         image.Point
+	fields      [4]string
+	ocrText     string
+	language    string
+	ocrActive   bool
+	err         string
+	cancel      context.CancelFunc
 }
 
 func (s *Shell) bindCapture(app *tango.App) {
@@ -89,11 +93,15 @@ func (s *Shell) registerCapture(add func(command.Command)) {
 }
 
 func (s *Shell) openCapture() {
+	s.openCapturePreset("")
+}
+
+func (s *Shell) openCapturePreset(preset string) {
 	d := &s.capture
 	if d.source == nil || d.busy || d.ocrActive {
 		return
 	}
-	d.open = true
+	d.open, d.pptPreset = true, preset
 	d.display, d.displays = "", nil
 	s.resetScreenshot()
 	if s.desktop.displays != nil {
@@ -111,7 +119,7 @@ func (s *Shell) openCapture() {
 
 func (s *Shell) resetScreenshot() {
 	d := &s.capture
-	d.snapshot, d.marks, d.region = nil, nil, image.Rectangle{}
+	d.snapshot, d.marks, d.region, d.pptVertices = nil, nil, image.Rectangle{}, nil
 	d.err, d.ocrText, d.language = "", "", "eng"
 	d.marking, d.dragging, d.denied = false, false, false
 }
@@ -126,6 +134,12 @@ func (s *Shell) takeScreenshot() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	d.cancel = cancel
 	source, display := d.source, d.display
+	if d.pptPreset != "" && d.pptSource != nil {
+		custom, window, exclude := d.pptSource, d.pptPreset == "window", d.pptExclude && d.pptPreset != "window"
+		source = func(ctx context.Context, display string) (image.Image, error) {
+			return custom(ctx, display, window, exclude)
+		}
+	}
 	post := s.pdf.post
 	work := func() {
 		defer cancel()
@@ -187,6 +201,12 @@ func (s *Shell) drawCapture(c *ui.Context) {
 				if d.busy {
 					s.pdfDialogNote(c, i18n.T("capture.loading"))
 				} else if d.snapshot != nil {
+					if d.pptPreset == "polygon" {
+						label(c, i18n.T("slides.dropdown.capture.addPoint"), 12, s.palette().Ink2)
+						if ui.Button(c, i18n.T("slides.dropdown.capture.clearPoints")).Clicked() {
+							d.pptVertices = nil
+						}
+					}
 					s.drawCapturePreview(c, d)
 					s.drawCaptureControls(c, d)
 				}
@@ -226,6 +246,11 @@ func (s *Shell) drawCapturePreview(c *ui.Context, d *captureView) {
 			}
 		}
 		outline(d.region, p.Accent)
+		for i, from := range d.pptVertices {
+			a := captureCanvasPoint(from, r, img.Bounds())
+			b := captureCanvasPoint(d.pptVertices[(i+1)%len(d.pptVertices)], r, img.Bounds())
+			l.Line(a, b, 2, p.Accent)
+		}
 		for _, mark := range d.marks {
 			outline(mark.Intersect(d.region), p.Err)
 		}
@@ -243,6 +268,11 @@ func (s *Shell) drawCapturePreview(c *ui.Context, d *captureView) {
 		point := captureImagePoint(e.Pos, r, d.snapshot.Bounds())
 		switch {
 		case e.Kind == input.Press && e.Button == input.ButtonLeft && r.Contains(e.Pos):
+			if d.pptPreset == "polygon" {
+				d.pptVertices = append(d.pptVertices, point)
+				c.Invalidate()
+				continue
+			}
 			d.start, d.end, d.dragging = point, point, true
 			c.Invalidate()
 		case e.Kind == input.Move && d.dragging:
@@ -304,7 +334,8 @@ func (s *Shell) drawCaptureControls(c *ui.Context, d *captureView) {
 		}
 	}, layout.Gap(8), layout.Middle())
 	ui.Row(c, func() {
-		if ui.Button(c, i18n.T("capture.copyImage")).Disabled(d.copyPNG == nil).Clicked() {
+		ready := d.pptPreset != "polygon" || len(d.pptVertices) >= 3
+		if ui.Button(c, i18n.T("capture.copyImage")).Disabled(d.copyPNG == nil || !ready).Clicked() {
 			var data []byte
 			data, err := d.png()
 			if err == nil {
@@ -312,7 +343,7 @@ func (s *Shell) drawCaptureControls(c *ui.Context, d *captureView) {
 			}
 			s.captureFeedback(err, i18n.T("capture.copied"))
 		}
-		if ui.Button(c, i18n.T("capture.insert")).Primary().Disabled(!s.canInsertCapture()).Clicked() {
+		if ui.Button(c, i18n.T("capture.insert")).Primary().Disabled(!s.canInsertCapture() || !ready).Clicked() {
 			if err := s.insertCapture(); err == nil {
 				d.open = false
 				widget.Toast(i18n.T("capture.inserted"))
@@ -336,6 +367,12 @@ func (s *Shell) drawCaptureControls(c *ui.Context, d *captureView) {
 		ui.TextArea(c, &d.ocrText).A11yLabel(i18n.T("capture.recognizedText")).ReadOnly().Rows(3)
 		if ui.Button(c, i18n.T("capture.copyText")).Disabled(d.copyText == nil).Clicked() {
 			s.captureFeedback(d.copyText(d.ocrText), i18n.T("capture.copied"))
+		}
+		if v := s.activePPT(); d.pptPreset == "ocr" && v != nil && ui.Button(c, i18n.T("slides.dropdown.capture.insertText")).Clicked() {
+			if v.insertText(d.ocrText, false) {
+				v.changed(s.ws.Active())
+				d.open = false
+			}
 		}
 	}
 }
@@ -362,7 +399,7 @@ func (d *captureView) applyRegionFields() {
 }
 
 func (d *captureView) png() ([]byte, error) {
-	img, err := capture.Region(d.snapshot, d.region, d.marks)
+	img, err := capture.ShapedRegion(d.snapshot, d.region, d.marks, d.pptPreset, d.pptVertices)
 	if err != nil {
 		return nil, err
 	}

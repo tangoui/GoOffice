@@ -24,6 +24,8 @@ import (
 )
 
 type pptDocument struct {
+	recordedSlide     *pptx.Slide
+	recordedVideo     int
 	insertExtras      pptInsertExtras
 	poster            bool
 	fontsReplaced     bool

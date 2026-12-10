@@ -43,6 +43,7 @@ type pptScreenCapture struct {
 }
 
 func (s *Shell) bindPPTScreen(app *tango.App, surface *tango.Surface) {
+	s.bindPPTCapture(app, surface)
 	w := &s.pptSave.media
 	w.recordDesktop = func(ctx context.Context, opts screencap.Options, emit func(screencap.Frame) error) error {
 		return screencap.Record(ctx, app, opts, emit)
@@ -361,6 +362,7 @@ func (s *Shell) finishPPTScreen(tab *workspace.Doc, v *pptDocument, video []byte
 		return
 	}
 	view.Selected = []int{pic.ID}
+	v.recordedSlide, v.recordedVideo = slide, pic.ID
 	tab.Dirty = true
 	delete(v.thumbs, slide)
 	v.versions[slide]++
@@ -377,4 +379,20 @@ func (d *pptScreenCapture) close() {
 		d.closeControls()
 	}
 	*d = pptScreenCapture{}
+}
+
+func (v *pptDocument) pptLastRecording() (pptx.MediaAsset, bool) {
+	if v.recordedSlide != nil && slices.Contains(v.p.Slides, v.recordedSlide) {
+		for _, clip := range v.recordedSlide.Media() {
+			if clip.Kind == pptx.VideoMedia && clip.Picture.ID == v.recordedVideo {
+				return clip.Asset, true
+			}
+		}
+	}
+	for _, clip := range v.current().Media() {
+		if clip.Kind == pptx.VideoMedia && clip.Picture.Name == i18n.T("m6d.screenRecordFilename")+".mp4" {
+			return clip.Asset, true
+		}
+	}
+	return pptx.MediaAsset{}, false
 }

@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/tangoui/tango/ui"
@@ -78,11 +79,18 @@ func (s *Shell) drawPPTReviewDropdownDialogs(c *ui.Context, tab *workspace.Doc, 
 		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("slides.dropdown.review.language"), Width: 360,
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() {
-					ui.RadioGroup(c, &d.proofLanguage, []ui.Option{
-						{Label: "English", Value: "en-US"}, {Label: "简体中文", Value: "zh-CN"},
-						{Label: "繁體中文", Value: "zh-TW"}, {Label: "日本語", Value: "ja-JP"},
-						{Label: "한국어", Value: "ko-KR"},
-					})
+					options := slices.Clone(languageOptions)
+					for i := range options {
+						switch options[i].Value {
+						case "en":
+							options[i].Value = "en-US"
+						case "ja":
+							options[i].Value = "ja-JP"
+						case "ko":
+							options[i].Value = "ko-KR"
+						}
+					}
+					ui.RadioGroup(c, &d.proofLanguage, options)
 				}, layout.Pad(16))
 			}, OnOK: func() bool {
 				restore := v.deckState()

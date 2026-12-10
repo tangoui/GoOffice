@@ -8,7 +8,9 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
+	"net/url"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -33,6 +35,7 @@ const (
 
 type MediaAsset struct {
 	Name, Extension string
+	FileURL         string
 	part            *opc.Part
 }
 
@@ -82,8 +85,8 @@ func (s *Slide) mediaAsset(id, name string, types ...string) MediaAsset {
 	return MediaAsset{}
 }
 
-// Media returns embedded media in slide shape order. It never follows links
-// to files outside the presentation or to remote URLs.
+// Media returns embedded and locally linked media in slide shape order.
+// Reading the media list does not open linked files.
 func (s *Slide) Media() []SlideMedia {
 	if s.pres == nil {
 		return nil
@@ -114,6 +117,8 @@ func (s *Slide) Media() []SlideMedia {
 			}
 			if asset.part != nil {
 				out = append(out, SlideMedia{Kind: kind, Picture: pic, Asset: asset, Auto: isNarration || automatic[pic.ID]})
+			} else if asset := s.linkedMediaAsset(file.Get(p.r, "link"), pic.Name, kind); asset.FileURL != "" {
+				out = append(out, SlideMedia{Kind: kind, Picture: pic, Asset: asset})
 			}
 			return
 		}
@@ -178,6 +183,10 @@ func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml
 	if kind == NarrationMedia {
 		name = narrationName + name
 	}
+	return s.makeMediaPicture(fileKind, name, legacy, embedded, poster, x)
+}
+
+func (s *Slide) makeMediaPicture(kind MediaKind, name, legacy, embedded string, poster []byte, x dml.Xfrm) (*Pic, error) {
 	pic, err := s.AddPicture(poster, name, x)
 	if err != nil {
 		return nil, err
@@ -192,7 +201,7 @@ func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml
 	click.SetAttr("", "", "action", "ppaction://media")
 	identity.Children = append(identity.Children, click)
 	props := nv.Child(p.p, "nvPr")
-	file := xmlx.NewElement(props, p.a, "a", string(fileKind)+"File")
+	file := xmlx.NewElement(props, p.a, "a", string(kind)+"File")
 	file.SetAttr(p.r, "r", "link", legacy)
 	extList := p.node(props, "extLst")
 	ext := p.node(&extList, "ext")
@@ -201,7 +210,10 @@ func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml
 	media.SetAttr(p.r, "r", "embed", embedded)
 	ext.Children = []xmlx.Node{media}
 	extList.Children = []xmlx.Node{ext}
-	props.Children = []xmlx.Node{file, extList}
+	props.Children = []xmlx.Node{file}
+	if embedded != "" {
+		props.Children = append(props.Children, extList)
+	}
 	pic.source = &node
 	return pic, nil
 }
@@ -241,4 +253,48 @@ func mediaPoster(kind MediaKind) []byte {
 	var buf bytes.Buffer
 	_ = png.Encode(&buf, img)
 	return buf.Bytes()
+}
+
+// AddLinkedMedia inserts a media player placeholder with an external file relationship.
+func (s *Slide) AddLinkedMedia(kind MediaKind, filename string, x dml.Xfrm) (*Pic, error) {
+	if s.pres == nil || !filepath.IsAbs(filename) || !linkedMediaExtension(kind, filepath.Ext(filename)) {
+		return nil, fmt.Errorf("unsupported local media path")
+	}
+	location := filepath.ToSlash(filename)
+	if !strings.HasPrefix(location, "/") {
+		location = "/" + location
+	}
+	address := (&url.URL{Scheme: "file", Path: location}).String()
+	p := s.pres
+	link := p.pkg.AddRelationship(s.part, opc.Rel{Type: p.r + "/" + string(kind), Target: address, External: true})
+	if link == "" {
+		return nil, fmt.Errorf("could not create media relationship")
+	}
+	return s.makeMediaPicture(kind, filepath.Base(filename), link, "", mediaPoster(kind), x)
+}
+
+func (s *Slide) linkedMediaAsset(id, name string, kind MediaKind) MediaAsset {
+	for _, rel := range s.pres.pkg.Rels(s.part) {
+		if rel.ID != id || !rel.External || rel.Type != s.pres.r+"/"+string(kind) || !localFileURL(rel.Target) {
+			continue
+		}
+		value, _ := url.Parse(rel.Target)
+		ext := strings.ToLower(path.Ext(value.Path))
+		if linkedMediaExtension(kind, ext) {
+			return MediaAsset{Name: name, Extension: ext, FileURL: rel.Target}
+		}
+	}
+	return MediaAsset{}
+}
+
+func linkedMediaExtension(kind MediaKind, ext string) bool {
+	extension := strings.ToLower(ext)
+	switch kind {
+	case AudioMedia:
+		return audioFormats[extension] != ""
+	case VideoMedia:
+		return videoFormats[extension] != ""
+	default:
+		return false
+	}
 }

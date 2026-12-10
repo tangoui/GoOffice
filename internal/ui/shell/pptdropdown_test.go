@@ -40,7 +40,11 @@ func TestPPTDropdownInventory(t *testing.T) {
 	v.view().SelectAll()
 	v.current().Transition = &pptx.Transition{Kind: "wipe", DurMs: 500}
 	v.current().Timing = &pptx.Timing{Effects: []pptx.Effect{{Shape: v.view().Selected[0], Kind: "entr", Preset: "1"}}}
-	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 2250, Height: 920, Accessibility: true})
+	scale := float32(.5)
+	if dir != "" {
+		scale = .75
+	}
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 2250, Height: 920, Scale: scale, Accessibility: true})
 	d.Settle()
 
 	var inventory strings.Builder
@@ -109,7 +113,7 @@ func TestPPTDropdownInventory(t *testing.T) {
 	recordContext("pictureTools")
 
 	if dir != "" {
-		if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(inventory.String()), 0644); err != nil {
+		if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(strings.TrimRight(inventory.String(), "\n")+"\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -117,7 +121,7 @@ func TestPPTDropdownInventory(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	actual := strings.Split(inventory.String(), "\n")
+	actual := strings.Split(strings.TrimRight(inventory.String(), "\n")+"\n", "\n")
 	for i, want := range strings.Split(string(golden), "\n") {
 		if i >= len(actual) || actual[i] != want {
 			got := "<end of inventory>"
@@ -127,7 +131,7 @@ func TestPPTDropdownInventory(t *testing.T) {
 			t.Fatalf("PPT dropdown inventory line %d = %q, want %q", i+1, got, want)
 		}
 	}
-	if string(golden) != inventory.String() {
+	if len(actual) != len(strings.Split(string(golden), "\n")) {
 		t.Fatal("PPT dropdown inventory has unexpected trailing rows")
 	}
 }
