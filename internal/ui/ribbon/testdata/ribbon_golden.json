@@ -204,6 +204,13 @@
       "批注": [
         {
           "k": "b",
+          "l": "添加批注",
+          "i": "comment",
+          "a": "annlist",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "高亮",
           "i": "hl",
           "a": "tool:hl",
@@ -325,6 +332,14 @@
               "l": "全部删除",
               "i": "trash",
               "a": "pd:delall"
+            },
+            {
+              "k": "i",
+              "l": "自动滚动",
+              "i": "down",
+              "a": "pd:autoscroll",
+              "dd": 1,
+              "p": "pd:autoscroll"
             }
           ]
         }
@@ -349,21 +364,34 @@
           "l": "添加图片",
           "i": "image",
           "a": "tool:img",
-          "p": "tool:img"
+          "p": "tool:img",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "插入表格",
           "i": "table",
           "a": "pd:parity:insertTable",
-          "p": "pd:parity:insertTable"
+          "p": "pd:parity:insertTable",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "修正液",
           "i": "pdf-correction-fluid",
           "a": "pd:parity:correction",
-          "p": "pd:parity:correction"
+          "p": "pd:parity:correction",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "路径",
+          "i": "shape",
+          "a": "pd:graphic:path",
+          "dd": 1
         },
         {
           "k": "b",
@@ -378,7 +406,9 @@
           "l": "添加链接",
           "i": "link",
           "a": "tool:link",
-          "p": "tool:link"
+          "p": "tool:link",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -418,7 +448,9 @@
           "k": "b",
           "l": "页码",
           "i": "pagenum",
-          "a": "pd:hf:num"
+          "a": "pd:hf:num",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -433,7 +465,16 @@
           "k": "b",
           "l": "填写表单",
           "i": "text",
-          "a": "pd:form-fill"
+          "a": "pd:form-fill",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "文档处理",
+          "i": "merge",
+          "a": "pd:processing",
+          "dd": 1
         },
         {
           "k": "b",
@@ -479,7 +520,9 @@
           "k": "b",
           "l": "页码",
           "i": "pagenum",
-          "a": "pd:hf:num"
+          "a": "pd:hf:num",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -503,21 +546,27 @@
           "l": "添加图片",
           "i": "image",
           "a": "tool:img",
-          "p": "tool:img"
+          "p": "tool:img",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "插入表格",
           "i": "table",
           "a": "pd:parity:insertTable",
-          "p": "pd:parity:insertTable"
+          "p": "pd:parity:insertTable",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "签名",
           "i": "sign",
           "a": "sign",
-          "ic": "var(--accent)"
+          "ic": "var(--accent)",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -550,13 +599,24 @@
           "k": "b",
           "l": "导入页面",
           "i": "open",
-          "a": "pd:parity:importPages"
+          "a": "pd:parity:importPages",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "智能排版",
+          "i": "cols",
+          "a": "pd:layout:2",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "删除页面",
           "i": "delpage",
-          "a": "pd:pg:del"
+          "a": "pd:pg:del",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -610,7 +670,9 @@
           "k": "b",
           "l": "导入目录",
           "i": "list",
-          "a": "pd:parity:importOutline"
+          "a": "pd:parity:importOutline",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "sep"
@@ -641,6 +703,13 @@
         },
         {
           "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文档处理",
+          "i": "merge",
+          "a": "pd:processing",
+          "dd": 1
         },
         {
           "k": "b",
@@ -744,6 +813,15 @@
           "l": "PDF 转 OFD",
           "i": "conv",
           "a": "pd:to-ofd"
+        },
+        {
+          "k": "b",
+          "l": "签名",
+          "i": "sign",
+          "a": "sign",
+          "ic": "var(--accent)",
+          "dd": 1,
+          "id": "pdf-split"
         }
       ],
       "保护": [
@@ -770,13 +848,24 @@
           "k": "b",
           "l": "证书签署",
           "i": "sign",
-          "a": "pd:sign-cert"
+          "a": "pd:sign-cert",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "电子印章",
           "i": "stamp",
-          "a": "pd:sign-seal"
+          "a": "pd:sign-seal",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "水印",
+          "i": "water",
+          "a": "pd:insert-watermark",
+          "dd": 1
         },
         {
           "k": "b",
@@ -836,6 +925,13 @@
         },
         {
           "k": "b",
+          "l": "票据助手",
+          "i": "print",
+          "a": "pd:parity:batchPrint",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "批量打印",
           "i": "print",
           "a": "pd:parity:batchPrint"
@@ -870,7 +966,9 @@
           "l": "添加域",
           "i": "text",
           "a": "pd:form-add",
-          "p": "pd:form-add"
+          "p": "pd:form-add",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "sep"
@@ -885,7 +983,16 @@
           "k": "b",
           "l": "字体颜色",
           "i": "fill",
-          "a": "pd:form-style:color"
+          "a": "pd:form-style:color",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "域背景色",
+          "i": "fill",
+          "a": "pd:form-style:background",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -894,7 +1001,16 @@
           "k": "b",
           "l": "边框",
           "i": "shape",
-          "a": "pd:form-style:border"
+          "a": "pd:form-style:border",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "退出编辑",
+          "i": "close",
+          "a": "pd:form-exit",
+          "dd": 1
         }
       ]
     },

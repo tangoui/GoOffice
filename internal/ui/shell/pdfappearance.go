@@ -3,6 +3,8 @@ package shell
 import (
 	"context"
 	"image/color"
+	"strconv"
+	"strings"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
@@ -20,6 +22,8 @@ type pdfAppearance struct {
 	crop                                      engine.Rect
 	watermark, watermarkColor, watermarkRange string
 	watermarkLayout                           string
+	backgroundOpen                            bool
+	backgroundTitle, backgroundColor          string
 }
 
 func (s *Shell) registerPDFAppearance(add func(command.Command)) {
@@ -47,6 +51,13 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 	var items []widget.MenuItem
 	switch title {
 	case i18n.T("ribbon.toolbar.watermark"):
+		items = append(items,
+			widget.MenuItem{Label: i18n.T("pdf.dropdown.updateWatermark"), Icon: "water", Run: func() { openPDFCustomWatermark(v) }},
+			widget.MenuItem{Label: i18n.T("word.watermark.removeWatermark"), Icon: "trash", Run: func() {
+				s.setPDFWatermark(v, engine.Watermark{})
+			}},
+			widget.MenuItem{Separator: true},
+		)
 		for _, item := range [][2]string{{i18n.T("word.watermark.internalUseOnly"), i18n.T("word.watermark.internalUseOnlyDoNotDistribute")}, {i18n.T("word.watermark.confidential"), i18n.T("word.watermark.confidential")}, {i18n.T("word.watermark.draft"), i18n.T("word.watermark.draft")}} {
 			items = append(items, widget.MenuItem{Label: item[0], Run: func() {
 				s.setPDFWatermark(v, engine.Watermark{Text: item[1], Color: [3]uint8{229, 72, 77}, Diagonal: true})
@@ -54,10 +65,20 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 		}
 		items = append(items, widget.MenuItem{Separator: true}, widget.MenuItem{Label: i18n.T("word.watermark.customWatermark"), Icon: "water", Run: func() {
 			openPDFCustomWatermark(v)
-		}}, widget.MenuItem{Label: i18n.T("word.watermark.removeWatermark"), Icon: "trash", Run: func() {
-			s.setPDFWatermark(v, engine.Watermark{})
 		}})
 	case i18n.T("ribbon.toolbar.background"):
+		for _, key := range []string{"pdf.dropdown.addBackground", "pdf.dropdown.updateBackground"} {
+			items = append(items, widget.MenuItem{Label: i18n.T(key), Icon: "fill", Run: func() {
+				d := &v.appearance
+				d.backgroundTitle, d.backgroundOpen = i18n.T(key), true
+				if d.backgroundColor == "" {
+					d.backgroundColor = "#FFF7E0"
+				}
+			}})
+		}
+		items = append(items, widget.MenuItem{Label: i18n.T("pdf.dropdown.deleteBackground"), Icon: "trash", Run: func() {
+			s.setPDFPageBackground(v, [3]uint8{255, 255, 255})
+		}}, widget.MenuItem{Separator: true})
 		for _, entry := range []struct {
 			label string
 			rgb   [3]uint8
@@ -67,9 +88,7 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 		} {
 			col := color.NRGBA{R: entry.rgb[0], G: entry.rgb[1], B: entry.rgb[2], A: 255}
 			items = append(items, widget.MenuItem{Label: entry.label, Swatch: &col, Run: func() {
-				s.runPDFRewrite(v, i18n.T("pdf.appearance.backgroundUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-					return engine.SetPDFBackground(ctx, doc, entry.rgb)
-				})
+				s.setPDFPageBackground(v, entry.rgb)
 			}})
 		}
 	default:
@@ -77,6 +96,21 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 	}
 	widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 	return true
+}
+
+func (s *Shell) setPDFPageBackground(v *pdfDocument, rgb [3]uint8) bool {
+	return s.runPDFRewrite(v, i18n.T("pdf.appearance.backgroundUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+		return engine.SetPDFBackground(ctx, doc, rgb)
+	})
+}
+
+func pdfHexColor(input string) (color.NRGBA, bool) {
+	value := strings.TrimSpace(input)
+	if len(value) != 7 || value[0] != '#' {
+		return color.NRGBA{}, false
+	}
+	n, err := strconv.ParseUint(value[1:], 16, 24)
+	return color.NRGBA{R: uint8(n >> 16), G: uint8(n >> 8), B: uint8(n), A: 255}, err == nil
 }
 
 func (s *Shell) setPDFWatermark(v *pdfDocument, options engine.Watermark) bool {
@@ -88,6 +122,21 @@ func (s *Shell) setPDFWatermark(v *pdfDocument, options engine.Watermark) bool {
 func (s *Shell) drawPDFAppearanceDialogs(c *ui.Context, v *pdfDocument) {
 	d := &v.appearance
 	ui.ConfigProvider(c).PrimaryColor(s.palette().PDF).Body(func() {
+		if d.backgroundOpen {
+			widget.Dialog(c, &widget.DialogSpec{
+				Title: d.backgroundTitle, Width: 400, Centered: true,
+				Body: func(c *ui.Context, _ int) {
+					ui.Column(c, func() { s.drawPDFFieldColor(c, i18n.T("word.appearance.color"), &d.backgroundColor) }, layout.Pad(16))
+				},
+				OnOK: func() bool {
+					col, valid := pdfHexColor(d.backgroundColor)
+					if !valid {
+						return false
+					}
+					return s.setPDFPageBackground(v, [3]uint8{col.R, col.G, col.B})
+				},
+			}, &d.backgroundOpen)
+		}
 		widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.appearance.cropPages"), Width: 400, Centered: true, OK: i18n.T("ribbon.toolbar.crop"),
 			Body: func(c *ui.Context, _ int) {
 				ui.Column(c, func() { ui.Checkbox(c, i18n.T("pdf.appearance.applyToAllPages"), &d.cropAll) }, layout.Pad(16))

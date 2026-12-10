@@ -136,6 +136,7 @@ type pdfShell struct {
 	sessions                                     sync.Map
 	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
+	pickPageImport                               func(pdfImportSource) ([]string, error)
 	pickAnnotations                              func() ([]string, error)
 	ocrRecognizer                                func(context.Context, string) (ocr.Recognizer, error)
 	openURL                                      func(string) error
@@ -158,6 +159,7 @@ type pdfDocument struct {
 	pdfview.View
 	reader                   pdfReader
 	pageAdjust               pdfPageAdjustments
+	catalog                  pdfCatalogDialog
 	contentDialog            pdfContentDialog
 	pictureOCR               pdfPictureOCR
 	ribbonBatch              pdfRibbonBatch
@@ -194,8 +196,14 @@ type pdfDocument struct {
 	annotLinkType            string
 	annotOpen                bool
 	deleteAllAnnots          bool
+	deleteLinksOpen          bool
 	toolInk                  color.NRGBA
 	toolWidth                float64
+	colorSample              func(color.NRGBA)
+	colorDialog              pdfColorDialog
+	annotationColors         map[string]color.NRGBA
+	graphic                  engine.Graphic
+	correctionInk            color.NRGBA
 	panX, panY               float32
 	panOrigin                geom.Point
 	panning                  bool
@@ -459,11 +467,14 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 		}
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPDFAnnotDialog(c, view)
+	s.drawPDFDeleteLinks(c, view)
+	s.drawPDFColorDialog(c, view)
 	s.drawPDFExport(c, view)
 	s.drawPDFSignature(c, view)
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
 	s.drawPDFPageAdjustments(c, view)
+	s.drawPDFCatalogDialog(c, view)
 	s.drawPDFPageContent(c, view)
 	s.drawPDFInfoDialog(c, view)
 	s.drawPDFRedactionDialogs(c, view)
@@ -477,7 +488,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 }
 
 func (v *pdfDocument) pdfParityDialogOpen() bool {
-	return v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
+	return v.catalog.open || v.colorDialog.open || v.deleteLinksOpen || v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
 		v.ribbonBatch.open || v.formView.open || v.formEditor.open
 }
 
@@ -533,7 +544,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							paintPDFPaperEdge(l, r)
 							if img != nil {
-								drawPDFBitmap(l, img, r, pixelScale)
+								drawPDFBitmap(l, view.reader.viewBitmap(img), r, pixelScale)
 							}
 							view.reader.paintTint(l, r)
 							s.paintPDFText(l, view, pb, r)

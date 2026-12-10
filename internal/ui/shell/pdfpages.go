@@ -75,6 +75,15 @@ func (s *Shell) registerPDFPages(add func(command.Command)) {
 	} {
 		add(command.Command{ID: "pd:pg:" + entry.id, Label: entry.title, Enabled: s.pdfEditable, Run: func(string) { entry.run(s.activePDF()) }})
 	}
+	for _, entry := range []struct {
+		count int
+		key   string
+	}{{2, "pdf.dropdown.layoutTwo"}, {4, "pdf.dropdown.layoutFour"}} {
+		add(command.Command{ID: fmt.Sprintf("pd:layout:%d", entry.count), Label: i18n.T(entry.key), Enabled: s.pdfEditable, Run: func(string) {
+			v := s.activePDF()
+			s.applyPDFPageOp(v, v.Session.LayoutPages(entry.count))
+		}})
+	}
 }
 
 func (s *Shell) travelPDF(v *pdfDocument, redo bool) {
@@ -201,7 +210,11 @@ func (s *Shell) pdfPageRibbonMenu(v *pdfDocument, title string) []widget.MenuIte
 			}},
 		}
 	}
-	return []widget.MenuItem{{Label: i18n.T("pdf.pages.blankPage"), Icon: "inspage", Run: func() { s.insertPDFBlank(v) }},
+	source := pdfImportSources[0]
+	return []widget.MenuItem{
+		{Label: i18n.T("pdf.pages.blankPage"), Icon: "inspage", Run: func() { s.insertPDFBlank(v) }},
+		{Label: i18n.T(source.label), Icon: "open", Disabled: s.pdf.pickPageImport == nil, Run: func() { s.pickPDFPages(v, source) }},
+		{Separator: true},
 		{Label: i18n.T("pdf.pages.duplicateCurrentPage"), Icon: "dup", Run: func() { s.duplicatePDFPages(v) }},
 		{Label: i18n.T("pdf.pages.insertFromFile"), Icon: "open", Run: func() { s.insertPDFFile(v) }},
 		{Label: i18n.T("pdf.pages.fromScanner"), Stage: "M5"},

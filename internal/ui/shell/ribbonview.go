@@ -98,6 +98,10 @@ func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item)
 }
 
 func (s *Shell) drawRibbonButton(c *ui.Context, k kind.Kind, it ribbon.Item) {
+	if k == kind.PDF && it.ID == "pdf-split" {
+		s.drawPDFRibbonSplit(c, it)
+		return
+	}
 	if k == kind.DOC && it.Action == "exec:underline" && s.wordReady() {
 		it.Dropdown = true
 	}
@@ -323,7 +327,7 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 	if s.openPDFParityReadingMenu(c, r, title) || s.openPDFAnnotationManagement(c, r, title) {
 		return
 	}
-	if s.pdfEditable() && (s.openPDFRedactionMenu(c, r, title) || s.openPDFAdvancedMenu(c, r, title) || s.openPDFAppearanceMenu(c, r, title) || s.openPDFConversionMenu(c, r, title)) {
+	if s.pdfEditable() && (s.openPDFContentDropdown(c, r, title) || s.openPDFRedactionMenu(c, r, title) || s.openPDFAdvancedMenu(c, r, title) || s.openPDFAppearanceMenu(c, r, title) || s.openPDFConversionMenu(c, r, title)) {
 		return
 	}
 	if v := s.activePDF(); v != nil && v.fixed == nil && (title == i18n.T("ribbon.toolbar.rotate") || title == i18n.T("ribbon.toolbar.insertPages")) {

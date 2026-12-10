@@ -23,6 +23,7 @@ type pdfAdvanced struct {
 	headerOpen, privacyOpen, verifyOpen, editing, editOpen bool
 	header                                                 engine.HeaderFooter
 	headerStart                                            string
+	headerNumber                                           bool
 	privacy                                                engine.PrivacyOptions
 	signatures                                             []*model.SignatureValidationResult
 	verifyErr                                              string
@@ -83,22 +84,37 @@ func (s *Shell) openPDFHeaderFooter(v *pdfDocument, number bool) {
 	if number && d.header.Number == "" {
 		d.header.Number = i18n.T("pdf.advanced.pageNOfN")
 	}
-	d.headerOpen = true
+	d.headerOpen, d.headerNumber = true, number
 }
 
 func (s *Shell) openPDFAdvancedMenu(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePDF()
-	if v == nil || title != i18n.T("ribbon.toolbar.headerFooter") {
+	if v == nil {
 		return false
 	}
+	number := title == i18n.T("ribbon.toolbar.pageNumber")
+	if !number && title != i18n.T("ribbon.toolbar.headerFooter") {
+		return false
+	}
+	add, update, remove := "pdf.dropdown.addHeaderFooter", "pdf.dropdown.updateHeaderFooter", "pdf.advanced.removeHeaderAndFooter"
+	if number {
+		add, update, remove = "pdf.dropdown.addPageNumber", "pdf.dropdown.updatePageNumber", "pdf.dropdown.deletePageNumber"
+	}
 	widget.OpenMenu(c, title, []widget.MenuItem{
-		{Label: i18n.T("pdf.advanced.headerFooter"), Icon: "header", Run: func() { s.openPDFHeaderFooter(v, false) }},
-		{Label: i18n.T("pdf.advanced.removeHeaderAndFooter"), Icon: "trash", Run: func() {
-			if s.runPDFRewrite(v, i18n.T("pdf.advanced.headerAndFooterRemoved"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-				return engine.WriteHeaderFooter(ctx, doc, engine.HeaderFooter{})
+		{Label: i18n.T(add), Icon: "header", Run: func() { s.openPDFHeaderFooter(v, number) }},
+		{Label: i18n.T(update), Icon: "text", Run: func() { s.openPDFHeaderFooter(v, number) }},
+		{Label: i18n.T(remove), Icon: "trash", Run: func() {
+			if s.runPDFRewrite(v, i18n.T(remove), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				if number {
+					return engine.WritePageNumbers(ctx, doc, "", 1)
+				}
+				return engine.WriteMarginText(ctx, doc, "", "")
 			}) {
-				v.advanced.header = engine.HeaderFooter{}
-				v.advanced.headerStart = "1"
+				if number {
+					v.advanced.header.Number, v.advanced.headerStart = "", "1"
+				} else {
+					v.advanced.header.Header, v.advanced.header.Footer = "", ""
+				}
 			}
 		}},
 	}, geom.Pt(r.X, r.Bottom()+3))
@@ -128,20 +144,19 @@ func (s *Shell) pdfFormRow(c *ui.Context, title string, control func()) {
 }
 
 func (s *Shell) drawPDFHeaderFooterDialog(c *ui.Context, v *pdfDocument) {
-	d, p := &v.advanced, s.palette()
+	d := &v.advanced
 	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("ribbon.toolbar.headerFooter"), Width: 460, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				s.pdfFormRow(c, i18n.T("pdf.advanced.headerText"), func() {
-					ui.Input(c, &d.header.Header).A11yLabel(i18n.T("pdf.advanced.headerText")).Placeholder(i18n.T("pdf.advanced.forExample2026BudgetReport")).Layout(layout.Grow(1), layout.H(30))
-				})
-				s.pdfFormRow(c, i18n.T("pdf.advanced.footerText"), func() {
-					ui.Input(c, &d.header.Footer).A11yLabel(i18n.T("pdf.advanced.footerText")).Placeholder(i18n.T("pdf.advanced.forExampleInternalUseOnly")).Layout(layout.Grow(1), layout.H(30))
-				})
-				ui.Row(c, func() {
-					label(c, i18n.T("ribbon.toolbar.pageNumber"), 12, p.Ink3)
-					ui.Div(c, layout.H(1), layout.Grow(1)).Bg(p.Line)
-				}, layout.Middle(), layout.Gap(8), layout.Margin(geom.Insets{Top: 4}))
+				if !d.headerNumber {
+					s.pdfFormRow(c, i18n.T("pdf.advanced.headerText"), func() {
+						ui.Input(c, &d.header.Header).A11yLabel(i18n.T("pdf.advanced.headerText")).Placeholder(i18n.T("pdf.advanced.forExample2026BudgetReport")).Layout(layout.Grow(1), layout.H(30))
+					})
+					s.pdfFormRow(c, i18n.T("pdf.advanced.footerText"), func() {
+						ui.Input(c, &d.header.Footer).A11yLabel(i18n.T("pdf.advanced.footerText")).Placeholder(i18n.T("pdf.advanced.forExampleInternalUseOnly")).Layout(layout.Grow(1), layout.H(30))
+					})
+					return
+				}
 				s.pdfFormRow(c, i18n.T("ribbon.toolbar.format"), func() {
 					ui.Select(c, &d.header.Number, pdfNumberFormats()).A11yLabel(i18n.T("ribbon.toolbar.format")).Layout(layout.Grow(1), layout.H(30))
 				})
@@ -151,6 +166,11 @@ func (s *Shell) drawPDFHeaderFooterDialog(c *ui.Context, v *pdfDocument) {
 				s.pdfDialogNote(c, i18n.T("pdf.advanced.pageNumbersAppearOnTheRightSideOf"))
 			}, layout.Pad(16), layout.Gap(10))
 		}, OnOK: func() bool {
+			if !d.headerNumber {
+				return s.runPDFRewrite(v, i18n.T("pdf.advanced.headerAndFooterUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+					return engine.WriteMarginText(ctx, doc, d.header.Header, d.header.Footer)
+				})
+			}
 			start, err := strconv.Atoi(strings.TrimSpace(d.headerStart))
 			if err != nil || start < 0 {
 				widget.Toast(i18n.T("pdf.advanced.enterAValidStartingPageNumber"))
@@ -158,7 +178,7 @@ func (s *Shell) drawPDFHeaderFooterDialog(c *ui.Context, v *pdfDocument) {
 			}
 			d.header.Start = start
 			return s.runPDFRewrite(v, i18n.T("pdf.advanced.headerAndFooterUpdated"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-				return engine.WriteHeaderFooter(ctx, doc, d.header)
+				return engine.WritePageNumbers(ctx, doc, d.header.Number, start)
 			})
 		}}, &d.headerOpen)
 }

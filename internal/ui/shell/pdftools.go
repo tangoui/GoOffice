@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/tangoui/tango/ui"
+
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/pdf/engine"
 	"onepage-office/internal/ui/command"
@@ -39,6 +41,8 @@ func (s *Shell) registerPDFTools(add func(command.Command)) {
 	s.registerPDFParityReading(add)
 	s.registerPDFParityPages(add)
 	s.registerPDFPageContent(add)
+	s.registerPDFGraphic(add)
+	s.registerPDFContentDropdowns(add)
 	s.registerPDFParityConversion(add)
 	s.registerPDFRibbonBatch(add)
 	s.registerPDFAnnotationManagement(add)
@@ -75,9 +79,18 @@ func (s *Shell) setPDFTool(v *pdfDocument, tool string) {
 		return
 	}
 	v.Tool = tool
+	v.colorSample = nil
 	v.SelectedAnnot = ""
 	if tool != "select" && !textMarkup(tool) {
 		v.Selection = pdfview.TextSelection{}
+	}
+}
+
+func (s *Shell) pdfRibbonMenuAction(c *ui.Context, labelKey, icon, action string) widget.MenuItem {
+	enabled, _, _ := s.reg.State(action)
+	return widget.MenuItem{
+		Label: i18n.T(labelKey), Icon: icon, Disabled: !enabled,
+		Run: func() { s.run(c, action) },
 	}
 }
 
@@ -116,6 +129,12 @@ func buildPDFAnnot(tool string, start, end engine.Point, path []engine.Point, se
 		} else if tool == "ul" {
 			a.Color = color.NRGBA{R: 43, G: 108, B: 240, A: 255}
 		}
+	case "areaHighlight":
+		if math.Abs(end.X-start.X) < 3 || math.Abs(end.Y-start.Y) < 3 {
+			return engine.Annot{}, false
+		}
+		a.Type, a.Rect, a.Color = "highlight", pdfRect(start, end), pdfHighlightColors[0]
+		a.QuadRects = []engine.Rect{a.Rect}
 	case "note":
 		a.Type, a.Color = "note", color.NRGBA{R: 255, G: 184, A: 255}
 		a.Rect = pdfRect(start, engine.Point{X: start.X + 18, Y: start.Y + 18})

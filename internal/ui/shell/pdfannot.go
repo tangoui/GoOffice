@@ -56,11 +56,19 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 			}
 		}
 	}
+	if v.colorSample != nil {
+		cursor = input.CursorCopy
+	}
 	box.Interact(cursor)
 	for _, e := range c.PointerEvents() {
 		switch e.Kind {
 		case input.Press:
 			if e.Button != input.ButtonLeft || !r.Contains(e.Pos) || widget.MenuOpen(c) || v.annotOpen || tool == "hand" {
+				continue
+			}
+			if v.colorSample != nil {
+				s.samplePDFColor(v, pb.Index, (e.Pos.X-r.X)/r.W, (e.Pos.Y-r.Y)/r.H)
+				c.Invalidate()
 				continue
 			}
 			start := pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)
@@ -154,7 +162,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
-	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) || s.finishPDFOCRSelection(v, g) {
+	if s.finishPDFGraphic(v, g) || s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) || s.finishPDFOCRSelection(v, g) {
 		return
 	}
 	if g.tool == "crop" {
@@ -170,6 +178,9 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 	a, ok := buildPDFAnnot(g.tool, g.start, g.end, g.path, v.Selection, v.toolInk, v.toolWidth)
 	if !ok {
 		return
+	}
+	if ink := v.annotationColors[g.tool]; ink.A != 0 {
+		a.Color = ink
 	}
 	item := pdfAnnotation{g.page, a}
 	switch g.tool {
