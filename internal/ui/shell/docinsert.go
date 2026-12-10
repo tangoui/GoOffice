@@ -29,6 +29,10 @@ import (
 
 type wordInsertState struct {
 	noteSettings                                                               wordNoteSettings
+	convertTable                                                               string
+	tableSeparator                                                             string
+	codeOpen                                                                   bool
+	codeText                                                                   string
 	iconGallery                                                                bool
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
 	reference                                                                  wordCaption
@@ -294,6 +298,8 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 	case i18n.T("ribbon.toolbar.pageBreak"), i18n.T("doc.parity.breaks"):
 		add(i18n.T("word.insert.pageBreak"), func() { e.InsertBreak("page") })
 		add(i18n.T("word.insert.columnBreak"), func() { e.InsertBreak("column") })
+		add(i18n.T("doc.dropdown.wrappingBreak"), func() { e.InsertBreak("textWrapping") })
+		items = append(items, widget.MenuItem{Separator: true})
 		add(i18n.T("word.insert.sectionBreakNextPage"), func() { e.InsertSection(e.Document.Sections[e.SectionIndex()].Landscape) })
 		for _, option := range []struct{ label, kind string }{
 			{"doc.parity.continuousSection", "continuous"}, {"doc.parity.evenPageSection", "evenPage"},
@@ -338,8 +344,13 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 		add(i18n.T("word.insert.behindText"), func() { s.setWordImageWrap(v, "behind") })
 		add(i18n.T("word.insert.inFrontOfText"), func() { s.setWordImageWrap(v, "front") })
 	case i18n.T("ribbon.toolbar.pageNumber"):
-		add(i18n.T("word.insert.footer"), func() { s.openWordHeader(v, e.SectionIndex(), true, true) })
-		add(i18n.T("word.insert.header"), func() { s.openWordHeader(v, e.SectionIndex(), false, true) })
+		items = append(items, widget.MenuItem{Label: i18n.T("word.insert.insertPageNumber"), Sub: func() []widget.MenuItem {
+			return []widget.MenuItem{
+				{Label: i18n.T("word.insert.footer"), Run: func() { s.openWordHeader(v, e.SectionIndex(), true, true); c.Invalidate() }},
+				{Label: i18n.T("word.insert.header"), Run: func() { s.openWordHeader(v, e.SectionIndex(), false, true); c.Invalidate() }},
+			}
+		}})
+		add(i18n.T("doc.dropdown.removePageNumber"), e.RemovePageNumbers)
 	case i18n.T("ribbon.toolbar.shapes"):
 		for _, shape := range wordShapes() {
 			add(shape.name, func() {
@@ -350,6 +361,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 	case i18n.T("ribbon.toolbar.textBox"):
 		add(i18n.T("word.insert.horizontalTextBox"), func() { p.textMode, p.textValue, p.textDialog = i18n.T("ribbon.toolbar.textBox"), "", true })
 		add(i18n.T("word.insert.verticalTextBox"), func() { p.textMode, p.textValue, p.textDialog = i18n.T("word.insert.verticalTextBox"), "", true })
+		add(i18n.T("doc.dropdown.multilineText"), func() { p.textMode, p.textValue, p.textDialog = i18n.T("doc.dropdown.multilineText"), "", true })
 	case i18n.T("ribbon.toolbar.equation"):
 		for _, formula := range wordEquations() {
 			add(formula.name, func() {
@@ -359,6 +371,7 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 			})
 		}
 		add(i18n.T("word.insert.insertNewEquation"), func() { s.wordInsertCommand("d:eq") })
+		add(i18n.T("doc.dropdown.insertLatex"), func() { s.wordInsertCommand("d:eq") })
 	case i18n.T("ribbon.toolbar.symbol"):
 		for _, symbol := range []string{"©", "®", "™", "§", "°", "±", "×", "÷", "≤", "≥", "→", "★", "✓", "…"} {
 			add(symbol, func() { e.Paste(symbol) })
@@ -393,6 +406,8 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 
 func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordNoteSettings(c, v)
+	s.drawWordTableConversion(c, v)
+	s.drawWordCodeBlock(c, v)
 	s.drawWordCrop(c, v)
 	s.drawWordEquation(c, v)
 	s.drawWordCaption(c, v)
@@ -496,7 +511,13 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 		return true
 	}}, &p.linkDialog)
 	widget.Dialog(c, &widget.DialogSpec{Title: p.textMode, Width: 420, Centered: true, Body: func(c *ui.Context, _ int) {
-		ui.Column(c, func() { wordTextField(c, i18n.T("word.insert.content"), &p.textValue) }, uilayout.Pad(16))
+		ui.Column(c, func() {
+			if p.textMode == i18n.T("doc.dropdown.multilineText") {
+				ui.TextArea(c, &p.textValue).A11yLabel(i18n.T("word.insert.content")).Rows(5)
+			} else {
+				wordTextField(c, i18n.T("word.insert.content"), &p.textValue)
+			}
+		}, uilayout.Pad(16))
 	}, OnOK: func() bool {
 		r := &docx.Run{Text: p.textValue, Props: e.CurrentFont()}
 		e.InsertInline(&docx.TextBox{

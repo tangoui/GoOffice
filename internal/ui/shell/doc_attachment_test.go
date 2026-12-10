@@ -31,6 +31,7 @@ func TestWordAttachmentRibbon(t *testing.T) {
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
 	click(t, d, a11y.RoleButton, i18n.T("doc.parity.attachment"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.parity.addAttachment"))
 	click(t, d, a11y.RoleButton, i18n.T("doc.parity.addAttachment"))
 	v := s.activeDocument()
 	file := filepath.Join(dir, "attached.docx")
@@ -45,6 +46,7 @@ func TestWordAttachmentRibbon(t *testing.T) {
 	s.ws.Active().Payload = v
 	d.Settle()
 	click(t, d, a11y.RoleButton, i18n.T("doc.parity.attachment"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.parity.addAttachment"))
 	click(t, d, a11y.RoleButton, i18n.T("word.save.saveAs"))
 	got, err := os.ReadFile(output)
 	if err != nil || !bytes.Equal(got, body) {

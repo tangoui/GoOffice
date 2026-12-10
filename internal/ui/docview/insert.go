@@ -64,7 +64,7 @@ func (e *Editor) DeleteImage(old *docx.Image) {
 
 func (e *Editor) InsertBreak(kind string) {
 	item := &docx.Run{Text: "\n", Props: e.CurrentFont()}
-	if kind == "page" || kind == "column" {
+	if kind == "page" || kind == "column" || kind == "textWrapping" {
 		item.BreakTypes = map[int]string{0: kind}
 	}
 	e.InsertInline(item)

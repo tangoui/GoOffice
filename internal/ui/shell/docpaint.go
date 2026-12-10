@@ -62,6 +62,9 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	if v.editor == nil || v.comparisonPreview || v.smartArt.editor.open || v.bookmark.open || v.cover.open || v.insert.iconGallery || v.indexEntry.open || v.attachmentOpen || v.wordArt.open || v.processDiagram.open {
 		return
 	}
+	if v.insert.convertTable != "" || v.insert.noteSettings.open || v.insert.codeOpen || v.review.authorOpen {
+		return
+	}
 	box.Interact(input.CursorText)
 	for _, event := range c.PointerEvents() {
 		onPage := r.Contains(event.Pos)

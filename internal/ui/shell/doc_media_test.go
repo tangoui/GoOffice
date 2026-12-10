@@ -56,6 +56,7 @@ func TestWordMediaRibbon(t *testing.T) {
 			s.ws.Active().Payload = newWordDocumentFor(reopened)
 			d.Settle()
 			click(t, d, a11y.RoleButton, i18n.T("doc.parity.attachment"))
+			click(t, d, a11y.RoleMenuItem, i18n.T("doc.parity.addAttachment"))
 			click(t, d, a11y.RoleButton, i18n.T("doc.parity.playMedia"))
 			got, err := os.ReadFile(played)
 			if err != nil || filepath.Ext(played) != media.ext || !bytes.Equal(got, want) {

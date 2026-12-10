@@ -52,6 +52,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		edit      bool
 	}{
 		{"d:blank-page", "doc.parity.blankPage", true},
+		{"d:quick-parts", "doc.dropdown.quickParts", true},
 		{"d:cover-page", "doc.parity.coverPage", true},
 		{"d:bookmark", "doc.parity.bookmark", false},
 		{"d:icon", "doc.parity.icons", true},
@@ -252,6 +253,15 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:document-view", "d:compare", "d:readAloud", "d:translate":
 		widget.OpenMenu(c, item.Label, s.wordExtraReviewMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:table":
+		widget.OpenMenu(c, item.Label, s.wordTableMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:blank-page", "d:hdr", "d:attachment", "d:quick-parts":
+		if !item.Dropdown {
+			return false
+		}
+		widget.OpenMenu(c, item.Label, s.wordExtraInsertMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))

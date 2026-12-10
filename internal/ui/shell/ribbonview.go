@@ -275,10 +275,6 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		if k == kind.DOC && enabled && s.wordParityMenu(c, box.Rect(), it) {
 			return
 		}
-		if k == kind.DOC && enabled && it.Action == "d:table" {
-			s.run(c, it.Action)
-			return
-		}
 		if word && s.handleWordButton(c, it, hit, box.Rect()) {
 			return
 		}

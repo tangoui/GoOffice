@@ -215,7 +215,9 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				run.Attachment, run.Object = v, &InlineObject{Width: min(136, width), Height: 18}
 			case *docx.Run:
 				for at, kind := range v.BreakTypes {
-					m.breaks = append(m.breaks, pageBreak{offset + at, kind})
+					if kind == "page" || kind == "column" {
+						m.breaks = append(m.breaks, pageBreak{offset + at, kind})
+					}
 				}
 				style := w.runStyle(base, v.Props)
 				s := v.Text
