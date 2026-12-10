@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"fmt"
+	"image"
 	"math"
 	"slices"
 	"strconv"
@@ -27,6 +28,14 @@ type pdfPageAdjustments struct {
 	title      string
 	bookmark   string
 	bookmarkOp string
+	deskew     pdfDeskewDialog
+}
+
+type pdfDeskewDialog struct {
+	all, automatic bool
+	page           int
+	angle          string
+	source, image  *image.RGBA
 }
 
 func (s *Shell) registerPDFParityPages(add func(command.Command)) {
@@ -48,7 +57,7 @@ func (s *Shell) registerPDFParityPages(add func(command.Command)) {
 			v.pageAdjust = pdfPageAdjustments{operation: "outline", open: true, bookmarkOp: "add"}
 		}},
 		{"deskew", func(v *pdfDocument) {
-			v.pageAdjust = pdfPageAdjustments{operation: "deskew", open: true}
+			v.pageAdjust = pdfPageAdjustments{operation: "deskew", open: true, deskew: pdfDeskewDialog{page: v.Current}}
 		}},
 	} {
 		add(command.Command{ID: "pd:parity:" + item.action, Label: i18n.T("pdf.parity." + item.action),
@@ -96,8 +105,7 @@ func (s *Shell) drawPDFPageAdjustments(c *ui.Context, v *pdfDocument) {
 					ui.RadioGroup(c, &d.choice, []ui.Option{{Value: "vertical", Label: i18n.T("pdf.parity.splitLeftRight")},
 						{Value: "horizontal", Label: i18n.T("pdf.parity.splitTopBottom")}})
 				case "deskew":
-					angle := i18n.T("pdf.parity.deskewAngle")
-					ui.Input(c, &d.choice).A11yLabel(angle).Placeholder(angle)
+					s.drawPDFDeskew(c, v, d)
 				case "outline":
 					s.drawPDFBookmarkFields(c, v, d)
 				}
@@ -111,17 +119,28 @@ func (s *Shell) drawPDFPageAdjustments(c *ui.Context, v *pdfDocument) {
 			case "splitPage":
 				err = v.Session.SplitPage(v.Current+1, d.choice == "vertical")
 			case "deskew":
-				angle, parseErr := strconv.ParseFloat(strings.TrimSpace(d.choice), 64)
-				if parseErr != nil || math.IsNaN(angle) || math.Abs(angle) > 15 || angle == 0 {
+				angle, valid := pdfDeskewAngle(d.choice)
+				if !valid {
 					widget.Toast(i18n.T("pdf.parity.deskewAngle"))
 					return false
 				}
-				pages := v.SelectedPages()
-				for i := range pages {
-					pages[i]--
-				}
 				return s.runPDFRewrite(v, title, false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-					return engine.DeskewPages(ctx, doc, pages, angle)
+					pages := []engine.DeskewPage{{Page: d.deskew.page, Angle: angle}}
+					if d.deskew.all {
+						pages = make([]engine.DeskewPage, doc.PageCount())
+						for page := range pages {
+							value := angle
+							if d.deskew.automatic && page != d.deskew.page {
+								var err error
+								value, err = engine.DetectDeskew(ctx, doc, page)
+								if err != nil {
+									return nil, err
+								}
+							}
+							pages[page] = engine.DeskewPage{Page: page, Angle: value}
+						}
+					}
+					return engine.ApplyDeskew(ctx, doc, pages)
 				})
 			case "outline":
 				err = editPDFBookmark(v, d)
@@ -129,6 +148,62 @@ func (s *Shell) drawPDFPageAdjustments(c *ui.Context, v *pdfDocument) {
 			s.applyPDFPageOp(v, err)
 			return err == nil
 		}}, &d.open)
+}
+
+func pdfDeskewAngle(value string) (float64, bool) {
+	angle, err := strconv.ParseFloat(strings.TrimSpace(value), 64)
+	return angle, err == nil && !math.IsNaN(angle) && math.Abs(angle) <= 15
+}
+
+func (s *Shell) drawPDFDeskew(c *ui.Context, v *pdfDocument, d *pdfPageAdjustments) {
+	p := &d.deskew
+	ctx := context.Background()
+	if p.source == nil {
+		err := v.Session.WithDoc(func(doc engine.Doc) error {
+			var err error
+			p.source, err = doc.Render(ctx, p.page, 0.65, engine.RenderOpt{Annotations: true, MaxPixels: 350_000})
+			return err
+		})
+		if err != nil {
+			ui.Text(c, err.Error())
+		}
+	}
+	ui.Row(c, func() {
+		if ui.Button(c, i18n.T("pdf.parity.detectDeskew")).Clicked() {
+			var angle float64
+			err := v.Session.WithDoc(func(doc engine.Doc) error {
+				var err error
+				angle, err = engine.DetectDeskew(ctx, doc, p.page)
+				return err
+			})
+			if err != nil {
+				widget.Toast(err.Error())
+			} else {
+				p.automatic = true
+				d.choice = strconv.FormatFloat(angle, 'f', 1, 64)
+			}
+		}
+		angle := i18n.T("pdf.parity.deskewAngle")
+		if ui.Input(c, &d.choice).A11yLabel(angle).Placeholder(angle).Layout(layout.Grow(1)).Changed() {
+			p.automatic = false
+		}
+	}, layout.Gap(8))
+	ui.Checkbox(c, i18n.T("word.print.allPages"), &p.all)
+	if p.source == nil {
+		return
+	}
+	if p.image == nil || p.angle != d.choice {
+		p.angle = d.choice
+		p.image = p.source
+		if angle, valid := pdfDeskewAngle(d.choice); valid && angle != 0 {
+			p.image = engine.DeskewPreview(p.source, angle)
+		}
+	}
+	bounds := p.image.Bounds()
+	scale := min(float32(390)/float32(bounds.Dx()), float32(365)/float32(bounds.Dy()))
+	ui.Row(c, func() {
+		ui.Image(c, p.image).Width(float32(bounds.Dx()) * scale).Height(float32(bounds.Dy()) * scale)
+	}, layout.Center())
 }
 
 func (s *Shell) drawPDFBookmarkFields(c *ui.Context, v *pdfDocument, d *pdfPageAdjustments) {

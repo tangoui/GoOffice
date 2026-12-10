@@ -2383,5 +2383,6 @@
   "pdf.parity.fieldBorderWidth": "域边框宽度",
   "pdf.parity.formRotatedPage": "请先将页面旋转至正向，再添加表单域。",
   "pdf.parity.deskew": "纠偏",
-  "pdf.parity.deskewAngle": "顺时针角度（−15° 至 15°）"
+  "pdf.parity.deskewAngle": "顺时针角度（−15° 至 15°）",
+  "pdf.parity.detectDeskew": "自动检测"
 }

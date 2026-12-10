@@ -2383,5 +2383,6 @@
   "pdf.parity.fieldBorderWidth": "欄位框線寬度",
   "pdf.parity.formRotatedPage": "請先將頁面轉回正向，再新增表單欄位。",
   "pdf.parity.deskew": "校正傾斜",
-  "pdf.parity.deskewAngle": "順時針角度（−15° 至 15°）"
+  "pdf.parity.deskewAngle": "順時針角度（−15° 至 15°）",
+  "pdf.parity.detectDeskew": "自動偵測"
 }

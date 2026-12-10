@@ -2,6 +2,7 @@ package shell
 
 import (
 	"bytes"
+	"context"
 	"math"
 	"os"
 	"path/filepath"
@@ -238,6 +239,53 @@ func TestPDFParityAddAndFillFormField(t *testing.T) {
 	value, err := engine.ReadFillableForm(t.Context(), reopened)
 	if err != nil || value.Forms[0].TextFields[0].Value != "Ada Lovelace" {
 		t.Fatalf("filled fields = %+v, %v", value, err)
+	}
+}
+
+func TestPDFParityAutomaticDeskew(t *testing.T) {
+	s := openPDFParityFixture(t)
+	v := s.activePDF()
+	if !s.runPDFRewrite(v, "", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+		return engine.ApplyDeskew(ctx, doc, []engine.DeskewPage{{Page: 0, Angle: 6}, {Page: 1, Angle: -5}})
+	}) {
+		t.Fatal("could not create tilted pages")
+	}
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, "页面")
+	click(t, d, a11y.RoleButton, "纠偏")
+	click(t, d, a11y.RoleButton, "自动检测")
+	p := &v.pageAdjust.deskew
+	if angle, _ := pdfDeskewAngle(v.pageAdjust.choice); math.Abs(angle+6) > 1 || p.image == nil || p.image == p.source {
+		t.Fatalf("preview angle = %q, preview = %t", v.pageAdjust.choice, p.image != nil && p.image != p.source)
+	}
+	if dir := os.Getenv("ONEPAGE_PDF_RIBBON_CAPTURE"); dir != "" {
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := d.SavePNG(filepath.Join(dir, "10-deskew.png")); err != nil {
+			t.Fatal(err)
+		}
+	}
+	click(t, d, a11y.RoleCheckbox, "全部页面")
+	click(t, d, a11y.RoleButton, "确定")
+	out := filepath.Join(t.TempDir(), "deskewed.pdf")
+	if err := v.Session.WriteCopy(t.Context(), out); err != nil {
+		t.Fatal(err)
+	}
+	eng, err := compiledPDFEngine()
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := eng.Open(t.Context(), out, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	for page := range 2 {
+		angle, err := engine.DetectDeskew(t.Context(), doc, page)
+		if err != nil || math.Abs(angle) > 1 {
+			t.Fatalf("page %d still tilted by %v degrees (%v)", page+1, angle, err)
+		}
 	}
 }
 
