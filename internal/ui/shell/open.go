@@ -26,6 +26,7 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.xlsSystemClipboard = true
 	s.bindPPTWindows(app, surface)
 	s.bindPreferenceDialogs(app, surface)
 	s.openWindow = func(path string) {

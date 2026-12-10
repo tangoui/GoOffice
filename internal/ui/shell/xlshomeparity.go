@@ -36,7 +36,17 @@ func (s *Shell) xlsHomeParityMenu(c *ui.Context, x *xlsDocument, title string) [
 			entry.Checked = active == option.angle
 			items = append(items, entry)
 		}
+		return append(items, sep, item("sheet.menus.formatCells", "grid", func() { x.openFormat(1) }))
+	case i18n.T("ribbon.toolbar.underline"):
+		var items []widget.MenuItem
+		for _, choice := range [][2]string{{"sheet.format.singleUnderline", "single"}, {"sheet.format.doubleUnderline", "double"}, {"sheet.dropdown.accountingUnderline", "doubleAccounting"}} {
+			entry := edit(choice[0], "ul", func() error { return x.applyStyle(sheet.StylePatch{Underline: &choice[1]}) })
+			entry.Checked = x.activeStyle().Font.Underline == choice[1]
+			items = append(items, entry)
+		}
 		return items
+	case i18n.T("sheet.dropdown.formatSettings"):
+		return []widget.MenuItem{item("sheet.menus.formatCells", "grid", func() { x.openFormat(0) })}
 	case i18n.T("sheet.parity.cells"):
 		return []widget.MenuItem{
 			item("sheet.menus.insertCells", "insrow", func() { x.openStructure(true) }),

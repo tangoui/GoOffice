@@ -200,8 +200,10 @@ func (x *xlsDocument) pasteCells(clip *xlsClipboard, mode sheet.PasteMode) error
 	if transpose {
 		rows, cols = cols, rows
 	}
-	view.Select(ws, at.Row, at.Col, sheetview.Cell, false, false)
-	view.Select(ws, at.Row+max(0, rows-1), at.Col+max(0, cols-1), sheetview.Cell, true, false)
+	if mode&sheet.PasteVisible == 0 {
+		view.Select(ws, at.Row, at.Col, sheetview.Cell, false, false)
+		view.Select(ws, at.Row+max(0, rows-1), at.Col+max(0, cols-1), sheetview.Cell, true, false)
+	}
 	if clip.cut && !truncated {
 		x.clip = nil
 	}
@@ -256,7 +258,7 @@ func (s *Shell) copyXLS(c *ui.Context, x *xlsDocument, cut bool) {
 		xlsToast(err)
 		return
 	}
-	if !writeXLSClipboard(clip.tsv, clip.html) {
+	if !s.xlsSystemClipboard || !writeXLSClipboard(clip.tsv, clip.html) {
 		c.Window().WriteClipboard(clip.tsv)
 	}
 	x.clip = clip
@@ -267,8 +269,18 @@ func (s *Shell) copyXLS(c *ui.Context, x *xlsDocument, cut bool) {
 }
 
 func (s *Shell) pasteXLS(c *ui.Context, x *xlsDocument, special bool) {
-	tsv, markup, ok := readXLSClipboard()
-	if !ok {
+	s.pasteXLSMode(c, x, special, sheet.PasteAll)
+}
+
+func (s *Shell) pasteXLSMode(c *ui.Context, x *xlsDocument, special bool, mode sheet.PasteMode) {
+	var tsv, markup string
+	if s.xlsSystemClipboard {
+		var ok bool
+		tsv, markup, ok = readXLSClipboard()
+		if !ok {
+			tsv = c.Window().ReadClipboard()
+		}
+	} else {
 		tsv = c.Window().ReadClipboard()
 	}
 	clip := x.clip
@@ -287,7 +299,7 @@ func (s *Shell) pasteXLS(c *ui.Context, x *xlsDocument, special bool) {
 	if special {
 		x.pasteDialog = xlsPasteDialog{open: true, content: i18n.T("home.all"), arithmetic: i18n.T("ribbon.toolbar.none"), clip: clip}
 	} else {
-		xlsToast(x.pasteCells(clip, 0))
+		xlsToast(x.pasteCells(clip, mode))
 	}
 	c.Invalidate()
 }

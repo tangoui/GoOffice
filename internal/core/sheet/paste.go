@@ -28,6 +28,9 @@ const (
 	PasteMultiply
 	PasteDivide
 	PasteSkipEmpty
+	PasteNoBorder
+	PasteVisible
+	PastePlainText
 )
 
 type PasteSpecial struct {
@@ -55,6 +58,23 @@ func (op PasteSpecial) Apply(w *Workbook) (Op, error) {
 	if content&(content-1) != 0 || arithmetic&(arithmetic-1) != 0 {
 		return nil, errors.New("paste options conflict")
 	}
+	rowTargets := make([]int, 0, rows)
+	colTargets := make([]int, 0, cols)
+	visible := op.Mode&PasteVisible != 0
+	for r := op.At.Row; r < MaxRows && len(rowTargets) < rows; r++ {
+		if !visible || s.RowVisible(r) {
+			rowTargets = append(rowTargets, r)
+		}
+	}
+	for c := op.At.Col; c < MaxCols && len(colTargets) < cols; c++ {
+		if !visible || !s.Hidden(false, c) {
+			colTargets = append(colTargets, c)
+		}
+	}
+	if len(rowTargets) != rows || len(colTargets) != cols {
+		return nil, errors.New("insufficient visible cells for paste")
+	}
+	styleWithoutBorder := map[int]int{}
 	edits := cellEdits{sheet: s.name}
 	for r := range rows {
 		for c := range cols {
@@ -66,7 +86,7 @@ func (op PasteSpecial) Apply(w *Workbook) (Op, error) {
 			if op.Mode&PasteSkipEmpty != 0 && src.Value.Kind == Empty && src.Formula == "" {
 				continue
 			}
-			dstRow, dstCol := op.At.Row+r, op.At.Col+c
+			dstRow, dstCol := rowTargets[r], colTargets[c]
 			dst := s.Cell(dstRow, dstCol)
 			if src.Formula != "" && op.Src.Origin != nil && (content == PasteAll || content == PasteFormulas) && arithmetic == 0 {
 				src.Formula = formula.Translate(src.Formula, dstRow-op.Src.Origin.Row-srcRow, dstCol-op.Src.Origin.Col-srcCol)
@@ -80,6 +100,29 @@ func (op PasteSpecial) Apply(w *Workbook) (Op, error) {
 				src.StyleID = dst.StyleID
 			case PasteFormats:
 				src = Cell{Value: dst.Value, Formula: dst.Formula, StyleID: src.StyleID}
+			}
+			if op.Mode&PastePlainText != 0 {
+				value := src.Value
+				if value.Kind != Empty {
+					value = Value{Kind: String, Str: valueText(value)}
+				}
+				src = Cell{StyleID: dst.StyleID, Value: value}
+			}
+			if op.Mode&PasteNoBorder != 0 && src.StyleID != 0 {
+				id, ok := styleWithoutBorder[src.StyleID]
+				if !ok {
+					style, err := w.file.GetStyle(src.StyleID)
+					if err != nil {
+						return nil, err
+					}
+					style.Border = nil
+					id, err = w.file.NewStyle(style)
+					if err != nil {
+						return nil, err
+					}
+					styleWithoutBorder[src.StyleID] = id
+				}
+				src.StyleID = id
 			}
 			if arithmetic != 0 && content != PasteFormats {
 				if src.Value.Kind != Number || (dst.Value.Kind != Number && dst.Value.Kind != Empty) {

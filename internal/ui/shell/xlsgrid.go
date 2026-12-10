@@ -782,6 +782,22 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 		l.Pop()
 		return
 	}
+	if align == "centerContinuous" {
+		align = "center"
+		if !merged && value != "" {
+			for _, track := range v.grid.Cols() {
+				if track.Index <= col {
+					continue
+				}
+				next := ws.Cell(row, track.Index)
+				_, merged := v.grid.MergeAt(row, track.Index)
+				if merged || next.Formula != "" || next.Value.Kind != sheet.Empty || x.book.Style(next.StyleID).HAlign != "centerContinuous" {
+					break
+				}
+				r.W = max(r.W, track.End-r.X)
+			}
+		}
+	}
 	xlsGridTextCached(c, l, v.textCache, value, r.Inset(inset), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
 }
 

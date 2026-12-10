@@ -81,6 +81,7 @@ type Shell struct {
 	plugins             pluginState
 	docOpen             map[string]bool
 	docSave             wordSaveState
+	xlsSystemClipboard  bool
 	xlsOutput           func(string) (string, error)
 	xlsSaveDoc          *xlsDocument
 	xlsExternal         xlsExternalServices

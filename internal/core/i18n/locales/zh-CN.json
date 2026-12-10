@@ -2674,5 +2674,17 @@
   "sheet.dropdown.noCircularRefs": "没有循环引用。",
   "sheet.dropdown.autoExceptTables": "自动计算（模拟运算表除外）",
   "sheet.dropdown.calcDiagnostics": "公式计算诊断",
-  "sheet.dropdown.formulaCount": "公式单元格数 {count}"
+  "sheet.dropdown.formulaCount": "公式单元格数 {count}",
+  "sheet.dropdown.pasteValues": "粘贴数值",
+  "sheet.dropdown.pasteFormulas": "粘贴公式",
+  "sheet.dropdown.pasteVisible": "粘贴数值到可见单元格",
+  "sheet.dropdown.pastePlain": "粘贴为无格式文本",
+  "sheet.dropdown.pasteNoBorder": "无边框",
+  "sheet.dropdown.freezeRow": "冻结行",
+  "sheet.dropdown.freezeColumn": "冻结列",
+  "sheet.dropdown.freezeHeader": "冻结表头",
+  "sheet.dropdown.accountingUnderline": "双会计下划线",
+  "sheet.dropdown.formatSettings": "设置",
+  "sheet.dropdown.centerAcross": "跨列居中",
+  "sheet.dropdown.unmergeAndFill": "取消合并并填充"
 }

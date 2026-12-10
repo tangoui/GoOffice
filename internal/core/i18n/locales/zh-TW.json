@@ -2674,5 +2674,17 @@
   "sheet.dropdown.noCircularRefs": "沒有循環參照。",
   "sheet.dropdown.autoExceptTables": "自動計算（模擬運算表除外）",
   "sheet.dropdown.calcDiagnostics": "公式計算診斷",
-  "sheet.dropdown.formulaCount": "公式儲存格數 {count}"
+  "sheet.dropdown.formulaCount": "公式儲存格數 {count}",
+  "sheet.dropdown.pasteValues": "貼上數值",
+  "sheet.dropdown.pasteFormulas": "貼上公式",
+  "sheet.dropdown.pasteVisible": "將數值貼到可見儲存格",
+  "sheet.dropdown.pastePlain": "貼上為無格式文字",
+  "sheet.dropdown.pasteNoBorder": "無框線",
+  "sheet.dropdown.freezeRow": "凍結列",
+  "sheet.dropdown.freezeColumn": "凍結欄",
+  "sheet.dropdown.freezeHeader": "凍結表頭",
+  "sheet.dropdown.accountingUnderline": "雙會計底線",
+  "sheet.dropdown.formatSettings": "設定",
+  "sheet.dropdown.centerAcross": "跨欄置中",
+  "sheet.dropdown.unmergeAndFill": "取消合併並填滿"
 }

@@ -2675,5 +2675,17 @@
   "sheet.dropdown.noCircularRefs": "No circular references.",
   "sheet.dropdown.autoExceptTables": "Automatic Except for Data Tables",
   "sheet.dropdown.calcDiagnostics": "Calculation Diagnostics",
-  "sheet.dropdown.formulaCount": "Formula cells: {count}"
+  "sheet.dropdown.formulaCount": "Formula cells: {count}",
+  "sheet.dropdown.pasteValues": "Paste Values",
+  "sheet.dropdown.pasteFormulas": "Paste Formulas",
+  "sheet.dropdown.pasteVisible": "Paste Values to Visible Cells",
+  "sheet.dropdown.pastePlain": "Paste as Unformatted Text",
+  "sheet.dropdown.pasteNoBorder": "No Border",
+  "sheet.dropdown.freezeRow": "Freeze Rows",
+  "sheet.dropdown.freezeColumn": "Freeze Columns",
+  "sheet.dropdown.freezeHeader": "Freeze Header",
+  "sheet.dropdown.accountingUnderline": "Double Accounting Underline",
+  "sheet.dropdown.formatSettings": "Settings",
+  "sheet.dropdown.centerAcross": "Center Across Selection",
+  "sheet.dropdown.unmergeAndFill": "Unmerge and Fill"
 }

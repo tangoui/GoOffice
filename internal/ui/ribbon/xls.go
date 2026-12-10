@@ -16,7 +16,7 @@ var xls = i18n.ByLocale(func() []Tab {
 				R(
 					T("bold", i18n.T("ribbon.toolbar.bold"), "x:bold", Item{Pressed: "x:bold"}),
 					T("italic", i18n.T("ribbon.toolbar.italic"), "x:italic", Item{Pressed: "x:italic"}),
-					T("ul", i18n.T("ribbon.toolbar.underline"), "x:u", Item{Pressed: "x:u"}),
+					T("ul", i18n.T("ribbon.toolbar.underline"), "x:u", Item{Pressed: "x:u", Dropdown: true}),
 					T("strike", i18n.T("ribbon.toolbar.strikethrough"), "x:strike", Item{Pressed: "x:strike"}),
 					T("border", i18n.T("ribbon.toolbar.border"), "x:border:all", Item{Dropdown: true}),
 					T("fill", i18n.T("ribbon.toolbar.fillColor"), "x:fill", Item{Dropdown: true}),
@@ -74,15 +74,18 @@ var xls = i18n.ByLocale(func() []Tab {
 				I(i18n.T("sheet.ribbon.cellStyles"), "grid", "", Item{Dropdown: true}),
 			),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.sum"), "sum", "x:sum", Item{Dropdown: true, IconColor: "var(--xls)"}),
-			B(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter"}),
-			B(i18n.T("ribbon.toolbar.sort"), "sort", "x:sort", Item{Dropdown: true}),
+			S(
+				I(i18n.T("ribbon.toolbar.sum"), "sum", "x:sum", Item{Dropdown: true, IconColor: "var(--xls)"}),
+				I(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter", Dropdown: true}),
+				I(i18n.T("ribbon.toolbar.sort"), "sort", "x:sort", Item{Dropdown: true}),
+			),
 			S(
 				I(i18n.T("ribbon.toolbar.fill"), "filld", "", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.find"), "find", "fr:find", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.freezePanes"), "freeze", "flag:xfreeze", Item{Dropdown: true, Pressed: "flag:xfreeze"}),
 			),
 			B(i18n.T("sheet.ribbon.clear"), "clear", "x:clear", Item{Dropdown: true}),
+			B(i18n.T("sheet.dropdown.formatSettings"), "gear", "x:fmtdlg:0", Item{Dropdown: true}),
 		)},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("ribbon.toolbar.pivottable"), "pivot", "x:pivot"),

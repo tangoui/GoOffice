@@ -2674,5 +2674,17 @@
   "sheet.dropdown.noCircularRefs": "循環参照はありません。",
   "sheet.dropdown.autoExceptTables": "データ テーブル以外自動",
   "sheet.dropdown.calcDiagnostics": "数式計算の診断",
-  "sheet.dropdown.formulaCount": "数式セル: {count}"
+  "sheet.dropdown.formulaCount": "数式セル: {count}",
+  "sheet.dropdown.pasteValues": "値の貼り付け",
+  "sheet.dropdown.pasteFormulas": "数式の貼り付け",
+  "sheet.dropdown.pasteVisible": "可視セルに値を貼り付け",
+  "sheet.dropdown.pastePlain": "書式なしテキストの貼り付け",
+  "sheet.dropdown.pasteNoBorder": "罫線なし",
+  "sheet.dropdown.freezeRow": "行の固定",
+  "sheet.dropdown.freezeColumn": "列の固定",
+  "sheet.dropdown.freezeHeader": "見出しの固定",
+  "sheet.dropdown.accountingUnderline": "会計用二重下線",
+  "sheet.dropdown.formatSettings": "設定",
+  "sheet.dropdown.centerAcross": "選択範囲内で中央",
+  "sheet.dropdown.unmergeAndFill": "結合を解除して入力"
 }

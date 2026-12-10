@@ -223,3 +223,25 @@ func TestSaveUpdatesFilteredRowsAfterEdit(t *testing.T) {
 		t.Fatal("row stayed hidden after its value began matching the filter")
 	}
 }
+
+func TestPasteVisibleAndUnmergeFillRoundTrip(t *testing.T) {
+	w := NewWorkbook()
+	defer w.Close()
+	name := w.ActiveSheet().Name()
+	mustDo(t, w, SetAxisHidden{Sheet: name, Row: true, First: 1, Last: 1, Hidden: true},
+		PasteSpecial{Sheet: name, Mode: PasteValues | PasteVisible, Src: Clip{Cells: [][]Cell{
+			{{Value: Value{Kind: Number, Num: 1}}}, {{Value: Value{Kind: Number, Num: 2}}},
+		}}})
+	region := rectangle(3, 0, 3, 1)
+	mustDo(t, w, SetCells{Sheet: name, At: region.Start, Cells: [][]Cell{{{Formula: "A1"}}}},
+		Merge{Sheet: name, Rng: region})
+	mustDo(t, w, Unmerge{Sheet: name, Rng: region}, FillUnmergedCells{Sheet: name, Region: region})
+	copy := reopenAdvancedWorkbook(t, w)
+	ws := copy.Sheet(name)
+	if ws.Cell(1, 0).Value.Kind != Empty || ws.Cell(2, 0).Value.Num != 2 {
+		t.Fatal("paste did not skip the hidden row")
+	}
+	if len(ws.Merges()) != 0 || ws.Cell(3, 1).Formula != "B1" {
+		t.Fatal("unmerge did not fill the relative formula")
+	}
+}

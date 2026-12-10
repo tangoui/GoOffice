@@ -383,6 +383,48 @@ func (w *Workbook) merge(name string, rng Range, merge bool) (Op, error) {
 	})
 }
 
+// FillUnmergedCells copies the upper-left content into every cell in the
+// former merge while preserving each destination's formatting.
+type FillUnmergedCells struct {
+	Sheet  string
+	Region Range
+}
+
+func (op FillUnmergedCells) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	rng, err := localRange(op.Region, s)
+	if err != nil {
+		return nil, err
+	}
+	top, left, bottom, right := rng.Limits()
+	if bottom-top+1 > maxArrayCells/(right-left+1) {
+		return nil, errors.New("merged region exceeds the fill limit")
+	}
+	source := s.Cell(top, left)
+	if source.Formula == "" && source.Value.Kind == Empty {
+		return nil, nil
+	}
+	edits := cellEdits{sheet: s.name}
+	for row := top; row <= bottom; row++ {
+		for col := left; col <= right; col++ {
+			if row == top && col == left {
+				continue
+			}
+			cell := s.Cell(row, col)
+			cell.Value, cell.Formula = source.Value, source.Formula
+			if source.Formula != "" {
+				cell.Formula = formula.Translate(source.Formula, row-top, col-left)
+				cell.Value = Value{}
+			}
+			edits.edits = append(edits.edits, cellEdit{row, col, cell})
+		}
+	}
+	return edits.Apply(w)
+}
+
 type SetColWidth struct {
 	Sheet string
 	Col   int

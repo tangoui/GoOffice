@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/tangoui/tango/ui"
@@ -235,6 +236,14 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 	case i18n.T("ribbon.toolbar.paste"):
 		return []widget.MenuItem{
 			m(i18n.T("ribbon.toolbar.paste"), "paste", func() { s.pasteXLS(c, x, false) }),
+			m(i18n.T("sheet.dropdown.pasteValues"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteValues) }),
+			m(i18n.T("sheet.dropdown.pasteFormulas"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteFormulas) }),
+			m(i18n.T("sheet.dropdown.pasteNoBorder"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteNoBorder) }),
+			m(i18n.T("sheet.clipboard.transpose"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteTranspose) }),
+			sep,
+			m(i18n.T("sheet.dropdown.pasteVisible"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteValues|sheet.PasteVisible) }),
+			m(i18n.T("sheet.dropdown.pastePlain"), "", func() { s.pasteXLSMode(c, x, false, sheet.PastePlainText) }),
+			sep,
 			m(i18n.T("sheet.menus.pasteSpecial"), "", func() { s.pasteXLS(c, x, true) }),
 		}
 	case i18n.T("ribbon.toolbar.font"), i18n.T("ribbon.toolbar.fontSize"), i18n.T("ribbon.toolbar.numberFormat"):
@@ -268,7 +277,12 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		for _, p := range [][2]string{{i18n.T("ribbon.toolbar.mergeCenter"), "center"}, {i18n.T("ribbon.toolbar.mergeCells"), "same"}, {i18n.T("sheet.menus.mergeCells"), "content"}, {i18n.T("sheet.menus.mergeAcross"), "rows"}, {i18n.T("sheet.menus.unmergeCells"), "un"}} {
 			items = append(items, op(p[0], "merge", func() error { return x.mergeSelection(p[1]) }))
 		}
-		return items
+		items = slices.Insert(items, len(items)-1, sep,
+			op(i18n.T("sheet.dropdown.centerAcross"), "", func() error {
+				return x.applyStyle(sheet.StylePatch{HAlign: xlsPtr("centerContinuous")})
+			}), sep)
+		return append(items, op(i18n.T("sheet.dropdown.unmergeAndFill"), "filld", func() error { return x.mergeSelection("unfill") }),
+			sep, m(i18n.T("sheet.menus.formatCells"), "grid", func() { x.openFormat(1) }))
 	case i18n.T("ribbon.toolbar.sort"):
 		return []widget.MenuItem{
 			op(i18n.T("sheet.data.ascending"), "up", func() error { return x.sortRegion(x.dataRegion(), true, []sheet.SortKey{{Col: v.Active().Col}}) }),
@@ -279,11 +293,17 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		}
 	case i18n.T("ribbon.toolbar.freezePanes"):
 		at := v.Active()
+		rows, cols := ws.Freeze()
+		unfreeze := op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) })
+		unfreeze.Disabled = rows == 0 && cols == 0
 		return []widget.MenuItem{
+			unfreeze, sep,
 			op(i18n.T("ribbon.toolbar.freezePanes"), "freeze", func() error { return x.setFreeze(at.Row, at.Col) }),
+			op(i18n.T("sheet.dropdown.freezeRow"), "", func() error { return x.setFreeze(at.Row, 0) }),
+			op(i18n.T("sheet.dropdown.freezeColumn"), "", func() error { return x.setFreeze(0, at.Col) }),
+			op(i18n.T("sheet.dropdown.freezeHeader"), "", func() error { return x.setFreeze(x.dataRegion().Start.Row+1, 0) }),
 			op(i18n.T("sheet.menus.freezeTopRow"), "", func() error { return x.setFreeze(1, 0) }),
 			op(i18n.T("sheet.menus.freezeFirstColumn"), "", func() error { return x.setFreeze(0, 1) }),
-			sep, op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) }),
 		}
 	case i18n.T("ribbon.toolbar.fill"):
 		return x.xlsFillMenu()
