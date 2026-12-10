@@ -2307,5 +2307,11 @@
   "sheet.parity.subtotalBelow": "彙總結果顯示在資料下方",
   "sheet.parity.removeSubtotals": "全部刪除",
   "sheet.parity.subtotalLabel": " 彙總",
-  "sheet.parity.subtotalFields": "請選擇分類欄位和至少一個彙總項。"
+  "sheet.parity.subtotalFields": "請選擇分類欄位和至少一個彙總項。",
+  "sheet.parity.dataManager": "資料管理",
+  "sheet.parity.refreshAll": "全部重新整理",
+  "sheet.parity.noQueries": "此活頁簿沒有資料庫查詢。",
+  "sheet.parity.dataQuery": "資料查詢",
+  "sheet.parity.noWorkbookQuery": "目前不支援工作表之間的條件查詢。",
+  "sheet.parity.aiAnalysis": "AI 資料分析"
 }

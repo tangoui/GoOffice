@@ -2308,5 +2308,11 @@
   "sheet.parity.subtotalBelow": "Summary Below Data",
   "sheet.parity.removeSubtotals": "Remove All",
   "sheet.parity.subtotalLabel": " Total",
-  "sheet.parity.subtotalFields": "Choose a group field and at least one subtotal field."
+  "sheet.parity.subtotalFields": "Choose a group field and at least one subtotal field.",
+  "sheet.parity.dataManager": "Data Management",
+  "sheet.parity.refreshAll": "Refresh All",
+  "sheet.parity.noQueries": "This workbook has no database queries.",
+  "sheet.parity.dataQuery": "Data Query",
+  "sheet.parity.noWorkbookQuery": "Queries across worksheets are unavailable.",
+  "sheet.parity.aiAnalysis": "AI Data Analysis"
 }

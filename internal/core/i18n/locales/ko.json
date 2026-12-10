@@ -2307,5 +2307,11 @@
   "sheet.parity.subtotalBelow": "데이터 아래에 요약 표시",
   "sheet.parity.removeSubtotals": "모두 제거",
   "sheet.parity.subtotalLabel": " 합계",
-  "sheet.parity.subtotalFields": "그룹화 기준과 부분합 열을 선택하세요."
+  "sheet.parity.subtotalFields": "그룹화 기준과 부분합 열을 선택하세요.",
+  "sheet.parity.dataManager": "데이터 관리",
+  "sheet.parity.refreshAll": "모두 새로 고침",
+  "sheet.parity.noQueries": "이 통합 문서에 데이터베이스 쿼리가 없습니다.",
+  "sheet.parity.dataQuery": "데이터 쿼리",
+  "sheet.parity.noWorkbookQuery": "워크시트 간 쿼리를 사용할 수 없습니다.",
+  "sheet.parity.aiAnalysis": "AI 데이터 분석"
 }

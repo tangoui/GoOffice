@@ -1,8 +1,10 @@
 package shell
 
 import (
+	"database/sql"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/tangoui/tango/ui"
@@ -195,6 +197,71 @@ func TestXLSDataRibbonSubtotal(t *testing.T) {
 	click(t, d, a11y.RoleButton, "全部删除")
 	if ws.Cell(3, 1).Formula != "" || ws.Cell(3, 1).Value.Num != 2 || len(ws.OutlineGroups(true)) != 0 {
 		t.Fatal("remove all left subtotal rows or outline")
+	}
+}
+
+func TestXLSDataRibbonRefreshAllQueries(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	path := filepath.Join(t.TempDir(), "sales.sqlite")
+	db, err := sql.Open("sqlite3", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if _, err := db.Exec("CREATE TABLE sales (total INTEGER); INSERT INTO sales VALUES (7)"); err != nil {
+		t.Fatal(err)
+	}
+	source := sheet.QueryConnection{Driver: sheet.QuerySQLite, Database: path, Statement: "SELECT total FROM sales"}
+	rows, err := source.Query(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := sheet.SaveQueryConnection(s.st.DataDir(), "TestSales", source); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.mutate(sheet.AddSheet{Name: "Results"},
+		sheet.WriteQuery{Sheet: "Results", Binding: sheet.QueryBinding{ID: "TestSales"}, Rows: rows}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec("UPDATE sales SET total=11"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "数据管理")
+	if _, ok := d.A11yFind(a11y.RoleDialog, "数据管理"); !ok {
+		t.Fatal("data management did not open")
+	}
+	click(t, d, a11y.RoleButton, i18n.T("pdf.print.cancel"))
+	click(t, d, a11y.RoleButton, "全部刷新")
+	if got := x.book.Sheet("Results").Cell(1, 0).Value.Num; got != 11 {
+		t.Fatalf("query on another sheet was not refreshed: %v", got)
+	}
+}
+
+func TestXLSDataRibbonAISelection(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1800, Height: 900, Accessibility: true})
+	d.Settle()
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	ws, v := x.current()
+	data := []sheet.Cell{
+		{Value: sheet.Value{Kind: sheet.String, Str: "Included"}},
+		{Value: sheet.Value{Kind: sheet.String, Str: "Outside"}},
+	}
+	if err := x.mutate(sheet.SetCells{Sheet: ws.Name(), Cells: [][]sheet.Cell{data}}); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.GoTo(ws, "A1:A2"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "AI 数据分析")
+	if out := s.pdf.ai.output; !strings.Contains(out, "Included") || strings.Contains(out, "Outside") {
+		t.Fatalf("AI context = %q", out)
 	}
 }
 

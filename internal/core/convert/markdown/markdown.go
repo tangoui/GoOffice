@@ -182,26 +182,53 @@ func workbook(ctx context.Context, path string, opt Options) (string, error) {
 		if maxRow < 0 {
 			continue
 		}
-		rows := maxRow - minRow + 1
-		for r := minRow; r < minRow+min(1000, rows); r++ {
-			if err := ctx.Err(); err != nil {
-				return "", err
-			}
-			values := make([]string, maxCol-minCol+1)
-			for c := minCol; c <= maxCol; c++ {
-				values[c-minCol] = cellValue(s.Cell(r, c))
-			}
-			writeRow(&out, values, opt.PlainTables)
-			if r == minRow && !opt.PlainTables {
-				writeDivider(&out, len(values))
-			}
-		}
-		out.WriteByte('\n')
-		if rows > 1000 {
-			fmt.Fprintf(&out, "> 已截断 %d 行。\n\n", rows-1000)
+		if err := writeSheetRange(ctx, &out, s, minRow, minCol, maxRow, maxCol, opt); err != nil {
+			return "", err
 		}
 	}
 	return finish(&out), nil
+}
+
+// WorkbookRange converts a selected rectangle from one worksheet.
+func WorkbookRange(ctx context.Context, path, worksheet string, region sheet.Range, opt Options) (string, error) {
+	w, err := sheet.Open(ctx, path)
+	if err != nil {
+		return "", err
+	}
+	defer w.Close()
+	ws := w.Sheet(worksheet)
+	if ws == nil || !region.Start.Valid() || !region.End.Valid() {
+		return "", errors.New("invalid worksheet selection")
+	}
+	top, left, bottom, right := region.Limits()
+	var out strings.Builder
+	fmt.Fprintf(&out, "## %s (%s:%s)\n\n", escape(ws.Name()), sheet.FormatRef(region.Start), sheet.FormatRef(region.End))
+	if err := writeSheetRange(ctx, &out, ws, top, left, bottom, right, opt); err != nil {
+		return "", err
+	}
+	return finish(&out), nil
+}
+
+func writeSheetRange(ctx context.Context, out *strings.Builder, s *sheet.Sheet, top, left, bottom, right int, opt Options) error {
+	rows := bottom - top + 1
+	for r := top; r < top+min(1000, rows); r++ {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		values := make([]string, right-left+1)
+		for c := left; c <= right; c++ {
+			values[c-left] = cellValue(s.Cell(r, c))
+		}
+		writeRow(out, values, opt.PlainTables)
+		if r == top && !opt.PlainTables {
+			writeDivider(out, len(values))
+		}
+	}
+	out.WriteByte('\n')
+	if rows > 1000 {
+		fmt.Fprintf(out, "> 已截断 %d 行。\n\n", rows-1000)
+	}
+	return nil
 }
 
 func cellValue(c sheet.Cell) string {

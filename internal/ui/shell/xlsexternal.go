@@ -60,17 +60,14 @@ type xlsExternalData struct {
 }
 
 func (s *Shell) xlsExternalMenu(x *xlsDocument) []widget.MenuItem {
-	ws, _ := x.current()
 	commands := [][2]string{
 		{"x:text-import", i18n.T("sheet.m6.textImport")},
 		{"x:query", i18n.T("sheet.m6.databaseQuery")},
-		{"x:query-refresh", i18n.T("sheet.m6.refreshQuery")},
 	}
 	var items []widget.MenuItem
 	for _, command := range commands {
 		items = append(items, widget.MenuItem{
 			Label: command[1], Icon: "open",
-			Disabled: command[0] == "x:query-refresh" && len(x.book.Queries(ws.Name())) == 0,
 			Run: func() {
 				_, err := x.runXLSExternalData(command[0])
 				xlsToast(err)
@@ -82,7 +79,7 @@ func (s *Shell) xlsExternalMenu(x *xlsDocument) []widget.MenuItem {
 
 func (x *xlsDocument) runXLSExternalData(action string) (bool, error) {
 	switch action {
-	case "x:text-import", "x:query", "x:query-refresh":
+	case "x:text-import", "x:query", "x:query-refresh", "x:data-manager":
 	default:
 		return false, nil
 	}
@@ -90,9 +87,13 @@ func (x *xlsDocument) runXLSExternalData(action string) (bool, error) {
 	d := xlsExternalData{open: true, action: action, worksheet: ws.Name(), target: sheet.FormatRef(view.Active()),
 		mode: "delimited", encoding: "auto", delimiter: "auto",
 		connection: sheet.QueryConnection{Driver: sheet.QuerySQLite, TLS: true}}
-	if action == "x:query-refresh" {
-		d.bindings = x.book.Queries(ws.Name())
-		if len(d.bindings) == 0 {
+	if action == "x:query-refresh" || action == "x:data-manager" {
+		if action == "x:data-manager" {
+			d.bindings = x.book.Queries("")
+		} else {
+			d.bindings = x.book.Queries(ws.Name())
+		}
+		if action == "x:query-refresh" && len(d.bindings) == 0 {
 			return true, i18n.Error("sheet.m6.noQueries")
 		}
 		d.query = "0"
@@ -108,7 +109,8 @@ func (s *Shell) drawXLSExternalData(c *ui.Context, x *xlsDocument) {
 		return
 	}
 	titles := map[string]string{"x:text-import": i18n.T("sheet.m6.textImport"),
-		"x:query": i18n.T("sheet.m6.databaseQuery"), "x:query-refresh": i18n.T("sheet.m6.refreshQuery")}
+		"x:query": i18n.T("sheet.m6.databaseQuery"), "x:query-refresh": i18n.T("sheet.m6.refreshQuery"),
+		"x:data-manager": i18n.T("sheet.parity.dataManager")}
 	xlsAdvancedModal(c, &d.open, titles[d.action], 660, func() {
 		ui.Column(c, func() {
 			switch d.action {
@@ -116,13 +118,22 @@ func (s *Shell) drawXLSExternalData(c *ui.Context, x *xlsDocument) {
 				s.drawXLSTextImport(c, x, d, titles[d.action])
 			case "x:query":
 				s.drawXLSQuery(c, d, titles[d.action])
-			case "x:query-refresh":
+			case "x:query-refresh", "x:data-manager":
 				var options []ui.Option
 				for i, binding := range d.bindings {
-					title := sheet.FormatRef(binding.At)
+					at := binding.At
+					at.Sheet = binding.Sheet
+					title := sheet.FormatRef(at)
+					if conn, err := sheet.LoadQueryConnection(s.st.DataDir(), binding.ID); err == nil {
+						title += " · " + conn.Driver
+					}
 					options = append(options, ui.Option{Label: title, Value: strconv.Itoa(i)})
 				}
-				s.xlsAdvancedField(c, i18n.T("sheet.m6.databaseQuery"), &d.query, options)
+				if len(options) > 0 {
+					s.xlsAdvancedField(c, i18n.T("sheet.m6.databaseQuery"), &d.query, options)
+				} else {
+					label(c, i18n.T("sheet.parity.noQueries"), 12, s.palette().Ink2)
+				}
 			}
 		}, layout.Pad(16), layout.Gap(8))
 	}, func() error { return s.applyXLSExternalData(x, d) })
@@ -291,6 +302,16 @@ func (s *Shell) applyXLSExternalData(x *xlsDocument, d *xlsExternalData) error {
 	if x.calculating {
 		return i18n.Error("sheet.recalculatingTryAgainInAMoment")
 	}
+	if d.action == "x:query-refresh" || d.action == "x:data-manager" {
+		if d.action == "x:data-manager" && len(d.bindings) == 0 {
+			return nil
+		}
+		index, err := strconv.Atoi(d.query)
+		if err != nil || index < 0 || index >= len(d.bindings) {
+			return i18n.Error("sheet.m6.noQueries")
+		}
+		return s.refreshXLSQueries(x, []sheet.QueryBinding{d.bindings[index]})
+	}
 	ws := x.book.Sheet(d.worksheet)
 	if ws == nil || ws.Protected() {
 		return i18n.Error("sheet.m6.protected")
@@ -330,28 +351,6 @@ func (s *Shell) applyXLSExternalData(x *xlsDocument, d *xlsExternalData) error {
 	conn, password, workbook := d.connection, d.password, ws.Name()
 	d.password = ""
 	storeDir := s.st.DataDir()
-	if d.action == "x:query-refresh" {
-		index, err := strconv.Atoi(d.query)
-		if err != nil || index < 0 || index >= len(d.bindings) {
-			return i18n.Error("sheet.m6.noQueries")
-		}
-		binding := d.bindings[index]
-		return x.runXLSSheetWork(func(ctx context.Context) ([]sheet.Op, error) {
-			connection, err := sheet.LoadQueryConnection(storeDir, binding.ID)
-			if err != nil {
-				return nil, err
-			}
-			password := ""
-			if connection.Driver != sheet.QuerySQLite && s.xlsExternal.password != nil {
-				password, err = s.xlsExternal.password(binding.ID)
-				if err != nil && !errors.Is(err, securestore.ErrNotFound) {
-					return nil, i18n.Error("sheet.m6.keychainFailed")
-				}
-			}
-			rows, err := connection.Query(ctx, password)
-			return []sheet.Op{sheet.WriteQuery{Sheet: workbook, Binding: binding, Rows: rows}}, err
-		})
-	}
 	if !valid {
 		return i18n.Error("sheet.m6.invalidRange")
 	}
@@ -377,5 +376,34 @@ func (s *Shell) applyXLSExternalData(x *xlsDocument, d *xlsExternalData) error {
 			return nil, err
 		}
 		return []sheet.Op{sheet.WriteQuery{Sheet: workbook, Binding: binding, Rows: rows}}, nil
+	})
+}
+
+func (s *Shell) refreshXLSQueries(x *xlsDocument, bindings []sheet.QueryBinding) error {
+	if x.calculating {
+		return i18n.Error("sheet.recalculatingTryAgainInAMoment")
+	}
+	dir := s.st.DataDir()
+	return x.runXLSSheetWork(func(ctx context.Context) ([]sheet.Op, error) {
+		ops := make([]sheet.Op, 0, len(bindings))
+		for _, binding := range bindings {
+			conn, err := sheet.LoadQueryConnection(dir, binding.ID)
+			if err != nil {
+				return nil, err
+			}
+			password := ""
+			if conn.Driver != sheet.QuerySQLite && s.xlsExternal.password != nil {
+				password, err = s.xlsExternal.password(binding.ID)
+				if err != nil && !errors.Is(err, securestore.ErrNotFound) {
+					return nil, i18n.Error("sheet.m6.keychainFailed")
+				}
+			}
+			rows, err := conn.Query(ctx, password)
+			if err != nil {
+				return nil, err
+			}
+			ops = append(ops, sheet.WriteQuery{Sheet: binding.Sheet, Binding: binding, Rows: rows})
+		}
+		return ops, nil
 	})
 }

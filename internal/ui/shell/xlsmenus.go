@@ -22,6 +22,12 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
+	case i18n.T("sheet.parity.refreshAll"):
+		return len(x.book.Queries("")) > 0, checked, ""
+	case i18n.T("sheet.parity.dataQuery"):
+		return false, checked, ""
+	case i18n.T("sheet.parity.aiAnalysis"):
+		return true, checked, ""
 	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"), i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
 		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
@@ -58,6 +64,10 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 	x := s.activeXLS()
 	ws, view := x.current()
 	switch label {
+	case i18n.T("sheet.parity.refreshAll"):
+		xlsToast(s.refreshXLSQueries(x, x.book.Queries("")))
+	case i18n.T("sheet.parity.aiAnalysis"):
+		s.openXLSDataAI(x)
 	case i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
 		mode := "expand"
 		if label == i18n.T("sheet.parity.collapse") {

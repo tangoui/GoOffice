@@ -16,6 +16,7 @@ import (
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/sheet"
 	"onepage-office/internal/core/workspace"
 	"onepage-office/internal/ui/pdfview"
 	"onepage-office/internal/ui/widget"
@@ -267,6 +268,16 @@ func (s *Shell) drawXLSSave(c *ui.Context) {
 }
 
 func (s *Shell) openXLSAI(x *xlsDocument) {
+	s.openXLSAIMarkdown(x, "", sheet.Range{})
+}
+
+func (s *Shell) openXLSDataAI(x *xlsDocument) {
+	ws, _ := x.current()
+	s.pdf.ai.word, s.pdf.ai.ppt = nil, nil
+	s.openXLSAIMarkdown(x, ws.Name(), x.dataRegion())
+}
+
+func (s *Shell) openXLSAIMarkdown(x *xlsDocument, worksheet string, region sheet.Range) {
 	if !x.commitBeforeSave() {
 		return
 	}
@@ -277,7 +288,7 @@ func (s *Shell) openXLSAI(x *xlsDocument) {
 				pending()
 			}
 			if x.book != nil {
-				s.openXLSAI(x)
+				s.openXLSAIMarkdown(x, worksheet, region)
 			}
 		}
 		return
@@ -311,7 +322,13 @@ func (s *Shell) openXLSAI(x *xlsDocument) {
 	options, post := a.options, s.pdf.post
 	work := func() {
 		defer cleanup()
-		result, err := markdown.Convert(ctx, path, options)
+		convert := markdown.Convert
+		if worksheet != "" {
+			convert = func(ctx context.Context, path string, options markdown.Options) (string, error) {
+				return markdown.WorkbookRange(ctx, path, worksheet, region, options)
+			}
+		}
+		result, err := convert(ctx, path, options)
 		complete := func() {
 			if ctx.Err() != nil {
 				return

@@ -182,7 +182,15 @@ var xls = i18n.ByLocale(func() []Tab {
 			),
 			Sep(),
 			B(i18n.T("sheet.parity.getData"), "open", "x:text-import", Item{Dropdown: true}),
+			S(
+				I(i18n.T("sheet.parity.dataManager"), "table", "x:data-manager"),
+				I(i18n.T("sheet.parity.refreshAll"), "rotate", ""),
+			),
+			Sep(),
 			B(i18n.T("sheet.m6.whatIf"), "fx", "x:goal-seek", Item{Dropdown: true}),
+			B(i18n.T("sheet.parity.aiAnalysis"), "fx", ""),
+			Sep(),
+			B(i18n.T("sheet.parity.dataQuery"), "find", ""),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
 			B(i18n.T("ribbon.toolbar.spelling"), "check", ""),

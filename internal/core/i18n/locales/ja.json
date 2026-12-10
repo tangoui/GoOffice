@@ -2307,5 +2307,11 @@
   "sheet.parity.subtotalBelow": "集計行をデータの下に表示",
   "sheet.parity.removeSubtotals": "すべて削除",
   "sheet.parity.subtotalLabel": " 集計",
-  "sheet.parity.subtotalFields": "グループの基準と集計するフィールドを選択してください。"
+  "sheet.parity.subtotalFields": "グループの基準と集計するフィールドを選択してください。",
+  "sheet.parity.dataManager": "データ管理",
+  "sheet.parity.refreshAll": "すべて更新",
+  "sheet.parity.noQueries": "このブックにはデータベース クエリがありません。",
+  "sheet.parity.dataQuery": "データ クエリ",
+  "sheet.parity.noWorkbookQuery": "ワークシートをまたぐクエリは利用できません。",
+  "sheet.parity.aiAnalysis": "AI データ分析"
 }

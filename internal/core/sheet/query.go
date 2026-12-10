@@ -206,6 +206,7 @@ func LoadQueryConnection(dir, id string) (QueryConnection, error) {
 	return connection, nil
 }
 
+// Queries returns the bindings on a worksheet, or all workbook bindings for an empty name.
 func (w *Workbook) Queries(worksheet string) []QueryBinding {
 	props, _ := w.file.GetCustomProps()
 	var bindings []QueryBinding
@@ -214,7 +215,8 @@ func (w *Workbook) Queries(worksheet string) []QueryBinding {
 		value, valid := prop.Value.(string)
 		var binding QueryBinding
 		if ok && valid && queryID.MatchString(id) && json.Unmarshal([]byte(value), &binding) == nil &&
-			binding.ID == id && strings.EqualFold(binding.Sheet, worksheet) && binding.At.Valid() &&
+			binding.ID == id && (worksheet == "" || strings.EqualFold(binding.Sheet, worksheet)) &&
+			w.Sheet(binding.Sheet) != nil && binding.At.Valid() &&
 			binding.Height > 0 && binding.Height <= MaxRows-binding.At.Row &&
 			binding.Width > 0 && binding.Width <= MaxCols-binding.At.Col &&
 			binding.Width <= maxArrayCells/binding.Height {
