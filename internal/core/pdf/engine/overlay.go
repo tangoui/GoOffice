@@ -55,7 +55,7 @@ func AddTextLayer(ctx context.Context, doc Doc, pages map[int][]TextOverlay) ([]
 					return err
 				}
 				if value := cleanOverlayText(line.Text); value != "" {
-					if err := d.appendTextOverlay(p, g, font, value, line.Bounds); err != nil {
+					if err := d.appendTextRun(p, g, font, value, line.Bounds, enums.FPDF_TEXTRENDERMODE_INVISIBLE); err != nil {
 						return err
 					}
 				}
@@ -72,7 +72,7 @@ func cleanOverlayText(s string) string {
 	return strings.Join(strings.FieldsFunc(s, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) || r == '\uFFFC' }), " ")
 }
 
-func (d *pdfDoc) appendTextOverlay(page requests.Page, g pageGeometry, font references.FPDF_FONT, value string, bounds Rect) error {
+func (d *pdfDoc) appendTextRun(page requests.Page, g pageGeometry, font references.FPDF_FONT, value string, bounds Rect, mode enums.FPDF_TEXT_RENDERMODE) error {
 	if bounds.empty() {
 		return errors.New("pdf: invalid text overlay bounds")
 	}
@@ -96,6 +96,9 @@ func (d *pdfDoc) appendTextOverlay(page requests.Page, g pageGeometry, font refe
 		return err
 	}
 	w := (bounds.Max.X - bounds.Min.X) / max(1, float64(b.Right-b.Left))
+	if mode == enums.FPDF_TEXTRENDERMODE_FILL {
+		w = min(1, w)
+	}
 	x, y := bounds.Min.X, bounds.Max.Y-height*.18
 	base, u, v := g.toPDF(Point{x, y}), g.toPDF(Point{x + w, y}), g.toPDF(Point{x, y - 1})
 	if _, err := d.worker.FPDFPageObj_SetMatrix(&requests.FPDFPageObj_SetMatrix{
@@ -105,7 +108,7 @@ func (d *pdfDoc) appendTextOverlay(page requests.Page, g pageGeometry, font refe
 		return err
 	}
 	if _, err := d.worker.FPDFTextObj_SetTextRenderMode(&requests.FPDFTextObj_SetTextRenderMode{
-		PageObject: obj, TextRenderMode: enums.FPDF_TEXTRENDERMODE_INVISIBLE,
+		PageObject: obj, TextRenderMode: mode,
 	}); err != nil {
 		return err
 	}
