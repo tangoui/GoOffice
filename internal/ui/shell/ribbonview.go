@@ -256,7 +256,17 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	if it.Dropdown && !enabled && !xls {
 		box.Opacity(.45)
 	}
-	s.controlTip(c, box, hit, it.Label, "", stage)
+	if xls && !enabled && (it.Label == i18n.T("sheet.parity.dataQuery") || it.Label == i18n.T("sheet.parity.refreshAll")) {
+		if hit.Hovered && !widget.MenuOpen(c) {
+			key := "sheet.parity.noQueries"
+			if it.Label == i18n.T("sheet.parity.dataQuery") {
+				key = "sheet.parity.noWorkbookQuery"
+			}
+			widget.TipAt(c, box.Rect(), it.Label, "", i18n.T(key))
+		}
+	} else {
+		s.controlTip(c, box, hit, it.Label, "", stage)
+	}
 	s.ribbonKeys.nextBox = it.Kind == ribbon.Select
 	if s.ribbonKeyControl(c, box, hit, enabled || it.Dropdown && !xls, false) {
 		if k == kind.DOC && enabled && it.Action == "d:table" {

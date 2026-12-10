@@ -195,21 +195,31 @@ func pptHandouts(v *pptDocument, n int, notes bool) []wordPrintFrame {
 	if notes {
 		n = 1
 	}
+	kind := pptx.HandoutMaster
+	if notes {
+		kind = pptx.NotesMaster
+	}
+	master := v.p.PaperMaster(kind)
+	paper := pptPaperSize(v.p, kind)
 	var pages []wordPrintFrame
 	visible := slices.DeleteFunc(slices.Clone(v.p.Slides), func(s *pptx.Slide) bool { return s.Hidden })
 	for start := 0; start < len(visible); start += n {
-		f := wordPrintFrame{size: geom.Size{W: 595, H: 842}}
+		f := wordPrintFrame{size: paper}
 		f.list.Background = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+		drawPaperMaster(&f.list, v.p, master, geom.R(0, 0, paper.W, paper.H))
 		cols, rows := 1, n
 		if n == 6 {
 			cols, rows = 2, 3
 		}
 		slotW, slotH := (f.size.W-56)/float32(cols), (f.size.H-56)/float32(rows)
 		if notes {
-			slotH = 360
+			slotH = paper.H * .43
 		}
 		for offset, slide := range visible[start:min(start+n, len(visible))] {
 			bounds := geom.R(28+float32(offset%cols)*slotW, 28+float32(offset/cols)*slotH, slotW-8, slotH-8)
+			if notes {
+				bounds = pptMasterSlot(master, "sldImg", v.p, paper, bounds)
+			}
 			r, scale := fitShow(bounds, v.p)
 			slidepaint.Paint(&f.list, slide, v.p, scale, slidepaint.Opt{Origin: geom.Pt(r.X, r.Y), Assets: v.images})
 			f.list.Stroke(r, geom.Rad(0), .5, color.NRGBA{A: 65})
@@ -218,8 +228,9 @@ func pptHandouts(v *pptDocument, n int, notes bool) []wordPrintFrame {
 				for _, line := range strings.Split(slide.Notes, "\n") {
 					body.Paras = append(body.Paras, dml.Para{Runs: []dml.Run{{Text: line, SizeHundredthPt: 1200}}})
 				}
-				text := slidepaint.LayoutText(body, float64(slotW), 400, v.p.Theme, nil)
-				f.list.Transform(geom.Translate(28, 420))
+				note := pptMasterSlot(master, "body", v.p, paper, geom.R(28, paper.H*.5, slotW, paper.H*.475))
+				text := slidepaint.LayoutText(body, float64(note.W), float64(note.H), v.p.Theme, nil)
+				f.list.Transform(geom.Translate(note.X, note.Y))
 				slidepaint.PaintTextBox(&f.list, text, 1)
 				f.list.Pop()
 			}

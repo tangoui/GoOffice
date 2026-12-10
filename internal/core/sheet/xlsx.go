@@ -198,13 +198,15 @@ type cellXML struct {
 }
 
 type rowXML struct {
-	Row    int       `xml:"r,attr"`
-	Height *float64  `xml:"ht,attr"`
-	Hidden bool      `xml:"hidden,attr"`
-	Cells  []cellXML `xml:"c"`
+	Row     int       `xml:"r,attr"`
+	Height  *float64  `xml:"ht,attr"`
+	Hidden  bool      `xml:"hidden,attr"`
+	Cells   []cellXML `xml:"c"`
+	Outline outlineTrack
 }
 
 func (r *rowXML) UnmarshalXML(d *xml.Decoder, start xml.StartElement) error {
+	r.Outline = outlineAttributes(start.Attr)
 	for _, attr := range start.Attr {
 		value := strings.TrimSpace(attr.Value)
 		var err error
@@ -401,6 +403,13 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			}
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
+		case "outlinePr":
+			if below, err := strconv.ParseBool(attribute(start.Attr, "summaryBelow")); err == nil {
+				s.rowOutline.before = !below
+			}
+			if right, err := strconv.ParseBool(attribute(start.Attr, "summaryRight")); err == nil {
+				s.colOutline.before = !right
+			}
 		case "sheetProtection":
 			s.protected, _ = strconv.ParseBool(attribute(start.Attr, "sheet"))
 		case "row":
@@ -471,12 +480,19 @@ func (s *Sheet) readColumn(attrs []xml.Attr) {
 	last, _ := strconv.Atoi(attribute(attrs, "max"))
 	width, widthErr := strconv.ParseFloat(attribute(attrs, "width"), 64)
 	hidden, hiddenErr := strconv.ParseBool(attribute(attrs, "hidden"))
+	outline := outlineAttributes(attrs)
 	for i := max(1, first) - 1; i < min(last, MaxCols); i++ {
 		if widthErr == nil {
 			setIndex(&s.colWidths, i, width)
 		}
 		if hiddenErr == nil {
 			setIndex(&s.hiddenCols, i, hidden)
+		}
+		if outline.level != 0 {
+			setIndex(&s.colOutline.level, i, outline.level)
+		}
+		if outline.collapsed {
+			setIndex(&s.colOutline.collapsed, i, true)
 		}
 	}
 }
@@ -491,6 +507,12 @@ func attribute(attrs []xml.Attr, key string) string {
 }
 
 func (w *Workbook) readSheetRow(s *Sheet, row int, data rowXML, shared []string) error {
+	if data.Outline.level != 0 {
+		setIndex(&s.rowOutline.level, row, data.Outline.level)
+	}
+	if data.Outline.collapsed {
+		setIndex(&s.rowOutline.collapsed, row, true)
+	}
 	if data.Height != nil {
 		setIndex(&s.rowHeights, row, *data.Height)
 	}

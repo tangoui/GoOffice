@@ -18,7 +18,7 @@ type MathBox struct {
 	Rules                  []MathRule
 }
 
-func equationBox(eq *docx.Equation, sh Shaper, font FontSpec, size float64) MathBox {
+func LayoutEquation(eq *docx.Equation, sh Shaper, font FontSpec, size float64) MathBox {
 	ns := eq.Node.Namespace()
 	return mathNode(&eq.Node, ns, sh, font, size, 0)
 }

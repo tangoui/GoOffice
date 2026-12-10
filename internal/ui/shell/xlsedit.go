@@ -174,6 +174,11 @@ func (x *xlsDocument) setCellInput(name string, at sheet.Ref, value string) erro
 	if err := x.mutate(ops...); err != nil {
 		return err
 	}
+	if expression, ok := strings.CutPrefix(strings.TrimSpace(value), "="); ok {
+		if name, _, found := strings.Cut(expression, "("); found {
+			x.recordXLSFunction(strings.TrimSpace(name))
+		}
+	}
 	refs := make([]sheet.Ref, 0, len(names))
 	for _, target := range names {
 		at.Sheet = target
@@ -188,9 +193,20 @@ func (x *xlsDocument) recalc(dirty []sheet.Ref) {
 		x.calcAgain = true
 		return
 	}
+	if !x.book.ManualCalculation() {
+		x.calculate(dirty, "")
+	}
+}
+
+func (x *xlsDocument) calculate(dirty []sheet.Ref, scope string) {
 	x.calculating = true
 	run := func() (string, error) {
-		err := x.book.Recalc(context.Background(), dirty)
+		var err error
+		if scope == "" {
+			err = x.book.Recalc(context.Background(), dirty)
+		} else {
+			err = x.book.RecalcSheet(context.Background(), scope)
+		}
 		cycles := x.book.CircularRefs()
 		if len(cycles) == 0 {
 			return "", err
@@ -572,6 +588,7 @@ func (s *Shell) drawXLSFunctions(c *ui.Context, x *xlsDocument) {
 			}, layout.Pad(16), layout.Gap(7), layout.Stretch())
 		},
 		OnOK: func() bool {
+			x.recordXLSFunction(f.selected)
 			if x.edit == nil {
 				value := "=" + f.selected + "("
 				s.beginXLSEdit(c, x, &value, false)

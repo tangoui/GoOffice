@@ -36,6 +36,7 @@ type Cell struct {
 type Sheet struct {
 	print                             PrintSettings
 	filterHidden                      map[int]bool
+	rowOutline, colOutline            outlineAxis
 	part                              string
 	tabColor                          string
 	protected                         bool

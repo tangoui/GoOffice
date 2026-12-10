@@ -103,5 +103,6 @@ func excelizeDefinedNameScope(scope string) string {
 }
 
 func builtInName(name string) bool {
-	return strings.HasPrefix(strings.ToLower(name), "_xlnm.")
+	lower := strings.ToLower(name)
+	return strings.HasPrefix(lower, "_xlnm.") || strings.HasPrefix(lower, strings.ToLower(subtotalNamePrefix))
 }

@@ -55,7 +55,7 @@ func (w *Workbook) DefinedNames() []DefinedName {
 	names := w.file.GetDefinedName()
 	out := make([]DefinedName, 0, len(names))
 	for _, value := range names {
-		if !strings.HasPrefix(value.Name, "_xlnm.") {
+		if !builtInName(value.Name) {
 			out = append(out, DefinedName{value.Name, value.RefersTo, value.Scope})
 		}
 	}

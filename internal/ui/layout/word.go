@@ -227,7 +227,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				style.FontASCII, style.Italic = "Cambria Math", true
 				addText(v.Text, style)
 				r := &word.Runs[len(word.Runs)-1]
-				box := equationBox(v, sh, r.Font, r.SizePt)
+				box := LayoutEquation(v, sh, r.Font, r.SizePt)
 				if len(box.Labels) > 0 {
 					r.Equation, r.Object = &box, &InlineObject{Width: box.Width, Height: box.Ascent + box.Descent}
 				}

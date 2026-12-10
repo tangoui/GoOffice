@@ -35,6 +35,9 @@ func (p *Presentation) writeShapes(tree *xmlx.Node, shapes []Shape) xmlx.Node {
 func (p *Presentation) writeShape(parent *xmlx.Node, shape Shape) xmlx.Node {
 	switch v := shape.(type) {
 	case *SpShape:
+		if v.Equation != nil {
+			return p.writeEquationShape(parent, v)
+		}
 		return p.writeSp(parent, v)
 	case *Pic:
 		return p.writePic(parent, v)
@@ -335,7 +338,11 @@ func (p *Presentation) writeGraphic(parent *xmlx.Node, g *GraphicFrame) xmlx.Nod
 		dml.ReplaceChild(&data, chart, updated)
 	}
 	if g.SmartArt != nil {
+		dml.SetString(&data, "uri", data.Get("", "uri"), uri)
 		g.SmartArt.UpdateGraphic(&data, p.r)
+	}
+	if g.Attachment != nil {
+		p.writeAttachment(&data, g)
 	}
 	dml.SetString(&data, "uri", data.Get("", "uri"), uri)
 	dml.ReplaceChild(&graphic, oldData, data)

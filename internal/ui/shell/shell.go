@@ -37,6 +37,7 @@ type Shell struct {
 	shareFile        func(string) error
 	pptDisplays      func() []screen.Display
 	pptSave          pptSaveState
+	pptWindows       pptWindowState
 	pptLaunch        func(*pptDocument, *pptShowState)
 	pptClipboard     pptClipboardState
 	pptCPU           bool
@@ -118,7 +119,7 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		tabDragFrom: -1,
 	}
 	s.versions = history.NewDirectory(s.backupDirectory(st.Settings()))
-	s.SetMacrosDisabled(!s.MacrosAllowed())
+	s.SetMacrosDisabled(s.st.Settings().UserDisableMacros)
 	s.BindPluginRunner(s)
 	s.officePasswords = make(map[*workspace.Doc]string)
 	settings := st.Settings()
@@ -452,7 +453,9 @@ func (s *Shell) close(id string) {
 				s.releasePDF(d)
 				s.releaseXLS(d)
 				releaseVersionPreview(d)
-				delete(s.officePasswords, d)
+				if d.ViewCount() == 0 {
+					delete(s.officePasswords, d)
+				}
 			}
 			return
 		}
@@ -513,6 +516,7 @@ func (s *Shell) drawClose(c *ui.Context) {
 	}, &s.closeOpen)
 	if !s.closeOpen {
 		s.closeDoc = nil
+		s.pptWindows.closing = false
 	}
 }
 

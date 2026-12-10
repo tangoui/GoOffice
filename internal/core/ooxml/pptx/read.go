@@ -69,6 +69,9 @@ func OpenWithPassword(ctx context.Context, name, password string) (*Presentation
 	}
 	size := p.root.Child(p.p, "sldSz")
 	p.SlideWEMU, p.SlideHEMU = size.Int64("", "cx"), size.Int64("", "cy")
+	if err := p.readPaperMasters(ctx); err != nil {
+		return nil, err
+	}
 	layouts := map[string]*Layout{}
 	masters := map[string]*Master{}
 	for _, masterID := range p.root.Child(p.p, "sldMasterIdLst").Elements(p.p, "sldMasterId") {

@@ -36,11 +36,12 @@ const (
 
 // View stores the first scrolling axis indices and their cropped pixel offsets.
 type View struct {
-	ScrollRow, ScrollCol   int
-	OffsetX, OffsetY       float32
-	Zoom                   int
-	FrozenRows, FrozenCols int
-	HideHeaders            bool
+	ScrollRow, ScrollCol        int
+	OffsetX, OffsetY            float32
+	Zoom                        int
+	FrozenRows, FrozenCols      int
+	HideHeaders                 bool
+	OutlineWidth, OutlineHeight float32
 
 	rows, cols []Track
 	merges     []sheet.Range
@@ -57,9 +58,10 @@ type Track struct {
 
 // Grid represents a viewport relative to its upper-left corner.
 type Grid struct {
-	Viewport                  geom.Size
-	HeaderWidth, HeaderHeight float32
-	FrozenX, FrozenY          float32
+	Viewport                    geom.Size
+	HeaderWidth, HeaderHeight   float32
+	OutlineWidth, OutlineHeight float32
+	FrozenX, FrozenY            float32
 
 	rows, cols       []Track
 	merges           []sheet.Range
@@ -80,9 +82,12 @@ func (v *View) Layout(s *sheet.Sheet, viewport geom.Size, zoom int) Grid {
 	v.FrozenRows, v.FrozenCols = s.Freeze()
 	scale := float32(v.Zoom) / 100
 	g := Grid{Viewport: viewport}
+	g.OutlineWidth, g.OutlineHeight = v.OutlineWidth, v.OutlineHeight
 	if !v.HideHeaders {
 		g.HeaderWidth, g.HeaderHeight = rowHeaderWidth*scale, defaultRowHeight*scale
 	}
+	g.HeaderWidth += g.OutlineWidth
+	g.HeaderHeight += g.OutlineHeight
 	v.rows, g.FrozenY = layTracks(v.rows[:0], s, true, v.FrozenRows, v.ScrollRow, v.OffsetY, g.HeaderHeight, viewport.H, scale)
 	v.cols, g.FrozenX = layTracks(v.cols[:0], s, false, v.FrozenCols, v.ScrollCol, v.OffsetX, g.HeaderWidth, viewport.W, scale)
 	v.merges = s.AppendMerges(v.merges[:0])

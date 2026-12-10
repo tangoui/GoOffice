@@ -21,6 +21,7 @@ import (
 
 type pptSaveState struct {
 	media            pptMediaWindow
+	attachments      pptAttachmentFiles
 	pick             func(string) (string, error)
 	doc              *workspace.Doc
 	open, closeAfter bool
@@ -28,6 +29,7 @@ type pptSaveState struct {
 
 func (s *Shell) bindPPTSave(app *tango.App, surface *tango.Surface) {
 	s.pptSave.media.app, s.pptSave.media.surface = app, surface
+	s.bindPPTAttachments(app, surface)
 	s.pptSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{{Name: i18n.T("slides.save.powerpointPresentation"), Patterns: []string{"*.pptx"}}, {Name: i18n.T("slides.save.opendocumentPresentation"), Patterns: []string{"*.odp"}}, {Name: "PDF", Patterns: []string{"*.pdf"}}}})

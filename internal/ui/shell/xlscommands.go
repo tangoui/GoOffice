@@ -72,6 +72,12 @@ func (x *xlsDocument) commandChecked(action string) bool {
 		return x.activeStyle().Locked
 	case "x:print-grid":
 		return ws.PrintSettings().Grid
+	case "x:page-break-view":
+		return v.pageBreakPreview
+	case "x:show-all-notes":
+		return v.showNotes
+	case "x:reading-mode":
+		return v.reading
 	case "x:print-headings":
 		return ws.PrintSettings().Headings
 	case "flag:xcond":
@@ -207,6 +213,8 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 		return nil
 	case "x:show-all":
 		return x.mutate(sheet.ResetFilterCriteria{Sheet: ws.Name()})
+	case "x:reapply-filter":
+		return x.mutate(sheet.ReapplyFilter{Sheet: ws.Name()})
 	case "x:note:new":
 		x.openXLSObject(i18n.T("ribbon.toolbar.comment"))
 		return nil
@@ -220,6 +228,17 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 	case "x:print-preview":
 		x.openPrint()
 		return nil
+	case "x:page-break-view":
+		v.pageBreakPreview = !v.pageBreakPreview
+		return nil
+	case "x:insert-page-break":
+		return x.mutate(sheet.ChangePageBreak{Sheet: ws.Name(), At: v.Active()})
+	case "x:show-all-notes":
+		v.showNotes = !v.showNotes
+		return nil
+	case "x:reading-mode":
+		v.reading = !v.reading
+		return nil
 	case "x:print-grid":
 		return x.mutate(sheet.SetPrintLayout{Sheet: ws.Name(), Grid: xlsPtr(!ws.PrintSettings().Grid)})
 	case "x:print-headings":
@@ -229,8 +248,15 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 	case "x:sort":
 		x.openSort()
 		return nil
-	case "x:recalc":
-		x.recalc(nil)
+	case "x:recalc", "x:recalc-sheet":
+		if x.calculating {
+			return i18n.Error("sheet.recalculatingTryAgainInAMoment")
+		}
+		scope := ""
+		if action == "x:recalc-sheet" {
+			scope = ws.Name()
+		}
+		x.calculate(nil, scope)
 		return nil
 	case "x:showf", "flag:xshowf":
 		v.showFormulas = !v.showFormulas

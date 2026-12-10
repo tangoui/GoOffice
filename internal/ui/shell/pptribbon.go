@@ -155,13 +155,23 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 			}})
 		}
 	case tab.RibbonTab == "ribbon.tab.animations" && (title == i18n.T("slides.anim.addEffect2") ||
-		title == i18n.T("slides.anim.home") || title == i18n.T("slides.ribbon.duration") || title == i18n.T("slides.ribbon.animationDelay")):
+		title == i18n.T("slides.anim.home") || title == i18n.T("slides.ribbon.duration") ||
+		title == i18n.T("slides.ribbon.animationDelay") || title == i18n.T("slides.parity.textAnimation")):
 		if title == i18n.T("slides.anim.addEffect2") {
 			return s.openPPTAnimationMenu(c, r, title)
 		}
 		effects := v.animation()
 		i := v.anim.at
-		selected := func(e pptx.Effect) bool { return slices.Contains(v.view().Selected, e.Shape) }
+		selected := func(e pptx.Effect) bool {
+			if !slices.Contains(v.view().Selected, e.Shape) {
+				return false
+			}
+			if title == i18n.T("slides.parity.textAnimation") {
+				shape, _ := v.view().Shape(e.Shape).(*pptx.SpShape)
+				return shape != nil && shape.Text != nil && len(shape.Text.Paras) > 0 && (e.Kind == "entr" || e.Kind == "exit")
+			}
+			return true
+		}
 		if i < 0 || i >= len(effects) || !selected(effects[i]) {
 			i = -1
 			for at, effect := range effects {
@@ -185,6 +195,14 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 		}
 		effect := effects[i]
 		switch title {
+		case i18n.T("slides.parity.textAnimation"):
+			for _, mode := range []struct {
+				build pptx.TextBuild
+				label string
+			}{{"", "allText"}, {pptx.TextByParagraph, "byParagraph"}, {pptx.TextByWord, "byWord"}, {pptx.TextByLetter, "byLetter"}} {
+				items = append(items, widget.MenuItem{Label: i18n.T("slides.parity." + mode.label),
+					Checked: effect.TextBuild == mode.build, Run: edit(func(e *pptx.Effect) { e.TextBuild = mode.build })})
+			}
 		case i18n.T("slides.anim.home"):
 			for _, trigger := range []string{"onClick", "withPrev", "afterPrev"} {
 				items = append(items, widget.MenuItem{Label: pptTriggerName(trigger), Checked: pptTriggerName(effect.Trigger) == pptTriggerName(trigger), Run: edit(func(e *pptx.Effect) { e.Trigger = trigger })})

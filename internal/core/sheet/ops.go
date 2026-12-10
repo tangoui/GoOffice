@@ -107,6 +107,7 @@ type StylePatch struct {
 	Wrap                  *bool
 	NumFmt                *string
 	Indent                *int
+	TextRotation          *int
 	Locked, FormulaHidden *bool
 }
 
@@ -170,6 +171,7 @@ func (patch StylePatch) apply(s *excelize.Style) {
 	setIf(&s.Alignment.Vertical, patch.VAlign)
 	setIf(&s.Alignment.WrapText, patch.Wrap)
 	setIf(&s.Alignment.Indent, patch.Indent)
+	setIf(&s.Alignment.TextRotation, patch.TextRotation)
 	if patch.Locked != nil || patch.FormulaHidden != nil {
 		if s.Protection == nil {
 			s.Protection = &excelize.Protection{Locked: true}

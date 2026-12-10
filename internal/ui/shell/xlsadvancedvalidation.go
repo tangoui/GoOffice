@@ -41,7 +41,7 @@ func (s *Shell) drawXLSValidation(c *ui.Context, x *xlsDocument) {
 		return
 	}
 	r := &d.rule
-	xlsAdvancedModal(c, &d.open, i18n.T("ribbon.toolbar.dataValidation"), 460, func() {
+	xlsAdvancedModal(c, &d.open, i18n.T("sheet.parity.validity"), 460, func() {
 		ui.Column(c, func() {
 			label(c, xlsAdvancedRange(d.region), 12, s.palette().Ink3)
 			s.xlsAdvancedField(c, i18n.T("sheet.advancedvalidation.allow"), &r.Type, xlsOptions(

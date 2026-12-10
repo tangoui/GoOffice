@@ -54,6 +54,9 @@ func TestSqliteQueryRefresh(t *testing.T) {
 	if len(bindings) != 1 || bindings[0].ID != binding.ID || bindings[0].Height != 3 {
 		t.Fatalf("reopened bindings %+v", bindings)
 	}
+	if all := reopened.Queries(""); len(all) != 1 || all[0] != bindings[0] {
+		t.Fatalf("workbook-level bindings %+v", all)
+	}
 	if _, err := db.Exec("DELETE FROM sales WHERE name = 'South'; UPDATE sales SET amount=15"); err != nil {
 		t.Fatal(err)
 	}
