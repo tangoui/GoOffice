@@ -1,6 +1,7 @@
 {
   "$schema": "https://tangoui.github.io/tango/schema/tan.schema.json",
   "name": "OnePage Office",
+  "localizedNames": {"zh-Hans": "一页办公", "zh-Hant": "一頁辦公"},
   "id": "com.onepage.office",
   "version": "0.0.1",
   "icon": "icon.png",
