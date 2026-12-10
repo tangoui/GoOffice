@@ -1,4 +1,5 @@
 {
+  "doc.parity.figureTable": "図表目次",
   "doc.parity.lineNumbers": "行番号",
   "doc.parity.linesContinuous": "連続番号",
   "doc.parity.linesPerPage": "ページごとに振り直す",

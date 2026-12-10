@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 	"time"
 
@@ -59,6 +60,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:delete-section", "doc.parity.deleteSection", true},
 		{"d:line-numbers", "doc.parity.lineNumbers", true},
 		{"d:toc:update", "word.insert.updateTable", false},
+		{"d:figure-table", "doc.parity.figureTable", true},
 		{"d:note:prev", "doc.parity.prevFootnote", false},
 		{"d:note:next", "doc.parity.nextFootnote", false},
 		{"d:note:prev-end", "doc.parity.prevEndnote", false},
@@ -125,6 +127,7 @@ func (s *Shell) runWordParity(id string) {
 		s.wordChanged(v)
 	case "d:toc:update":
 		e.UpdateTOC()
+		s.wordChanged(v)
 	case "d:note:prev", "d:note:next", "d:note:prev-end", "d:note:next-end":
 		s.travelWordNote(v, strings.HasSuffix(id, "-end"), strings.HasPrefix(id, "d:note:next"))
 	case "d:review-display":
@@ -206,6 +209,24 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:line-numbers":
 		widget.OpenMenu(c, item.Label, s.wordLineNumberMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:figure-table":
+		v := s.activeDocument()
+		var options []widget.MenuItem
+		sequences := []string{i18n.T("word.caption.figure"), i18n.T("word.caption.table"), i18n.T("ribbon.toolbar.equation")}
+		for _, sequence := range v.editor.Layout.FigureSequences() {
+			if !slices.Contains(sequences, sequence) {
+				sequences = append(sequences, sequence)
+			}
+		}
+		for _, sequence := range sequences {
+			options = append(options, widget.MenuItem{Label: sequence, Run: func() {
+				v.editor.InsertFigureTable(sequence)
+				s.wordChanged(v)
+				c.Invalidate()
+			}})
+		}
+		widget.OpenMenu(c, item.Label, options, geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	default:
 		return false

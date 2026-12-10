@@ -21,6 +21,7 @@ type fieldContext struct {
 	grid        docx.ManuscriptGrid
 	page, pages int
 	headings    []Heading
+	figures     []figureEntry
 	anchor      *anchorGeometry
 	inCell      bool
 }
@@ -153,6 +154,10 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			word.Props.TabStops = []float64{max(20, width-20)}
 			word.Props.SpaceAfter = max(word.Props.SpaceAfter, 10)
 			base.SizeHalfPt = 22
+			if sequence := figureSequence(parts); sequence != "" {
+				addText(figureTableText(fields.figures, sequence), base)
+				break
+			}
 			first, last := tocLevels(parts)
 			var entries []string
 			for _, h := range fields.headings {

@@ -220,7 +220,57 @@ func (e *Editor) InsertTOC(levels int) {
 	e.apply([]action{e.replaceBlocks(i, i, []docx.Block{para})}, e.Selection, timeZero)
 }
 
-func (e *Editor) UpdateTOC() { e.Layout.Relayout([]int{0}) }
+func (e *Editor) InsertFigureTable(sequence string) {
+	focus := e.Selection.Focus
+	if len(focus.Path) == 0 {
+		return
+	}
+	at := focus.Path[0] + 1
+	field := &docx.Field{
+		Instruction: fmt.Sprintf("TOC \\c %q", sequence), Kind: "simple",
+		Inlines: []docx.Inline{&docx.Run{Text: e.Layout.FigureTable(sequence)}},
+	}
+	p := &docx.Paragraph{Inlines: []docx.Inline{field}}
+	e.apply([]action{e.replaceBlocks(at, at, []docx.Block{p})}, e.Selection, timeZero)
+}
+
+func (e *Editor) UpdateTOC() {
+	e.Layout.Relayout([]int{0})
+	if e.Document.Settings.ReadOnly {
+		return
+	}
+	var edits []action
+	for _, ref := range e.paragraphs {
+		var updated []docx.Inline
+		for i, item := range ref.p.Inlines {
+			field, ok := item.(*docx.Field)
+			if !ok || field.Kind != "simple" {
+				continue
+			}
+			label := layout.FigureTableSequence(field.Instruction)
+			if label == "" {
+				continue
+			}
+			value := e.Layout.FigureTable(label)
+			if len(field.Inlines) == 1 {
+				run, ok := field.Inlines[0].(*docx.Run)
+				if ok && run.VisibleText() == value {
+					continue
+				}
+			}
+			if updated == nil {
+				updated = slices.Clone(ref.p.Inlines)
+			}
+			next := *field
+			next.Inlines = []docx.Inline{&docx.Run{Text: value}}
+			updated[i] = &next
+		}
+		if updated != nil {
+			edits = append(edits, e.setParagraph(ref.pos, ref.p, ref.p.Props, updated))
+		}
+	}
+	e.apply(edits, e.Selection, timeZero)
+}
 
 func (e *Editor) SetRevisionDisplay(v layout.RevisionView) {
 	if e.options.Revisions == v {

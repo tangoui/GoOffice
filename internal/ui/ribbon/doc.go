@@ -125,6 +125,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("doc.parity.noteSeparator"), "foot", "d:note:separator", Item{Pressed: "d:note:separator"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.caption"), "text", "d:caption"),
+			B(i18n.T("doc.parity.figureTable"), "toc", "d:figure-table", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.crossReference"), "link", "d:ref"),
 			Sep(),
 			B(i18n.T("m6d.mailMerge"), "link", "d:merge"),

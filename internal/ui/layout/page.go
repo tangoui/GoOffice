@@ -4,6 +4,7 @@ import (
 	"maps"
 	"slices"
 	"strconv"
+	"strings"
 
 	"onepage-office/internal/core/ooxml/docx"
 )
@@ -65,6 +66,7 @@ type Options struct {
 type DocLayout struct {
 	Pages    []Page
 	Headings []Heading
+	figures  []figureEntry
 
 	doc     *docx.Document
 	sh      Shaper
@@ -213,6 +215,7 @@ func (l *DocLayout) scan() {
 		doc: l.doc, options: l.options, labels: map[*docx.Paragraph]string{}, notes: map[noteKey]int{},
 	}
 	l.Headings = nil
+	l.figures = nil
 	l.toc = false
 	var list ListCounter
 	var foot, end int
@@ -240,6 +243,9 @@ func (l *DocLayout) scan() {
 			case *docx.Field:
 				parts := fieldWords(v.Instruction)
 				l.toc = l.toc || len(parts) > 0 && parts[0] == "TOC"
+				if len(parts) > 1 && parts[0] == "SEQ" {
+					l.figures = append(l.figures, figureEntry{label: strings.Trim(parts[1], "\""), text: p.Text(), path: path})
+				}
 			}
 		})
 	})
@@ -267,13 +273,17 @@ func walkVisibleInlines(inlines []docx.Inline, mode RevisionView, visit func(doc
 
 func (l *DocLayout) resolveFields() {
 	var headings []Heading
+	var figures []figureEntry
 	for pass := range 4 {
-		if l.toc && (pass == 0 || !slices.EqualFunc(headings, l.Headings, func(a, b Heading) bool { return a.Page == b.Page })) {
+		if l.toc && (pass == 0 ||
+			!slices.EqualFunc(headings, l.Headings, func(a, b Heading) bool { return a.Page == b.Page }) ||
+			!slices.EqualFunc(figures, l.figures, func(a, b figureEntry) bool { return a.page == b.page })) {
 			headings = slices.Clone(l.Headings)
+			figures = slices.Clone(l.figures)
 		} else if l.decoratePages() {
 			return
 		}
-		l.paginate(0, fieldContext{headings: headings, pages: len(l.Pages)})
+		l.paginate(0, fieldContext{headings: headings, figures: figures, pages: len(l.Pages)})
 	}
 	l.decoratePages()
 }
@@ -598,17 +608,26 @@ func (l *DocLayout) reference(section int, kind string, header bool) []docx.Bloc
 
 func (l *DocLayout) collectHeadingPages() {
 	index := map[string]int{}
+	figures := map[string]int{}
 	for i, h := range l.Headings {
 		index[pathKey(h.Path)] = i
 		l.Headings[i].Page = 0
+	}
+	for i, entry := range l.figures {
+		figures[pathKey(entry.path)] = i
+		l.figures[i].page = 0
 	}
 	var collect func([]Box, int)
 	collect = func(boxes []Box, page int) {
 		for _, b := range boxes {
 			switch x := b.(type) {
 			case ParaBox:
-				if i, found := index[pathKey(x.Path)]; found && l.Headings[i].Page == 0 {
+				key := pathKey(x.Path)
+				if i, found := index[key]; found && l.Headings[i].Page == 0 {
 					l.Headings[i].Page = page
+				}
+				if i, found := figures[key]; found && l.figures[i].page == 0 {
+					l.figures[i].page = page
 				}
 			case TableBox:
 				for _, cell := range x.Cells {
@@ -617,7 +636,7 @@ func (l *DocLayout) collectHeadingPages() {
 			}
 		}
 	}
-	if len(index) != 0 {
+	if len(index)+len(figures) != 0 {
 		for i, p := range l.Pages {
 			collect(p.Body, i+1)
 		}
