@@ -20,6 +20,7 @@ const (
 
 type Attachment struct {
 	Name, RelID string
+	ProgID      string
 	state       nodeState
 }
 
@@ -85,12 +86,17 @@ func (d *Document) AttachmentData(value *Attachment) ([]byte, error) {
 		name = value.state.part.name
 	}
 	for _, rel := range d.pkg.Rels(name) {
-		if rel.ID != value.RelID || rel.External || !strings.HasSuffix(rel.Type, "/oleObject") {
+		if rel.ID != value.RelID || rel.External {
 			continue
 		}
 		if part := d.pkg.Part(opc.Resolve(name, rel.Target)); part != nil {
-			_, data, err := readAttachmentPackage(part.Data())
-			return data, err
+			switch {
+			case strings.HasSuffix(rel.Type, "/package") && value.ProgID != "":
+				return part.Data(), nil
+			case strings.HasSuffix(rel.Type, "/oleObject"):
+				_, data, err := readAttachmentPackage(part.Data())
+				return data, err
+			}
 		}
 	}
 	return nil, fmt.Errorf("missing attachment package")
@@ -137,7 +143,7 @@ func readAttachmentPackage(data []byte) (string, []byte, error) {
 func (d *Document) readAttachment(object *xmlx.Node, state nodeState) *Attachment {
 	ole := object.Child(oleNamespace, "OLEObject")
 	if ole.Get("", "ProgID") != "Package" {
-		return nil
+		return d.readOfficeObject(object, ole, state)
 	}
 	id := ole.Get(d.words.rel, "id")
 	for _, rel := range d.pkg.Rels(state.part.name) {
@@ -172,7 +178,11 @@ func (d *Document) writeAttachment(parent *xmlx.Node, value *Attachment) xmlx.No
 	shape.Children = []xmlx.Node{label}
 	ole := xmlx.NewElement(&object, oleNamespace, "o", "OLEObject")
 	ole.SetAttr("", "", "Type", "Embed")
-	ole.SetAttr("", "", "ProgID", "Package")
+	progID := value.ProgID
+	if progID == "" {
+		progID = "Package"
+	}
+	ole.SetAttr("", "", "ProgID", progID)
 	ole.SetAttr("", "", "ShapeID", shapeID)
 	ole.SetAttr("", "", "DrawAspect", "Icon")
 	ole.SetAttr(d.words.rel, "r", "id", value.RelID)

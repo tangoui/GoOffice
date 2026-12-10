@@ -1,4 +1,7 @@
 {
+  "doc.parity.object": "개체",
+  "doc.parity.officeObjectFiles": "Office 문서",
+  "doc.parity.objectReadError": "Office 문서를 포함할 수 없습니다",
   "doc.parity.attachment": "첨부 파일",
   "doc.parity.addAttachment": "첨부 파일 추가",
   "doc.parity.attachmentReadError": "첨부 파일을 읽거나 삽입할 수 없습니다. 최대 64 MB입니다.",

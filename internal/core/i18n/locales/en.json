@@ -1,4 +1,7 @@
 {
+  "doc.parity.object": "Object",
+  "doc.parity.officeObjectFiles": "Office documents",
+  "doc.parity.objectReadError": "Unable to embed the Office document",
   "doc.parity.attachment": "Attachments",
   "doc.parity.addAttachment": "Add Attachment",
   "doc.parity.attachmentReadError": "Unable to read or embed the attachment. The limit is 64 MB.",

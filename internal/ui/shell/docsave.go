@@ -23,6 +23,7 @@ type wordSaveState struct {
 	mergePick                func() (string, error)
 	importPick               func() (string, error)
 	attachmentPick           func() (string, error)
+	objectPick               func() (string, error)
 	attachmentSave           func(string) (string, error)
 	conflict                 *workspace.Doc
 	conflictOpen, closeAfter bool
@@ -43,6 +44,17 @@ func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	}
 	s.docSave.attachmentSave = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true})
+	}
+	s.docSave.objectPick = func() (string, error) {
+		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("doc.parity.object"),
+			Filters: []dialog.FileFilter{{Name: i18n.T("doc.parity.officeObjectFiles"), Patterns: []string{"*.docx", "*.xlsx", "*.pptx"}}}})
+		if err == nil && len(files) > 0 {
+			return files[0], nil
+		}
+		if err == nil {
+			err = dialog.ErrCanceled
+		}
+		return "", err
 	}
 	s.docSave.importPick = func() (string, error) {
 		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("doc.parity.insertDocument"),

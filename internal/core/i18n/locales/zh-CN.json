@@ -1,4 +1,7 @@
 {
+  "doc.parity.object": "对象",
+  "doc.parity.officeObjectFiles": "Office 文档",
+  "doc.parity.objectReadError": "无法嵌入 Office 文档",
   "doc.parity.attachment": "附件",
   "doc.parity.addAttachment": "添加附件",
   "doc.parity.attachmentReadError": "无法读取或嵌入附件，文件上限为 64 MB。",

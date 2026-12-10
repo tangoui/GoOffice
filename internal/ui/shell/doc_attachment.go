@@ -28,7 +28,7 @@ func (s *Shell) drawWordAttachments(c *ui.Context, v *wordDocument) {
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				if ui.Button(c, i18n.T("doc.parity.addAttachment")).Disabled(v.editor.Document.Settings.ReadOnly || s.docSave.attachmentPick == nil).Clicked() {
-					s.addWordAttachment(v)
+					s.insertWordFile(v, s.docSave.attachmentPick, v.editor.Document.AddAttachment, "doc.parity.attachmentReadError")
 				}
 				for idx, entry := range v.editor.Document.Attachments() {
 					ui.Key(c, idx, func() {
@@ -45,26 +45,29 @@ func (s *Shell) drawWordAttachments(c *ui.Context, v *wordDocument) {
 	}, &v.attachmentOpen)
 }
 
-func (s *Shell) addWordAttachment(v *wordDocument) {
-	name, err := s.docSave.attachmentPick()
+func (s *Shell) insertWordFile(v *wordDocument, pick func() (string, error), embed func(string, []byte) (*docx.Attachment, error), failureKey string) {
+	if pick == nil {
+		return
+	}
+	name, err := pick()
 	if err != nil {
 		s.pdfDialogError(err)
 		return
 	}
 	f, err := os.Open(name)
 	if err != nil {
-		widget.Toast(i18n.T("doc.parity.attachmentReadError"))
+		widget.Toast(i18n.T(failureKey))
 		return
 	}
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxWordAttachment+1))
 	if err != nil || len(data) > maxWordAttachment {
-		widget.Toast(i18n.T("doc.parity.attachmentReadError"))
+		widget.Toast(i18n.T(failureKey))
 		return
 	}
-	entry, err := v.editor.Document.AddAttachment(filepath.Base(name), data)
+	entry, err := embed(filepath.Base(name), data)
 	if err != nil {
-		widget.Toast(i18n.T("doc.parity.attachmentReadError"))
+		widget.Toast(i18n.T(failureKey))
 		return
 	}
 	v.editor.InsertInline(entry)

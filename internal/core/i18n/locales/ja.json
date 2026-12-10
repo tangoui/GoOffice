@@ -1,4 +1,7 @@
 {
+  "doc.parity.object": "オブジェクト",
+  "doc.parity.officeObjectFiles": "Office 文書",
+  "doc.parity.objectReadError": "Office 文書を埋め込めません",
   "doc.parity.attachment": "添付ファイル",
   "doc.parity.addAttachment": "添付ファイルを追加",
   "doc.parity.attachmentReadError": "添付ファイルを読み込めません。上限は 64 MB です。",
