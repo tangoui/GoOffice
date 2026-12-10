@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -37,6 +38,7 @@ type pptDocument struct {
 	search            pptSearchState
 	wps               pptWPSState
 	master            pptMasterEditor
+	paperMaster       pptPaperEditor
 	ink               pptInkReview
 	screenCapture     pptScreenCapture
 	chartEditID       int
@@ -276,12 +278,19 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	if v == nil {
 		return
 	}
+	if tab.ViewCount() > 1 {
+		c.WakeAt(c.Now().Add(250 * time.Millisecond))
+	}
 	defer s.drawPPTWPSDialog(c, tab, v)
 	defer s.drawPPTPrint(c, v)
 	defer s.drawPPTInkReview(c, tab, v)
 	defer s.drawPPTScreenCapture(c, tab, v)
 	if v.viewMode == pptMasterMode {
 		s.drawPPTMaster(c, tab, v)
+		return
+	}
+	if v.viewMode == pptPaperMasterMode {
+		s.drawPPTPaperMaster(c, tab, v)
 		return
 	}
 	if v.viewMode == 1 {

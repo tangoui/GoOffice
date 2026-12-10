@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/core/ooxml/opc"
 	"onepage-office/internal/core/ooxml/smartart"
 	"onepage-office/internal/core/ooxml/xmlx"
@@ -19,6 +20,7 @@ type Presentation struct {
 	Layouts              []*Layout
 	Masters              []*Master
 	Theme                *dml.Theme
+	paperMasters         map[PaperMasterKind]*PaperMaster
 
 	pkg                          *opc.Package
 	main                         string
@@ -80,8 +82,11 @@ type SpShape struct {
 	Geom                    string
 	Fill, Line              dml.Paint
 	Text                    *dml.TextBody
+	Equation                *docx.Equation
 	Placeholder             *PH
 	source                  *xmlx.Node
+	equationSource          *docx.Equation
+	equationWrapper         *xmlx.Node
 }
 
 type PH struct {
@@ -102,10 +107,11 @@ type Pic struct {
 
 type GraphicFrame struct {
 	SmartArt    *smartart.Diagram
+	Attachment  *Attachment
 	ID          int
 	Name        string
 	Xfrm        dml.Xfrm
-	URI, RelID  string // RelID is set for a chart.
+	URI, RelID  string
 	Table       *Table
 	Placeholder *PH
 	source      *xmlx.Node
@@ -169,6 +175,7 @@ type Effect struct {
 	Preset         string // PresentationML preset ID.
 	Trigger        string // onClick, withPrev or afterPrev.
 	DurMs, DelayMs int
+	TextBuild      TextBuild
 	source         *xmlx.Node
 }
 

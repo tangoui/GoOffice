@@ -15,12 +15,17 @@ import (
 
 func (d *Diagram) UpdateGraphic(graphic *xmlx.Node, relNS string) {
 	old := References(graphic)
-	if old == nil {
+	if old == nil && d.template == "" {
 		return
 	}
-	ref := *old
+	ref := dml.Element(graphic, old, d.diagramNS, "dgm", "relIds")
 	if ref.Get(relNS, "dm") != d.RelID {
 		ref.SetAttr(relNS, "r", "dm", d.RelID)
+	}
+	if d.template != "" {
+		ref.SetAttr(relNS, "r", "lo", d.layoutID)
+		ref.SetAttr(relNS, "r", "qs", d.styleID)
+		ref.SetAttr(relNS, "r", "cs", d.colorID)
 	}
 	if ref.Get(relNS, "dr") != "" && d.drawingRel.ID != "" && d.drawingOwner != d.dataPart {
 		ref.SetAttr(relNS, "r", "dr", d.drawingRel.ID)

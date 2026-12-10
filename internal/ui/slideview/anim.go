@@ -34,6 +34,8 @@ type motion struct {
 	effect     pptx.Effect
 	step       int
 	start, end time.Duration
+	text       []int
+	paragraph  int
 }
 
 func timeline(s *pptx.Slide, autoplay bool) ([]motion, int) {
@@ -54,8 +56,26 @@ func timeline(s *pptx.Slide, autoplay bool) ([]motion, int) {
 		}
 		start += time.Duration(max(0, e.DelayMs)) * time.Millisecond
 		duration := time.Duration(max(1, e.DurMs)) * time.Millisecond
+		var units []int
+		if e.TextBuild != "" && e.Kind != "emph" {
+			units = textUnits(animatedText(s.Shapes, e.Shape), e.TextBuild)
+		}
+		if e.TextBuild == pptx.TextByParagraph && len(units) > 0 {
+			for index := 1; index < len(units); index++ {
+				if index > 1 {
+					if e.Trigger == "onClick" && !autoplay {
+						step++
+						start = 0
+					} else {
+						start += duration
+					}
+				}
+				motions = append(motions, motion{effect: e, step: step, start: start, end: start + duration, text: units, paragraph: index})
+			}
+		} else {
+			motions = append(motions, motion{effect: e, step: step, start: start, end: start + duration, text: units})
+		}
 		previousStart, previousEnd = start, start+duration
-		motions = append(motions, motion{effect: e, step: step, start: start, end: start + duration})
 	}
 	return motions, step
 }
@@ -64,6 +84,7 @@ type AnimationFrame struct {
 	Hidden, Active bool
 	Progress       float64
 	Effect         pptx.Effect
+	Text           *TextRange
 }
 
 func evaluate(motions []motion, step, id int, elapsed time.Duration) AnimationFrame {
@@ -74,7 +95,11 @@ func evaluate(motions []motion, step, id int, elapsed time.Duration) AnimationFr
 			continue
 		}
 		if !seen && m.effect.Kind == "entr" {
-			out.Hidden = true
+			if len(m.text) > 0 {
+				out.Text = &TextRange{ByParagraph: m.paragraph > 0}
+			} else {
+				out.Hidden = true
+			}
 		}
 		seen = true
 		if m.step > step || m.step == step && elapsed < m.start {
@@ -87,6 +112,11 @@ func evaluate(motions []motion, step, id int, elapsed time.Duration) AnimationFr
 		out.Progress = progress
 		out.Effect = m.effect
 		out.Active = progress < 1
+		out.Text = m.textRange(progress)
+		if out.Text != nil {
+			out.Hidden = false
+			continue
+		}
 		switch m.effect.Kind {
 		case "entr":
 			out.Hidden = false

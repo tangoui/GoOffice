@@ -10,6 +10,7 @@ import (
 
 type writeEntry struct {
 	directoryEntry
+	classID  [16]byte
 	units    []uint16
 	data     []byte
 	children []uint32
@@ -19,6 +20,11 @@ type writeEntry struct {
 // Write creates a compound document with 512- or 4096-byte sectors.
 // Slashes in stream names separate storages from the final stream name.
 func Write(w io.Writer, sectorSize int, streams map[string][]byte) error {
+	return WriteWithClassID(w, sectorSize, streams, [16]byte{})
+}
+
+// WriteWithClassID sets the compound document root storage CLSID in wire order.
+func WriteWithClassID(w io.Writer, sectorSize int, streams map[string][]byte, classID [16]byte) error {
 	if sectorSize != 512 && sectorSize != 4096 {
 		return fmt.Errorf("unsupported compound sector size: %d", sectorSize)
 	}
@@ -26,6 +32,7 @@ func Write(w io.Writer, sectorSize int, streams map[string][]byte) error {
 	if err != nil {
 		return err
 	}
+	entries[0].classID = classID
 	var miniData []byte
 	var miniFAT []uint32
 	for i := range entries {
@@ -243,6 +250,7 @@ func (e writeEntry) encode(dst []byte) {
 	order.PutUint32(dst[68:], e.left)
 	order.PutUint32(dst[72:], e.right)
 	order.PutUint32(dst[76:], e.child)
+	copy(dst[80:96], e.classID[:])
 	order.PutUint32(dst[116:], e.start)
 	order.PutUint64(dst[120:], e.size)
 }

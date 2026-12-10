@@ -83,6 +83,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.shapes"), "shape", "", Item{Dropdown: true}),
 			B(i18n.T("slides.parity.icons"), "image", "p:wps:icons"),
 			B(i18n.T("ribbon.toolbar.chart"), "chart", "p:ins:chart"),
+			B(i18n.T("slides.parity.smartArt"), "group", "p:wps:smartart"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.textBox"), "textbox", "p:ins:text", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.wordart"), "text", "p:ins:art"),
@@ -93,6 +94,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("m6d.screenRecord"), "ppt-record-screen", "p:record:screen"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.insertObject"), "paper", "p:wps:object"),
+			B(i18n.T("ribbon.toolbar.equation"), "eq", "p:wps:equation"),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "p:comment"),
 			B(i18n.T("ribbon.toolbar.headerFooter"), "header", ""),
 			I(i18n.T("slides.parity.slideNumber"), "header", "p:wps:number"),
@@ -101,6 +104,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 				I(i18n.T("slides.parity.actionSettings"), "play", "p:wps:action"),
 				I(i18n.T("slides.parity.hyperlink"), "link", "p:wps:link"),
 			),
+			Sep(),
+			B(i18n.T("slides.parity.attachment"), "open", "p:wps:attachment"),
 		}},
 		{Name: "ribbon.tab.design", Items: []Item{
 			GAL([]GalleryItem{
@@ -154,6 +159,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 				{Label: i18n.T("ribbon.toolbar.wipe"), Value: i18n.T("ribbon.toolbar.wipe"), Preview: "<b>▤</b>"},
 			}, "p:anim"),
 			B(i18n.T("slides.anim.addEffect2"), "anim", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.textAnimation"), "text", "", Item{Dropdown: true}),
 			Sep(),
 			S(
 				I(i18n.T("slides.anim.home"), "play", "", Item{Dropdown: true}),
@@ -213,6 +219,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.readingView"), "read", "p:view:read", Item{Pressed: "p:view:read"}),
 			Sep(),
 			B(i18n.T("m6d.slideMaster"), "layout", "p:view:master", Item{Pressed: "p:view:master"}),
+			B(i18n.T("slides.parity.handoutMaster"), "paper", "p:view:handout-master", Item{Pressed: "p:view:handout-master"}),
+			B(i18n.T("slides.parity.notesMaster"), "note", "p:view:notes-master", Item{Pressed: "p:view:notes-master"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.animationPane"), "anim", "p:apane", Item{Pressed: "p:apane"}),
 			S(
@@ -227,6 +235,9 @@ var ppt = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.zoom"), "find", "", Item{Dropdown: true}),
 			B(i18n.T("slides.ribbon.fitWindow"), "fit", "p:view:fit"),
+			Sep(),
+			B(i18n.T("slides.parity.arrangeWindows"), "layout", "p:view:arrange-windows"),
+			B(i18n.T("slides.parity.newWindow"), "dup", "p:view:new-window"),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
 			B(i18n.T("macro.manager"), "ppt-macro", "macros"),

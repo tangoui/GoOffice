@@ -91,8 +91,8 @@ func New() *Presentation {
 	p.pkg.AddPart(p.main, pptContentType+"presentation.main+xml", []byte(main))
 	p.pkg.AddRel("", p.r+"/officeDocument", p.main)
 	p.root, _ = p.readPart(context.Background(), p.main)
-	p.pkg.AddRel(masterPart, p.r+"/theme", partTarget(themePart))
 	p.pkg.AddPart(themePart, "application/vnd.openxmlformats-officedocument.theme+xml", []byte(defaultThemeXML(p.a)))
+	p.pkg.AddRel(masterPart, p.r+"/theme", partTarget(themePart))
 	root, _ := p.readPart(context.Background(), themePart)
 	master.Theme = dml.ReadTheme(root, p.a)
 	p.Theme = master.Theme

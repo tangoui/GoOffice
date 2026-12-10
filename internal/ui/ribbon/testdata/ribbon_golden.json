@@ -3239,6 +3239,12 @@
           "a": "p:ins:chart"
         },
         {
+          "k": "b",
+          "l": "智能图形",
+          "i": "group",
+          "a": "p:wps:smartart"
+        },
+        {
           "k": "sep"
         },
         {
@@ -3292,6 +3298,18 @@
         },
         {
           "k": "b",
+          "l": "对象",
+          "i": "paper",
+          "a": "p:wps:object"
+        },
+        {
+          "k": "b",
+          "l": "公式",
+          "i": "eq",
+          "a": "p:wps:equation"
+        },
+        {
+          "k": "b",
           "l": "新建批注",
           "i": "comment",
           "a": "p:comment"
@@ -3326,6 +3344,15 @@
               "a": "p:wps:link"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "附件",
+          "i": "open",
+          "a": "p:wps:attachment"
         }
       ],
       "设计": [
@@ -3551,6 +3578,12 @@
           "k": "b",
           "l": "添加效果",
           "i": "anim",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "文本播放方式",
+          "i": "text",
           "dd": 1
         },
         {
@@ -3829,6 +3862,20 @@
           "p": "p:view:master"
         },
         {
+          "k": "b",
+          "l": "讲义母版",
+          "i": "paper",
+          "a": "p:view:handout-master",
+          "p": "p:view:handout-master"
+        },
+        {
+          "k": "b",
+          "l": "备注母版",
+          "i": "note",
+          "a": "p:view:notes-master",
+          "p": "p:view:notes-master"
+        },
+        {
           "k": "sep"
         },
         {
@@ -3897,6 +3944,21 @@
           "l": "适应窗口",
           "i": "fit",
           "a": "p:view:fit"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "重排窗口",
+          "i": "layout",
+          "a": "p:view:arrange-windows"
+        },
+        {
+          "k": "b",
+          "l": "新建窗口",
+          "i": "dup",
+          "a": "p:view:new-window"
         }
       ],
       "工具": [
