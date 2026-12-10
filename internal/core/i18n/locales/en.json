@@ -2314,5 +2314,18 @@
   "sheet.parity.noQueries": "This workbook has no database queries.",
   "sheet.parity.dataQuery": "Data Query",
   "sheet.parity.noWorkbookQuery": "Queries across worksheets are unavailable.",
-  "sheet.parity.aiAnalysis": "AI Data Analysis"
+  "sheet.parity.aiAnalysis": "AI Data Analysis",
+  "sheet.parity.textDirection": "Text Direction",
+  "sheet.parity.cells": "Cells",
+  "sheet.parity.rowsAndColumns": "Rows and Columns",
+  "sheet.parity.worksheet": "Worksheet",
+  "sheet.parity.moveWorksheet": "Move Worksheet",
+  "sheet.parity.horizontalText": "Horizontal Text",
+  "sheet.parity.angleUp": "Angle Counterclockwise",
+  "sheet.parity.angleDown": "Angle Clockwise",
+  "sheet.parity.verticalText": "Vertical Text",
+  "sheet.parity.rotateUp": "Rotate Text Up",
+  "sheet.parity.rotateDown": "Rotate Text Down",
+  "sheet.parity.showAllNotes": "Show All Comments",
+  "sheet.parity.chineseConversion": "Chinese Conversion"
 }

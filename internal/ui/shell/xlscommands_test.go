@@ -74,6 +74,12 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				_, view := x.current()
 				view.trace = []sheet.Range{xlsRange(0, 0, 0, 0)}
 			}
+			if action == "x:insert-page-break" {
+				ws, view := x.current()
+				if err := view.GoTo(ws, "B2"); err != nil {
+					t.Fatal(err)
+				}
+			}
 			_, _, stage := s.reg.State(action)
 			if stage != "" {
 				t.Fatalf("unexpected stage %q", stage)
@@ -117,8 +123,12 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"flag:xgrid": view.hideGrid, "flag:xfbar": x.hideFormulaBar, "flag:xfreeze": frozenRows == 1,
 				"brush": x.painter != nil, "fr:find": x.find.open,
 				"x:strike": style.Font.Strike, "x:va:top": style.VAlign == "top", "x:va:center": style.VAlign == "center", "x:va:bottom": style.VAlign == "bottom",
-				"x:print-preview": x.printView.open && len(x.printView.pages) > 0,
-				"x:print-grid":    ws.PrintSettings().Grid, "x:print-headings": ws.PrintSettings().Headings,
+				"x:print-preview":     x.printView.open && len(x.printView.pages) > 0,
+				"x:insert-page-break": len(ws.PrintSettings().RowBreaks) == 1,
+				"x:page-break-view":   view.pageBreakPreview,
+				"x:show-all-notes":    view.showNotes,
+				"x:reading-mode":      view.reading,
+				"x:print-grid":        ws.PrintSettings().Grid, "x:print-headings": ws.PrintSettings().Headings,
 				"x:define-name":      x.advanced.names.open && x.advanced.names.value.Ref != "",
 				"x:trace:precedents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.precedents",
 				"x:trace:dependents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.dependents",

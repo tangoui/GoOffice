@@ -22,6 +22,12 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
+	case i18n.T("sheet.parity.chineseConversion"):
+		return true, checked, ""
+	case i18n.T("sheet.unhide"):
+		return len(x.book.Sheets()) > len(x.sheetNames()), checked, ""
+	case i18n.T("sheet.parity.textDirection"), i18n.T("sheet.parity.cells"), i18n.T("sheet.parity.rowsAndColumns"), i18n.T("sheet.parity.worksheet"):
+		return true, checked, ""
 	case i18n.T("sheet.parity.refreshAll"):
 		return len(x.book.Queries("")) > 0, checked, ""
 	case i18n.T("sheet.parity.dataQuery"):
@@ -80,6 +86,7 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 		}
 	case i18n.T("ribbon.toolbar.normal"):
 		view.eye = false
+		view.pageBreakPreview, view.reading = false, false
 	case i18n.T("ribbon.toolbar.pageBreakPreview"):
 		x.openPrint()
 	case i18n.T("ribbon.toolbar.eyeComfortMode"):
@@ -97,6 +104,9 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := s.xlsHomeParityMenu(c, x, title); len(items) > 0 {
+		return items
+	}
 	ws, v := x.current()
 	m := func(label, icon string, fn func()) widget.MenuItem {
 		return widget.MenuItem{Label: label, Icon: icon, Run: fn}
@@ -112,6 +122,10 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
+	case i18n.T("sheet.parity.chineseConversion"):
+		return x.xlsChineseMenu()
+	case i18n.T("sheet.unhide"):
+		return x.unhideXLSMenu()
 	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"):
 		return s.xlsOutlineMenu(x, title == i18n.T("sheet.parity.group"))
 	case i18n.T("sheet.parity.dataCompare"):

@@ -2313,5 +2313,18 @@
   "sheet.parity.noQueries": "このブックにはデータベース クエリがありません。",
   "sheet.parity.dataQuery": "データ クエリ",
   "sheet.parity.noWorkbookQuery": "ワークシートをまたぐクエリは利用できません。",
-  "sheet.parity.aiAnalysis": "AI データ分析"
+  "sheet.parity.aiAnalysis": "AI データ分析",
+  "sheet.parity.textDirection": "文字列の方向",
+  "sheet.parity.cells": "セル",
+  "sheet.parity.rowsAndColumns": "行と列",
+  "sheet.parity.worksheet": "ワークシート",
+  "sheet.parity.moveWorksheet": "ワークシートを移動",
+  "sheet.parity.horizontalText": "横書き",
+  "sheet.parity.angleUp": "左回りに傾ける",
+  "sheet.parity.angleDown": "右回りに傾ける",
+  "sheet.parity.verticalText": "縦書き",
+  "sheet.parity.rotateUp": "上に回転",
+  "sheet.parity.rotateDown": "下に回転",
+  "sheet.parity.showAllNotes": "すべてのコメントを表示",
+  "sheet.parity.chineseConversion": "簡体字と繁体字の変換"
 }

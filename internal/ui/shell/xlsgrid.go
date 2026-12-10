@@ -2,6 +2,7 @@ package shell
 
 import (
 	"image/color"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -137,6 +138,9 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		view.grid = view.Layout(ws, bounds.Size(), zoom).WithFillHandle(view.Primary())
 		paintXLSGrid(c, l, bounds, p, x, ws, view)
 		paintXLSNotes(l, bounds, view, notes, p.Err)
+		if view.showNotes {
+			paintXLSNoteCards(c, l, bounds, p, view, notes)
+		}
 		s.paintXLSObjects(l, bounds, ws, view, objects)
 		s.paintXLSCharts(l, bounds, ws, view, charts)
 		drawXLSShapeDrag(l, x.shapeInsert, p.XLS)
@@ -501,6 +505,7 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 	})
 	list.Glyphs(geom.Point{}, v.numericGlyphs, p.Ink)
 	paintXLSSparklines(list, p, x.book, ws, g)
+	paintXLSViewOptions(c, list, p, ws, v)
 	for _, ref := range v.invalidCells {
 		if r := g.RectOf(ref.Row, ref.Col); !r.Empty() {
 			const bezierCircle = .55228475
@@ -722,7 +727,7 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 			align = "left"
 		}
 	}
-	if align == "left" && cell.Value.Kind == sheet.String && !merged && !style.Wrap {
+	if align == "left" && cell.Value.Kind == sheet.String && !merged && !style.Wrap && style.TextRotation == 0 {
 		for _, t := range v.grid.Cols() {
 			if t.Index <= col {
 				continue
@@ -752,6 +757,27 @@ func paintXLSCell(c *ui.Context, l *paint.List, p theme.Palette, x *xlsDocument,
 		c.Invalidate()
 	}
 	inset := geom.Insets{Left: (6 + float32(style.Indent)*12) * scale, Right: 6 * scale}
+	if rotation := style.TextRotation; rotation != 0 {
+		l.Clip(r, geom.Rad(0))
+		if rotation == 255 {
+			value = strings.Join(strings.Split(value, ""), "\n")
+			xlsGridTextCached(c, l, v.textCache, value, r.Inset(inset), "center", style.VAlign, font, ink, true, style.Font.Underline != "", style.Font.Strike)
+		} else {
+			degrees := -rotation
+			if rotation > 90 {
+				degrees = rotation - 90
+			}
+			center := r.Center()
+			l.Transform(geom.RotateAround(float64(degrees)*math.Pi/180, center))
+			if degrees == -90 || degrees == 90 {
+				r = geom.R(center.X-r.H/2, center.Y-r.W/2, r.H, r.W)
+			}
+			xlsGridTextCached(c, l, v.textCache, value, r.Inset(inset), "center", "center", font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
+			l.Pop()
+		}
+		l.Pop()
+		return
+	}
 	xlsGridTextCached(c, l, v.textCache, value, r.Inset(inset), align, style.VAlign, font, ink, style.Wrap, style.Font.Underline != "", style.Font.Strike)
 }
 

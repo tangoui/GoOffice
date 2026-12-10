@@ -2313,5 +2313,18 @@
   "sheet.parity.noQueries": "이 통합 문서에 데이터베이스 쿼리가 없습니다.",
   "sheet.parity.dataQuery": "데이터 쿼리",
   "sheet.parity.noWorkbookQuery": "워크시트 간 쿼리를 사용할 수 없습니다.",
-  "sheet.parity.aiAnalysis": "AI 데이터 분석"
+  "sheet.parity.aiAnalysis": "AI 데이터 분석",
+  "sheet.parity.textDirection": "텍스트 방향",
+  "sheet.parity.cells": "셀",
+  "sheet.parity.rowsAndColumns": "행과 열",
+  "sheet.parity.worksheet": "워크시트",
+  "sheet.parity.moveWorksheet": "워크시트 이동",
+  "sheet.parity.horizontalText": "가로 쓰기",
+  "sheet.parity.angleUp": "시계 반대 방향으로 기울이기",
+  "sheet.parity.angleDown": "시계 방향으로 기울이기",
+  "sheet.parity.verticalText": "세로 쓰기",
+  "sheet.parity.rotateUp": "위로 회전",
+  "sheet.parity.rotateDown": "아래로 회전",
+  "sheet.parity.showAllNotes": "모든 메모 표시",
+  "sheet.parity.chineseConversion": "중국어 간체·번체 변환"
 }

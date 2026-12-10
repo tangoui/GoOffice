@@ -337,6 +337,7 @@ type Style struct {
 	Wrap                  bool
 	NumFmt                string
 	Indent                int
+	TextRotation          int
 	Locked, FormulaHidden bool
 }
 
@@ -368,6 +369,7 @@ func (w *Workbook) Style(id int) Style {
 	if a := xs.Alignment; a != nil {
 		s.HAlign, s.VAlign, s.Wrap = a.Horizontal, a.Vertical, a.WrapText
 		s.Indent = a.Indent
+		s.TextRotation = a.TextRotation
 	}
 	if xs.Protection != nil {
 		s.Locked, s.FormulaHidden = xs.Protection.Locked, xs.Protection.Hidden

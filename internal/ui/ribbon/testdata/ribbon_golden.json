@@ -748,11 +748,22 @@
           "a": "x:fmtdlg:1"
         },
         {
-          "k": "b",
-          "l": "合并居中",
-          "i": "mergec",
-          "a": "x:merge:center",
-          "dd": 1
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "文字方向",
+              "i": "text",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "合并居中",
+              "i": "mergec",
+              "a": "x:merge:center",
+              "dd": 1
+            }
+          ]
         },
         {
           "k": "sep"
@@ -832,20 +843,20 @@
           "x": [
             {
               "k": "i",
-              "l": "插入",
+              "l": "单元格",
+              "i": "grid",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "行和列",
               "i": "insrow",
               "dd": 1
             },
             {
               "k": "i",
-              "l": "删除",
-              "i": "delrow",
-              "dd": 1
-            },
-            {
-              "k": "i",
-              "l": "格式",
-              "i": "grid",
+              "l": "工作表",
+              "i": "table",
               "dd": 1
             }
           ]
@@ -1105,6 +1116,19 @@
           "l": "分页",
           "i": "pagebreak",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "分页预览",
+          "i": "page1",
+          "a": "x:page-break-view",
+          "p": "x:page-break-view"
+        },
+        {
+          "k": "b",
+          "l": "插入分页符",
+          "i": "pagebreak",
+          "a": "x:insert-page-break"
         },
         {
           "k": "sep"
@@ -1489,6 +1513,13 @@
           ]
         },
         {
+          "k": "b",
+          "l": "显示所有批注",
+          "i": "comment",
+          "a": "x:show-all-notes",
+          "p": "x:show-all-notes"
+        },
+        {
           "k": "sep"
         },
         {
@@ -1514,6 +1545,12 @@
           "k": "b",
           "l": "比较文件",
           "i": "compare"
+        },
+        {
+          "k": "b",
+          "l": "简繁转换",
+          "i": "conv",
+          "dd": 1
         }
       ],
       "视图": [
@@ -1532,6 +1569,13 @@
           "k": "b",
           "l": "护眼模式",
           "i": "eye"
+        },
+        {
+          "k": "b",
+          "l": "阅读模式",
+          "i": "read",
+          "a": "x:reading-mode",
+          "p": "x:reading-mode"
         },
         {
           "k": "sep"
@@ -1591,6 +1635,12 @@
           "i": "freeze",
           "a": "flag:xfreeze",
           "p": "flag:xfreeze",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "取消隐藏…",
+          "i": "eye",
           "dd": 1
         },
         {

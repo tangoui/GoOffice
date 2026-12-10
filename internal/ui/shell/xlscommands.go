@@ -72,6 +72,12 @@ func (x *xlsDocument) commandChecked(action string) bool {
 		return x.activeStyle().Locked
 	case "x:print-grid":
 		return ws.PrintSettings().Grid
+	case "x:page-break-view":
+		return v.pageBreakPreview
+	case "x:show-all-notes":
+		return v.showNotes
+	case "x:reading-mode":
+		return v.reading
 	case "x:print-headings":
 		return ws.PrintSettings().Headings
 	case "flag:xcond":
@@ -221,6 +227,17 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 		return x.moveXLSNote(action == "x:note:next")
 	case "x:print-preview":
 		x.openPrint()
+		return nil
+	case "x:page-break-view":
+		v.pageBreakPreview = !v.pageBreakPreview
+		return nil
+	case "x:insert-page-break":
+		return x.mutate(sheet.ChangePageBreak{Sheet: ws.Name(), At: v.Active()})
+	case "x:show-all-notes":
+		v.showNotes = !v.showNotes
+		return nil
+	case "x:reading-mode":
+		v.reading = !v.reading
 		return nil
 	case "x:print-grid":
 		return x.mutate(sheet.SetPrintLayout{Sheet: ws.Name(), Grid: xlsPtr(!ws.PrintSettings().Grid)})

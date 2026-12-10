@@ -81,18 +81,20 @@ type xlsDocument struct {
 type xlsSheetView struct {
 	sheetview.View
 	sheetview.Selection
-	grid                        sheetview.Grid
-	dragArea                    sheetview.Area
-	fill                        *xlsFillDrag
-	hideGrid, showFormulas, eye bool
-	trace                       []sheet.Range
-	invalidCells                []sheet.Ref
-	resize                      *xlsResizeDrag
-	textCache                   map[xlsTextKey]*text.Layout
-	numericGlyphs               []paint.Glyph
-	chartID                     string
-	chartDrag                   xlsChartDrag
-	bar                         *xlsBarDrag
+	grid                                 sheetview.Grid
+	dragArea                             sheetview.Area
+	fill                                 *xlsFillDrag
+	hideGrid, showFormulas, eye          bool
+	pageBreakPreview, showNotes, reading bool
+	breakPages                           []sheet.Range
+	trace                                []sheet.Range
+	invalidCells                         []sheet.Ref
+	resize                               *xlsResizeDrag
+	textCache                            map[xlsTextKey]*text.Layout
+	numericGlyphs                        []paint.Glyph
+	chartID                              string
+	chartDrag                            xlsChartDrag
+	bar                                  *xlsBarDrag
 }
 
 func (s *Shell) activeXLS() *xlsDocument {
@@ -136,6 +138,9 @@ func (x *xlsDocument) mutate(ops ...sheet.Op) error {
 		return err
 	}
 	x.doc.Dirty = x.book.Dirty()
+	for _, view := range x.views {
+		view.breakPages = nil
+	}
 	x.updateSelection()
 	return nil
 }

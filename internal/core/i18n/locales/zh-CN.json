@@ -2313,5 +2313,18 @@
   "sheet.parity.noQueries": "此工作簿没有数据库查询。",
   "sheet.parity.dataQuery": "数据查询",
   "sheet.parity.noWorkbookQuery": "当前不支持工作表之间的条件查询。",
-  "sheet.parity.aiAnalysis": "AI 数据分析"
+  "sheet.parity.aiAnalysis": "AI 数据分析",
+  "sheet.parity.textDirection": "文字方向",
+  "sheet.parity.cells": "单元格",
+  "sheet.parity.rowsAndColumns": "行和列",
+  "sheet.parity.worksheet": "工作表",
+  "sheet.parity.moveWorksheet": "移动工作表",
+  "sheet.parity.horizontalText": "横排文字",
+  "sheet.parity.angleUp": "逆时针倾斜",
+  "sheet.parity.angleDown": "顺时针倾斜",
+  "sheet.parity.verticalText": "竖排文字",
+  "sheet.parity.rotateUp": "向上旋转文字",
+  "sheet.parity.rotateDown": "向下旋转文字",
+  "sheet.parity.showAllNotes": "显示所有批注",
+  "sheet.parity.chineseConversion": "简繁转换"
 }

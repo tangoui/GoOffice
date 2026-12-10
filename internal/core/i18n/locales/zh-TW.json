@@ -2313,5 +2313,18 @@
   "sheet.parity.noQueries": "此活頁簿沒有資料庫查詢。",
   "sheet.parity.dataQuery": "資料查詢",
   "sheet.parity.noWorkbookQuery": "目前不支援工作表之間的條件查詢。",
-  "sheet.parity.aiAnalysis": "AI 資料分析"
+  "sheet.parity.aiAnalysis": "AI 資料分析",
+  "sheet.parity.textDirection": "文字方向",
+  "sheet.parity.cells": "儲存格",
+  "sheet.parity.rowsAndColumns": "列和欄",
+  "sheet.parity.worksheet": "工作表",
+  "sheet.parity.moveWorksheet": "移動工作表",
+  "sheet.parity.horizontalText": "橫排文字",
+  "sheet.parity.angleUp": "逆時針傾斜",
+  "sheet.parity.angleDown": "順時針傾斜",
+  "sheet.parity.verticalText": "直排文字",
+  "sheet.parity.rotateUp": "向上旋轉文字",
+  "sheet.parity.rotateDown": "向下旋轉文字",
+  "sheet.parity.showAllNotes": "顯示所有批註",
+  "sheet.parity.chineseConversion": "簡繁轉換"
 }
