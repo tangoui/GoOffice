@@ -2404,5 +2404,9 @@
   "pdf.parity.bookmarkPromote": "提升書籤層級",
   "pdf.parity.bookmarkDemote": "降低書籤層級",
   "pdf.parity.bookmarkCurrentView": "設為目前檢視位置",
-  "pdf.parity.bookmarkAction": "書籤操作"
+  "pdf.parity.bookmarkAction": "書籤操作",
+  "pdf.parity.sealImage": "選擇印章圖片",
+  "pdf.parity.applySeal": "蓋章並簽署",
+  "pdf.parity.sealVerified": "印章簽名完整性已驗證",
+  "pdf.parity.sealUnverified": "印章簽名待驗證"
 }

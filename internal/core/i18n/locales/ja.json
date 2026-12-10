@@ -2404,5 +2404,9 @@
   "pdf.parity.bookmarkPromote": "ブックマークを上の階層へ",
   "pdf.parity.bookmarkDemote": "ブックマークを下の階層へ",
   "pdf.parity.bookmarkCurrentView": "現在の表示位置を設定",
-  "pdf.parity.bookmarkAction": "ブックマーク操作"
+  "pdf.parity.bookmarkAction": "ブックマーク操作",
+  "pdf.parity.sealImage": "印影画像を選択",
+  "pdf.parity.applySeal": "押印して署名",
+  "pdf.parity.sealVerified": "印影付き署名の完全性を確認済み",
+  "pdf.parity.sealUnverified": "印影付き署名の確認が必要"
 }

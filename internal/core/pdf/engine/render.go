@@ -13,7 +13,9 @@ import (
 	"onepage-office/internal/core/pdf/perftrace"
 
 	"github.com/klippa-app/go-pdfium/enums"
+	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
+	"github.com/klippa-app/go-pdfium/structs"
 )
 
 const (
@@ -123,6 +125,11 @@ func (d *pdfDoc) renderBitmap(ctx context.Context, i, w, h int, bg color.NRGBA, 
 	if err != nil {
 		return nil, err
 	}
+	if annotations {
+		if err := d.renderWidgets(i, bm.Bitmap, w, h, flags); err != nil {
+			return nil, err
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
@@ -141,4 +148,43 @@ func (d *pdfDoc) renderBitmap(ctx context.Context, i, w, h int, bg color.NRGBA, 
 	draw.Draw(out, rect, image.NewUniform(bg), image.Point{}, draw.Src)
 	draw.Draw(out, rect, &image.NRGBA{Pix: raw.Buffer, Stride: w * 4, Rect: rect}, image.Point{}, draw.Over)
 	return out, ctx.Err()
+}
+
+func (d *pdfDoc) renderWidgets(i int, bitmap references.FPDF_BITMAP, w, h int, flags enums.FPDF_RENDER_FLAG) error {
+	formType, err := d.worker.FPDF_GetFormType(&requests.FPDF_GetFormType{Document: d.ref})
+	if err != nil || formType.FormType != enums.FPDF_FORMTYPE_ACRO_FORM {
+		return err
+	}
+	loaded, err := d.worker.FPDF_LoadPage(&requests.FPDF_LoadPage{Document: d.ref, Index: i})
+	if err != nil {
+		return err
+	}
+	defer d.worker.FPDF_ClosePage(&requests.FPDF_ClosePage{Page: loaded.Page})
+	page := requests.Page{ByReference: &loaded.Page}
+	callbacks := structs.FPDF_FORMFILLINFO{
+		FFI_Invalidate:   func(references.FPDF_PAGE, float64, float64, float64, float64) {},
+		FFI_SetCursor:    func(enums.FXCT) {},
+		FFI_SetTimer:     func(int, func(int)) int { return 0 },
+		FFI_KillTimer:    func(int) {},
+		FFI_GetLocalTime: func() structs.FPDF_SYSTEMTIME { return structs.FPDF_SYSTEMTIME{} },
+		FFI_GetPage: func(_ references.FPDF_DOCUMENT, index int) *references.FPDF_PAGE {
+			if index == i {
+				return &loaded.Page
+			}
+			return nil
+		},
+		FFI_GetRotation:        func(references.FPDF_PAGE) enums.FPDF_PAGE_ROTATION { return 0 },
+		FFI_ExecuteNamedAction: func(string) {},
+	}
+	form, err := d.worker.FPDFDOC_InitFormFillEnvironment(&requests.FPDFDOC_InitFormFillEnvironment{Document: d.ref, FormFillInfo: callbacks})
+	if err != nil {
+		return err
+	}
+	defer d.worker.FPDFDOC_ExitFormFillEnvironment(&requests.FPDFDOC_ExitFormFillEnvironment{FormHandle: form.FormHandle})
+	if _, err := d.worker.FORM_OnAfterLoadPage(&requests.FORM_OnAfterLoadPage{Page: page, FormHandle: form.FormHandle}); err != nil {
+		return err
+	}
+	defer d.worker.FORM_OnBeforeClosePage(&requests.FORM_OnBeforeClosePage{Page: page, FormHandle: form.FormHandle})
+	_, err = d.worker.FPDF_FFLDraw(&requests.FPDF_FFLDraw{Page: page, FormHandle: form.FormHandle, Bitmap: bitmap, SizeX: w, SizeY: h, Flags: flags})
+	return err
 }

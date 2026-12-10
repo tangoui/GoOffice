@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"image"
@@ -28,6 +29,9 @@ import (
 
 type pdfCertView struct {
 	open, visible  bool
+	seal           bool
+	sealImage      []byte
+	preview        image.Image
 	path, password string
 	source, chosen string
 	identities     []engine.SigningIdentity
@@ -58,6 +62,9 @@ func (s *Shell) registerPDFCertificateAndCompare(add func(command.Command)) {
 		}
 		d.open = true
 	}})
+	add(command.Command{ID: "pd:sign-seal", Label: i18n.T("pdf.parity.seal"), Enabled: s.pdfEditable, Run: func(string) {
+		s.activePDF().advanced.certificate = pdfCertView{open: true, visible: true, source: "file", seal: true}
+	}})
 	add(command.Command{ID: "pd:compare", Label: i18n.T("pdf.m6.compare"), Enabled: s.pdfEditable, Run: func(string) {
 		d := &s.activePDF().advanced.compare
 		if !d.busy {
@@ -68,11 +75,32 @@ func (s *Shell) registerPDFCertificateAndCompare(add func(command.Command)) {
 
 func (s *Shell) drawPDFCertificate(c *ui.Context, v *pdfDocument) {
 	d := &v.advanced.certificate
+	title, apply := i18n.T("pdf.m6.sign"), i18n.T("pdf.m6.applySign")
+	if d.seal {
+		title, apply = i18n.T("pdf.parity.seal"), i18n.T("pdf.parity.applySeal")
+	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: i18n.T("pdf.m6.sign"), Width: 510, Centered: true, OK: i18n.T("pdf.m6.applySign"),
+		Title: title, Width: 510, Centered: true, OK: apply,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				if runtime.GOOS == "darwin" || runtime.GOOS == "windows" {
+				if d.seal {
+					if ui.Button(c, i18n.T("pdf.parity.sealImage")).Disabled(s.pdf.pickImage == nil).Clicked() {
+						raw, err := s.pdf.pickImage()
+						if err != nil {
+							s.pdfDialogError(err)
+						} else if len(raw) != 0 {
+							d.sealImage = raw
+							d.preview = nil
+						}
+					}
+					if len(d.sealImage) != 0 {
+						cfg, _, err := image.DecodeConfig(bytes.NewReader(d.sealImage))
+						if err == nil && cfg.Width > 0 && cfg.Height > 0 && cfg.Width <= 16_000_000/cfg.Height && len(d.sealImage) <= 16<<20 {
+							ui.Image(c, d.previewSeal()).Width(74).Height(74)
+						}
+					}
+				}
+				if !d.seal && (runtime.GOOS == "darwin" || runtime.GOOS == "windows") {
 					s.m6PDFFormRow(c, i18n.T("pdf.m6.certificateSource"), func() {
 						if ui.Select(c, &d.source, []ui.Option{
 							{Value: "file", Label: i18n.T("pdf.m6.certificate")},
@@ -90,10 +118,16 @@ func (s *Shell) drawPDFCertificate(c *ui.Context, v *pdfDocument) {
 						ui.Input(c, &d.password).Password().A11yLabel(i18n.T("pdf.m6.password")).Layout(layout.Grow(1))
 					})
 				}
-				ui.Checkbox(c, i18n.T("pdf.m6.visibleStamp"), &d.visible)
+				if !d.seal {
+					ui.Checkbox(c, i18n.T("pdf.m6.visibleStamp"), &d.visible)
+				}
 			}, layout.Pad(16), layout.Gap(10))
 		},
 		OnOK: func() bool {
+			if d.seal && len(d.sealImage) == 0 {
+				widget.Toast(i18n.T("pdf.parity.sealImage"))
+				return false
+			}
 			identity, err := d.signingIdentity()
 			if err != nil {
 				widget.Toast(err.Error())
@@ -101,13 +135,21 @@ func (s *Shell) drawPDFCertificate(c *ui.Context, v *pdfDocument) {
 			}
 			d.password = ""
 			return s.runPDFRewrite(v, i18n.T("pdf.m6.signed"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-				return engine.SignPDF(ctx, doc, identity, engine.SignatureOptions{Page: v.Current, Visible: d.visible})
+				return engine.SignPDF(ctx, doc, identity, engine.SignatureOptions{Page: v.Current, Visible: d.visible, SealImage: d.sealImage})
 			})
 		},
 	}, &d.open)
 	if !d.open {
 		d.password = ""
+		d.sealImage, d.preview = nil, nil
 	}
+}
+
+func (d *pdfCertView) previewSeal() image.Image {
+	if d.preview == nil {
+		d.preview, _, _ = image.Decode(bytes.NewReader(d.sealImage))
+	}
+	return d.preview
 }
 
 func (d *pdfCertView) signingIdentity() (engine.SigningIdentity, error) {

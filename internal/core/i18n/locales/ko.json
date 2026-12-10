@@ -2404,5 +2404,9 @@
   "pdf.parity.bookmarkPromote": "책갈피 수준 올리기",
   "pdf.parity.bookmarkDemote": "책갈피 수준 내리기",
   "pdf.parity.bookmarkCurrentView": "현재 보기 위치 설정",
-  "pdf.parity.bookmarkAction": "책갈피 작업"
+  "pdf.parity.bookmarkAction": "책갈피 작업",
+  "pdf.parity.sealImage": "인장 이미지 선택",
+  "pdf.parity.applySeal": "날인 및 서명",
+  "pdf.parity.sealVerified": "인장 서명 무결성 확인됨",
+  "pdf.parity.sealUnverified": "인장 서명 확인 필요"
 }

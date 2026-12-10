@@ -151,7 +151,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.signature"), "sign", "sign", Item{IconColor: "var(--accent)"}),
 			B(i18n.T("ribbon.toolbar.validateSignature"), "check", "pd:verify"),
 			B(i18n.T("pdf.m6.sign"), "sign", "pd:sign-cert"),
-			B(i18n.T("pdf.parity.seal"), "stamp", "pd:sign-cert"),
+			B(i18n.T("pdf.parity.seal"), "stamp", "pd:sign-seal"),
 			B(i18n.T("pdf.m6.compare"), "compare", "pd:compare"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.redact"), "crop", "pd:redact", Item{Dropdown: true}),

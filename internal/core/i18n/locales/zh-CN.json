@@ -2404,5 +2404,9 @@
   "pdf.parity.bookmarkPromote": "升级书签",
   "pdf.parity.bookmarkDemote": "降级书签",
   "pdf.parity.bookmarkCurrentView": "设为当前视图位置",
-  "pdf.parity.bookmarkAction": "书签操作"
+  "pdf.parity.bookmarkAction": "书签操作",
+  "pdf.parity.sealImage": "选择印章图片",
+  "pdf.parity.applySeal": "盖章并签署",
+  "pdf.parity.sealVerified": "印章签名完整性已验证",
+  "pdf.parity.sealUnverified": "印章签名待核验"
 }
