@@ -6,10 +6,10 @@ import (
 	"os/exec"
 	"runtime"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
-const Argument = "--gooffice-warm-pdf-cache"
+const Argument = "--onepage-office-warm-pdf-cache"
 
 func Run(dir string) error {
 	runtime.GOMAXPROCS(1)

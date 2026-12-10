@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"strings"
 
 	"github.com/klippa-app/go-pdfium/enums"
 	"github.com/klippa-app/go-pdfium/references"
@@ -57,7 +58,7 @@ func SetPDFBackground(ctx context.Context, doc Doc, rgb [3]uint8) ([]byte, error
 				return err
 			}
 			p := d.page(page)
-			if err := d.removePageMarks(p, "GoOfficeBackground"); err != nil {
+			if err := d.removePageMarks(p, "OnePageBackground"); err != nil {
 				return err
 			}
 			if rgb != [3]uint8{255, 255, 255} {
@@ -71,7 +72,7 @@ func SetPDFBackground(ctx context.Context, doc Doc, rgb [3]uint8) ([]byte, error
 				if err != nil {
 					return err
 				}
-				if _, err := d.worker.FPDFPageObj_AddMark(&requests.FPDFPageObj_AddMark{PageObject: obj.PageObject, Name: "GoOfficeBackground"}); err != nil {
+				if _, err := d.worker.FPDFPageObj_AddMark(&requests.FPDFPageObj_AddMark{PageObject: obj.PageObject, Name: "OnePageBackground"}); err != nil {
 					return err
 				}
 			}
@@ -90,7 +91,7 @@ type Watermark struct {
 	Pages    []int
 }
 
-const watermarkMark = "GoOfficeWatermark"
+const watermarkMark = "OnePageWatermark"
 
 func SetPDFWatermark(ctx context.Context, doc Doc, opt Watermark) ([]byte, error) {
 	return withEditableCopy(ctx, doc, func(d *pdfDoc) error {
@@ -159,7 +160,7 @@ func (d *pdfDoc) removePageMarks(page requests.Page, name string) error {
 			if err != nil {
 				return err
 			}
-			if tag.Name != name {
+			if tag.Name != name && tag.Name != legacyMark(name) {
 				continue
 			}
 			if _, err := d.worker.FPDFPage_RemoveObject(&requests.FPDFPage_RemoveObject{Page: page, PageObject: ref}); err != nil {
@@ -223,4 +224,9 @@ func (d *pdfDoc) addWatermark(page requests.Page, g pageGeometry, font reference
 	_, err = d.worker.FPDFPage_InsertObject(&requests.FPDFPage_InsertObject{Page: page, PageObject: ref})
 	inserted = err == nil
 	return err
+}
+
+// legacyMark 是改名前（GoOffice）写入同一页面标记时用的名字，删除时一并清掉。
+func legacyMark(name string) string {
+	return strings.Replace(name, "OnePage", "GoOffice", 1)
 }

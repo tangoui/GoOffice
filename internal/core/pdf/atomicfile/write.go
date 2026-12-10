@@ -26,7 +26,7 @@ func Prepare(ctx context.Context, path string, write func(io.Writer) error) (pub
 	if err := ctx.Err(); err != nil {
 		return nil, nil, err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".gooffice-pdf-*.tmp")
+	f, err := os.CreateTemp(filepath.Dir(path), ".onepage-office-pdf-*.tmp")
 	if err != nil {
 		return nil, nil, err
 	}

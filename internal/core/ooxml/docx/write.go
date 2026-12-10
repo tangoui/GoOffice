@@ -14,9 +14,9 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gooffice/internal/core/ooxml/agile"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/agile"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // New creates an empty Word document with a default page section.

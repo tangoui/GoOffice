@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 func TestRecalcChain(t *testing.T) {

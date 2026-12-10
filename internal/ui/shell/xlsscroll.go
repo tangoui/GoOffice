@@ -7,7 +7,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/sheet"
 )
 
 const (

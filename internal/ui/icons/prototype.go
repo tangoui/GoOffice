@@ -1,4 +1,4 @@
-// Geometry from the P and D tables of the GoOffice M0 prototype.
+// Geometry from the P and D tables of the OnePage Office M0 prototype.
 package icons
 
 var prototypeIcons = map[string][]layer{

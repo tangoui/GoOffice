@@ -8,11 +8,11 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/widget"
 )
 
 func (v *pptDocument) insertChart() error {

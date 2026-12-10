@@ -13,9 +13,9 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/widget"
 )
 
 func wordCropBounds(src image.Rectangle, edges [4]int) image.Rectangle {

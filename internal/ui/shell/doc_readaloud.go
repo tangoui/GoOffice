@@ -11,13 +11,13 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/speech"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/speech"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordSpeechState struct {

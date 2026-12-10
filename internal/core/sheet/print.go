@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/sheet/internal/address"
+	"onepage-office/internal/core/sheet/internal/address"
 )
 
 // PrintSettings holds the print metadata from a worksheet. Margins are in

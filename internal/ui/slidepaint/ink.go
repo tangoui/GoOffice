@@ -4,7 +4,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 func paintInk(target PaintTarget, area geom.Rect, strokes []pptx.InkStroke) {

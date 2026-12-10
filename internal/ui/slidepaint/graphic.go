@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	chartview "gooffice/internal/ui/chart"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	chartview "onepage-office/internal/ui/chart"
+	"onepage-office/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/text"

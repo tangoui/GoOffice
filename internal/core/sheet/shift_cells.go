@@ -3,7 +3,7 @@ package sheet
 import (
 	"fmt"
 
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 // ShiftCells inserts or deletes a rectangular block and shifts cells within

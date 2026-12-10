@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func TestEnclosedCharsRender(t *testing.T) {

@@ -22,8 +22,8 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordPrintFrame struct {
@@ -212,7 +212,7 @@ func (s *Shell) dispatchWordPrint(v *wordDocument, pages []int) {
 }
 
 func convertWordSnapshot(ctx context.Context, view *wordDocument, convert func(context.Context, string) (string, error)) (string, error) {
-	file, err := os.CreateTemp("", "gooffice-word-*.docx")
+	file, err := os.CreateTemp("", "onepage-office-word-*.docx")
 	if err != nil {
 		return "", err
 	}

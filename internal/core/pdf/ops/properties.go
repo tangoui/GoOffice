@@ -9,8 +9,8 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
 
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/pdf/atomicfile"
 )
 
 func PDFProperties(ctx context.Context, path, password string) (opc.Properties, error) {

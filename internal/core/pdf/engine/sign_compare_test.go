@@ -10,7 +10,7 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"software.sslmate.com/src/go-pkcs12"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestSignPdfVerifies(t *testing.T) {

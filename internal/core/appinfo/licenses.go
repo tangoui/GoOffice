@@ -27,7 +27,7 @@ func ThirdPartyLicenses() ([]ThirdPartyLicense, error) {
 	for _, row := range rows {
 		entries = append(entries, ThirdPartyLicense{Component: row[0], URL: row[1], Name: row[2]})
 	}
-	const source = "对应源码及构建脚本随同版本发布，文件名为 gooffice-media-source.tar.gz。"
+	const source = "对应源码及构建脚本随同版本发布，文件名为 onepage-office-media-source.tar.gz。"
 	// Assets bundled outside Go modules; Go modules come from the generated CSV.
 	return append([]ThirdPartyLicense{
 		{Component: "OpenCC dictionaries", Name: "Apache-2.0", URL: "https://github.com/BYVoid/OpenCC/blob/ver.1.1.9/LICENSE", Source: "1.1.9"},

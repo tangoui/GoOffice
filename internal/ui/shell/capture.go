@@ -26,13 +26,13 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/capture"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ocr"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/capture"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ocr"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/widget"
 )
 
 type captureView struct {

@@ -11,8 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"gooffice/internal/core/pdf/cache"
-	"gooffice/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/pdf/cache"
+	"onepage-office/internal/core/pdf/perftrace"
 
 	pdfium "github.com/klippa-app/go-pdfium"
 	pdfiumerr "github.com/klippa-app/go-pdfium/errors"

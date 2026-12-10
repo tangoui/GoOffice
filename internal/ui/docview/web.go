@@ -3,8 +3,8 @@ package docview
 import (
 	"math"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/layout"
 )
 
 // SetWebWidth wraps document content to a continuous viewing width in points.

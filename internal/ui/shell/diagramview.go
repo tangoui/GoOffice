@@ -10,11 +10,11 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/diagram"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/diagram"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/widget"
 )
 
 type diagramDrag struct {

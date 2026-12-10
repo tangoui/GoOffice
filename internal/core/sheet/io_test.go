@@ -10,7 +10,7 @@ import (
 	"slices"
 	"testing"
 
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 func openFixture(t *testing.T, name string) *Workbook {

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 func TestPlaceholderUsesMasterTitleLevelStyle(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/agile"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/agile"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // Save serializes changed parts and atomically replaces path.

@@ -16,11 +16,11 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/sheetview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/sheetview"
+	"onepage-office/internal/ui/widget"
 )
 
 type xlsDocument struct {

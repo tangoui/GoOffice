@@ -15,7 +15,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 type Invocation struct {

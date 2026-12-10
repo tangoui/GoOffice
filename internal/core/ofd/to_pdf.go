@@ -12,8 +12,8 @@ import (
 	"unicode/utf16"
 
 	"golang.org/x/image/font/gofont/goregular"
-	"gooffice/internal/core/formatio"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/formatio"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func newDocID() string {
@@ -119,7 +119,7 @@ func (d *Document) WritePDF(ctx context.Context, w io.Writer) error {
 
 func toUnicode(characters []rune) []byte {
 	var b strings.Builder
-	b.WriteString("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /GoOfficeUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n")
+	b.WriteString("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n/CMapName /OnePageUnicode def\n/CMapType 2 def\n1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n")
 	for offset := 0; offset < len(characters); offset += 100 {
 		count := min(100, len(characters)-offset)
 		fmt.Fprintf(&b, "%d beginbfchar\n", count)

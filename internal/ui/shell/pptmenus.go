@@ -9,14 +9,14 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/slideview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/slideview"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool, string) {

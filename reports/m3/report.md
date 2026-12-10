@@ -1,4 +1,4 @@
-# GoOffice M3 文字界面验收
+# OnePage Office M3 文字界面验收
 
 分支 `m3/doc`，基点 `dfada74`。本报告核对文字界面的功能、原型并排图、性能和接入范围。
 
@@ -59,13 +59,13 @@ Apple M4，macOS arm64，Go 1.27.2，CGO 关闭。在独立的 100 页中英混�
 `BenchmarkLayoutPara` 固定宽度 Shaper 为 60.7–61.7 μs/op。`BenchmarkLayout100Pages` 为 16.3–17.0 ms/op。量测命令如下。
 
 ```sh
-GOOFFICE_M3_MEASURE=1 CGO_ENABLED=0 go test ./internal/shell -run '^TestMeasureWordView$' -count=1 -v
+ONEPAGE_M3_MEASURE=1 CGO_ENABLED=0 go test ./internal/shell -run '^TestMeasureWordView$' -count=1 -v
 CGO_ENABLED=0 go test ./internal/layout -run '^$' -bench 'Benchmark(LayoutPara|Layout100Pages)$' -benchmem -benchtime=500ms -count=2
 ```
 
 ## 字体回退
 
-| 文字 | DOCX 输入 | GoOffice 优先链 | 平台回退 |
+| 文字 | DOCX 输入 | OnePage Office 优先链 | 平台回退 |
 | --- | --- | --- | --- |
 | 东亚文字 | `w:rFonts/@w:eastAsia`，空时采用西文字体偏好 | 请求字体 → Songti SC → STSong → SimSun → Noto Serif CJK SC → Noto Serif SC | Tango 按字符查找本机回退字形 |
 | 西文文字 | `w:rFonts/@w:ascii` | 请求字体 → Times New Roman → Liberation Serif → Noto Serif | Tango 按字符查找本机回退字形 |
@@ -120,35 +120,35 @@ OOXML 修改位于 `internal/ooxml/docx`。新增段落与 Run 局部编辑、�
 ==> gofmt -l .
 ==> go vet ./...
 ==> go test ./...
-?   	gooffice	[no test files]
-ok  	gooffice/internal/appinfo	0.779s
-ok  	gooffice/internal/command	1.338s
-ok  	gooffice/internal/convert/markdown	6.532s
-ok  	gooffice/internal/docview	2.445s
-ok  	gooffice/internal/icons	2.017s
-ok  	gooffice/internal/keys	2.814s
-ok  	gooffice/internal/kind	0.419s
-ok  	gooffice/internal/layout	0.992s
-ok  	gooffice/internal/ooxml	1.637s
-?   	gooffice/internal/ooxml/dml	[no test files]
-ok  	gooffice/internal/ooxml/docx	2.778s
-ok  	gooffice/internal/ooxml/opc	2.797s
-ok  	gooffice/internal/ooxml/pptx	3.074s
-ok  	gooffice/internal/ooxml/xmlx	3.191s
-?   	gooffice/internal/pdf/atomicfile	[no test files]
-ok  	gooffice/internal/pdf/cache	3.146s
-ok  	gooffice/internal/pdf/engine	13.978s
-ok  	gooffice/internal/pdf/ops	48.944s
-ok  	gooffice/internal/pdfview	13.835s
-ok  	gooffice/internal/ribbon	8.012s
-ok  	gooffice/internal/sheet	8.367s
-ok  	gooffice/internal/sheet/formula	8.283s
-?   	gooffice/internal/sheet/internal/address	[no test files]
-ok  	gooffice/internal/shell	16.599s
-ok  	gooffice/internal/store	7.972s
-ok  	gooffice/internal/theme	8.516s
-ok  	gooffice/internal/widget	8.517s
-ok  	gooffice/internal/workspace	5.693s
+?   	onepage-office	[no test files]
+ok  	onepage-office/internal/appinfo	0.779s
+ok  	onepage-office/internal/command	1.338s
+ok  	onepage-office/internal/convert/markdown	6.532s
+ok  	onepage-office/internal/docview	2.445s
+ok  	onepage-office/internal/icons	2.017s
+ok  	onepage-office/internal/keys	2.814s
+ok  	onepage-office/internal/kind	0.419s
+ok  	onepage-office/internal/layout	0.992s
+ok  	onepage-office/internal/ooxml	1.637s
+?   	onepage-office/internal/ooxml/dml	[no test files]
+ok  	onepage-office/internal/ooxml/docx	2.778s
+ok  	onepage-office/internal/ooxml/opc	2.797s
+ok  	onepage-office/internal/ooxml/pptx	3.074s
+ok  	onepage-office/internal/ooxml/xmlx	3.191s
+?   	onepage-office/internal/pdf/atomicfile	[no test files]
+ok  	onepage-office/internal/pdf/cache	3.146s
+ok  	onepage-office/internal/pdf/engine	13.978s
+ok  	onepage-office/internal/pdf/ops	48.944s
+ok  	onepage-office/internal/pdfview	13.835s
+ok  	onepage-office/internal/ribbon	8.012s
+ok  	onepage-office/internal/sheet	8.367s
+ok  	onepage-office/internal/sheet/formula	8.283s
+?   	onepage-office/internal/sheet/internal/address	[no test files]
+ok  	onepage-office/internal/shell	16.599s
+ok  	onepage-office/internal/store	7.972s
+ok  	onepage-office/internal/theme	8.516s
+ok  	onepage-office/internal/widget	8.517s
+ok  	onepage-office/internal/workspace	5.693s
 ==> GOOS=windows go vet ./...
 ==> GOOS=linux go vet ./...
 ```

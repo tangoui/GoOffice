@@ -19,10 +19,10 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ops"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ops"
+	"onepage-office/internal/ui/widget"
 )
 
 type pdfPrintView struct {
@@ -77,7 +77,7 @@ func (s *Shell) buildPrintPDF(ctx context.Context, v *pdfDocument, pages []int, 
 	if len(pages) == 0 {
 		return nil, errors.New(i18n.T("word.print.thereAreNoPagesToPrint"))
 	}
-	dir, err := os.MkdirTemp("", "gooffice-print-")
+	dir, err := os.MkdirTemp("", "onepage-office-print-")
 	if err != nil {
 		return nil, err
 	}

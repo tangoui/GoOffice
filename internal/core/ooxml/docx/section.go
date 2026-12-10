@@ -6,8 +6,8 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // SetSections replaces the page settings, preserving unrelated section XML.

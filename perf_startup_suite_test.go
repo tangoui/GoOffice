@@ -25,10 +25,10 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	"github.com/tangoui/tango/uihost"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/perfmeasure"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/shell"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/perfmeasure"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/shell"
 )
 
 var suiteFixtures = flag.String("perf-startup-fixtures", "", "ordinary and stress documents for native launch")
@@ -42,7 +42,7 @@ var suiteCopies = flag.Bool("perf-startup-copies", false, "compare new copy and 
 var suiteFontProbe = flag.Bool("perf-startup-font-probe", false, "diagnose system font lookup and initial shaping before first draw")
 var suiteLegacy = flag.String("perf-startup-legacy", "", "pre-batch-seven executable for the Windows review")
 
-const suiteMarker = "GOOFFICE_STARTUP_SAMPLE "
+const suiteMarker = "ONEPAGE_STARTUP_SAMPLE "
 
 type launchResult struct {
 	Entry, Presented, Content time.Time
@@ -111,9 +111,9 @@ func TestPerfStartupSuite(t *testing.T) {
 		env = append(env, "GODEBUG=inittrace=1")
 	}
 	if *suiteFontProbe {
-		env = append(env, "GOOFFICE_STARTUP_FONT_PROBE=1")
+		env = append(env, "ONEPAGE_STARTUP_FONT_PROBE=1")
 	}
-	if runtime.GOOS == "linux" && os.Getenv("GOOFFICE_PERF_PRIVATE_DISPLAY") != "1" {
+	if runtime.GOOS == "linux" && os.Getenv("ONEPAGE_PERF_PRIVATE_DISPLAY") != "1" {
 		env = append(env, "DISPLAY="+perfDisplay(t), "GDK_BACKEND=x11", "WAYLAND_DISPLAY=")
 	}
 	cases := []string{"", "ordinary.docx", "ordinary.xlsx", "ordinary.pptx", "ordinary.pdf",
@@ -193,8 +193,8 @@ func measureNativeLaunch(t *testing.T, binary, path string, env []string) (launc
 		args = append(args, path)
 	}
 	cmd := exec.CommandContext(ctx, binary, args...)
-	cmd.Env = append(env, "GOOFFICE_STARTUP_SAMPLE=1", "GOOFFICE_STARTUP_PATH="+path,
-		"GOOFFICE_DATA_DIR="+t.TempDir(), "TANGO_LAUNCH_BACKGROUND=1", "GOOFFICE_PARITY_CAPTURE=0")
+	cmd.Env = append(env, "ONEPAGE_STARTUP_SAMPLE=1", "ONEPAGE_STARTUP_PATH="+path,
+		"ONEPAGE_DATA_DIR="+t.TempDir(), "TANGO_LAUNCH_BACKGROUND=1", "ONEPAGE_PARITY_CAPTURE=0")
 	var output bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &output, &output
 	start := time.Now()
@@ -240,7 +240,7 @@ func runStartupSample() {
 	result := launchResult{Entry: time.Now(), Phases: make(map[string]time.Duration)}
 	var mu sync.Mutex
 	recording := true
-	path := os.Getenv("GOOFFICE_STARTUP_PATH")
+	path := os.Getenv("ONEPAGE_STARTUP_PATH")
 	if runtime.GOOS == "windows" {
 		startupSurfaceKind = tango.KindPanel
 	}
@@ -258,7 +258,7 @@ func runStartupSample() {
 	}
 	startupFirstPresent = func(p uihost.FirstPresent) { result.Presented = p.ReturnedAt }
 	startupReadyHook = func(app *tango.App, surface *tango.Surface, r *ui.Runner, s *shell.Shell, reg *command.Registry) {
-		if os.Getenv("GOOFFICE_STARTUP_FONT_PROBE") == "1" {
+		if os.Getenv("ONEPAGE_STARTUP_FONT_PROBE") == "1" {
 			started := time.Now()
 			_ = text.Families()
 			startupObserve("diagnostic_font_families", time.Since(started))
@@ -274,7 +274,7 @@ func runStartupSample() {
 			for range tick.C {
 				done := make(chan bool, 1)
 				app.Post(func() {
-					privateX11 := runtime.GOOS == "linux" && os.Getenv("GOOFFICE_PERF_PRIVATE_DISPLAY") == "1"
+					privateX11 := runtime.GOOS == "linux" && os.Getenv("ONEPAGE_PERF_PRIVATE_DISPLAY") == "1"
 					if !privateX11 && surface.IsFocused() {
 						fmt.Fprintln(os.Stderr, "benchmark window took focus")
 						os.Exit(1)

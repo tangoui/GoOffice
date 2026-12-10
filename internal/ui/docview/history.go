@@ -3,7 +3,7 @@ package docview
 import (
 	"time"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 const undoLimit = 80

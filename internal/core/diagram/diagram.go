@@ -1,4 +1,4 @@
-// Package diagram models GoOffice flowcharts and mind maps.
+// Package diagram models OnePage Office flowcharts and mind maps.
 package diagram
 
 import (

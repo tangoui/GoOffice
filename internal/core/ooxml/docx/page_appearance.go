@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (d *Document) SetPageBackground(color string) {

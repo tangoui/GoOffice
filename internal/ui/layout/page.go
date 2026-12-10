@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type Size struct{ W, H float64 }

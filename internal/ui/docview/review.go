@@ -6,8 +6,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func (e *Editor) SetTrackChanges(value bool) {

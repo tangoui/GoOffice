@@ -9,7 +9,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // SetPrintLayout changes only the supplied print settings.

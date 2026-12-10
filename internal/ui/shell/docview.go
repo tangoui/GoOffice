@@ -13,12 +13,12 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordViewMode uint8

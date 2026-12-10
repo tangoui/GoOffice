@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 func layoutWordFixture(t *testing.T, body, styleDefaults string) Page {

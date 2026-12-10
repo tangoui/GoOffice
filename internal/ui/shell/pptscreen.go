@@ -16,14 +16,14 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/capture"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pptmedia"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/capture"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pptmedia"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/widget"
 )
 
 type recordDesktop func(context.Context, screencap.Options, func(screencap.Frame) error) error
@@ -257,7 +257,7 @@ func (s *Shell) minimizeForRecording(ctx context.Context, d *pptScreenCapture, s
 	}
 }
 
-var errMinimizeRecording = errors.New("could not confirm GoOffice was minimized")
+var errMinimizeRecording = errors.New("could not confirm OnePage Office was minimized")
 
 func (s *Shell) installRecordingControls(d *pptScreenCapture, shortcut string) error {
 	w := &s.pptSave.media

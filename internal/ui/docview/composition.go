@@ -4,8 +4,8 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/layout"
 )
 
 type composition struct {

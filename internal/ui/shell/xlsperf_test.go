@@ -14,8 +14,8 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestXLSRibbonPaintsDisabledActionsWithoutOpacityLayers(t *testing.T) {
@@ -102,7 +102,7 @@ func TestXLSViewportTiming(t *testing.T) {
 	}
 	d.Key(input.KeyEscape, 0)
 	samples := make([]time.Duration, 100)
-	profile := os.Getenv("GOOFFICE_XLS_PROFILE") == "1"
+	profile := os.Getenv("ONEPAGE_XLS_PROFILE") == "1"
 	probe := paint.NewCPU()
 	var build, raster, noShadows, noText, noRects time.Duration
 	var noGroups time.Duration
@@ -174,7 +174,7 @@ func TestXLSViewportTiming(t *testing.T) {
 		t.Logf("CPU display list replay per frame: full %s, without shadows %s, without text %s, without rectangle fills %s, without opacity groups %s",
 			raster/time.Duration(n), noShadows/time.Duration(n), noText/time.Duration(n), noRects/time.Duration(n), noGroups/time.Duration(n))
 	}
-	if os.Getenv("GOOFFICE_XLS_PERF") == "1" {
+	if os.Getenv("ONEPAGE_XLS_PERF") == "1" {
 		if median > 8*time.Millisecond || p95 > 16*time.Millisecond {
 			t.Errorf("scroll frame budget exceeded: median %s, p95 %s", median, p95)
 		}

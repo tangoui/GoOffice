@@ -3,7 +3,7 @@ package layout
 import (
 	"math"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 const emuPerPoint = 12700

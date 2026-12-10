@@ -12,7 +12,7 @@ type Script struct {
 }
 
 type library struct {
-	XMLName xml.Name `xml:"urn:gooffice:macros:1 macros"`
+	XMLName xml.Name `xml:"urn:onepage-office:macros:1 macros"`
 	Scripts []Script `xml:"script"`
 }
 

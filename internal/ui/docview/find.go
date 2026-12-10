@@ -6,7 +6,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type FindOptions struct {

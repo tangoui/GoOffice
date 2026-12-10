@@ -4,8 +4,8 @@ import (
 	"math"
 	"time"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 type Effect struct {

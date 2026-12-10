@@ -7,9 +7,9 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/theme"
 )
 
 func TestEveryDocHomeCommandWired(t *testing.T) {

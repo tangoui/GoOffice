@@ -166,7 +166,7 @@ func appendSignatureField(ctx context.Context, src *pdfDoc, m *model.Context, ca
 	}
 	field := types.Dict{
 		"Type": types.Name("Annot"), "Subtype": types.Name("Widget"), "FT": types.Name("Sig"),
-		"T": types.StringLiteral(fmt.Sprintf("GoOfficeSignature%d", sig.ObjectNumber.Value())),
+		"T": types.StringLiteral(fmt.Sprintf("OnePageSignature%d", sig.ObjectNumber.Value())),
 		"P": *pageRef, "V": sig, "Rect": types.NewNumberArray(0, 0, 0, 0), "F": types.Integer(4),
 	}
 	if opt.Visible {

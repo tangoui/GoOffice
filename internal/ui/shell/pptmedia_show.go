@@ -16,11 +16,11 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/video"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pptmedia"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pptmedia"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/widget"
 )
 
 type pptShowMode uint8
@@ -75,7 +75,7 @@ func (m *pptShowMedia) play(asset pptx.MediaAsset, id string, draw, loop bool) (
 		return nil, err
 	}
 	if m.dir == "" {
-		m.dir, err = os.MkdirTemp("", "gooffice-ppt-play-")
+		m.dir, err = os.MkdirTemp("", "onepage-office-ppt-play-")
 		if err != nil {
 			return nil, err
 		}

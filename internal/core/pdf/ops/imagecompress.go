@@ -11,7 +11,7 @@ import (
 	"os"
 	"slices"
 
-	"gooffice/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/atomicfile"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"

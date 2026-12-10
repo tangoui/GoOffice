@@ -8,13 +8,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/legacydoc"
-	"gooffice/internal/core/odf"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/textformat"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/legacydoc"
+	"onepage-office/internal/core/odf"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/textformat"
 )
 
 var openFormatPasswordError = i18n.Error("shell.openformat.thisFormatCanTRetainThePasswordTo")

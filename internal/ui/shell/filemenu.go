@@ -3,9 +3,9 @@ package shell
 import (
 	"path/filepath"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) newMenuItems() []widget.MenuItem {

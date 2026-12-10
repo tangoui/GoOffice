@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gooffice/internal/core/i18n"
+	"onepage-office/internal/core/i18n"
 )
 
 type Kind uint8

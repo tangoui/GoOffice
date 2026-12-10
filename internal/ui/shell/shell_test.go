@@ -12,14 +12,14 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/store"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/keys"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/keys"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/theme"
 )
 
 func newTestShell(t *testing.T, k kind.Kind) *Shell {

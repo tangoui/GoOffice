@@ -1,12 +1,12 @@
 {
   "$schema": "https://tangoui.github.io/tango/schema/tan.schema.json",
-  "name": "GoOffice",
-  "id": "com.gooffice.desktop",
+  "name": "OnePage Office",
+  "id": "com.onepage.office",
   "version": "0.0.1",
   "icon": "icon.png",
   "installer": {"windows": {"include": "scripts/release/media-installer.nsh"}},
-  "windows": {"publisher": "CN=GoOffice"},
-  "linux": {"maintainer": "GoOffice <release@example.invalid>"},
+  "windows": {"publisher": "CN=OnePage Office"},
+  "linux": {"maintainer": "OnePage Office <release@example.invalid>"},
   "fileAssociations": [
     {"ext": "pdf", "name": "PDF 文档", "role": "viewer", "mime": "application/pdf"},
     {"ext": "ofd", "name": "OFD 版式文档", "role": "viewer", "mime": "application/ofd"},
@@ -27,8 +27,8 @@
     {"ext": "txt", "name": "纯文本", "mime": "text/plain"},
     {"ext": "html", "name": "HTML 网页", "mime": "text/html"},
     {"ext": "htm", "name": "HTML 网页", "mime": "text/html"},
-    {"ext": "gflow", "name": "GoOffice Flowchart", "mime": "application/vnd.gooffice.flowchart+json"},
-    {"ext": "gmind", "name": "GoOffice Mind Map", "mime": "application/vnd.gooffice.mind-map+json"}
+    {"ext": "gflow", "name": "OnePage Office Flowchart", "mime": "application/vnd.onepage.flowchart+json"},
+    {"ext": "gmind", "name": "OnePage Office Mind Map", "mime": "application/vnd.onepage.mind-map+json"}
   ],
   "permissions": []
 }

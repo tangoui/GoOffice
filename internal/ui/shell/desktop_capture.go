@@ -9,8 +9,8 @@ import (
 	"github.com/tangoui/tango/sys/screencap"
 	"github.com/tangoui/tango/ui"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/widget"
 )
 
 type desktopCapture struct {

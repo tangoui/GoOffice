@@ -11,12 +11,12 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	chartview "gooffice/internal/ui/chart"
-	"gooffice/internal/ui/sheetview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	chartview "onepage-office/internal/ui/chart"
+	"onepage-office/internal/ui/sheetview"
+	"onepage-office/internal/ui/widget"
 )
 
 type xlsChartDialog struct {

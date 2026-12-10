@@ -13,18 +13,18 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/history"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/docview"
-	wordlayout "gooffice/internal/ui/layout"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/history"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/docview"
+	wordlayout "onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/widget"
 )
 
 type versionPreview struct {
@@ -34,7 +34,7 @@ type versionPreview struct {
 }
 
 func (s *Shell) openHistoryPreview(doc *workspace.Doc, v history.Version) {
-	dir, err := os.MkdirTemp("", "gooffice-preview-*")
+	dir, err := os.MkdirTemp("", "onepage-office-preview-*")
 	if err != nil {
 		widget.Toast(i18n.T("shell.version_preview.couldnTPreview") + err.Error())
 		return

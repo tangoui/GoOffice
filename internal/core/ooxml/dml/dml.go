@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 const Namespace = "http://schemas.openxmlformats.org/drawingml/2006/main"

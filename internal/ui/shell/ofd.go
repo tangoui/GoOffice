@@ -12,12 +12,12 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ofd"
-	"gooffice/internal/core/pdf/cache"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/pdfview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ofd"
+	"onepage-office/internal/core/pdf/cache"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) bindOFDOutput(app *tango.App, surface *tango.Surface) {

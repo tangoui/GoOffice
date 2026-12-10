@@ -1,4 +1,4 @@
-# GoOffice M4 演示界面验收
+# OnePage Office M4 演示界面验收
 
 分支 `m4/ppt`，基点 `ffd7bc1`。功能覆盖 PPTX 打开、编辑、保存、放映、讲义打印和转给 AI。此处记录本地验收结果，主会话安排真实窗口复核。
 
@@ -16,7 +16,7 @@
 
 ## 截图对照
 
-左侧为同尺寸 Edge 无头原型，右侧为 GoOffice。窗口画面由后台启动的应用通过 tan MCP 抓取。旋转、参考线、图片工具、表格工具、放映与演讲者视图使用 Tango 离屏绘制。参考线画面保持拖动中的指针状态。版式、主题、首屏和放映画面均使用可编辑的五页“新品发布会.pptx”。最终并排图位于当前工作区的 `build/m4/parity/`。 [新品发布会.pptx](../../build/m4/新品发布会.pptx) · [夹具生成器](../../internal/slidepaint/testdata/sample.py)
+左侧为同尺寸 Edge 无头原型，右侧为 OnePage Office。窗口画面由后台启动的应用通过 tan MCP 抓取。旋转、参考线、图片工具、表格工具、放映与演讲者视图使用 Tango 离屏绘制。参考线画面保持拖动中的指针状态。版式、主题、首屏和放映画面均使用可编辑的五页“新品发布会.pptx”。最终并排图位于当前工作区的 `build/m4/parity/`。 [新品发布会.pptx](../../build/m4/新品发布会.pptx) · [夹具生成器](../../internal/slidepaint/testdata/sample.py)
 
 | 状态 | 1400×900 | 1280×800 | 对照差异 |
 | --- | --- | --- | --- |
@@ -48,7 +48,7 @@
 - 后台 tan MCP 走通了形状与表格插入、上下文选项卡、主题切换和撤销。打印测试输出有效 PDF，覆盖每页 1、2、3、6 张和备注页。保存往返检查了图表部件字节、幻灯片关系与备注。
 - Windows 和 Linux 的 `CGO_ENABLED=0 go build` 与 `go vet` 均通过。实际全屏切换、多显示器、物理打印机、系统输入法候选窗及 Microsoft PowerPoint 打开需由主会话进行本机复核。动画状态、放映流程和输入法挂接已有自动化覆盖。
 - 静态图表支持柱、线、饼和圆环图，读取图表缓存。其余图表显示占位框，保留原有图表部件。DrawingML 自定义几何和下列预置几何使用外接矩形。路径渐变采用径向近似，复杂主题样式矩阵、复杂表格样式与缺失系统字体的度量仍存在兼容差异。
-- 放映的保存覆盖效果预置编号、目标、触发、顺序及时间参数。GoOffice 的播放效果由自身渲染器执行。飞入、浮入和部分强调效果在外部播放器中的行为细节仍需兼容验证。
+- 放映的保存覆盖效果预置编号、目标、触发、顺序及时间参数。OnePage Office 的播放效果由自身渲染器执行。飞入、浮入和部分强调效果在外部播放器中的行为细节仍需兼容验证。
 - 网格和菜单开关使用演示文档会话状态。新建文件从空白宽屏开始，内置六种版式。
 
 ## 置灰与边界
@@ -66,7 +66,7 @@ Apple M4、macOS arm64、Go 1.27.2，关闭 CGO。在基于真实 PPTX 结构的
 | 放映动画帧 | 45 | 1.82 ms | 2.51 ms | 2.77 ms | 16 ms |
 
 ```sh
-GOOFFICE_M4_MEASURE=1 CGO_ENABLED=0 go test ./internal/shell -run '^TestMeasurePPT$' -count=1 -v
+ONEPAGE_M4_MEASURE=1 CGO_ENABLED=0 go test ./internal/shell -run '^TestMeasurePPT$' -count=1 -v
 ```
 
 ## 公共文件改动
@@ -105,37 +105,37 @@ GOOFFICE_M4_MEASURE=1 CGO_ENABLED=0 go test ./internal/shell -run '^TestMeasureP
 ==> gofmt -l .
 ==> go vet ./...
 ==> go test ./...
-?   	gooffice	[no test files]
-ok  	gooffice/internal/appinfo	(cached)
-ok  	gooffice/internal/command	(cached)
-ok  	gooffice/internal/convert/markdown	(cached)
-ok  	gooffice/internal/docview	(cached)
-ok  	gooffice/internal/icons	(cached)
-ok  	gooffice/internal/keys	(cached)
-ok  	gooffice/internal/kind	(cached)
-ok  	gooffice/internal/layout	(cached)
-ok  	gooffice/internal/ooxml	(cached)
-?   	gooffice/internal/ooxml/dml	[no test files]
-ok  	gooffice/internal/ooxml/docx	(cached)
-ok  	gooffice/internal/ooxml/opc	(cached)
-ok  	gooffice/internal/ooxml/pptx	(cached)
-ok  	gooffice/internal/ooxml/xmlx	(cached)
-?   	gooffice/internal/pdf/atomicfile	[no test files]
-ok  	gooffice/internal/pdf/cache	(cached)
-ok  	gooffice/internal/pdf/engine	(cached)
-ok  	gooffice/internal/pdf/ops	(cached)
-ok  	gooffice/internal/pdfview	(cached)
-ok  	gooffice/internal/ribbon	(cached)
-ok  	gooffice/internal/sheet	(cached)
-ok  	gooffice/internal/sheet/formula	(cached)
-?   	gooffice/internal/sheet/internal/address	[no test files]
-ok  	gooffice/internal/shell	(cached)
-ok  	gooffice/internal/slidepaint	(cached)
-ok  	gooffice/internal/slideview	(cached)
-ok  	gooffice/internal/store	(cached)
-ok  	gooffice/internal/theme	(cached)
-ok  	gooffice/internal/widget	(cached)
-ok  	gooffice/internal/workspace	(cached)
+?   	onepage-office	[no test files]
+ok  	onepage-office/internal/appinfo	(cached)
+ok  	onepage-office/internal/command	(cached)
+ok  	onepage-office/internal/convert/markdown	(cached)
+ok  	onepage-office/internal/docview	(cached)
+ok  	onepage-office/internal/icons	(cached)
+ok  	onepage-office/internal/keys	(cached)
+ok  	onepage-office/internal/kind	(cached)
+ok  	onepage-office/internal/layout	(cached)
+ok  	onepage-office/internal/ooxml	(cached)
+?   	onepage-office/internal/ooxml/dml	[no test files]
+ok  	onepage-office/internal/ooxml/docx	(cached)
+ok  	onepage-office/internal/ooxml/opc	(cached)
+ok  	onepage-office/internal/ooxml/pptx	(cached)
+ok  	onepage-office/internal/ooxml/xmlx	(cached)
+?   	onepage-office/internal/pdf/atomicfile	[no test files]
+ok  	onepage-office/internal/pdf/cache	(cached)
+ok  	onepage-office/internal/pdf/engine	(cached)
+ok  	onepage-office/internal/pdf/ops	(cached)
+ok  	onepage-office/internal/pdfview	(cached)
+ok  	onepage-office/internal/ribbon	(cached)
+ok  	onepage-office/internal/sheet	(cached)
+ok  	onepage-office/internal/sheet/formula	(cached)
+?   	onepage-office/internal/sheet/internal/address	[no test files]
+ok  	onepage-office/internal/shell	(cached)
+ok  	onepage-office/internal/slidepaint	(cached)
+ok  	onepage-office/internal/slideview	(cached)
+ok  	onepage-office/internal/store	(cached)
+ok  	onepage-office/internal/theme	(cached)
+ok  	onepage-office/internal/widget	(cached)
+ok  	onepage-office/internal/workspace	(cached)
 ==> GOOS=windows go vet ./...
 ==> GOOS=linux go vet ./...
 ```

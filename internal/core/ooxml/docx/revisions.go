@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type RevisionKind string
@@ -58,7 +58,7 @@ func (d *Document) nextChange(kind RevisionKind) Revision {
 	d.nextRevision++
 	author := d.revisionAuthor
 	if author == "" {
-		author = "GoOffice"
+		author = "OnePage Office"
 	}
 	return Revision{ID: d.nextRevision, Kind: kind, Author: author, Date: time.Now().UTC().Truncate(time.Second)}
 }

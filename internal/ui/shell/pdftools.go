@@ -5,11 +5,11 @@ import (
 	"math"
 	"slices"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/pdfview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/widget"
 )
 
 var defaultPDFInk = color.NRGBA{R: 229, G: 72, B: 77, A: 255}

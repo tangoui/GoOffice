@@ -16,10 +16,10 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/store"
-	"gooffice/internal/ui/pdfview"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/ui/pdfview"
 )
 
 func pdfFixture(name string) string {

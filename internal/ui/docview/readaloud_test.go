@@ -5,9 +5,9 @@ import (
 	"slices"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/speech"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/speech"
+	"onepage-office/internal/ui/layout"
 )
 
 func TestReadAloudHighlightsSentence(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"unicode"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // ParseEquation converts linear input into Office Math. Braced groups are

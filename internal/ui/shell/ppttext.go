@@ -5,11 +5,11 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/slideview"
 )
 
 type pptTextPos struct{ Para, Offset int }

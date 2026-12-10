@@ -3,8 +3,8 @@ package shell
 import (
 	"testing"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/workspace"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/workspace"
 )
 
 func TestUpdateRestartRequiresSavedDocuments(t *testing.T) {

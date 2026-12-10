@@ -3,8 +3,8 @@ package docview
 import (
 	"bytes"
 
-	"gooffice/internal/core/macro"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/macro"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func (e *Editor) SetMacroData(data []byte) {

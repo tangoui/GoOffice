@@ -5,13 +5,13 @@ import (
 	"fmt"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 const defaultWidth, defaultHeight = 12192000, 6858000
 
-// DefaultLayoutName is the name stored in GoOffice's original blank template.
+// DefaultLayoutName is the name stored in OnePage Office's original blank template.
 func DefaultLayoutName(kind string) string {
 	switch kind {
 	case "title":

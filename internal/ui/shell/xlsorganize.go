@@ -11,11 +11,11 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/sheetview"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/sheetview"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 type xlsOrganize struct {

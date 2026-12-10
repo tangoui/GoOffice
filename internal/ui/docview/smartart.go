@@ -3,8 +3,8 @@ package docview
 import (
 	"slices"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 // EditSmartArt changes a diagram in a single undoable operation.

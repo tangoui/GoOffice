@@ -1,4 +1,4 @@
-// Command gen writes the editable document shown in the GoOffice prototype.
+// Command gen writes the editable document shown in the OnePage Office prototype.
 package main
 
 import (
@@ -7,7 +7,7 @@ import (
 	"os"
 	"time"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func run(text string, size int) *docx.Run {

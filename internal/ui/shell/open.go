@@ -15,11 +15,11 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/pdfview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
@@ -58,7 +58,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		})
 	}
 	s.pdf.print = func(data []byte, copies int) error {
-		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "GoOffice"})
+		return sysprint.PDF(app, data, sysprint.Options{Parent: surface, Copies: copies, Title: "OnePage Office"})
 	}
 	s.pdf.exportOutput = func(name, ext string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("ribbon.toolbar.exportComments"), Filename: name, Filters: []dialog.FileFilter{{Name: strings.ToUpper(ext[1:]), Patterns: []string{"*" + ext}}}})

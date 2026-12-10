@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 // TableEdge is a resolved border segment in table-local points.

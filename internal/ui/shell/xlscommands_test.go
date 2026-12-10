@@ -6,9 +6,9 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/ribbon"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/ribbon"
 )
 
 func TestXLSRibbonDropdownRunsAction(t *testing.T) {

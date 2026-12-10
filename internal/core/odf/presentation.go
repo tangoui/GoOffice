@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func OpenPresentation(ctx context.Context, name string) (*pptx.Presentation, error) {

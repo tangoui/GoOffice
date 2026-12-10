@@ -13,9 +13,9 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 func main() {
@@ -44,7 +44,7 @@ func writeWord(path string) error {
 	for i := range 200 {
 		p := &docx.Paragraph{Props: docx.ParaProps{PageBreakBefore: i > 0}}
 		for j := range 10 {
-			p.Inlines = append(p.Inlines, &docx.Run{Text: fmt.Sprintf("Page %03d, entry %02d. GoOffice benchmark text with mixed Latin and 中文 characters. ", i+1, j+1)})
+			p.Inlines = append(p.Inlines, &docx.Run{Text: fmt.Sprintf("Page %03d, entry %02d. OnePage Office benchmark text with mixed Latin and 中文 characters. ", i+1, j+1)})
 		}
 		d.InsertParagraph(i, p)
 	}
@@ -59,7 +59,7 @@ func writeSheet(path string) error {
 		return err
 	}
 	for i := 1; i <= 100_000; i++ {
-		if err := stream.SetRow(fmt.Sprintf("A%d", i), []any{i, "GoOffice row", i * 3, i % 7, i % 99}); err != nil {
+		if err := stream.SetRow(fmt.Sprintf("A%d", i), []any{i, "OnePage Office row", i * 3, i % 7, i % 99}); err != nil {
 			return err
 		}
 	}
@@ -87,7 +87,7 @@ func writeSlides(path string) error {
 			slide = p.AddSlide(p.Layouts[4], i)
 		}
 		slide.AddShape(&pptx.SpShape{Name: "Title", Xfrm: dml.Xfrm{OffX: 635000, OffY: 381000, ExtCX: 10_000_000, ExtCY: 762000}, Geom: "rect",
-			Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: fmt.Sprintf("GoOffice stress slide %03d", i+1)}}}}}})
+			Text: &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: fmt.Sprintf("OnePage Office stress slide %03d", i+1)}}}}}})
 		_, err := slide.AddPicture(pngBytes.Bytes(), "Benchmark picture", dml.Xfrm{OffX: 1_321_000, OffY: 1_270_000, ExtCX: 9_550_000, ExtCY: 5_371_875})
 		if err != nil {
 			return err
@@ -118,7 +118,7 @@ func writePDF(path string) error {
 		var stream bytes.Buffer
 		stream.WriteString("BT /F1 12 Tf 40 785 Td 19 TL\n")
 		for j := range 30 {
-			fmt.Fprintf(&stream, "(GoOffice benchmark page %03d line %02d with selectable text.) Tj T*\n", i+1, j+1)
+			fmt.Fprintf(&stream, "(OnePage Office benchmark page %03d line %02d with selectable text.) Tj T*\n", i+1, j+1)
 		}
 		stream.WriteString("ET\n")
 		object(id+1, fmt.Sprintf("<< /Length %d >>\nstream\n%sendstream", stream.Len(), stream.String()))

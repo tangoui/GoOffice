@@ -6,13 +6,13 @@ import (
 
 	"github.com/tangoui/tango/service/updater"
 
-	"gooffice/internal/core/appinfo"
+	"onepage-office/internal/core/appinfo"
 )
 
 // 更新源：GitHub 最新 Release 里由 CI 签名的 latest.json。
-// 私钥在仓库 Secret TANGO_UPDATE_KEY（本机备份 ~/.gooffice-release/update.key）。
+// 私钥在仓库 Secret TANGO_UPDATE_KEY（本机备份 ~/.onepage-release/update.key）。
 const (
-	ManifestURL = "https://github.com/tangoui/gooffice/releases/latest/download/latest.json"
+	ManifestURL = "https://github.com/tangoui/onepage-office/releases/latest/download/latest.json"
 	PublicKey   = "Njrh62VHgrKrdDgfU1esuAdI94hLCDcEEKY9OXyaZmU="
 )
 

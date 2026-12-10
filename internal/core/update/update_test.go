@@ -17,7 +17,7 @@ import (
 
 	"github.com/tangoui/tango/service/updater"
 
-	"gooffice/internal/core/appinfo"
+	"onepage-office/internal/core/appinfo"
 )
 
 func TestUpdateRejectsBadSignature(t *testing.T) {
@@ -45,7 +45,7 @@ func TestUpdateRollback(t *testing.T) {
 	if runtime.GOOS == "windows" {
 		t.Skip("the AppImage replacement fixture uses Tango's Unix updater helper")
 	}
-	if config := os.Getenv("GOOFFICE_TEST_UPDATE_JOB"); config != "" {
+	if config := os.Getenv("ONEPAGE_TEST_UPDATE_JOB"); config != "" {
 		var job rollbackJob
 		if err := json.Unmarshal([]byte(config), &job); err != nil {
 			t.Fatal(err)
@@ -74,7 +74,7 @@ func TestUpdateRollback(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run=^TestUpdateRollback$")
-	cmd.Env = append(os.Environ(), "GOOFFICE_TEST_UPDATE_JOB="+string(config))
+	cmd.Env = append(os.Environ(), "ONEPAGE_TEST_UPDATE_JOB="+string(config))
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("stage update: %v\n%s", err, output)
 	}

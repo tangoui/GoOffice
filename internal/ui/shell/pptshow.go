@@ -17,12 +17,12 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/uihost"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/slideview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/slideview"
+	"onepage-office/internal/ui/widget"
 )
 
 var showDark = color.NRGBA{R: 27, G: 29, B: 34, A: 255}
@@ -44,7 +44,7 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 	s.pptLaunch = func(v *pptDocument, show *pptShowState) {
 		app.Post(func() {
 			surfaceOpts := tango.SurfaceOptions{
-				Title: i18n.T("slides.show.goofficeSlideShow"), Width: 1400, Height: 900, Centered: true, Resizable: true, Auxiliary: true,
+				Title: i18n.T("slides.show.onepageSlideShow"), Width: 1400, Height: 900, Centered: true, Resizable: true, Auxiliary: true,
 				Appearance: tango.Appearance{TitleBar: tango.TitleBarNone},
 			}
 			for _, display := range s.pptDisplays() {

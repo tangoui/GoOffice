@@ -4,7 +4,7 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/workspace"
+	"onepage-office/internal/core/workspace"
 )
 
 // Ctrl+wheel (⌘+wheel on a Mac) zooms the active document like Office and

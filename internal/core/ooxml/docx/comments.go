@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // RangeRef uses zero-based body block and inline boundaries. Comment markers

@@ -14,11 +14,11 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"

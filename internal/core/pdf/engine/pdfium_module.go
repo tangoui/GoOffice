@@ -11,7 +11,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"gooffice/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/atomicfile"
 
 	pdfium "github.com/klippa-app/go-pdfium"
 	"github.com/klippa-app/go-pdfium/webassembly"
@@ -26,7 +26,7 @@ var pdfiumModuleGzip []byte
 func initPDFium(config webassembly.Config) (pdfium.Pool, error) {
 	var dir string
 	if cache, err := os.UserCacheDir(); err == nil {
-		dir = filepath.Join(cache, "GoOffice", "pdfium-module")
+		dir = filepath.Join(cache, "OnePage Office", "pdfium-module")
 	}
 	module, err := loadPDFiumModule(dir)
 	if err != nil {

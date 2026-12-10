@@ -11,10 +11,10 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/widget"
 )
 
 type pdfPagesDialog struct {

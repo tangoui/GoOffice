@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-text/typesetting/segmenter"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type Pos struct {

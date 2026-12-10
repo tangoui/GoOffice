@@ -6,8 +6,8 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
 )
 
 // Selection keeps the active cell and ordered, possibly disjoint ranges.

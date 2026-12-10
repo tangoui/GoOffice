@@ -13,7 +13,7 @@ import (
 	"slices"
 	"time"
 
-	"gooffice/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/atomicfile"
 
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/pdfcpu/pdfcpu/pkg/api"
@@ -164,10 +164,10 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 		}
 	} else if subtype == "Stamp" {
 		kind = "stamp"
-		if dict["GoOfficeImage"] != nil {
+		if customKey(dict, "Image") != nil {
 			kind = "image"
 		}
-	} else if subtype == "Redact" || subtype == "Square" && dict["GoOfficeRedaction"] == types.Boolean(true) {
+	} else if subtype == "Redact" || subtype == "Square" && customKey(dict, "Redaction") == types.Boolean(true) {
 		kind = "redact"
 	} else {
 		for k, v := range annotSubtypes {
@@ -195,17 +195,17 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 	if opacity, ok := number(p.object(dict["CA"])); ok {
 		a.Opacity = opacity
 	}
-	if alpha, ok := number(p.object(dict["GoOfficeColorAlpha"])); ok {
+	if alpha, ok := number(p.object(customKey(dict, "ColorAlpha"))); ok {
 		a.Color.A = byteColor(alpha)
 	}
 	if fill := p.numbers(dict["IC"]); len(fill) == 3 {
 		a.Fill = color.NRGBA{R: byteColor(fill[0]), G: byteColor(fill[1]), B: byteColor(fill[2]), A: 255}
-		if alpha, ok := number(p.object(dict["GoOfficeFillAlpha"])); ok {
+		if alpha, ok := number(p.object(customKey(dict, "FillAlpha"))); ok {
 			a.Fill.A = byteColor(alpha)
 		}
 	}
-	a.FontSize, _ = number(p.object(dict["GoOfficeFontSize"]))
-	a.Comment = p.text(dict["GoOfficeComment"])
+	a.FontSize, _ = number(p.object(customKey(dict, "FontSize")))
+	a.Comment = p.text(customKey(dict, "Comment"))
 	if line := p.numbers(dict["L"]); len(line) == 4 {
 		a.Line = [2]Point{p.g.fromPDF(line[0], line[1]), p.g.fromPDF(line[2], line[3])}
 	}
@@ -238,7 +238,7 @@ func (p *annotPage) read(dict types.Dict, id string) (Annot, bool) {
 			a.Destination, _ = p.doc.PageNumber(context.Background(), ref.ObjectNumber.Value())
 		}
 	}
-	if stream, _, err := p.doc.DereferenceStreamDict(dict["GoOfficeImage"]); err == nil && stream != nil {
+	if stream, _, err := p.doc.DereferenceStreamDict(customKey(dict, "Image")); err == nil && stream != nil {
 		if err := stream.DecodeWithLimit(32 << 20); err == nil {
 			a.Image = bytes.Clone(stream.Content)
 		}
@@ -506,7 +506,7 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 		if p.doc.XRefTable.Version() >= model.V17 {
 			dict["Subtype"] = types.Name("Redact")
 		} else {
-			dict["Subtype"], dict["GoOfficeRedaction"] = types.Name("Square"), types.Boolean(true)
+			dict["Subtype"], dict["OnePageRedaction"] = types.Name("Square"), types.Boolean(true)
 		}
 	}
 	dict["P"], dict["NM"], dict["T"], dict["Contents"] = p.ref, pdfString(a.ID), pdfString(a.Author), pdfString(a.Contents)
@@ -518,17 +518,17 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 	}
 	dict["Rect"] = pdfArray(r.Min.X, r.Min.Y, r.Max.X, r.Max.Y)
 	dict["C"] = pdfArray(float64(a.Color.R)/255, float64(a.Color.G)/255, float64(a.Color.B)/255)
-	dict["CA"], dict["GoOfficeColorAlpha"] = types.Float(a.Opacity), types.Float(float64(a.Color.A)/255)
+	dict["CA"], dict["OnePageColorAlpha"] = types.Float(a.Opacity), types.Float(float64(a.Color.A)/255)
 	if a.Type == "rect" || a.Type == "ellipse" {
 		if a.Fill.A == 0 {
 			delete(dict, "IC")
-			delete(dict, "GoOfficeFillAlpha")
+			delete(dict, "OnePageFillAlpha")
 		} else {
 			dict["IC"] = pdfArray(float64(a.Fill.R)/255, float64(a.Fill.G)/255, float64(a.Fill.B)/255)
-			dict["GoOfficeFillAlpha"] = types.Float(float64(a.Fill.A) / 255)
+			dict["OnePageFillAlpha"] = types.Float(float64(a.Fill.A) / 255)
 		}
 	}
-	dict["GoOfficeComment"] = pdfString(a.Comment)
+	dict["OnePageComment"] = pdfString(a.Comment)
 	border, _ := p.doc.DereferenceDict(dict["BS"])
 	if border == nil {
 		border = types.Dict{"S": types.Name("S")}
@@ -590,7 +590,16 @@ func (p *annotPage) writeAnnot(dict types.Dict, a Annot) error {
 		dict["Name"] = types.Name("Approved")
 	case "text":
 		dict["DA"] = types.StringLiteral(fmt.Sprintf("/Helv %.3f Tf 0 g", annotFontSize(a)))
-		dict["GoOfficeFontSize"] = types.Float(a.FontSize)
+		dict["OnePageFontSize"] = types.Float(a.FontSize)
 	}
 	return p.setAppearance(dict, a, r)
+}
+
+// customKey 读取本应用写入批注的自定义字段。改名前（GoOffice）写入的是
+// GoOfficeXxx，改名后写 OnePageXxx；读取时两者都认，新字段优先。
+func customKey(dict types.Dict, name string) types.Object {
+	if v, ok := dict["OnePage"+name]; ok {
+		return v
+	}
+	return dict["GoOffice"+name]
 }

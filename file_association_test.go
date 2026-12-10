@@ -42,8 +42,8 @@ func TestFileAssociationArgs(t *testing.T) {
 		"txt":   "text/plain",
 		"html":  "text/html",
 		"htm":   "text/html",
-		"gflow": "application/vnd.gooffice.flowchart+json",
-		"gmind": "application/vnd.gooffice.mind-map+json",
+		"gflow": "application/vnd.onepage.flowchart+json",
+		"gmind": "application/vnd.onepage.mind-map+json",
 	}
 	if len(config.FileAssociations) != len(mimeTypes) {
 		t.Fatalf("registered file types = %v; want %d supported types", config.FileAssociations, len(mimeTypes))

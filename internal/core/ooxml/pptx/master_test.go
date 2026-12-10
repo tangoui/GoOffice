@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/dml"
 )
 
 func TestLayoutCRUDRoundTrip(t *testing.T) {

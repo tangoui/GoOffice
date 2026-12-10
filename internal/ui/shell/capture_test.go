@@ -15,9 +15,9 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func TestCaptureRegionInsert(t *testing.T) {
@@ -120,7 +120,7 @@ func clickCaptureControl(t *testing.T, driver *ui.Driver, role a11y.Role, name s
 
 func saveCaptureFixture(t *testing.T, driver *ui.Driver, name string) {
 	t.Helper()
-	if dir := os.Getenv("GOOFFICE_M6J_CAPTURE_DIR"); dir != "" {
+	if dir := os.Getenv("ONEPAGE_M6J_CAPTURE_DIR"); dir != "" {
 		if err := driver.SavePNG(filepath.Join(dir, name)); err != nil {
 			t.Fatal(err)
 		}

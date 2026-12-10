@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 var transitions = []string{"blinds", "checker", "circle", "comb", "cover", "cut", "diamond", "dissolve", "fade", "newsflash",

@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pptmedia"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pptmedia"
 )
 
 func TestPPTMediaExportsReopenedRehearsalAndNarration(t *testing.T) {
-	ffmpeg := os.Getenv("GOOFFICE_TEST_FFMPEG")
+	ffmpeg := os.Getenv("ONEPAGE_TEST_FFMPEG")
 	if ffmpeg == "" {
-		t.Skip("set GOOFFICE_TEST_FFMPEG to the absolute test FFmpeg path")
+		t.Skip("set ONEPAGE_TEST_FFMPEG to the absolute test FFmpeg path")
 	}
 	ctx := t.Context()
 	dir := t.TempDir()

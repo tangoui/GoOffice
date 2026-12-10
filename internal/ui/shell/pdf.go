@@ -24,16 +24,16 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ofd"
-	"gooffice/internal/core/pdf/cache"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/perftrace"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/pdfview"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ofd"
+	"onepage-office/internal/core/pdf/cache"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 // pdfCompilationCache keeps PDFium's compiled machine code in the user
@@ -47,7 +47,7 @@ var pdfCompilationCache = sync.OnceValues(func() (wazero.CompilationCache, strin
 	if err != nil {
 		return nil, ""
 	}
-	dir = filepath.Join(dir, "GoOffice", "pdfium-wazero")
+	dir = filepath.Join(dir, "OnePage Office", "pdfium-wazero")
 	cache, err := wazero.NewCompilationCacheWithDir(dir)
 	if err != nil {
 		return nil, ""

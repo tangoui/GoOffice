@@ -8,8 +8,8 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (a painter) outerShadow(paths []shapePath, fill, line dml.Paint, effect *xmlx.Node, ns string, location geom.Affine) {

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestOVBADecompress(t *testing.T) {

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/ooxml/dml"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/ooxml/dml"
 )
 
 func TestChartInsertEditRoundTrip(t *testing.T) {

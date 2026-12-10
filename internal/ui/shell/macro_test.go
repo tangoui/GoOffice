@@ -7,10 +7,10 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/macro"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/macro"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func TestDocumentMacroRequiresConsentAndHonorsPolicy(t *testing.T) {

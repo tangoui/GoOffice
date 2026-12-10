@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 var testEngine engine.Engine

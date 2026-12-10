@@ -15,9 +15,9 @@ import (
 func TestBundleLayout(t *testing.T) {
 	base := t.TempDir()
 	for _, test := range []struct{ platform, executable, ffmpeg, mpv string }{
-		{"darwin", "App.app/Contents/MacOS/gooffice", "App.app/Contents/Helpers/ffmpeg", "App.app/Contents/Frameworks/libmpv.2.dylib"},
-		{"windows", "GoOffice/gooffice.exe", "GoOffice/ffmpeg.exe", "GoOffice/libmpv-2.dll"},
-		{"linux", "bin/gooffice", "bin/ffmpeg", "bin/libmpv.so.2"},
+		{"darwin", "App.app/Contents/MacOS/onepage-office", "App.app/Contents/Helpers/ffmpeg", "App.app/Contents/Frameworks/libmpv.2.dylib"},
+		{"windows", "GoOffice/onepage-office.exe", "GoOffice/ffmpeg.exe", "GoOffice/libmpv-2.dll"},
+		{"linux", "bin/onepage-office", "bin/ffmpeg", "bin/libmpv.so.2"},
 	} {
 		bundle := bundleAt(test.platform, filepath.Join(base, test.executable))
 		if bundle.FFmpeg != filepath.Join(base, test.ffmpeg) || bundle.LibMPV != filepath.Join(base, test.mpv) {
@@ -27,9 +27,9 @@ func TestBundleLayout(t *testing.T) {
 }
 
 func TestExportMP4WithEmbeddedSoundAndVideo(t *testing.T) {
-	ffmpeg := os.Getenv("GOOFFICE_TEST_FFMPEG")
+	ffmpeg := os.Getenv("ONEPAGE_TEST_FFMPEG")
 	if ffmpeg == "" {
-		t.Skip("set GOOFFICE_TEST_FFMPEG to the absolute test FFmpeg path")
+		t.Skip("set ONEPAGE_TEST_FFMPEG to the absolute test FFmpeg path")
 	}
 	ctx := t.Context()
 	dir := t.TempDir()

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"gooffice/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/pdf/perftrace"
 )
 
 type relationship struct {

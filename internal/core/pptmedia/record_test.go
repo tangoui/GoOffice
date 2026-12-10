@@ -8,9 +8,9 @@ import (
 )
 
 func TestRecordAudioProducesPlayableWAV(t *testing.T) {
-	ffmpeg := os.Getenv("GOOFFICE_TEST_FFMPEG")
+	ffmpeg := os.Getenv("ONEPAGE_TEST_FFMPEG")
 	if ffmpeg == "" {
-		t.Skip("set GOOFFICE_TEST_FFMPEG to the absolute test FFmpeg path")
+		t.Skip("set ONEPAGE_TEST_FFMPEG to the absolute test FFmpeg path")
 	}
 	record, err := (Bundle{FFmpeg: ffmpeg}).startRecord([]string{"-re", "-f", "lavfi", "-i", "sine=440"})
 	if err != nil {

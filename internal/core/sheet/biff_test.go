@@ -11,8 +11,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/legacycrypto"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/legacycrypto"
 )
 
 func biffFixture(t testing.TB, name string) []byte {

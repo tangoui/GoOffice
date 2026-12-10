@@ -3,8 +3,8 @@ package pptx
 import (
 	"strconv"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // TextLevelStyle returns the master's DrawingML paragraph defaults for a placeholder.

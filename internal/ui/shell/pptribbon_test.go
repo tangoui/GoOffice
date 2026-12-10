@@ -9,11 +9,11 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/slideview"
 )
 
 func TestPPTRibbonToolsAndViews(t *testing.T) {

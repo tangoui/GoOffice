@@ -14,9 +14,9 @@ import (
 
 	"github.com/tangoui/tango/service/paths"
 
-	"gooffice/internal/core/appinfo"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/policy"
+	"onepage-office/internal/core/appinfo"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/policy"
 )
 
 const maxRecents = 50
@@ -70,7 +70,7 @@ func OpenWithPolicy(dir string, rules policy.Rules) (*Store, []error) {
 	s := &Store{dir: dir, policy: rules, settings: Settings{Theme: "system", Chrome: "auto"}}
 	var warnings []error
 	if s.dir == "" {
-		s.dir = os.Getenv("GOOFFICE_DATA_DIR")
+		s.dir = os.Getenv("ONEPAGE_DATA_DIR")
 	}
 	if s.dir == "" {
 		path, err := paths.Data(appinfo.ID)

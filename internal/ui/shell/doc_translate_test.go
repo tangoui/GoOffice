@@ -5,8 +5,8 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
 )
 
 func TestTranslateUnconfiguredPrompts(t *testing.T) {

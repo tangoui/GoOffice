@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 func pptFixture(t testing.TB, name string) []byte {

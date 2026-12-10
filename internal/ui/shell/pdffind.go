@@ -12,10 +12,10 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/pdfview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) findPDF(v *pdfDocument, query string) {

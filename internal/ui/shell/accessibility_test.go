@@ -10,8 +10,8 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	tangoTheme "github.com/tangoui/tango/ui/theme"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
 )
 
 func TestAllControlsHaveAccessibleNames(t *testing.T) {

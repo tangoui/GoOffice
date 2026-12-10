@@ -5,7 +5,7 @@ import (
 	"image"
 	"slices"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func wordImageContour(data []byte, crop [4]int) []docx.ImagePoint {

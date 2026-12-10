@@ -6,7 +6,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/i18n"
+	"onepage-office/internal/core/i18n"
 )
 
 type SparklineKind string

@@ -6,9 +6,9 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordSpelling struct {

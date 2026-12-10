@@ -1,7 +1,7 @@
 // Package sheet provides a headless spreadsheet model.
 package sheet
 
-import "gooffice/internal/core/sheet/internal/address"
+import "onepage-office/internal/core/sheet/internal/address"
 
 const (
 	MaxRows = address.MaxRows

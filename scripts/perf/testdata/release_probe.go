@@ -23,11 +23,11 @@ import (
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/math/fixed"
 
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ocr"
-	"gooffice/internal/perfmeasure"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/shell"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ocr"
+	"onepage-office/internal/perfmeasure"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/shell"
 )
 
 type releaseSample struct {
@@ -39,13 +39,13 @@ type releaseSample struct {
 }
 
 func init() {
-	if os.Getenv("GOOFFICE_STARTUP_SAMPLE") != "1" {
+	if os.Getenv("ONEPAGE_STARTUP_SAMPLE") != "1" {
 		return
 	}
 	sample := releaseSample{Entry: time.Now(), Phases: make(map[string]time.Duration)}
-	switch feature := os.Getenv("GOOFFICE_RELEASE_FEATURE"); feature {
+	switch feature := os.Getenv("ONEPAGE_RELEASE_FEATURE"); feature {
 	case "pdf", "font", "ocr":
-		fixtures := os.Getenv("GOOFFICE_RELEASE_FIXTURES")
+		fixtures := os.Getenv("ONEPAGE_RELEASE_FIXTURES")
 		finishReleaseSample(sample, releaseFeature(&sample, feature, fixtures))
 	case "":
 		startupSurfaceKind = tango.KindPanel
@@ -95,7 +95,7 @@ func finishReleaseSample(sample releaseSample, err error) {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	fmt.Println("GOOFFICE_STARTUP_SAMPLE " + string(data))
+	fmt.Println("ONEPAGE_STARTUP_SAMPLE " + string(data))
 	os.Exit(0)
 }
 
@@ -114,7 +114,7 @@ func releaseFeature(sample *releaseSample, feature, dir string) error {
 		im := image.NewRGBA(image.Rect(0, 0, 800, 180))
 		draw.Draw(im, im.Bounds(), image.NewUniform(color.White), image.Point{}, draw.Src)
 		d := font.Drawer{Dst: im, Src: image.NewUniform(color.Black), Face: face, Dot: fixed.P(40, 90)}
-		d.DrawString("GoOffice budget report")
+		d.DrawString("OnePage Office budget report")
 		start := time.Now()
 		lines, err := (ocr.Tesseract{Models: ocr.NewModels(filepath.Join(dir, "models"))}).Recognize(ctx, im, "eng")
 		sample.Phases["ocr_first_recognize"] = time.Since(start)

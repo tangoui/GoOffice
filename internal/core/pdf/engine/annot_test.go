@@ -17,7 +17,7 @@ import (
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestReadExistingAnnots(t *testing.T) {

@@ -11,8 +11,8 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/icons"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/icons"
 )
 
 type DialogSpec struct {

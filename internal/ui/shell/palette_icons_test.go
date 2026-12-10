@@ -3,8 +3,8 @@ package shell
 import (
 	"testing"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/icons"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/icons"
 )
 
 // Every command the palette can list gets a real icon, never a placeholder.

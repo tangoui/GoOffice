@@ -2,7 +2,7 @@
 set -eu
 
 appdir=${1:?expected AppDir}
-install -m 755 "$GOOFFICE_MEDIA_STAGE/ffmpeg" "$GOOFFICE_MEDIA_STAGE/"*.so.* "$appdir/usr/bin/"
-mkdir -p "$appdir/usr/share/doc/gooffice/media"
-install -m 644 "$GOOFFICE_MEDIA_STAGE/licenses/"*.txt "$appdir/usr/share/doc/gooffice/media/"
-exec "$GOOFFICE_APPIMAGE_TOOL" "$@"
+install -m 755 "$ONEPAGE_MEDIA_STAGE/ffmpeg" "$ONEPAGE_MEDIA_STAGE/"*.so.* "$appdir/usr/bin/"
+mkdir -p "$appdir/usr/share/doc/onepage-office/media"
+install -m 644 "$ONEPAGE_MEDIA_STAGE/licenses/"*.txt "$appdir/usr/share/doc/onepage-office/media/"
+exec "$ONEPAGE_APPIMAGE_TOOL" "$@"

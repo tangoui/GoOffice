@@ -8,7 +8,7 @@ import (
 
 	"github.com/tangoui/tango/sys/share"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 func TestShareSendsTheSavedFile(t *testing.T) {

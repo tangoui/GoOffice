@@ -11,7 +11,7 @@ import (
 	_ "golang.org/x/image/bmp"
 	_ "golang.org/x/image/tiff"
 
-	"gooffice/internal/core/officeart"
+	"onepage-office/internal/core/officeart"
 )
 
 func biffBlips(parts [][]byte) []officeart.Picture {

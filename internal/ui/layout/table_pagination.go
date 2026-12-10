@@ -3,7 +3,7 @@ package layout
 import (
 	"sort"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 const tablePageEpsilon = 1e-8

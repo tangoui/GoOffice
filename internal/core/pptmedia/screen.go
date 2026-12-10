@@ -60,7 +60,7 @@ func (b Bundle) RecordScreenFor(ctx context.Context, source CaptureSource, limit
 		_ = source.Close()
 		return nil, errors.New("screen capture dimensions are too large")
 	}
-	dir, err := os.MkdirTemp("", "gooffice-screen-")
+	dir, err := os.MkdirTemp("", "onepage-office-screen-")
 	if err != nil {
 		_ = source.Close()
 		return nil, err

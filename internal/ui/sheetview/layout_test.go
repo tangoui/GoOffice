@@ -5,7 +5,7 @@ import (
 
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestLayoutDefaultSizes(t *testing.T) {

@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/legacycrypto"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/legacycrypto"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func fixture(t testing.TB, name string) []byte {

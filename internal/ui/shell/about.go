@@ -17,10 +17,10 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/appinfo"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/update"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/appinfo"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/update"
+	"onepage-office/internal/ui/widget"
 )
 
 type aboutState struct {
@@ -138,7 +138,7 @@ func (s *Shell) installUpdate() {
 	go func() {
 		ctx, cancel := context.WithTimeout(a.ctx, 15*time.Minute)
 		defer cancel()
-		dir, err := os.MkdirTemp("", "gooffice-update-")
+		dir, err := os.MkdirTemp("", "onepage-office-update-")
 		var payload *updater.Payload
 		if err == nil {
 			payload, err = a.source.Download(ctx, release, dir)
@@ -182,10 +182,10 @@ func (s *Shell) drawAbout(c *ui.Context) {
 		return
 	}
 	ui.Column(c, func() {
-		initial, _ := utf8.DecodeRuneInString(appinfo.Name)
+		initial, _ := utf8.DecodeRuneInString(i18n.T("app.name"))
 		ui.Row(c, func() { label(c, string(initial), 24, p.OnAccent).Weight(text.Weight(700)) },
 			layout.Size(56, 56), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Bottom: 12})).Bg(p.Accent).Radius(14)
-		label(c, appinfo.Name, 16, p.Ink).Weight(text.Weight(700))
+		label(c, i18n.T("app.name"), 16, p.Ink).Weight(text.Weight(700))
 		label(c, i18n.T("about.version")+appinfo.Version+i18n.T("about.openSourceSoftware"), 12.5, p.Ink3).
 			Layout(layout.Margin(geom.Insets{Top: 4, Bottom: 14}))
 		if s.aboutButton(c, i18n.T("about.checkForUpdates"), a.busy) {

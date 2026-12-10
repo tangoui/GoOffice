@@ -93,10 +93,10 @@ jobs:
             security import "$RUNNER_TEMP/apple.p12" -k "$keychain" -P "$CERT_PASSWORD" -T /usr/bin/codesign
             security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain"
             security list-keychains -d user -s "$keychain"
-            xcrun notarytool store-credentials gooffice-ci --keychain "$keychain" \
+            xcrun notarytool store-credentials onepage-office-ci --keychain "$keychain" \
               --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_PASSWORD"
             security default-keychain -s "$keychain"
-            printf 'TANGO_NOTARY_PROFILE=gooffice-ci\n' >> "$GITHUB_ENV"
+            printf 'TANGO_NOTARY_PROFILE=onepage-office-ci\n' >> "$GITHUB_ENV"
           fi
       - name: Install AppImage tooling
         if: matrix.platform == 'linux'
@@ -170,7 +170,7 @@ jobs:
           fi
           tan release-manifest -build build/release -o release -expires 8760h -linux appimage -windows nsis "${previous_args[@]}"
           scripts/release/media-runtime.sh source build/media-runtime/sources
-          cp build/media-runtime/sources/gooffice-media-source.tar.gz release/
+          cp build/media-runtime/sources/onepage-office-media-source.tar.gz release/
           jq -e '(.manifest.platforms | keys) == ["darwin-amd64","darwin-arm64","linux-amd64","linux-arm64","windows-amd64","windows-arm64"]' release/latest.json
           cp build/release/*.dmg build/release/*.deb release/
           gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes

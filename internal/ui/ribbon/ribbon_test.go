@@ -8,8 +8,8 @@ import (
 	"reflect"
 	"testing"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
 )
 
 type goldenItem struct {

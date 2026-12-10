@@ -79,7 +79,7 @@ def shape_chart():
 first = ''.join([
     shape(2,9,29,60,6,"2 0 2 7  春 季 新 品 发 布",2.1,"C9D4F0"),
     shape(3,9,37.5,78,28,"更轻，更快，\n更懂你的工作方式",6.2,"FFFFFF",True,ph="title",lines=1.15),
-    shape(4,9,67,72,7,"GoOffice 2.0 · 让每一份文件都好打开、好处理",2.3,"F1F4FD",ph="subTitle"),
+    shape(4,9,67,72,7,"OnePage Office 2.0 · 让每一份文件都好打开、好处理",2.3,"F1F4FD",ph="subTitle"),
     shape(5,9,85,50,6,"2027 年 3 月 18 日 · 上海",1.7,"CDD9FA"),
 ])
 second = shape(2,7,7,86,11,"这一年，我们做到了",3.6,"0F2A6B",True,ph="title")

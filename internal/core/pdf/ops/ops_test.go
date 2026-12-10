@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ops"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ops"
 )
 
 func fixture(name string) string {

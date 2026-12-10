@@ -15,11 +15,11 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/cache"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/pdfview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/cache"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/widget"
 )
 
 type pdfAnnotation struct {

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type Watermark struct {
@@ -13,7 +13,7 @@ type Watermark struct {
 	Diagonal    bool
 }
 
-const watermarkID = "GoOfficeWatermark"
+const watermarkID = "OnePageWatermark"
 
 func (d *Document) Watermark(section, bodyBlock int) Watermark {
 	if bodyBlock >= 0 && bodyBlock < len(d.Body) {

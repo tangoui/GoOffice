@@ -10,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (s *Slide) AddPicture(data []byte, name string, xfrm dml.Xfrm) (*Pic, error) {

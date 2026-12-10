@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type Comment struct {

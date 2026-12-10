@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 // ListCounter expands numbering markers in document order. Separate numId

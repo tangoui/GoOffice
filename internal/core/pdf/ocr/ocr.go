@@ -5,7 +5,7 @@ import (
 	"image"
 	"strings"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 type Recognizer interface {

@@ -5,7 +5,7 @@ import (
 	"slices"
 	"sort"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type TableBox struct {

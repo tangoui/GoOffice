@@ -58,7 +58,7 @@ func makePDF(count, width, height int, variant string) ([]byte, error) {
 	d := &document{}
 	d.add("")
 	d.add("")
-	d.add("<< /Title (GoOffice PDF fixture) /Author (GoOffice) /Subject (PDF engine) /Producer (Fixture generator) /CreationDate (D:20261208120000Z) /ModDate (D:20261208120000Z) >>")
+	d.add("<< /Title (OnePage Office PDF fixture) /Author (OnePage Office) /Subject (PDF engine) /Producer (Fixture generator) /CreationDate (D:20261208120000Z) /ModDate (D:20261208120000Z) >>")
 	font := 0
 	var cjkText string
 	if variant == "cjk" {
@@ -74,7 +74,7 @@ func makePDF(count, width, height int, variant string) ([]byte, error) {
 	var pageRefs []int
 	var kids strings.Builder
 	for i := 1; i <= count; i++ {
-		text := fmt.Sprintf("(This is page %d of the GoOffice PDF fixture.)", i)
+		text := fmt.Sprintf("(This is page %d of the OnePage Office PDF fixture.)", i)
 		if cjkText != "" {
 			text = "<" + cjkText + ">"
 		}

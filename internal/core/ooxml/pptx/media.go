@@ -12,9 +12,9 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type MediaKind string
@@ -28,7 +28,7 @@ const (
 const (
 	officeMediaRel = "http://schemas.microsoft.com/office/2007/relationships/media"
 	mediaExtension = "{DAA4B4D4-9D01-445F-83BA-BF1CC251C50A}"
-	narrationName  = "GoOffice 旁白 · "
+	narrationName  = "OnePage Office 旁白 · "
 )
 
 type MediaAsset struct {

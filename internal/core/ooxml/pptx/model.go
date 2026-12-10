@@ -5,10 +5,10 @@ package pptx
 import (
 	"slices"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/smartart"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/smartart"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // Presentation, slides and their nodes must be used from one goroutine at a

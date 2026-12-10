@@ -58,7 +58,7 @@ func directShowAudio(output []byte) string {
 }
 
 func (b Bundle) startRecord(input []string) (*Recording, error) {
-	dir, err := os.MkdirTemp("", "gooffice-voice-")
+	dir, err := os.MkdirTemp("", "onepage-office-voice-")
 	if err != nil {
 		return nil, err
 	}

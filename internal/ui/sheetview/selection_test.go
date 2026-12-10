@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestSelectionExpandsMerges(t *testing.T) {

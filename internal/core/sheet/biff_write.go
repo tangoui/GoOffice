@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"unicode/utf16"
 
-	"gooffice/internal/core/cfb"
+	"onepage-office/internal/core/cfb"
 )
 
 var ErrBIFFExport = errors.New("无法完整保存为 .xls，请另存为 .xlsx")
@@ -36,7 +36,7 @@ func (w *Workbook) SaveBIFF8(ctx context.Context, path string) error {
 			return err
 		}
 	}
-	file, err := os.CreateTemp(filepath.Dir(path), ".gooffice-xls-*")
+	file, err := os.CreateTemp(filepath.Dir(path), ".onepage-office-xls-*")
 	if err != nil {
 		return err
 	}

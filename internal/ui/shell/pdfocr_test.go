@@ -5,7 +5,7 @@ import (
 
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 func TestOCRToolOpensFromHome(t *testing.T) {

@@ -67,7 +67,7 @@ func SystemVoice(ctx context.Context, text string, controls func() Controls) err
 	if api == nil {
 		return ErrUnavailable
 	}
-	conn := api.open("GoOffice", "Read Aloud", "gooffice", 1) // SPD_MODE_THREADED
+	conn := api.open("OnePage Office", "Read Aloud", "onepage-office", 1) // SPD_MODE_THREADED
 	if conn == nil {
 		return ErrUnavailable
 	}

@@ -1,4 +1,4 @@
-# GoOffice 引擎 C · 表格
+# OnePage Office 引擎 C · 表格
 
 分支 `engine/sheet`，基线 `bcd72aa`。七个任务已实现，提交保留在本地，等待主会话复核。
 
@@ -46,21 +46,21 @@
 ==> gofmt -l .
 ==> go vet ./...
 ==> go test ./...
-?   	gooffice	[no test files]
-ok  	gooffice/internal/core/appinfo	(cached)
-ok  	gooffice/internal/ui/command	(cached)
-ok  	gooffice/internal/ui/icons	(cached)
-ok  	gooffice/internal/ui/keys	(cached)
-ok  	gooffice/internal/core/kind	(cached)
-ok  	gooffice/internal/ui/ribbon	(cached)
-ok  	gooffice/internal/core/sheet	(cached)
-ok  	gooffice/internal/core/sheet/formula	(cached)
-?   	gooffice/internal/core/sheet/internal/address	[no test files]
-ok  	gooffice/internal/ui/shell	(cached)
-ok  	gooffice/internal/core/store	(cached)
-ok  	gooffice/internal/ui/theme	(cached)
-ok  	gooffice/internal/ui/widget	(cached)
-ok  	gooffice/internal/core/workspace	(cached)
+?   	onepage-office	[no test files]
+ok  	onepage-office/internal/core/appinfo	(cached)
+ok  	onepage-office/internal/ui/command	(cached)
+ok  	onepage-office/internal/ui/icons	(cached)
+ok  	onepage-office/internal/ui/keys	(cached)
+ok  	onepage-office/internal/core/kind	(cached)
+ok  	onepage-office/internal/ui/ribbon	(cached)
+ok  	onepage-office/internal/core/sheet	(cached)
+ok  	onepage-office/internal/core/sheet/formula	(cached)
+?   	onepage-office/internal/core/sheet/internal/address	[no test files]
+ok  	onepage-office/internal/ui/shell	(cached)
+ok  	onepage-office/internal/core/store	(cached)
+ok  	onepage-office/internal/ui/theme	(cached)
+ok  	onepage-office/internal/ui/widget	(cached)
+ok  	onepage-office/internal/core/workspace	(cached)
 ==> GOOS=windows go vet ./...
 ==> GOOS=linux go vet ./...
 ```
@@ -81,7 +81,7 @@ CGO_ENABLED=0 go test ./internal/sheet -run '^$' -bench '^(BenchmarkOpenBig|Benc
 2026-12-08 21:30:31 CST
 goos: darwin
 goarch: arm64
-pkg: gooffice/internal/core/sheet
+pkg: onepage-office/internal/core/sheet
 cpu: Apple M4
 BenchmarkOpenBig-10              	       1	1183533417 ns/op	1391459680 B/op	25005717 allocs/op
 BenchmarkOpenBig-10              	       1	1216868917 ns/op	1391269024 B/op	25004627 allocs/op
@@ -96,7 +96,7 @@ BenchmarkSetCellsPaste1000-10    	     399	    573727 ns/op	  599172 B/op	    40
 BenchmarkSetCellsPaste1000-10    	     457	    525911 ns/op	  599027 B/op	    4016 allocs/op
 BenchmarkSetCellsPaste1000-10    	     663	    394845 ns/op	  598714 B/op	    4015 allocs/op
 PASS
-ok  	gooffice/internal/core/sheet	10.287s
+ok  	onepage-office/internal/core/sheet	10.287s
 ```
 
 ## 依赖与许可证

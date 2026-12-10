@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/text/encoding/htmlindex"
 
-	"gooffice/internal/core/cfb"
+	"onepage-office/internal/core/cfb"
 )
 
 const maxVBABytes = 16 << 20

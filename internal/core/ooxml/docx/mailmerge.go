@@ -11,7 +11,7 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 func NewMergeField(name string, props RunProps) *Field {

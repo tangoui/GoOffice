@@ -22,12 +22,12 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.Page, g wordPageGeometry, box *ui.Box, caret layout.Rect) {
@@ -533,7 +533,7 @@ func wordColor(hex string, fallback color.NRGBA) color.NRGBA {
 
 func wordAuthorColor(author string) color.NRGBA {
 	switch author {
-	case i18n.T("docview.me"), "GoOffice":
+	case i18n.T("docview.me"), "OnePage Office":
 		return wordColor("5d87ff", color.NRGBA{})
 	case i18n.T("word.paint.message15"):
 		return wordColor("2b6cf0", color.NRGBA{})

@@ -3,7 +3,7 @@ package pdfview
 import (
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 type Point = engine.Point

@@ -10,7 +10,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/i18n"
+	"onepage-office/internal/core/i18n"
 )
 
 func menuDriver(items []MenuItem) *ui.Driver {

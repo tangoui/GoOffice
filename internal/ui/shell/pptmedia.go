@@ -15,12 +15,12 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pptmedia"
-	"gooffice/internal/ui/slideview"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pptmedia"
+	"onepage-office/internal/ui/slideview"
+	"onepage-office/internal/ui/widget"
 )
 
 type pptMediaWindow struct {
@@ -148,7 +148,7 @@ func (s *Shell) exportPPTVideo(v *pptDocument) {
 	if !strings.EqualFold(filepath.Ext(path), ".mp4") {
 		path += ".mp4"
 	}
-	dir, err := os.MkdirTemp("", "gooffice-ppt-export-")
+	dir, err := os.MkdirTemp("", "onepage-office-ppt-export-")
 	if err != nil {
 		widget.Toast(i18n.T("slides.media.couldnTExportTheVideo") + err.Error())
 		return

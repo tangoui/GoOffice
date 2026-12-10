@@ -76,7 +76,7 @@ func WriteHeaderFooter(ctx context.Context, doc Doc, opt HeaderFooter) ([]byte, 
 			if err != nil {
 				return err
 			}
-			if err := d.removePageMarks(d.page(i), "GoOfficeHeaderFooter"); err != nil {
+			if err := d.removePageMarks(d.page(i), "OnePageHeaderFooter"); err != nil {
 				return err
 			}
 			formatted := strings.NewReplacer("{n}", strconv.Itoa(i+opt.Start), "{N}", strconv.Itoa(d.count+opt.Start-1)).Replace(opt.Number)
@@ -131,7 +131,7 @@ func (d *pdfDoc) appendMarginText(page requests.Page, g pageGeometry, font refer
 	if _, err := d.worker.FPDFPageObj_SetMatrix(&requests.FPDFPageObj_SetMatrix{PageObject: ref, Transform: transform}); err != nil {
 		return err
 	}
-	if _, err := d.worker.FPDFPageObj_AddMark(&requests.FPDFPageObj_AddMark{PageObject: ref, Name: "GoOfficeHeaderFooter"}); err != nil {
+	if _, err := d.worker.FPDFPageObj_AddMark(&requests.FPDFPageObj_AddMark{PageObject: ref, Name: "OnePageHeaderFooter"}); err != nil {
 		return err
 	}
 	_, err = d.worker.FPDFPage_InsertObject(&requests.FPDFPage_InsertObject{Page: page, PageObject: ref})

@@ -52,7 +52,7 @@ func (d *Document) NewCaption(label, text string) []Inline {
 	start, end := d.node(nil, "bookmarkStart"), d.node(nil, "bookmarkEnd")
 	d.attr(&start, "id", strconv.Itoa(bookmarkID))
 	d.attr(&end, "id", strconv.Itoa(bookmarkID))
-	d.attr(&start, "name", fmt.Sprintf("_GoOfficeCaption%d", bookmarkID))
+	d.attr(&start, "name", fmt.Sprintf("_OnePageCaption%d", bookmarkID))
 	return []Inline{
 		&RawInline{Node: start}, &Run{Text: label + " "},
 		&Field{Kind: "simple", Instruction: "SEQ " + label, Inlines: []Inline{&Run{Text: strconv.Itoa(number)}}},

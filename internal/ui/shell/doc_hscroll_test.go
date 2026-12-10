@@ -3,7 +3,7 @@ package shell
 import (
 	"testing"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"

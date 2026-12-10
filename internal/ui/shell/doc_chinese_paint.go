@@ -6,8 +6,8 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/layout"
 )
 
 func (p wordPainter) drawManuscriptGrid(page layout.Page, r geom.Rect, grid docx.ManuscriptGrid) {

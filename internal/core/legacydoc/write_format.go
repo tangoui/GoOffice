@@ -8,7 +8,7 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func prop8(out []byte, id uint16, value byte) []byte {

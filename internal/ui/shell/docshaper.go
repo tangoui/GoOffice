@@ -6,9 +6,9 @@ import (
 	"sync/atomic"
 	"unicode"
 
-	"gooffice/internal/core/fontfallback"
-	"gooffice/internal/ui/documentfont"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/fontfallback"
+	"onepage-office/internal/ui/documentfont"
+	"onepage-office/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/text"
 )

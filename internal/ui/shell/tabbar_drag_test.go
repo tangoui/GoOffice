@@ -8,8 +8,8 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/keys"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/keys"
 )
 
 type fakeFrame struct {

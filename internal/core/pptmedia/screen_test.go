@@ -14,8 +14,8 @@ import (
 
 	"github.com/tangoui/tango/sys/screencap"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 type testScreen struct {
@@ -38,7 +38,7 @@ func (s *disconnectedScreen) Frame(ctx context.Context) (image.Image, error) {
 
 func TestScreenRecordSavesAfterDisplayDisconnect(t *testing.T) {
 	ffmpeg, err := exec.LookPath("ffmpeg")
-	if binary := os.Getenv("GOOFFICE_TEST_FFMPEG"); binary != "" {
+	if binary := os.Getenv("ONEPAGE_TEST_FFMPEG"); binary != "" {
 		ffmpeg = binary
 	} else if err != nil {
 		t.Skip("FFmpeg is required")
@@ -59,7 +59,7 @@ func TestScreenRecordSavesAfterDisplayDisconnect(t *testing.T) {
 
 func TestScreenRecordStopsAtLimit(t *testing.T) {
 	ffmpeg, err := exec.LookPath("ffmpeg")
-	if binary := os.Getenv("GOOFFICE_TEST_FFMPEG"); binary != "" {
+	if binary := os.Getenv("ONEPAGE_TEST_FFMPEG"); binary != "" {
 		ffmpeg = binary
 	} else if err != nil {
 		t.Skip("FFmpeg is required")
@@ -95,7 +95,7 @@ func (s *testScreen) Close() error {
 }
 
 func TestScreenRecordInsertsVideo(t *testing.T) {
-	ffmpeg := os.Getenv("GOOFFICE_TEST_FFMPEG")
+	ffmpeg := os.Getenv("ONEPAGE_TEST_FFMPEG")
 	if ffmpeg == "" {
 		var err error
 		ffmpeg, err = exec.LookPath("ffmpeg")

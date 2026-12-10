@@ -13,9 +13,9 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/formatio"
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/formatio"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 const Namespace = "http://www.ofdspec.org/2016"

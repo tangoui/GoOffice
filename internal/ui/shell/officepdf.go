@@ -7,13 +7,13 @@ import (
 	"path/filepath"
 	"strings"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) exportOfficePDF() {

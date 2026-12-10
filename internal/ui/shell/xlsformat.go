@@ -12,9 +12,9 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/widget"
 )
 
 func xlsPtr[T any](value T) *T { return &value }

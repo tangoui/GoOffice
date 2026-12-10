@@ -1,4 +1,4 @@
-// Package odf converts packaged OpenDocument files to and from GoOffice models.
+// Package odf converts packaged OpenDocument files to and from OnePage Office models.
 package odf
 
 import (
@@ -15,8 +15,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/formatio"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/formatio"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 const (

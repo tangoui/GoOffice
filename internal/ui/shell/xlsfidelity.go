@@ -1,6 +1,6 @@
 package shell
 
-import "gooffice/internal/core/sheet"
+import "onepage-office/internal/core/sheet"
 
 func xlsFidelityPages(book *sheet.Workbook) []xlsPrintPage {
 	var pages []xlsPrintPage

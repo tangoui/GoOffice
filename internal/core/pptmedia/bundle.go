@@ -41,10 +41,10 @@ func bundleAt(platform, executable string) Bundle {
 
 func requireComponent(path, label string) error {
 	if !filepath.IsAbs(path) {
-		return fmt.Errorf("找不到 GoOffice 内置%s", label)
+		return fmt.Errorf("找不到 OnePage Office 内置%s", label)
 	}
 	if info, err := os.Stat(path); err != nil || info.IsDir() {
-		return fmt.Errorf("找不到 GoOffice 内置%s（%s）", label, path)
+		return fmt.Errorf("找不到 OnePage Office 内置%s（%s）", label, path)
 	}
 	return nil
 }

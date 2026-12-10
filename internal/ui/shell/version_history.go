@@ -14,10 +14,10 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/history"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/history"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/widget"
 )
 
 type historyDrawer struct {
@@ -221,7 +221,7 @@ func (s *Shell) drawHistoryLimit(c *ui.Context) {
 
 func (s *Shell) restoreVersion(doc *workspace.Doc, v history.Version, overwrite bool) bool {
 	ctx := context.Background()
-	dir, err := os.MkdirTemp("", "gooffice-history-*")
+	dir, err := os.MkdirTemp("", "onepage-office-history-*")
 	if err != nil {
 		widget.Toast(i18n.T("shell.version_history.couldnTRestore") + err.Error())
 		return false

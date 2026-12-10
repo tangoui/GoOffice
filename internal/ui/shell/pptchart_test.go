@@ -3,9 +3,9 @@ package shell
 import (
 	"testing"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/slideview"
 )
 
 func TestPPTChartDoubleClickEditUndo(t *testing.T) {

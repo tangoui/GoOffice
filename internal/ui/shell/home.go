@@ -15,11 +15,10 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/appinfo"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/store"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/ui/widget"
 )
 
 var white = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
@@ -66,7 +65,7 @@ func (s *Shell) homeRail(c *ui.Context) {
 	ui.Column(c, func() {
 		ui.Row(c, func() {
 			ui.Div(c, layout.Size(26, 26), layout.Shrink(0)).Paint(func(l *paint.List, r geom.Rect) { paintBrandLogo(l, r, 7) })
-			label(c, appinfo.Name, 15.2, p.Ink).Weight(text.Weight(700))
+			label(c, i18n.T("app.name"), 15.2, p.Ink).Weight(text.Weight(700))
 		}, layout.Padding(geom.Insets{Top: 2, Left: 8, Right: 8, Bottom: 12}), layout.Middle(), layout.Gap(9))
 		newButton := ui.Row(c, func() { label(c, i18n.T("home.new"), 13, p.OnAccent).Weight(text.Weight(600)) },
 			layout.H(32), layout.Center(), layout.Middle(), layout.Margin(geom.Insets{Left: 4, Right: 4, Bottom: 10})).Bg(p.Accent).Radius(7)

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 func TestOpenSamePathActivates(t *testing.T) {

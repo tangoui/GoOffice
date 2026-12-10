@@ -6,10 +6,10 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) xlsAdvancedConditionMenu(x *xlsDocument, items []widget.MenuItem) []widget.MenuItem {

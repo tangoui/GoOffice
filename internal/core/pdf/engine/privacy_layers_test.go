@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestPrivacyRemovesHiddenLayer(t *testing.T) {

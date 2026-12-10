@@ -5,8 +5,8 @@ import (
 	"sort"
 	"unicode/utf16"
 
-	"gooffice/internal/core/officeart"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/officeart"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func (m *importer) readBody() error {

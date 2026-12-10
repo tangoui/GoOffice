@@ -20,14 +20,14 @@ import (
 	_ "github.com/ncruces/go-sqlite3/embed"
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/i18n"
+	"onepage-office/internal/core/i18n"
 )
 
 const (
 	QuerySQLite     = "sqlite3"
 	QueryMySQL      = "mysql"
 	QueryPostgreSQL = "postgres"
-	queryProperty   = "GoOffice.Query."
+	queryProperty   = "OnePage Office.Query."
 )
 
 type QueryConnection struct {

@@ -9,11 +9,11 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestWpsCfbAndZipVariants(t *testing.T) {

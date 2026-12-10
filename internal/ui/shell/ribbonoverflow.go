@@ -6,9 +6,9 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/theme"
 	"slices"
 )
 

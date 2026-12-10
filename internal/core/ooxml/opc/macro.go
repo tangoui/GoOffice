@@ -1,6 +1,6 @@
 package opc
 
-const MacroPart = "gooffice/macros.xml"
+const MacroPart = "onepage-office/macros.xml"
 
 func (p *Package) MacroData() []byte {
 	if part := p.Part(MacroPart); part != nil {

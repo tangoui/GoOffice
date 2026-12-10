@@ -1,4 +1,4 @@
-// Package i18n provides GoOffice's embedded interface messages and display formats.
+// Package i18n provides OnePage Office's embedded interface messages and display formats.
 package i18n
 
 import (

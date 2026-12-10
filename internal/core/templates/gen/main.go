@@ -1,4 +1,4 @@
-// Command gen writes the editable templates shipped with GoOffice.
+// Command gen writes the editable templates shipped with OnePage Office.
 package main
 
 import (
@@ -10,11 +10,11 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/templates"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/templates"
 )
 
 var wordSections = map[string][]string{

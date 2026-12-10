@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gooffice/internal/core/chinesetype"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/chinesetype"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 // ConvertChinese edits adjacent selected text as a phrase, then distributes

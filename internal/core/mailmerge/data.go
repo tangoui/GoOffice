@@ -10,10 +10,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/odf"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/odf"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/sheet"
 )
 
 type Recipients struct {

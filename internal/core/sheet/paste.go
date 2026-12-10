@@ -6,7 +6,7 @@ import (
 	"io"
 	"strings"
 
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 // Clip stores the copied cells and, when known, their original top-left cell.

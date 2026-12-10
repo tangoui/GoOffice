@@ -1,4 +1,4 @@
-// Package icons draws the GoOffice prototype's 16-unit icons with Tango.
+// Package icons draws the OnePage Office prototype's 16-unit icons with Tango.
 package icons
 
 import (

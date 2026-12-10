@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 const sectionExtension = "{521415D9-36F7-43E2-AB2F-B90AF26B5E84}"

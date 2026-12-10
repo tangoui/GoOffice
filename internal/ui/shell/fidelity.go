@@ -14,13 +14,13 @@ import (
 	uiLayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/slidepaint"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/slidepaint"
 )
 
 // FidelityDocument shares the editors' headless pagination and painting paths.

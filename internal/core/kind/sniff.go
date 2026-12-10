@@ -13,7 +13,7 @@ import (
 	"unicode/utf16"
 	"unicode/utf8"
 
-	"gooffice/internal/core/cfb"
+	"onepage-office/internal/core/cfb"
 )
 
 type Format uint8

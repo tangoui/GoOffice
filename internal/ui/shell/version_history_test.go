@@ -4,8 +4,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func TestVersionHistoryFromWordSave(t *testing.T) {

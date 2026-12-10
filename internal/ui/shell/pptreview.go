@@ -11,13 +11,13 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/widget"
 )
 
 type pptReviewState struct {

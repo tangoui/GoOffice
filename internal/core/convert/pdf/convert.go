@@ -14,11 +14,11 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
 
 	"github.com/xuri/excelize/v2"
 	"golang.org/x/image/tiff"

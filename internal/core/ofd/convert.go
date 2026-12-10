@@ -13,8 +13,8 @@ import (
 	"strings"
 
 	"golang.org/x/image/font/gofont/goregular"
-	"gooffice/internal/core/formatio"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/formatio"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func number(n float64) string { return strconv.FormatFloat(n, 'f', 4, 64) }
@@ -112,7 +112,7 @@ func ofdIndex(metadata engine.Metadata) string {
 	// A document identifier need only be unique for the resulting package.
 	writeXMLText(&out, newDocID())
 	out.WriteString("</ofd:DocID>")
-	for _, v := range []struct{ name, value string }{{"Title", metadata.Title}, {"Author", metadata.Author}, {"Subject", metadata.Subject}, {"Creator", "GoOffice"}} {
+	for _, v := range []struct{ name, value string }{{"Title", metadata.Title}, {"Author", metadata.Author}, {"Subject", metadata.Subject}, {"Creator", "OnePage Office"}} {
 		if v.value == "" {
 			continue
 		}

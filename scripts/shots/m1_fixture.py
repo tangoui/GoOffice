@@ -1,4 +1,4 @@
-"""Print GoOffice's three prototype pages into a selectable-text PDF fixture."""
+"""Print OnePage Office's three prototype pages into a selectable-text PDF fixture."""
 
 import os
 from pathlib import Path

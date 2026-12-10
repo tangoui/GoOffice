@@ -10,18 +10,18 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/uihost"
 
-	"gooffice/internal/core/appinfo"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/cacheworker"
-	"gooffice/internal/core/pdf/perftrace"
-	"gooffice/internal/core/policy"
-	"gooffice/internal/core/store"
-	"gooffice/internal/core/update"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/shell"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/appinfo"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/cacheworker"
+	"onepage-office/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/policy"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/core/update"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/shell"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 var startupFirstPresent func(uihost.FirstPresent)
@@ -78,7 +78,7 @@ func main() {
 		openWindow := perftrace.Start(probeCtx, "open_native_surface")
 		runner, surface, err := uihost.Open(app, uihost.Options{
 			Surface: tango.SurfaceOptions{
-				Title:       appinfo.Name,
+				Title:       i18n.T("app.name"),
 				Width:       width,
 				Height:      height,
 				MinWidth:    theme.MinWindowWidth,

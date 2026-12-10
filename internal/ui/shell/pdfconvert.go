@@ -11,11 +11,11 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
-	convert "gooffice/internal/core/convert/pdf"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/widget"
+	convert "onepage-office/internal/core/convert/pdf"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/widget"
 )
 
 type pdfConvertView struct {

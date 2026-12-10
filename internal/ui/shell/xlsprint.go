@@ -17,10 +17,10 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 const (

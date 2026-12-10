@@ -10,15 +10,15 @@ import (
 
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/layout"
 )
 
 // TestMeasureWordView is invoked explicitly for local M3 performance evidence.
 func TestMeasureWordView(t *testing.T) {
-	if os.Getenv("GOOFFICE_M3_MEASURE") != "1" {
+	if os.Getenv("ONEPAGE_M3_MEASURE") != "1" {
 		t.Skip("explicit local performance measurement")
 	}
 	dir := t.TempDir()

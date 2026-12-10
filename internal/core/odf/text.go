@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func OpenText(ctx context.Context, name string) (*docx.Document, error) {

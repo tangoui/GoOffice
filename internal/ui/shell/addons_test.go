@@ -15,9 +15,9 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/ops"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/ops"
 )
 
 func TestFormDesignerWritesAcroForm(t *testing.T) {

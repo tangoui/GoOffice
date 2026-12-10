@@ -3,7 +3,7 @@ package docx
 import (
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 const (

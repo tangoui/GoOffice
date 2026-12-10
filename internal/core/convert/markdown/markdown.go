@@ -1,4 +1,4 @@
-// Package markdown converts local GoOffice document formats to Markdown.
+// Package markdown converts local OnePage Office document formats to Markdown.
 package markdown
 
 import (
@@ -12,11 +12,11 @@ import (
 	"sync"
 	"unicode"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/sheet"
 )
 
 type Options struct {

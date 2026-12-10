@@ -11,10 +11,10 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/ui/layout"
 )
 
 func fidelityText(t *testing.T, contents string) *dml.TextBody {

@@ -1,6 +1,6 @@
 package sheet
 
-import "gooffice/internal/core/ooxml/opc"
+import "onepage-office/internal/core/ooxml/opc"
 
 func (w *Workbook) Properties() (opc.Properties, error) {
 	return opc.ReadProperties(w.propertyXML(opc.CorePropertiesPath), w.propertyXML(opc.AppPropertiesPath))

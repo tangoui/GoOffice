@@ -8,10 +8,10 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	wordlayout "gooffice/internal/ui/layout"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	wordlayout "onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordWatermark struct {

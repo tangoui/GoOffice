@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"math"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func (w *wordExport) table(table *docx.Table) error {

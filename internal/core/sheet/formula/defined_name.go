@@ -4,7 +4,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"gooffice/internal/core/sheet/internal/address"
+	"onepage-office/internal/core/sheet/internal/address"
 )
 
 // RenameDefinedName preserves formatting, string literals, and structured

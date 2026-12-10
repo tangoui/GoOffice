@@ -21,7 +21,7 @@ import (
 	"path/filepath"
 	"unicode/utf16"
 
-	"gooffice/internal/core/cfb"
+	"onepage-office/internal/core/cfb"
 )
 
 var ErrPassword = errors.New("需要正确的打开密码")
@@ -168,7 +168,7 @@ func Save(ctx context.Context, dest, password string, write func(io.Writer) erro
 }
 
 func writeContainer(ctx context.Context, path string, info, pack []byte) error {
-	f, err := os.CreateTemp(filepath.Dir(path), ".gooffice-agile-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".onepage-office-agile-*")
 	if err != nil {
 		return err
 	}

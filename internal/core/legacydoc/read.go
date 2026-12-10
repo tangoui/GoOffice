@@ -17,9 +17,9 @@ import (
 	"golang.org/x/text/encoding/korean"
 	"golang.org/x/text/encoding/simplifiedchinese"
 	"golang.org/x/text/encoding/traditionalchinese"
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/legacycrypto"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/legacycrypto"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 var (

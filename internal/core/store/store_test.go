@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 func TestScreenRecordingSettings(t *testing.T) {

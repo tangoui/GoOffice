@@ -2,14 +2,14 @@
 
 The gzip payload contains the upstream `internal/pdfium_wasm/pdfium.wasm`
 from [go-pdfium v1.21.6](https://github.com/klippa-app/go-pdfium/tree/v1.21.6),
-byte for byte. The source module is already distributed by GoOffice as part
+byte for byte. The source module is already distributed by OnePage Office as part
 of go-pdfium. The upstream repository documents the
 [PDFium build](https://github.com/klippa-app/go-pdfium/blob/v1.21.6/README.md)
 and carries its [MIT license](https://github.com/klippa-app/go-pdfium/blob/v1.21.6/LICENSE).
 PDFium is distributed under its
 [BSD license](https://pdfium.googlesource.com/pdfium/+/refs/heads/main/LICENSE).
 
-When upgrading go-pdfium, run from the GoOffice repository root:
+When upgrading go-pdfium, run from the OnePage Office repository root:
 
 ```sh
 mod=$(go list -m -f '{{.Dir}}' github.com/klippa-app/go-pdfium)

@@ -9,7 +9,7 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 
-	"gooffice/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/atomicfile"
 )
 
 type PDFPermissions struct {
@@ -47,7 +47,7 @@ func ProtectPDF(ctx context.Context, source, dest, oldUser, oldOwner, user, owne
 		if oldUser == "" && oldOwner == "" {
 			return api.Encrypt(ctx, in, w, conf)
 		}
-		plain, err := os.CreateTemp("", "gooffice-pdf-plain-*")
+		plain, err := os.CreateTemp("", "onepage-office-pdf-plain-*")
 		if err != nil {
 			return err
 		}

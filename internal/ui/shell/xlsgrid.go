@@ -17,11 +17,11 @@ import (
 	"golang.org/x/text/language"
 	"golang.org/x/text/message"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/sheetview"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/sheetview"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {

@@ -1,6 +1,6 @@
 package ribbon
 
-import "gooffice/internal/core/i18n"
+import "onepage-office/internal/core/i18n"
 
 var doc = i18n.ByLocale(func() []Tab {
 	return []Tab{

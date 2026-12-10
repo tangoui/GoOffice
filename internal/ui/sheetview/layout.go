@@ -7,7 +7,7 @@ import (
 
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/sheet"
 )
 
 // Area identifies the part of the grid under a pointer.

@@ -7,8 +7,8 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
 )
 
 func TestPPTFitWidthSpansTheStageAndScrolls(t *testing.T) {

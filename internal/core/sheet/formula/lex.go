@@ -7,7 +7,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"gooffice/internal/core/sheet/internal/address"
+	"onepage-office/internal/core/sheet/internal/address"
 )
 
 type RefToken struct {

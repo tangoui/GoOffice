@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 	"unicode/utf16"
 
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 const wordTextStart = 2048
@@ -21,7 +21,7 @@ func Save(ctx context.Context, path string, doc *docx.Document) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".gooffice-doc-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".onepage-office-doc-*")
 	if err != nil {
 		return err
 	}

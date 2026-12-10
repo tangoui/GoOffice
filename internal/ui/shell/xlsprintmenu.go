@@ -1,9 +1,9 @@
 package shell
 
 import (
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/widget"
 )
 
 func (x *xlsDocument) printLayoutMenu(title string) []widget.MenuItem {

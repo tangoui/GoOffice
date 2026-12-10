@@ -2,7 +2,7 @@
 
 package shell
 
-import "gooffice/internal/core/pptmedia"
+import "onepage-office/internal/core/pptmedia"
 
 func pptMediaBundle() (pptmedia.Bundle, error) { return pptmedia.Installed() }
 

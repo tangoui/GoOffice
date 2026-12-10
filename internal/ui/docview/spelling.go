@@ -1,6 +1,6 @@
 package docview
 
-import "gooffice/internal/core/spelling"
+import "onepage-office/internal/core/spelling"
 
 type SpellingIssue struct {
 	Word  string

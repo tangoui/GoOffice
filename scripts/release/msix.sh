@@ -26,8 +26,8 @@ layout=$1
 install -m 755 "$media/ffmpeg.exe" "$media/"*.dll "$layout/"
 mkdir -p "$layout/licenses"
 install -m 644 "$media/licenses/"*.txt "$layout/licenses/"
-if [[ -n ${GOOFFICE_MSIX_PUBLISHER:-} ]]; then
-	python3 - "$layout/AppxManifest.xml" "$GOOFFICE_MSIX_PUBLISHER" <<'PY'
+if [[ -n ${ONEPAGE_MSIX_PUBLISHER:-} ]]; then
+	python3 - "$layout/AppxManifest.xml" "$ONEPAGE_MSIX_PUBLISHER" <<'PY'
 from pathlib import Path
 from xml.sax.saxutils import escape
 import re

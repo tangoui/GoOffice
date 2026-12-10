@@ -14,12 +14,12 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/docview"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordReviewState struct {

@@ -1,8 +1,8 @@
 package shell
 
 import (
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/perftrace"
 )
 
 func (s *Shell) BindStartupObserver(observe perftrace.Observer) {

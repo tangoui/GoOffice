@@ -112,7 +112,7 @@ class TangoMCP:
                                         stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, env=env)
         self.counter = 0
         self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
-                               "clientInfo": {"name": "gooffice-parity", "version": "1"}})
+                               "clientInfo": {"name": "onepage-office-parity", "version": "1"}})
         self.send({"method": "notifications/initialized"})
         return self
 
@@ -185,8 +185,8 @@ def app_shot(mcp, data, recents, out, case, width, height, missing_xls_tools=Fal
     settings = {"Theme": "dark" if case == "home-dark" else "light", "Chrome": "win" if case == "home-win" else "mac", "Locale": "zh-CN"}
     for name, value in (("settings", settings), ("recent", recents)):
         (data / f"{name}.json").write_text(json.dumps(value, ensure_ascii=False), encoding="utf-8")
-    env = [f"GOOFFICE_DATA_DIR={data}", f"GOOFFICE_WINDOW_SIZE={width}x{height}", "GOOFFICE_PARITY_FIXTURE=1",
-           "GOOFFICE_PARITY_CAPTURE=1"]
+    env = [f"ONEPAGE_DATA_DIR={data}", f"ONEPAGE_WINDOW_SIZE={width}x{height}", "ONEPAGE_PARITY_FIXTURE=1",
+           "ONEPAGE_PARITY_CAPTURE=1"]
     args = [doc["Path"] for doc in recents[:4]]
     session = mcp.call("tango_app_start", target=".", env=env, args=args)["structuredContent"]["session"]
     try:
@@ -219,7 +219,7 @@ def app_shot(mcp, data, recents, out, case, width, height, missing_xls_tools=Fal
 def ppt_ribbon_shots(mcp, data, app, frames, ppt_file, before_tools):
     (data / "settings.json").write_text(json.dumps({"Theme": "light", "Chrome": "mac", "Locale": "zh-CN"}), encoding="utf-8")
     for width, height in dict.fromkeys((w, h) for _, w, h, _ in frames):
-        env = [f"GOOFFICE_DATA_DIR={data}", f"GOOFFICE_WINDOW_SIZE={width}x{height}", "GOOFFICE_PARITY_CAPTURE=1"]
+        env = [f"ONEPAGE_DATA_DIR={data}", f"ONEPAGE_WINDOW_SIZE={width}x{height}", "ONEPAGE_PARITY_CAPTURE=1"]
         session = mcp.call("tango_app_start", target=".", env=env, args=[str(ppt_file)])["structuredContent"]["session"]
         try:
             mcp.find(session, "tab", ppt_file.name)
@@ -260,7 +260,7 @@ def verify_png(path, width, height, allow_retina=False):
 
 def combine(reference, app, out, width, height):
     image = Image.new("RGB", (2*width, height+28), "#f0f1f4")
-    for x, label, path in ((0, "Prototype", reference), (width, "GoOffice", app)):
+    for x, label, path in ((0, "Prototype", reference), (width, "OnePage Office", app)):
         with Image.open(path) as shot:
             image.paste(shot, (x, 28))
         ImageDraw.Draw(image).text((x+12, 8), label, fill="#1d2129")

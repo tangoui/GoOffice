@@ -4,7 +4,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/sheet/internal/address"
+	"onepage-office/internal/core/sheet/internal/address"
 )
 
 type Axis uint8

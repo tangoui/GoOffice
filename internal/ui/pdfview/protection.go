@@ -4,9 +4,9 @@ import (
 	"context"
 	"os"
 
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ops"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ops"
 )
 
 // Password returns the credential used by this session, for local preview

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"sort"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func (p *paginator) placeParagraph(para *docx.Paragraph, path []int, tail []docx.Block) {

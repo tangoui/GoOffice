@@ -3,7 +3,7 @@ package slideview
 import (
 	"math"
 
-	"gooffice/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/dml"
 )
 
 type Point struct{ X, Y float64 }

@@ -9,13 +9,13 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/batch"
-	convert "gooffice/internal/core/convert/pdf"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/batch"
+	convert "onepage-office/internal/core/convert/pdf"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/widget"
 )
 
 type batchView struct {

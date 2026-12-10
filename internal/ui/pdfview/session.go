@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ops"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ops"
 )
 
 const maxUndo = 60
@@ -64,7 +64,7 @@ func Open(ctx context.Context, eng engine.Engine, path, password string) (*Sessi
 		return nil, err
 	}
 
-	dir, err := os.MkdirTemp("", "gooffice-pdf-")
+	dir, err := os.MkdirTemp("", "onepage-office-pdf-")
 	if err != nil {
 		return nil, err
 	}

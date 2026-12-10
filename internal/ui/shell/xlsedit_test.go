@@ -7,8 +7,8 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestFormulaErrorsDisplay(t *testing.T) {

@@ -5,10 +5,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/agile"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/agile"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 func TestOfficeProtectionThroughOpenAndSave(t *testing.T) {

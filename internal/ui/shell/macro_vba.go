@@ -3,8 +3,8 @@ package shell
 import (
 	"context"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/macro"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/macro"
 )
 
 type vbaStorage interface {

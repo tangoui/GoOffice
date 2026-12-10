@@ -3,11 +3,11 @@ package shell
 import (
 	"fmt"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/ooxml/smartart"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/smartart"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/widget"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"

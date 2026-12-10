@@ -6,7 +6,7 @@ import (
 	"math"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type Kind string

@@ -16,8 +16,8 @@ import (
 
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
-	"gooffice/internal/core/formatio"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/formatio"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func ReadHTML(data []byte, directory string) (*docx.Document, error) {

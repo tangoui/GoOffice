@@ -10,8 +10,8 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type SlicerTarget struct {

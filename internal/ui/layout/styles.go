@@ -1,7 +1,7 @@
 package layout
 
 import (
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 // EffectiveRunProps resolves the paragraph style and the character style.

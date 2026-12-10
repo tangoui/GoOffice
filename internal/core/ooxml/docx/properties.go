@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func flag(s string) bool { return s == "1" || s == "true" || s == "on" }

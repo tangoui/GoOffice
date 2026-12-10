@@ -3,8 +3,8 @@ package odf
 import (
 	"strings"
 
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 func readFormula(s string) string {

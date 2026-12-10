@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 type recognitionFunc func(context.Context, image.Image, string) ([]engine.TextOverlay, error)

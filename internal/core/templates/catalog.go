@@ -1,4 +1,4 @@
-// Package templates describes the original document templates bundled with GoOffice.
+// Package templates describes the original document templates bundled with OnePage Office.
 package templates
 
 import (
@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 //go:generate go run ./gen

@@ -7,10 +7,10 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage string) (bool, bool, string) {

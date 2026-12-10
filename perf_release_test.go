@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/perfmeasure"
+	"onepage-office/internal/perfmeasure"
 )
 
 var releaseFixtures = flag.String("perf-release-fixtures", "", "directory containing simple.pdf and models/eng.traineddata")
@@ -39,7 +39,7 @@ func TestPerfReleasePair(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	env := append(os.Environ(), "GOOFFICE_RELEASE_FIXTURES="+fixtures)
+	env := append(os.Environ(), "ONEPAGE_RELEASE_FIXTURES="+fixtures)
 	if runtime.GOOS == "linux" {
 		env = append(env, "GDK_BACKEND=x11", "WAYLAND_DISPLAY=", "TANGO_RENDERER=cpu")
 		if *releaseTCPDisplay == 0 {
@@ -72,7 +72,7 @@ func TestPerfReleasePair(t *testing.T) {
 				if scenario.feature == "" {
 					path = binary
 				}
-				result, start := measureNativeLaunch(t, path, "", append(armEnv, "GOOFFICE_RELEASE_FEATURE="+scenario.feature))
+				result, start := measureNativeLaunch(t, path, "", append(armEnv, "ONEPAGE_RELEASE_FEATURE="+scenario.feature))
 				caseName := fmt.Sprintf("%s/%d/%s", arm.label, round+1, scenario.name)
 				timing := func(label string, d time.Duration) {
 					rows = append(rows, perfmeasure.Row{Case: caseName, Metric: label,

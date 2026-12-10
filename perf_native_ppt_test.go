@@ -21,12 +21,12 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/uihost"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/store"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/perfmeasure"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/shell"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/perfmeasure"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/shell"
 )
 
 var nativePPTPath = flag.String("perf-native-ppt", "", "100-slide deck for the Windows GPU window benchmark")
@@ -41,7 +41,7 @@ type nativePPTResult struct {
 	ExtraFrames int
 }
 
-const pptMarker = "GOOFFICE_NATIVE_PPT "
+const pptMarker = "ONEPAGE_NATIVE_PPT "
 
 func TestPerfNativePPT(t *testing.T) {
 	if *nativePPTPath == "" || runtime.GOOS != "windows" {
@@ -65,8 +65,8 @@ func TestPerfNativePPT(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 2*time.Minute)
 	defer cancel()
 	cmd := exec.CommandContext(ctx, binary)
-	cmd.Env = append(os.Environ(), "GOOFFICE_NATIVE_PPT_PATH="+path,
-		"GOOFFICE_DATA_DIR="+t.TempDir(), "TANGO_LAUNCH_BACKGROUND=1",
+	cmd.Env = append(os.Environ(), "ONEPAGE_NATIVE_PPT_PATH="+path,
+		"ONEPAGE_DATA_DIR="+t.TempDir(), "TANGO_LAUNCH_BACKGROUND=1",
 		"TANGO_RENDERER=auto", "TANGO_FRAME_TRACE=1")
 	data, err := cmd.CombinedOutput()
 	t.Logf("%s", data)
@@ -102,7 +102,7 @@ func TestPerfNativePPT(t *testing.T) {
 }
 
 func runNativePPT() int {
-	st, warnings := store.Open(os.Getenv("GOOFFICE_DATA_DIR"))
+	st, warnings := store.Open(os.Getenv("ONEPAGE_DATA_DIR"))
 	if len(warnings) != 0 {
 		fmt.Fprintln(os.Stderr, warnings)
 		return 1
@@ -110,7 +110,7 @@ func runNativePPT() int {
 	ws, reg := workspace.New(), command.New()
 	s := shell.New(reg, ws, st)
 	shell.RegisterCommands(reg, s)
-	app := tango.New(tango.Options{Name: "GoOffice PPT benchmark", ID: "gooffice.perf.ppt"})
+	app := tango.New(tango.Options{Name: "GoOffice PPT benchmark", ID: "onepage-office.perf.ppt"})
 	result := nativePPTResult{}
 	var runErr error
 	var measured, pending bool
@@ -144,7 +144,7 @@ func runNativePPT() int {
 			return
 		}
 		s.BindRunner(r)
-		s.OpenPaths([]string{os.Getenv("GOOFFICE_NATIVE_PPT_PATH")})
+		s.OpenPaths([]string{os.Getenv("ONEPAGE_NATIVE_PPT_PATH")})
 		if ws.Active().Kind != kind.PPT {
 			runErr = fmt.Errorf("presentation did not open")
 			app.Quit()

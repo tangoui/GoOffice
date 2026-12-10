@@ -17,16 +17,16 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
-	"gooffice/internal/core/history"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/store"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/icons"
-	"gooffice/internal/ui/keys"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/history"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/icons"
+	"onepage-office/internal/ui/keys"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 type Shell struct {

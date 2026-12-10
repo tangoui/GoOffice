@@ -17,7 +17,7 @@ import (
 	"strings"
 	"sync"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 
 	"github.com/tetratelabs/wazero"
 	"github.com/tetratelabs/wazero/api"
@@ -73,7 +73,7 @@ func (t Tesseract) Recognize(ctx context.Context, im image.Image, language strin
 	if err = ctx.Err(); err != nil {
 		return nil, err
 	}
-	dir, err := os.MkdirTemp("", "gooffice-ocr-")
+	dir, err := os.MkdirTemp("", "onepage-office-ocr-")
 	if err != nil {
 		return nil, err
 	}

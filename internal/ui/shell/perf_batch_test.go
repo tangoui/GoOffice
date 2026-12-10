@@ -22,14 +22,14 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/store"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/perfmeasure"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/perfmeasure"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/slideview"
 )
 
 var (

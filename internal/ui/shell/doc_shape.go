@@ -4,8 +4,8 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/slidepaint"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/slidepaint"
 )
 
 var wordShapes = i18n.ByLocale(func() []struct{ name, geometry string } {

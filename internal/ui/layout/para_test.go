@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type fakeShaper struct{}

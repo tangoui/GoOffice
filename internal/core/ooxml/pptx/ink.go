@@ -8,8 +8,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 const inkNS = "http://www.w3.org/2003/InkML"
@@ -91,7 +91,7 @@ func validInkStroke(s InkStroke) bool {
 
 func encodeInk(strokes []InkStroke) ([]byte, error) {
 	root := xmlx.NewElement(nil, inkNS, "ink", "ink")
-	root.SetAttr("", "", "documentID", "GoOffice")
+	root.SetAttr("", "", "documentID", "OnePage Office")
 	format := xmlx.NewElement(&root, inkNS, "ink", "traceFormat")
 	for _, key := range []string{"X", "Y"} {
 		channel := xmlx.NewElement(&format, inkNS, "ink", "channel")
@@ -146,7 +146,7 @@ func (s *Slide) readInk() {
 			continue
 		}
 		root, err := xmlx.Parse(part.Data())
-		if err != nil || !root.Is(inkNS, "ink") || root.Get("", "documentID") != "GoOffice" {
+		if err != nil || !root.Is(inkNS, "ink") || root.Get("", "documentID") != "OnePage Office" {
 			continue
 		}
 		brushes := map[string]InkStroke{}

@@ -10,7 +10,7 @@ import (
 
 func Load() (Rules, error) {
 	const directory = "/Library/Managed Preferences"
-	const domain = "com.gooffice.desktop.plist"
+	const domain = "com.onepage.office.plist"
 	machine, err := readPlist(filepath.Join(directory, domain))
 	account, userErr := user.Current()
 	if userErr != nil {

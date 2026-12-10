@@ -10,7 +10,7 @@ import (
 
 	"github.com/xuri/efp"
 
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 const maxArrayCells = 1_000_000

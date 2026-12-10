@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 // EditText returns the text shown in the cell and formula editors.

@@ -1,4 +1,4 @@
-// Command fidelity runs the GoOffice corpus with a separate process per file.
+// Command fidelity runs the OnePage Office corpus with a separate process per file.
 package main
 
 import (
@@ -22,9 +22,9 @@ import (
 
 	"github.com/tetratelabs/wazero"
 
-	"gooffice/internal/core/fidelity"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/shell"
+	"onepage-office/internal/core/fidelity"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/shell"
 )
 
 type result struct {
@@ -79,7 +79,7 @@ func run(root, manifest, references, format string, timeout time.Duration, out i
 	if err != nil {
 		return err
 	}
-	cache, err := os.MkdirTemp("", "gooffice-fidelity-cache-")
+	cache, err := os.MkdirTemp("", "onepage-office-fidelity-cache-")
 	if err != nil {
 		return err
 	}

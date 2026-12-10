@@ -10,10 +10,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	convert "gooffice/internal/core/convert/pdf"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ops"
+	convert "onepage-office/internal/core/convert/pdf"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ops"
 )
 
 type Operation string
@@ -79,7 +79,7 @@ func Run(ctx context.Context, eng engine.Engine, req Request, progress func(Prog
 		result.Canceled = true
 		return result, nil
 	}
-	directory, err := os.MkdirTemp(req.OutputDir, "GoOffice-")
+	directory, err := os.MkdirTemp(req.OutputDir, "OnePage Office-")
 	if err != nil {
 		return result, err
 	}

@@ -42,7 +42,7 @@ func (b Bundle) Export(ctx context.Context, target string, width, height, fps in
 	if target == "" || width < 2 || height < 2 || width%2 != 0 || height%2 != 0 || fps < 1 || fps > 120 || len(pages) == 0 || render == nil {
 		return errors.New("没有可导出的幻灯片或视频尺寸无效")
 	}
-	dir, err := os.MkdirTemp("", "gooffice-video-")
+	dir, err := os.MkdirTemp("", "onepage-office-video-")
 	if err != nil {
 		return err
 	}
@@ -65,7 +65,7 @@ func (b Bundle) Export(ctx context.Context, target string, width, height, fps in
 	if err := os.WriteFile(catalogue, []byte(list.String()), 0600); err != nil {
 		return err
 	}
-	tmp, err := os.CreateTemp(filepath.Dir(target), ".gooffice-video-*.mp4")
+	tmp, err := os.CreateTemp(filepath.Dir(target), ".onepage-office-video-*.mp4")
 	if err != nil {
 		return err
 	}

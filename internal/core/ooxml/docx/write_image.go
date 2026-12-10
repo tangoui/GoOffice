@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (d *Document) writeImage(parent *xmlx.Node, image *Image) xmlx.Node {

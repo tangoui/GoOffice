@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/smartart"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/smartart"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // EditSmartArt returns a replacement inline that can participate in undo history.

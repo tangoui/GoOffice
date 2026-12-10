@@ -14,14 +14,14 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/templates"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/templates"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/widget"
 )
 
 type templateLibrary struct {
@@ -40,7 +40,7 @@ func (s *Shell) newFromTemplate(tpl templates.Template) error {
 	if err != nil {
 		return err
 	}
-	dir, err := os.MkdirTemp("", "gooffice-template-*")
+	dir, err := os.MkdirTemp("", "onepage-office-template-*")
 	if err != nil {
 		return err
 	}

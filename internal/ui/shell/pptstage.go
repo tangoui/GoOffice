@@ -16,14 +16,14 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/slideview"
-	"gooffice/internal/ui/theme"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/slideview"
+	"onepage-office/internal/ui/theme"
+	"onepage-office/internal/ui/widget"
 )
 
 type pptDrag struct {

@@ -10,7 +10,7 @@ archs=(amd64 arm64)
 if [[ -n ${3:-} ]]; then archs=("$3"); fi
 mkdir -p "$out"
 out=$(cd "$out" && pwd)
-media_root=${GOOFFICE_MEDIA_ROOT:-"$PWD/build/media-runtime"}
+media_root=${ONEPAGE_MEDIA_ROOT:-"$PWD/build/media-runtime"}
 stage=$(mktemp -d "$out/.media-package.XXXXXXXX")
 trap 'rm -rf "$stage"' EXIT
 
@@ -106,8 +106,8 @@ package_windows() {
 		done
 		printf '  RMDir "$INSTDIR\\licenses"\n'
 	} > "$nsis_stage/uninstall.nsh"
-	GOOFFICE_MEDIA_STAGE="$nsis_stage" "$tan" package -platform "windows/$arch" -o "$out"
-	if [[ ${GOOFFICE_PACKAGE_MSIX:-0} == 1 ]]; then
+	ONEPAGE_MEDIA_STAGE="$nsis_stage" "$tan" package -platform "windows/$arch" -o "$out"
+	if [[ ${ONEPAGE_PACKAGE_MSIX:-0} == 1 ]]; then
 		"$release/msix.sh" "$arch" "$out" "$media"
 	fi
 }
@@ -120,7 +120,7 @@ package_linux() {
 	if [[ ! -e "$stage/bin/appimagetool" ]]; then
 		ln -s "$release/media-appimage.sh" "$stage/bin/appimagetool"
 	fi
-	PATH="$stage/bin:$PATH" GOOFFICE_APPIMAGE_TOOL="$tool" GOOFFICE_MEDIA_STAGE="$media" \
+	PATH="$stage/bin:$PATH" ONEPAGE_APPIMAGE_TOOL="$tool" ONEPAGE_MEDIA_STAGE="$media" \
 		"$tan" package -platform "linux/$arch" -format deb,appimage -o "$out"
 	set -- "$out/"*-linux-"$arch".deb
 	[[ "$#" == 1 && -f "$1" ]]

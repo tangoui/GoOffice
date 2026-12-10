@@ -9,7 +9,7 @@ import (
 	"gonum.org/v1/gonum/mat"
 	"gonum.org/v1/gonum/optimize/convex/lp"
 
-	"gooffice/internal/core/i18n"
+	"onepage-office/internal/core/i18n"
 )
 
 type SolverRelation string

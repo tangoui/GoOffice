@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"path"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 const strictChartNS = "http://purl.oclc.org/ooxml/drawingml/chart"

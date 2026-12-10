@@ -58,7 +58,7 @@ func main() {
 
 	extras := map[string]string{
 		"xl/charts/chart1.xml":           `<chartSpace xmlns="http://schemas.openxmlformats.org/drawingml/2006/chart"><chart/></chartSpace>`,
-		"customXml/item1.xml":            `<test xmlns="urn:gooffice:fixture">keep this exact text.</test>`,
+		"customXml/item1.xml":            `<test xmlns="urn:onepage-office:fixture">keep this exact text.</test>`,
 		"xl/vbaProject.bin":              "fixture\x00macro\xff",
 		"xl/pivotTables/pivotTable1.xml": `<pivotTableDefinition xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" name="Fixture"/>`,
 	}

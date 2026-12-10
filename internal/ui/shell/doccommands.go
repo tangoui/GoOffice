@@ -13,13 +13,13 @@ import (
 	uilayout "github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/fontfallback"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/layout"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/fontfallback"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordFormatDialog struct {

@@ -4,7 +4,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func inlineSize(item docx.Inline) int {

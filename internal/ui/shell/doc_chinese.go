@@ -8,12 +8,12 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/chinesetype"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/chinesetype"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/widget"
 )
 
 type wordChineseState struct {

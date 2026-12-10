@@ -10,11 +10,11 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/diagram"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/workspace"
+	"onepage-office/internal/core/diagram"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/workspace"
 )
 
 func TestMindCanvasKeyboard(t *testing.T) {

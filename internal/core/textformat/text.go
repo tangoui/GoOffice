@@ -18,8 +18,8 @@ import (
 	"golang.org/x/text/encoding/simplifiedchinese"
 	"golang.org/x/text/encoding/traditionalchinese"
 	unicodeencoding "golang.org/x/text/encoding/unicode"
-	"gooffice/internal/core/formatio"
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/formatio"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type Format uint8

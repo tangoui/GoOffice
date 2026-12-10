@@ -7,19 +7,19 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/ribbon"
-	"gooffice/internal/ui/slidepaint"
 	"io/fs"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/ribbon"
+	"onepage-office/internal/ui/slidepaint"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/slideview"
 )
 
 func testPresentation(t *testing.T) *pptDocument {

@@ -16,7 +16,7 @@ import (
 
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/uihost"
-	"gooffice/internal/perfmeasure"
+	"onepage-office/internal/perfmeasure"
 )
 
 var nativeRuns = flag.Int("perf-native-runs", 0, "number of fresh GoOffice processes to launch")
@@ -29,17 +29,17 @@ type nativeResult struct {
 	Process   perfmeasure.Process
 }
 
-const nativeMarker = "GOOFFICE_NATIVE_PERF "
+const nativeMarker = "ONEPAGE_NATIVE_PERF "
 
 func TestMain(m *testing.M) {
-	if os.Getenv("GOOFFICE_STARTUP_SAMPLE") == "1" {
+	if os.Getenv("ONEPAGE_STARTUP_SAMPLE") == "1" {
 		runStartupSample()
 		os.Exit(0)
 	}
-	if os.Getenv("GOOFFICE_NATIVE_PPT_PATH") != "" {
+	if os.Getenv("ONEPAGE_NATIVE_PPT_PATH") != "" {
 		os.Exit(runNativePPT())
 	}
-	if os.Getenv("GOOFFICE_NATIVE_PERF_CHILD") == "1" {
+	if os.Getenv("ONEPAGE_NATIVE_PERF_CHILD") == "1" {
 		runPerfNativeChild()
 		os.Exit(1)
 	}
@@ -81,8 +81,8 @@ func TestPerfNative(t *testing.T) {
 			ctx, cancel := context.WithTimeout(t.Context(), 25*time.Second)
 			defer cancel()
 			cmd := exec.CommandContext(ctx, binary)
-			cmd.Env = append(env, "GOOFFICE_NATIVE_PERF_CHILD=1", "TANGO_LAUNCH_BACKGROUND=1",
-				"GOOFFICE_DATA_DIR="+t.TempDir(), "GOOFFICE_PARITY_CAPTURE=0")
+			cmd.Env = append(env, "ONEPAGE_NATIVE_PERF_CHILD=1", "TANGO_LAUNCH_BACKGROUND=1",
+				"ONEPAGE_DATA_DIR="+t.TempDir(), "ONEPAGE_PARITY_CAPTURE=0")
 			start := time.Now()
 			output, err := cmd.CombinedOutput()
 			if err != nil {

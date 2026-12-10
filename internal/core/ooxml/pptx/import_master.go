@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // ImportMaster makes a master and blank layout for a presentation format

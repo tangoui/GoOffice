@@ -1,4 +1,4 @@
-module gooffice
+module onepage-office
 
 go 1.27
 

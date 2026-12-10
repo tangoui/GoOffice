@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 type object struct {

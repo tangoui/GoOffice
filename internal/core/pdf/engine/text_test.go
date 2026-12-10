@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestTextSimple(t *testing.T) {

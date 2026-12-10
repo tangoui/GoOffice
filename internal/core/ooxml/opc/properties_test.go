@@ -4,10 +4,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/sheet"
 )
 
 type propertyDocument interface {

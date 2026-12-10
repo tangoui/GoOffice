@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/slideview"
 )
 
 func (v *pptDocument) fraction(x, y, w, h float64) dml.Xfrm {

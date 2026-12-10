@@ -26,7 +26,7 @@ func TestPerfFontFaces(t *testing.T) {
 	}
 	for _, family := range []string{"Microsoft YaHei", "Segoe UI", "Segoe UI Emoji", NewTangoTheme(false, nil).FontFamily} {
 		cmd := exec.CommandContext(t.Context(), binary, "-test.run=^TestPerfFontFaceChild$", "-test.v")
-		cmd.Env = append(os.Environ(), "GOOFFICE_PERF_FONT_FACE="+family)
+		cmd.Env = append(os.Environ(), "ONEPAGE_PERF_FONT_FACE="+family)
 		data, err := cmd.CombinedOutput()
 		t.Logf("%s\n%s", family, data)
 		if err != nil {
@@ -36,7 +36,7 @@ func TestPerfFontFaces(t *testing.T) {
 }
 
 func TestPerfFontFaceChild(t *testing.T) {
-	family := os.Getenv("GOOFFICE_PERF_FONT_FACE")
+	family := os.Getenv("ONEPAGE_PERF_FONT_FACE")
 	if family == "" {
 		t.Skip("font measurement child")
 	}

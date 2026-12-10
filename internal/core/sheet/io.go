@@ -14,8 +14,8 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/ooxml/agile"
-	"gooffice/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/ooxml/agile"
+	"onepage-office/internal/core/pdf/perftrace"
 )
 
 // Workbook owns the editable sheets and original spreadsheet package. Use it
@@ -162,7 +162,7 @@ func (w *Workbook) WriteCopyWithPassword(ctx context.Context, path, password str
 	if info, err := os.Stat(path); err == nil {
 		mode = info.Mode().Perm()
 	}
-	f, err := os.CreateTemp(filepath.Dir(path), ".gooffice-*")
+	f, err := os.CreateTemp(filepath.Dir(path), ".onepage-office-*")
 	if err != nil {
 		return err
 	}

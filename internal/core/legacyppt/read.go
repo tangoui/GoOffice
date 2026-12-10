@@ -10,11 +10,11 @@ import (
 	"strings"
 	"unicode/utf16"
 
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/legacycrypto"
-	"gooffice/internal/core/officeart"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/legacycrypto"
+	"onepage-office/internal/core/officeart"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 const (

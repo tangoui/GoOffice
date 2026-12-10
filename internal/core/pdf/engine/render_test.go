@@ -8,7 +8,7 @@ import (
 	"math"
 	"testing"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestRenderSize(t *testing.T) {

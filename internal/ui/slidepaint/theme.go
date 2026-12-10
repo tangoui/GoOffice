@@ -6,7 +6,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/dml"
 
 	"golang.org/x/image/colornames"
 )

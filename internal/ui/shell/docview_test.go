@@ -12,9 +12,9 @@ import (
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestOutlineView(t *testing.T) {

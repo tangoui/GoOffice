@@ -12,10 +12,10 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/widget"
 )
 
 var pdfExportFormats = i18n.ByLocale(func() []string {

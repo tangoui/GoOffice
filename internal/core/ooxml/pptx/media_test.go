@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/dml"
 )
 
 func TestMediaRoundTrip(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/ui/theme"
 )
 
 var toastMessage struct {

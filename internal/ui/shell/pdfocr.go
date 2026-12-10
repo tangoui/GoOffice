@@ -12,15 +12,15 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/appinfo"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ocr"
+	"onepage-office/internal/core/appinfo"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ocr"
 )
 
 func pdfOCRModels() (ocr.Models, error) {
-	dir := os.Getenv("GOOFFICE_DATA_DIR")
+	dir := os.Getenv("ONEPAGE_DATA_DIR")
 	if dir == "" {
 		var err error
 		dir, err = paths.Data(appinfo.ID)

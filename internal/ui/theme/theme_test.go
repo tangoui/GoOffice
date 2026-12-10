@@ -4,7 +4,7 @@ import (
 	"image/color"
 	"testing"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 func TestPaletteValues(t *testing.T) {

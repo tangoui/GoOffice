@@ -33,7 +33,7 @@ type Models struct {
 var modelDownload = make(chan struct{}, 1)
 
 func NewModels(dir string) Models {
-	url := strings.TrimRight(strings.TrimSpace(os.Getenv("GOOFFICE_OCR_MODELS_URL")), "/")
+	url := strings.TrimRight(strings.TrimSpace(os.Getenv("ONEPAGE_OCR_MODELS_URL")), "/")
 	if url == "" {
 		url = modelSource
 	}

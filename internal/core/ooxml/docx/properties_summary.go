@@ -1,6 +1,6 @@
 package docx
 
-import "gooffice/internal/core/ooxml/opc"
+import "onepage-office/internal/core/ooxml/opc"
 
 func (d *Document) Properties() (opc.Properties, error) { return d.pkg.Properties() }
 

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 func TestRehearsalTracksSlidesAndExcludesPauses(t *testing.T) {

@@ -10,10 +10,10 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/sheetview"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/sheetview"
 )
 
 func TestXLSFillPreviewOnPointerMove(t *testing.T) {
@@ -157,8 +157,8 @@ func TestSelectAllDeleteUndoBig(t *testing.T) {
 	// loaded machine (parallel builds) it fails spuriously and blocks
 	// scripts/check.sh, so it is only enforced when measuring on purpose.
 	d := time.Since(start)
-	if os.Getenv("GOOFFICE_PERF_ASSERT") == "1" && d >= 2*time.Second {
+	if os.Getenv("ONEPAGE_PERF_ASSERT") == "1" && d >= 2*time.Second {
 		t.Fatalf("select, delete and undo = %s, want < 2s", d)
 	}
-	t.Logf("select, delete and undo = %s (budget 2s, enforced with GOOFFICE_PERF_ASSERT=1)", d)
+	t.Logf("select, delete and undo = %s (budget 2s, enforced with ONEPAGE_PERF_ASSERT=1)", d)
 }

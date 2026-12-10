@@ -3,9 +3,9 @@ package shell
 import (
 	"slices"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/slideview"
 )
 
 type pptHistoryEntry struct {

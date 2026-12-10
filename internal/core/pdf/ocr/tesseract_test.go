@@ -15,9 +15,9 @@ import (
 )
 
 func TestWASMTesseract(t *testing.T) {
-	dir := os.Getenv("GOOFFICE_TEST_OCR_MODELS")
+	dir := os.Getenv("ONEPAGE_TEST_OCR_MODELS")
 	if dir == "" {
-		t.Skip("set GOOFFICE_TEST_OCR_MODELS to the verified local model directory")
+		t.Skip("set ONEPAGE_TEST_OCR_MODELS to the verified local model directory")
 	}
 	f, err := opentype.Parse(goregular.TTF)
 	if err != nil {

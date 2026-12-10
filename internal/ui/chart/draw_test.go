@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"gooffice/internal/core/chart"
+	"onepage-office/internal/core/chart"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
@@ -42,7 +42,7 @@ func TestChartKindsMatchGolden(t *testing.T) {
 		t.Fatal(err)
 	}
 	const golden = "testdata/charts.png"
-	if os.Getenv("GOOFFICE_M5D_UPDATE_GOLDEN") == "1" {
+	if os.Getenv("ONEPAGE_M5D_UPDATE_GOLDEN") == "1" {
 		if err := os.MkdirAll("testdata", 0755); err != nil {
 			t.Fatal(err)
 		}

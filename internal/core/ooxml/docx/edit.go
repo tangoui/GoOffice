@@ -4,7 +4,7 @@ import (
 	"slices"
 	"unicode/utf8"
 
-	"gooffice/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/opc"
 )
 
 // EditParagraph replaces the editable content of a bound paragraph.

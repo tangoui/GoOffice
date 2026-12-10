@@ -4,7 +4,7 @@ import (
 	"context"
 	"math"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func (d *Document) Text(ctx context.Context, i int) (engine.PageText, error) {

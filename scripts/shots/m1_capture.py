@@ -96,9 +96,9 @@ def act(mcp, session, kind, value, width, height):
 
 def document_shot(mcp, data, work, case, width, height, paths, actions):
     (data / 'settings.json').write_text(json.dumps({'Theme': 'dark' if case == 'dark-pdf' else 'light', 'Chrome': 'mac'}))
-    env = [f'GOOFFICE_DATA_DIR={data}', f'GOOFFICE_WINDOW_SIZE={width}x{height}', 'GOOFFICE_PARITY_CAPTURE=1']
+    env = [f'ONEPAGE_DATA_DIR={data}', f'ONEPAGE_WINDOW_SIZE={width}x{height}', 'ONEPAGE_PARITY_CAPTURE=1']
     if case == 'pdf-tools':
-        env.append('GOOFFICE_PARITY_TOOLS=1')
+        env.append('ONEPAGE_PARITY_TOOLS=1')
     session = mcp.call('tango_app_start', target='.', args=[str(p) for p in paths], env=env)['structuredContent']['session']
     try:
         query = dict(role='dialog', name='输入密码') if case == 'password' else dict(role='tab', name='PDF 工具' if case == 'pdf-tools' else paths[0].name)

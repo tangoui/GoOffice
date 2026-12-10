@@ -1,9 +1,9 @@
 package shell
 
 import (
-	"gooffice/internal/ui/icons"
-	"gooffice/internal/ui/ribbon"
 	"image/color"
+	"onepage-office/internal/ui/icons"
+	"onepage-office/internal/ui/ribbon"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -14,9 +14,9 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/widget"
 )
 
 type paletteItem struct {

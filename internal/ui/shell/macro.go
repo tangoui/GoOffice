@@ -7,14 +7,14 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/macro"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/plugin"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/macro"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/plugin"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/widget"
 )
 
 type macroEntry struct {

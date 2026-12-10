@@ -9,7 +9,7 @@ import (
 
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/fontfallback"
+	"onepage-office/internal/core/fontfallback"
 )
 
 type fontKey struct {

@@ -10,8 +10,8 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/keys"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/keys"
 )
 
 type hoverTip struct {

@@ -7,7 +7,7 @@ import (
 	"golang.org/x/image/font/gofont/goitalic"
 	"golang.org/x/image/font/gofont/goregular"
 
-	"gooffice/internal/core/fontfallback"
+	"onepage-office/internal/core/fontfallback"
 )
 
 func TestMissingFontNotItalic(t *testing.T) {

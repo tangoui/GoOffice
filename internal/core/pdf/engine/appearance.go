@@ -163,7 +163,7 @@ func (p *annotPage) stampImage(dict, resources types.Dict, data []byte) error {
 	if err != nil {
 		return err
 	}
-	dict["GoOfficeImage"] = *original
+	dict["OnePageImage"] = *original
 	return nil
 }
 

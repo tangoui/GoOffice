@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/chart"
+	"onepage-office/internal/core/chart"
 )
 
 func TestWorksheetChartRoundTrip(t *testing.T) {

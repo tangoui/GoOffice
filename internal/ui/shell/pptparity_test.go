@@ -13,14 +13,14 @@ import (
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/slideview"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/slideview"
 )
 
 func TestCapturePPTParity(t *testing.T) {
-	dir := os.Getenv("GOOFFICE_M4_CAPTURE_DIR")
+	dir := os.Getenv("ONEPAGE_M4_CAPTURE_DIR")
 	if dir == "" {
 		t.Skip("explicit offline evidence capture")
 	}
@@ -82,7 +82,7 @@ func TestCapturePPTParity(t *testing.T) {
 }
 
 func TestMeasurePPT(t *testing.T) {
-	if os.Getenv("GOOFFICE_M4_MEASURE") != "1" {
+	if os.Getenv("ONEPAGE_M4_MEASURE") != "1" {
 		t.Skip("explicit local performance measurement")
 	}
 	ctx := context.Background()

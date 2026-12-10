@@ -14,9 +14,9 @@ import (
 
 	"github.com/tetratelabs/wazero"
 
-	"gooffice/internal/core/pdf/cacheworker"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/perfmeasure"
+	"onepage-office/internal/core/pdf/cacheworker"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/perfmeasure"
 )
 
 var pdfRelaunch = flag.Bool("perf-pdf-relaunch", false, "measure cold and warm PDF launches in separate processes")
@@ -45,7 +45,7 @@ func TestPerfPDFRelaunch(t *testing.T) {
 			runDir := filepath.Join(output, mode+"-"+phase)
 			cmd := exec.CommandContext(t.Context(), exe, "-test.run=^TestPerfPDFRelaunchChild$", "-test.v",
 				"-perf-stress="+*perfStress, "-perf-output="+runDir)
-			cmd.Env = append(os.Environ(), "GOOFFICE_PERF_PDF_CACHE_DIR="+cacheDir, "GOOFFICE_PERF_PDF_WARM_MODE="+mode)
+			cmd.Env = append(os.Environ(), "ONEPAGE_PERF_PDF_CACHE_DIR="+cacheDir, "ONEPAGE_PERF_PDF_WARM_MODE="+mode)
 			data, err := cmd.CombinedOutput()
 			t.Logf("%s %s\n%s", mode, phase, data)
 			if err != nil {
@@ -56,7 +56,7 @@ func TestPerfPDFRelaunch(t *testing.T) {
 }
 
 func TestPerfPDFRelaunchChild(t *testing.T) {
-	cacheDir := os.Getenv("GOOFFICE_PERF_PDF_CACHE_DIR")
+	cacheDir := os.Getenv("ONEPAGE_PERF_PDF_CACHE_DIR")
 	if cacheDir == "" {
 		t.Skip("PDF relaunch child")
 	}
@@ -67,7 +67,7 @@ func TestPerfPDFRelaunchChild(t *testing.T) {
 		}
 		return cache, cacheDir
 	})
-	mode := os.Getenv("GOOFFICE_PERF_PDF_WARM_MODE")
+	mode := os.Getenv("ONEPAGE_PERF_PDF_WARM_MODE")
 	isWarm := pdfCacheWarm(cacheDir)
 	done := make(chan struct{})
 	var warmed perfmeasure.Process
@@ -123,7 +123,7 @@ func TestPerfPDFRelaunchChild(t *testing.T) {
 }
 
 func TestPerfPDFCacheWorker(t *testing.T) {
-	dir := os.Getenv("GOOFFICE_PERF_PDF_WORKER_DIR")
+	dir := os.Getenv("ONEPAGE_PERF_PDF_WORKER_DIR")
 	if dir == "" {
 		t.Skip("PDF cache worker")
 	}
@@ -149,6 +149,6 @@ func forkPerfPDFWorker(ctx context.Context, dir string) error {
 		return err
 	}
 	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestPerfPDFCacheWorker$")
-	cmd.Env = append(os.Environ(), "GOOFFICE_PERF_PDF_WORKER_DIR="+dir)
+	cmd.Env = append(os.Environ(), "ONEPAGE_PERF_PDF_WORKER_DIR="+dir)
 	return cmd.Run()
 }

@@ -13,9 +13,9 @@ import (
 	"github.com/xuri/excelize/v2"
 
 	"golang.org/x/text/encoding/charmap"
-	"gooffice/internal/core/cfb"
-	"gooffice/internal/core/legacycrypto"
-	"gooffice/internal/core/officeart"
+	"onepage-office/internal/core/cfb"
+	"onepage-office/internal/core/legacycrypto"
+	"onepage-office/internal/core/officeart"
 )
 
 var (

@@ -1,6 +1,6 @@
-# GoOffice M0 原型对照
+# OnePage Office M0 原型对照
 
-验收报告和 32 张对比图在工作区的 [reports/m0](../../../outputs/office-product/reports/m0/report.md)。每张图左侧是 Edge 无头模式渲染的原型，右侧是 Tango MCP 截取的 GoOffice 应用内容区。
+验收报告和 32 张对比图在工作区的 [reports/m0](../../../outputs/office-product/reports/m0/report.md)。每张图左侧是 Edge 无头模式渲染的原型，右侧是 Tango MCP 截取的 OnePage Office 应用内容区。
 
 ## 复验
 

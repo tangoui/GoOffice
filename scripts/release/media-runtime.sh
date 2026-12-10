@@ -36,7 +36,7 @@ source)
 	fetch_sources
 	archives=()
 	while read -r _ archive _; do archives+=("$archive"); done < "$release/media-sources.tsv"
-	tar -czf "$output/gooffice-media-source.tar.gz" \
+	tar -czf "$output/onepage-office-media-source.tar.gz" \
 		-C "$output" "${archives[@]}" -C "$release" media-sources.tsv media-runtime.sh media-notices.txt
 	exit
 	;;
@@ -78,7 +78,7 @@ done < "$release/media-sources.tsv"
 
 export PKG_CONFIG_PATH=
 export PKG_CONFIG_LIBDIR="$prefix/lib/pkgconfig"
-jobs=${GOOFFICE_MEDIA_JOBS:-4}
+jobs=${ONEPAGE_MEDIA_JOBS:-4}
 meson_host=()
 ffmpeg_host=()
 mpv_options=(-Dplain-gl=enabled)
@@ -264,7 +264,7 @@ esac
 
 mkdir "$bin/licenses"
 license="$bin/licenses"
-install -m 644 "$release/media-notices.txt" "$license/GoOffice-media.txt"
+install -m 644 "$release/media-notices.txt" "$license/OnePage Office-media.txt"
 install -m 644 "$work/src/ffmpeg-6.1.7/COPYING.LGPLv2.1" "$license/FFmpeg-LGPL-2.1.txt"
 install -m 644 "$work/src/mpv-0.36.0/Copyright" "$license/mpv-Copyright.txt"
 install -m 644 "$work/src/mpv-0.36.0/LICENSE.LGPL" "$license/mpv-LGPL.txt"

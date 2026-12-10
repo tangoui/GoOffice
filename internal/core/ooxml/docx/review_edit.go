@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (d *Document) NewRevision(kind RevisionKind) Revision {

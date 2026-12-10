@@ -9,8 +9,8 @@ import (
 	"image/draw"
 	"math"
 
-	"gooffice/internal/core/pdf/cache"
-	"gooffice/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/pdf/cache"
+	"onepage-office/internal/core/pdf/perftrace"
 
 	"github.com/klippa-app/go-pdfium/enums"
 	"github.com/klippa-app/go-pdfium/requests"

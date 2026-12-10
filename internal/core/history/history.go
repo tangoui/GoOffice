@@ -16,7 +16,7 @@ import (
 	"sync"
 	"time"
 
-	"gooffice/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/atomicfile"
 )
 
 const DefaultLimit = 500 * 1024 * 1024

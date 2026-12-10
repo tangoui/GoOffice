@@ -9,15 +9,15 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/macro"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/plugin"
-	"gooffice/internal/core/policy"
-	"gooffice/internal/core/store"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/command"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/macro"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/plugin"
+	"onepage-office/internal/core/policy"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
 )
 
 func TestPolicyLocksSettings(t *testing.T) {

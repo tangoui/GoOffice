@@ -8,10 +8,10 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/theme"
 )
 
 func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {

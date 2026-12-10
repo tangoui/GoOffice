@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"strings"
 
-	"gooffice/internal/core/officeart"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/officeart"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
 )
 
 type legacyShape struct {

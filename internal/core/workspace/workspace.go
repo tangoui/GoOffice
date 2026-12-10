@@ -8,8 +8,8 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
 )
 
 var ErrUnsupported = errors.New("暂不支持此格式")

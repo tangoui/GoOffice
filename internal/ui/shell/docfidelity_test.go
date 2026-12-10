@@ -12,11 +12,11 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	"golang.org/x/image/font/gofont/goregular"
 
-	"gooffice/internal/core/fontfallback"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/ui/documentfont"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/fontfallback"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/ui/documentfont"
+	"onepage-office/internal/ui/layout"
 )
 
 func wordFidelityFixture(t *testing.T, body, styles, references, header, footer string) string {

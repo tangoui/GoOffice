@@ -12,9 +12,9 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/widget"
 )
 
 func xlsCellText(v sheet.Value) string { return xlsDisplay(v, "@") }

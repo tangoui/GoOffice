@@ -13,10 +13,10 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"image/color"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/cache"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/perftrace"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/cache"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/perftrace"
 )
 
 const pdfMaxPixels = 6_000_000

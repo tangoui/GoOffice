@@ -14,13 +14,13 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/ops"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/ops"
 )
 
 func TestM1PDF500Performance(t *testing.T) {
-	if os.Getenv("GOOFFICE_PDF_PERF") != "1" {
-		t.Skip("set GOOFFICE_PDF_PERF=1 for the CPU rendering measurement")
+	if os.Getenv("ONEPAGE_PDF_PERF") != "1" {
+		t.Skip("set ONEPAGE_PDF_PERF=1 for the CPU rendering measurement")
 	}
 	ctx := t.Context()
 	dir := t.TempDir()
@@ -71,7 +71,7 @@ func TestM1PDF500Performance(t *testing.T) {
 	}
 	var imageWall, shadowWall, paintWall, totalBuild time.Duration
 	probe := paint.NewCPU()
-	profile := os.Getenv("GOOFFICE_PDF_PROFILE") == "1"
+	profile := os.Getenv("ONEPAGE_PDF_PROFILE") == "1"
 	for i := range 50 {
 		for range len(posted) {
 			(<-posted)()

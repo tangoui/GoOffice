@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func TestWordFlowRoundTrip(t *testing.T) {

@@ -17,10 +17,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/ui/layout"
 )
 
 func TestPresetPaths(t *testing.T) {
@@ -83,7 +83,7 @@ func TestThumbnailMatchesGolden(t *testing.T) {
 	for i, slide := range p.Slides {
 		path := filepath.Join("testdata", fmt.Sprintf("basic-%d.png", i+1))
 		got := Thumbnail(slide, p, 320, 180, Opt{Shaper: fixedShaper{}, DrawText: drawGoldenText})
-		if os.Getenv("GOOFFICE_M4_UPDATE_GOLDEN") == "1" {
+		if os.Getenv("ONEPAGE_M4_UPDATE_GOLDEN") == "1" {
 			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 				t.Fatal(err)
 			}

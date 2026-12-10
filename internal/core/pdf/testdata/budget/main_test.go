@@ -3,7 +3,7 @@ package main
 import (
 	"testing"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestFixtureMatchAcrossLines(t *testing.T) {

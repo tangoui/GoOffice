@@ -1,6 +1,6 @@
 package shell
 
-import "gooffice/internal/core/i18n"
+import "onepage-office/internal/core/i18n"
 
 var prototypeTips = i18n.ByLocale(func() map[string][2]string {
 	return map[string][2]string{

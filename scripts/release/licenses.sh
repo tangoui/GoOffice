@@ -15,7 +15,7 @@ fi
 
 for platform in darwin windows linux; do
 	for arch in arm64 amd64; do
-		GOOS="$platform" GOARCH="$arch" CGO_ENABLED=0 "$GO_LICENSES_BIN" report --ignore gooffice . >> "$work/licenses.csv"
+		GOOS="$platform" GOARCH="$arch" CGO_ENABLED=0 "$GO_LICENSES_BIN" report --ignore onepage-office . >> "$work/licenses.csv"
 	done
 done
 LC_ALL=C sort -u "$work/licenses.csv" > "$out"

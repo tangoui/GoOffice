@@ -3,7 +3,7 @@ package sheetview
 import (
 	"testing"
 
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/sheet"
 )
 
 func TestTypeReplacesF2Keeps(t *testing.T) {

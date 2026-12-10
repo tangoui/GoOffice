@@ -3,7 +3,7 @@ package theme
 import (
 	"image/color"
 
-	"gooffice/internal/core/kind"
+	"onepage-office/internal/core/kind"
 )
 
 type Palette struct {

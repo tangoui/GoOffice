@@ -7,9 +7,9 @@ import (
 	"strings"
 	"unicode"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/layout"
 )
 
 func (e *Editor) CurrentFont() docx.RunProps {

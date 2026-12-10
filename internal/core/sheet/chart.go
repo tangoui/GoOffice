@@ -10,8 +10,8 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/chart"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/chart"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type WorksheetChart struct {

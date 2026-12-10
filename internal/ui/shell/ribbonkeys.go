@@ -10,8 +10,8 @@ import (
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/paint"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/slidepaint"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/slidepaint"
 )
 
 // Ribbon key tips work like Office: Alt (or F6) labels the tabs, the tab's

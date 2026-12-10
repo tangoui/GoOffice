@@ -108,7 +108,7 @@ func Write(ctx context.Context, name string, write func(io.Writer) error) error 
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(filepath.Dir(name), ".gooffice-*")
+	f, err := os.CreateTemp(filepath.Dir(name), ".onepage-office-*")
 	if err != nil {
 		return err
 	}

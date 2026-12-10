@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 const vml = "urn:schemas-microsoft-com:vml"

@@ -6,7 +6,7 @@ import (
 
 	"github.com/xuri/excelize/v2"
 
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 // EditDefinedName creates, updates, or deletes a scoped name.

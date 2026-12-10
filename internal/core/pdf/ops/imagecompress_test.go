@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/pdf/ops"
+	"onepage-office/internal/core/pdf/ops"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"

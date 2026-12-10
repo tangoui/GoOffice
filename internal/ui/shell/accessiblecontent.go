@@ -7,8 +7,8 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/layout"
 
-	"gooffice/internal/core/ooxml/pptx"
-	wordlayout "gooffice/internal/ui/layout"
+	"onepage-office/internal/core/ooxml/pptx"
+	wordlayout "onepage-office/internal/ui/layout"
 )
 
 func drawAccessibleWordBoxes(c *ui.Context, boxes []wordlayout.Box, scale float32) {

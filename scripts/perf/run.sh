@@ -27,4 +27,4 @@ if [ "$native_runs" != 0 ]; then
 fi
 go test ./internal/ui/shell -run "$test_pattern" -count=1 -timeout=12m -v -args \
     "$fixture_flag=$corpus" -perf-output="$output" -perf-probe \
-    -perf-opens="${GOOFFICE_PERF_OPENS:-7}" -perf-pdf-relaunch="$relaunch"
+    -perf-opens="${ONEPAGE_PERF_OPENS:-7}" -perf-pdf-relaunch="$relaunch"

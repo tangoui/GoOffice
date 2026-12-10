@@ -7,7 +7,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/diagram"
+	"onepage-office/internal/core/diagram"
 )
 
 func PaintDiagram(l *paint.List, scene diagram.Scene, area geom.Rect, scale float32, selected, connecting int) {

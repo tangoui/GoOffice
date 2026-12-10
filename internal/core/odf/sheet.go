@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/sheet"
 )
 
 func OpenSheet(ctx context.Context, name string) (*sheet.Workbook, error) {

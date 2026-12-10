@@ -8,8 +8,8 @@ import (
 	"github.com/tangoui/tango/sys/share"
 	systemshell "github.com/tangoui/tango/sys/shell"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/widget"
 )
 
 var errShareRevealed = errors.New("shared by revealing the file")

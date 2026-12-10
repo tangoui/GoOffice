@@ -16,12 +16,12 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/core/pdf/ops"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ops"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/widget"
 )
 
 type pdfToolFile struct {
@@ -73,7 +73,7 @@ func runPDFTool(ctx context.Context, job pdfToolJob) (pdfToolResult, error) {
 		if len(job.files) < 2 {
 			return pdfToolResult{}, errors.New(i18n.T("pdf.toolpage.selectAtLeastTwoPdfFiles"))
 		}
-		dir, err := os.MkdirTemp("", "gooffice-merge-")
+		dir, err := os.MkdirTemp("", "onepage-office-merge-")
 		if err != nil {
 			return pdfToolResult{}, err
 		}

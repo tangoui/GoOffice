@@ -15,13 +15,13 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/convert/markdown"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/engine"
-	"gooffice/internal/ui/slidepaint"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/convert/markdown"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/ui/slidepaint"
+	"onepage-office/internal/ui/widget"
 )
 
 type aiView struct {

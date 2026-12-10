@@ -2,12 +2,12 @@ package shell
 
 import (
 	"github.com/tangoui/tango/ui/text"
-	"gooffice/internal/core/fontfallback"
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/documentfont"
+	"onepage-office/internal/core/fontfallback"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/documentfont"
 )
 
 func documentFontStatus(doc *workspace.Doc) string {

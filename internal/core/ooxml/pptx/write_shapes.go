@@ -4,8 +4,8 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (p *Presentation) node(parent *xmlx.Node, tag string) xmlx.Node {

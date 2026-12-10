@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func TestRelayoutParagraphTextReusesStablePageBreak(t *testing.T) {

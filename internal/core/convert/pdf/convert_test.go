@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/convert/pdf"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/convert/pdf"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/pdf/engine"
 
 	"github.com/xuri/excelize/v2"
 )

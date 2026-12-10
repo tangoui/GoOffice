@@ -10,10 +10,10 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 	"github.com/tangoui/tango/ui/input"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/ooxml/docx"
-	"gooffice/internal/core/store"
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/store"
+	"onepage-office/internal/ui/theme"
 )
 
 func TestFileMenuItems(t *testing.T) {

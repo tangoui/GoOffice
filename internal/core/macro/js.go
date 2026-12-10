@@ -9,7 +9,7 @@ import (
 
 	"github.com/dop251/goja"
 	"github.com/dop251/goja/parser"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/sheet"
 )
 
 const (

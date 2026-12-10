@@ -4,8 +4,8 @@ import (
 	"encoding/binary"
 	"math"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/sheet/formula"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/sheet/formula"
 )
 
 // RemoveDuplicates keeps the first row for each combination of columns and

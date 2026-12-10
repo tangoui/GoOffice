@@ -5,7 +5,7 @@ import (
 	"context"
 	"strings"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 type Properties struct {

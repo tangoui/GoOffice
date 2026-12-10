@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func TestStyleGalleryApplies(t *testing.T) {

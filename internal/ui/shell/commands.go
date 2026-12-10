@@ -4,10 +4,10 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/kind"
-	"gooffice/internal/ui/command"
-	"gooffice/internal/ui/ribbon"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/command"
+	"onepage-office/internal/ui/ribbon"
 )
 
 func RegisterCommands(reg *command.Registry, s *Shell) {

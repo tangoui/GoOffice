@@ -15,10 +15,10 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 	"github.com/tangoui/tango/ui/text"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/atomicfile"
-	"gooffice/internal/core/pdf/ops"
-	"gooffice/internal/ui/widget"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/atomicfile"
+	"onepage-office/internal/core/pdf/ops"
+	"onepage-office/internal/ui/widget"
 )
 
 const formPageWidth, formPageHeight = 595.28, 841.89

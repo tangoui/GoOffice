@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
 )
 
 func xlsFixture() string {

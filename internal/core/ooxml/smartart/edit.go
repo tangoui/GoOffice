@@ -8,9 +8,9 @@ import (
 	"slices"
 	"strings"
 
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/opc"
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/opc"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 func (d *Diagram) UpdateGraphic(graphic *xmlx.Node, relNS string) {
@@ -311,7 +311,7 @@ func (d *Diagram) updateDrawingLink(id string) {
 func newPartName(pkg *opc.Package, original, stem string) string {
 	folder := path.Dir(original)
 	for i := 1; ; i++ {
-		name := path.Join(folder, fmt.Sprintf("%s-gooffice%d.xml", stem, i))
+		name := path.Join(folder, fmt.Sprintf("%s-onepage-office%d.xml", stem, i))
 		if pkg.Part(name) == nil && name != original {
 			return name
 		}

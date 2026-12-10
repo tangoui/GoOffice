@@ -6,7 +6,7 @@ import (
 	"math"
 	"strconv"
 
-	"gooffice/internal/core/chart"
+	"onepage-office/internal/core/chart"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"

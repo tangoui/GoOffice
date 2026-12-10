@@ -11,9 +11,9 @@ import (
 	"github.com/tangoui/tango/ui/text"
 	uitheme "github.com/tangoui/tango/ui/theme"
 
-	"gooffice/internal/ui/icons"
-	"gooffice/internal/ui/keys"
-	"gooffice/internal/ui/theme"
+	"onepage-office/internal/ui/icons"
+	"onepage-office/internal/ui/keys"
+	"onepage-office/internal/ui/theme"
 )
 
 type MenuItem struct {

@@ -7,12 +7,12 @@ import (
 	"strconv"
 	"strings"
 
-	"gooffice/internal/core/fontfallback"
-	"gooffice/internal/core/ooxml/dml"
-	"gooffice/internal/core/ooxml/pptx"
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/ui/documentfont"
-	"gooffice/internal/ui/layout"
+	"onepage-office/internal/core/fontfallback"
+	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/pptx"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/ui/documentfont"
+	"onepage-office/internal/ui/layout"
 
 	"github.com/tangoui/tango/ui/text"
 )

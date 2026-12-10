@@ -4,7 +4,7 @@ import (
 	"maps"
 	"slices"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func emptyCell() docx.TableCell {

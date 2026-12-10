@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 type line struct {

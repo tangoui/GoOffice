@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"gooffice/internal/core/cfb"
+	"onepage-office/internal/core/cfb"
 )
 
 func TestSniffMislabeledDoc(t *testing.T) {

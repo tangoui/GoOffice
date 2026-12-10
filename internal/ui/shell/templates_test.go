@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"gooffice/internal/core/kind"
-	"gooffice/internal/core/templates"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/templates"
 )
 
 func TestTemplatesOpenAndSaveAs(t *testing.T) {

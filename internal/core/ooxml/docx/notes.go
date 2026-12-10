@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strconv"
 
-	"gooffice/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/ooxml/xmlx"
 )
 
 // SetNote assigns the body of a footnote or an endnote. Passing nil removes it.

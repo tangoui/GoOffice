@@ -7,8 +7,8 @@ import (
 	"slices"
 	"testing"
 
-	convert "gooffice/internal/core/convert/pdf"
-	"gooffice/internal/core/pdf/engine"
+	convert "onepage-office/internal/core/convert/pdf"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 func TestBatchConvertReportsFailures(t *testing.T) {

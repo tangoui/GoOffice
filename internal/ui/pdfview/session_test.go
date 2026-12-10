@@ -11,8 +11,8 @@ import (
 	"sync"
 	"testing"
 
-	"gooffice/internal/core/i18n"
-	"gooffice/internal/core/pdf/engine"
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
 )
 
 var testEngine = sync.OnceValues(func() (engine.Engine, error) { return engine.New(engine.Options{Instances: 1}) })

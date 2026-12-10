@@ -6,8 +6,8 @@ import (
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/ui"
 
-	"gooffice/internal/core/workspace"
-	"gooffice/internal/ui/shell"
+	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/shell"
 )
 
 func configureStartupCapture(_ *tango.Surface, _ *ui.Runner) {}

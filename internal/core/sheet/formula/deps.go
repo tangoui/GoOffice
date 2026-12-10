@@ -1,6 +1,6 @@
 package formula
 
-import "gooffice/internal/core/sheet/internal/address"
+import "onepage-office/internal/core/sheet/internal/address"
 
 // A Formula pairs a cell with its references after sheet names are resolved.
 type Formula struct {

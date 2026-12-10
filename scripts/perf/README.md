@@ -1,4 +1,4 @@
-# GoOffice performance baseline
+# OnePage Office performance baseline
 
 Run the same suite on both revisions with the same corpus and display setup.
 
@@ -6,7 +6,7 @@ Run the same suite on both revisions with the same corpus and display setup.
 sh scripts/perf/run.sh /path/to/corpus /path/to/results 7
 ```
 
-The optional final argument launches that many fresh background GoOffice processes and records the home window's first presentation submission, idle CPU and process memory. The macOS path uses the desktop session and records display feedback when Metal provides it. Windows uses a non-activating panel. Linux requires Xvfb and runs in a private X11 display. Set the argument to zero or omit it for an offscreen-only run.
+The optional final argument launches that many fresh background OnePage Office processes and records the home window's first presentation submission, idle CPU and process memory. The macOS path uses the desktop session and records display feedback when Metal provides it. Windows uses a non-activating panel. Linux requires Xvfb and runs in a private X11 display. Set the argument to zero or omit it for an offscreen-only run.
 
 The offscreen suite uses the normal shell and a 1400 × 900 Tango driver at 1× with a fixed light theme. It picks the lower median and largest file by byte size and filename for each of the four format subdirectories. The report records SHA-256, seven opens per case, 100 wheel frames, Ctrl+wheel zoom, tab and ribbon switching, and typing in the three editors. PPT wheel events target the thumbnails. The separate PDF zoom probe waits for an exact-resolution bitmap. Times end at CPU rendering or native presentation submission, as specified by each metric. Allocation counts include processing by background Go workers. Document memory uses a fresh shell in the same benchmark process.
 

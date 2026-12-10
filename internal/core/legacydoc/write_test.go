@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"gooffice/internal/core/ooxml/docx"
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 func textParagraph(text string) *docx.Paragraph {
@@ -102,9 +102,9 @@ func TestDocWriteMultipleFKPs(t *testing.T) {
 }
 
 func TestDocWriteLibreOffice(t *testing.T) {
-	soffice := os.Getenv("GOOFFICE_TEST_SOFFICE")
+	soffice := os.Getenv("ONEPAGE_TEST_SOFFICE")
 	if soffice == "" {
-		t.Skip("set GOOFFICE_TEST_SOFFICE to the LibreOffice executable")
+		t.Skip("set ONEPAGE_TEST_SOFFICE to the LibreOffice executable")
 	}
 	work := t.TempDir()
 	docPath := filepath.Join(work, "legacy.doc")

@@ -1,6 +1,6 @@
 package pptx
 
-import "gooffice/internal/core/ooxml/opc"
+import "onepage-office/internal/core/ooxml/opc"
 
 func (p *Presentation) Properties() (opc.Properties, error) { return p.pkg.Properties() }
 

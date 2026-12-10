@@ -6,8 +6,8 @@ import (
 	"image"
 	"math"
 
-	"gooffice/internal/core/ooxml/xmlx"
-	"gooffice/internal/core/sheet"
+	"onepage-office/internal/core/ooxml/xmlx"
+	"onepage-office/internal/core/sheet"
 )
 
 func (a *archive) importSheetPicture(book *sheet.Workbook, ws *sheet.Sheet, frame *xmlx.Node, anchor sheet.Ref, inCell bool) error {
