@@ -23,12 +23,18 @@ func TestPDFRemoveEncryptionDropdown(t *testing.T) {
 	if err := os.WriteFile(path, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	s.tryOpenPDF(path, "fixture-owner", false)
+	s.OpenPaths([]string{path})
+	d := driverFor(s)
+	if !s.pdf.passwordOpen {
+		t.Fatal("the encrypted file did not request a password")
+	}
+	s.pdf.password = "fixture-owner"
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("shell.protection.open"))
 	v := s.activePDF()
 	if v == nil || !v.Session.Security().Encrypted {
 		t.Fatal("failed to open the encrypted fixture")
 	}
-	d := driverFor(s)
 	click(t, d, a11y.RoleTab, "保护")
 	click(t, d, a11y.RoleButton, "加密")
 	assertPDFMenuOrder(t, d, "设置打开密码…", "---", "移除加密", "设置编辑和打印权限…")

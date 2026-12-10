@@ -26,6 +26,31 @@ func TestCapturePDFDropdowns(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	dump := inspectPDFDropdowns(t, dir)
+	if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(dump), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestPDFDropdownInventory(t *testing.T) {
+	want, err := os.ReadFile("testdata/pdf-dropdowns-zh-CN.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := inspectPDFDropdowns(t, "")
+	if got != string(want) {
+		gotLines, wantLines := strings.Split(got, "\n"), strings.Split(string(want), "\n")
+		for i := range min(len(gotLines), len(wantLines)) {
+			if gotLines[i] != wantLines[i] {
+				t.Fatalf("menu inventory line %d = %q, want %q", i+1, gotLines[i], wantLines[i])
+			}
+		}
+		t.Fatalf("menu inventory has %d lines, want %d", len(gotLines), len(wantLines))
+	}
+}
+
+func inspectPDFDropdowns(t *testing.T, dir string) string {
+	t.Helper()
 	s := openPDFParityFixture(t)
 	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1960, Height: 940, Accessibility: true})
 	d.Settle()
@@ -35,8 +60,8 @@ func TestCapturePDFDropdowns(t *testing.T) {
 		tabName := i18n.T(tab.Name)
 		click(t, d, a11y.RoleTab, tabName)
 		base := fmt.Sprintf("%02d-%s", i+1, tabName)
-		if err := d.SavePNG(filepath.Join(dir, base+".png")); err != nil {
-			t.Fatal(err)
+		if dir != "" {
+			savePDFDropdownPNG(t, d, filepath.Join(dir, base))
 		}
 		fmt.Fprintf(&dump, "## %s\n", tabName)
 		for _, item := range pdfDropdownButtons(tab.Items) {
@@ -52,7 +77,10 @@ func TestCapturePDFDropdowns(t *testing.T) {
 				t.Fatalf("%s › %s opened %d menu panels, want 1", tabName, name, len(roots))
 			}
 			fmt.Fprintf(&dump, "### %s▾\n", name)
-			path := filepath.Join(dir, fmt.Sprintf("%s-%02d", base, menus))
+			path := ""
+			if dir != "" {
+				path = filepath.Join(dir, fmt.Sprintf("%s-%02d", base, menus))
+			}
 			capturePDFMenu(t, d, roots[0].ID, "", path, &dump)
 			d.Key(input.KeyEscape, 0)
 			d.Settle()
@@ -62,9 +90,7 @@ func TestCapturePDFDropdowns(t *testing.T) {
 	if menus == 0 {
 		t.Fatal("PDF ribbon has no dropdowns")
 	}
-	if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(dump.String()), 0644); err != nil {
-		t.Fatal(err)
-	}
+	return dump.String()
 }
 
 func pdfDropdownButtons(items []ribbon.Item) []ribbon.Item {
@@ -78,7 +104,7 @@ func pdfDropdownButtons(items []ribbon.Item) []ribbon.Item {
 	return out
 }
 
-func openPDFSubmenu(t *testing.T, d *ui.Driver, label string) {
+func openPDFSubmenu(t *testing.T, d *ui.Driver, label string) a11y.NodeID {
 	t.Helper()
 	row, ok := d.A11yFind(a11y.RoleMenuItem, label)
 	if !ok {
@@ -88,12 +114,17 @@ func openPDFSubmenu(t *testing.T, d *ui.Driver, label string) {
 		t.Fatal(err)
 	}
 	d.Settle()
+	child := d.AccessibilityTree().Node(row.ID).Controls
+	if child == 0 {
+		t.Fatalf("submenu %q did not open", label)
+	}
+	return child
 }
 
 func capturePDFMenu(t *testing.T, d *ui.Driver, panel a11y.NodeID, indent, path string, dump *strings.Builder) {
 	t.Helper()
-	if err := d.SavePNG(path + ".png"); err != nil {
-		t.Fatal(err)
+	if path != "" {
+		savePDFDropdownPNG(t, d, path)
 	}
 	tree := d.AccessibilityTree()
 	for i, row := range pdfMenuRows(tree, panel) {
@@ -117,11 +148,22 @@ func capturePDFMenu(t *testing.T, d *ui.Driver, panel a11y.NodeID, indent, path 
 				if child == 0 {
 					t.Fatalf("submenu %q did not open", row.Name)
 				}
-				capturePDFMenu(t, d, child, indent+"  ", fmt.Sprintf("%s-%d", path, i+1), dump)
+				childPath := ""
+				if path != "" {
+					childPath = fmt.Sprintf("%s-%d", path, i+1)
+				}
+				capturePDFMenu(t, d, child, indent+"  ", childPath, dump)
 				d.Key(input.KeyLeft, 0)
 				d.Settle()
 			}
 		}
+	}
+}
+
+func savePDFDropdownPNG(t *testing.T, d *ui.Driver, path string) {
+	t.Helper()
+	if err := d.SavePNG(path + ".png"); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -182,13 +224,9 @@ func TestPDFCommentsDropdowns(t *testing.T) {
 	click(t, d, a11y.RoleTab, "批注")
 	click(t, d, a11y.RoleButton, "添加批注")
 	assertPDFMenuOrder(t, d, "高亮", "区域高亮", "画笔", "打字机", "文本框", "形状", "便签", "下划线", "删除线")
-	openPDFSubmenu(t, d, "区域高亮")
-	submenu, _ := d.A11yFind(a11y.RoleMenu, "区域高亮")
-	if submenu == nil {
-		t.Fatal("area highlight color menu did not open")
-	}
+	submenu := openPDFSubmenu(t, d, "区域高亮")
 	var labels []string
-	for _, row := range pdfMenuRows(d.AccessibilityTree(), submenu.ID) {
+	for _, row := range pdfMenuRows(d.AccessibilityTree(), submenu) {
 		labels = append(labels, row.Name)
 	}
 	for _, name := range []string{"其他颜色", "吸管"} {
