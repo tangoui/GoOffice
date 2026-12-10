@@ -22,6 +22,7 @@ import (
 
 type wordViewFlags struct {
 	editMarks, eyeProtection, tableGuides, noteSeparator, twoPages, fullScreen bool
+	taskPane, taskPaneReview                                                   bool
 }
 
 func (v *wordDocument) parityFlag(id string) *bool {
@@ -38,6 +39,8 @@ func (v *wordDocument) parityFlag(id string) *bool {
 		return &v.wordViewFlags.twoPages
 	case "d:fullscreen":
 		return &v.wordViewFlags.fullScreen
+	case "d:task-pane":
+		return &v.wordViewFlags.taskPane
 	}
 	return nil
 }
@@ -68,6 +71,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:eye-protection", "doc.parity.eyeProtection", false},
 		{"d:two-pages", "ribbon.toolbar.twoPages", false},
 		{"d:fullscreen", "doc.parity.fullScreen", false},
+		{"d:task-pane", "doc.parity.taskPane", false},
 		{"d:macro-security", "doc.parity.macroSecurity", false},
 		{"d:addins", "doc.parity.addins", false},
 	} {

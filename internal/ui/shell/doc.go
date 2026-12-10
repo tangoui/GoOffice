@@ -191,6 +191,9 @@ func (v *wordDocument) pages() []layout.Page {
 func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDocument) {
 	p := s.palette()
 	left, right, _ := s.paperGeometry(c.Size().W, tab.Kind)
+	if view.editor != nil && view.wordViewFlags.taskPane {
+		right = min(264, c.Size().W*.34)
+	}
 	height := c.Size().H - theme.TabBarHeight - theme.MenuBarHeight - theme.StatusBarHeight
 	if !s.collapsed {
 		height -= theme.RibbonHeight
@@ -228,7 +231,11 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Bg(p.Desk)
 		if right > 0 {
 			ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
-			s.drawWordComments(c, view, right)
+			if view.wordViewFlags.taskPane && view.editor != nil {
+				s.drawWordTaskPane(c, view, right)
+			} else {
+				s.drawWordComments(c, view, right)
+			}
 		}
 	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
 	if view.editor != nil {

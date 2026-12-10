@@ -168,6 +168,7 @@ var doc = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.comment"), "comment", "flag:docCmt", Item{Pressed: "flag:docCmt"}),
 			),
 			B(i18n.T("doc.parity.tableGridlines"), "grid", "d:table-guides", Item{Pressed: "d:table-guides"}),
+			B(i18n.T("doc.parity.taskPane"), "side", "d:task-pane", Item{Pressed: "d:task-pane"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.zoom"), "find", "zoomto:100"),
 			B("100%", "page1", "zoomto:100"),

@@ -2395,6 +2395,13 @@
           "p": "d:table-guides"
         },
         {
+          "k": "b",
+          "l": "任务窗格",
+          "i": "side",
+          "a": "d:task-pane",
+          "p": "d:task-pane"
+        },
+        {
           "k": "sep"
         },
         {
