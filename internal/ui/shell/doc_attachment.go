@@ -34,6 +34,9 @@ func (s *Shell) drawWordAttachments(c *ui.Context, v *wordDocument) {
 					ui.Key(c, idx, func() {
 						ui.Row(c, func() {
 							ui.Text(c, entry.Name).Ellipsis().Layout(uilayout.Grow(1), uilayout.MinW(0))
+							if isWordMedia(entry.Name) && ui.Button(c, i18n.T("doc.parity.playMedia")).Text().Disabled(s.docSave.mediaOpen == nil).Clicked() {
+								s.playWordMedia(v, entry)
+							}
 							if ui.Button(c, i18n.T("word.save.saveAs")).Text().Disabled(s.docSave.attachmentSave == nil).Clicked() {
 								s.extractWordAttachment(v, entry)
 							}

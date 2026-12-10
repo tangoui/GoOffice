@@ -2040,6 +2040,21 @@
         },
         {
           "k": "b",
+          "l": "音频",
+          "i": "speaker",
+          "a": "d:media-audio"
+        },
+        {
+          "k": "b",
+          "l": "视频",
+          "i": "video",
+          "a": "d:media-video"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
           "l": "智能图形",
           "i": "layout",
           "a": "d:smart-art"

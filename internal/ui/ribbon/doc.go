@@ -93,6 +93,9 @@ var doc = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.comment"), "comment", "d:comment"),
 			Sep(),
+			B(i18n.T("ribbon.toolbar.audio"), "speaker", "d:media-audio"),
+			B(i18n.T("ribbon.toolbar.video"), "video", "d:media-video"),
+			Sep(),
 			B(i18n.T("doc.parity.smartArt"), "layout", "d:smart-art"),
 		}},
 		{Name: "ribbon.tab.page", Items: []Item{

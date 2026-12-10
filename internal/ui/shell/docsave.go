@@ -24,6 +24,9 @@ type wordSaveState struct {
 	importPick               func() (string, error)
 	attachmentPick           func() (string, error)
 	objectPick               func() (string, error)
+	mediaPick                func(bool) (string, error)
+	mediaOpen                func(string) error
+	mediaTemp                string
 	attachmentSave           func(string) (string, error)
 	conflict                 *workspace.Doc
 	conflictOpen, closeAfter bool
@@ -32,6 +35,7 @@ type wordSaveState struct {
 
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.bindWordMailMerge(app, surface)
+	s.bindWordMedia(app, surface)
 	s.docSave.attachmentPick = func() (string, error) {
 		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("doc.parity.addAttachment")})
 		if err == nil && len(files) > 0 {

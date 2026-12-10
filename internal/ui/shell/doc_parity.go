@@ -56,6 +56,8 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:bookmark", "doc.parity.bookmark", false},
 		{"d:icon", "doc.parity.icons", true},
 		{"d:attachment", "doc.parity.attachment", false},
+		{"d:media-audio", "ribbon.toolbar.audio", true},
+		{"d:media-video", "ribbon.toolbar.video", true},
 		{"d:office-object", "doc.parity.object", true},
 		{"d:word-art", "doc.parity.wordArt", true},
 		{"d:drop-cap", "doc.parity.dropCap", true},
@@ -127,6 +129,8 @@ func (s *Shell) runWordParity(id string) {
 		v.insert.iconGallery = true
 	case "d:attachment":
 		v.attachmentOpen = true
+	case "d:media-audio", "d:media-video":
+		s.insertWordMedia(v, id == "d:media-video")
 	case "d:office-object":
 		s.insertWordFile(v, s.docSave.objectPick, e.Document.AddOfficeObject, "doc.parity.objectReadError")
 	case "d:word-art":

@@ -16,6 +16,9 @@ func TestWordProcessDiagramRibbon(t *testing.T) {
 	s := newTestShell(t, kind.DOC)
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
+	if _, visible := d.A11yFind(a11y.RoleButton, i18n.T("doc.parity.smartArt")); !visible {
+		click(t, d, a11y.RoleButton, i18n.T("ribbonview.moreCommands"))
+	}
 	click(t, d, a11y.RoleButton, i18n.T("doc.parity.smartArt"))
 	for i, step := range []string{"Plan", "Build", "Review"} {
 		click(t, d, a11y.RoleTextbox, fmt.Sprintf(i18n.T("doc.parity.processStep"), i+1))
