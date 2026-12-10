@@ -252,6 +252,8 @@ func (d *Document) writeInline(parent *xmlx.Node, inline Inline, deleted bool) x
 		return v.Node
 	case *Attachment:
 		return d.writeAttachment(parent, v)
+	case *WordArt:
+		return d.writeWordArt(parent, v)
 	case *Equation:
 		return v.Node
 	case *Ins:

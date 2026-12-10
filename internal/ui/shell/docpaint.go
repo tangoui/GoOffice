@@ -64,7 +64,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 			list.Pop()
 		})
 	})
-	if v.editor == nil || v.smartArt.editor.open || v.bookmark.open || v.cover.open || v.insert.iconGallery || v.indexEntry.open || v.attachmentOpen {
+	if v.editor == nil || v.smartArt.editor.open || v.bookmark.open || v.cover.open || v.insert.iconGallery || v.indexEntry.open || v.attachmentOpen || v.wordArt.open {
 		return
 	}
 	box.Interact(input.CursorText)
@@ -210,6 +210,8 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 			run := b.Runs[span.Run]
 			if run.Attachment != nil {
 				p.attachmentBadge(run, span, frame.X, top, line)
+			} else if run.WordArt != nil {
+				p.paintWordArt(run, span, frame.X, top, line)
 			} else if run.Equation != nil {
 				p.drawEquation(run.Equation, frame.X+float32(span.X)*p.scale, top+float32(line.Ascent)*p.scale)
 			} else if run.Object == nil {

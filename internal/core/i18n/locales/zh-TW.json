@@ -1,4 +1,7 @@
 {
+  "doc.parity.wordArt": "文字藝術師",
+  "doc.parity.wordArtOrange": "橙色",
+  "doc.parity.wordArtShadow": "陰影",
   "doc.parity.object": "物件",
   "doc.parity.officeObjectFiles": "Office 文件",
   "doc.parity.objectReadError": "無法內嵌 Office 文件",

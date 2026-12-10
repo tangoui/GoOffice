@@ -1,4 +1,7 @@
 {
+  "doc.parity.wordArt": "WordArt",
+  "doc.parity.wordArtOrange": "Orange",
+  "doc.parity.wordArtShadow": "Shadow",
   "doc.parity.object": "Object",
   "doc.parity.officeObjectFiles": "Office documents",
   "doc.parity.objectReadError": "Unable to embed the Office document",

@@ -1,4 +1,7 @@
 {
+  "doc.parity.wordArt": "워드아트",
+  "doc.parity.wordArtOrange": "주황",
+  "doc.parity.wordArtShadow": "그림자",
   "doc.parity.object": "개체",
   "doc.parity.officeObjectFiles": "Office 문서",
   "doc.parity.objectReadError": "Office 문서를 포함할 수 없습니다",

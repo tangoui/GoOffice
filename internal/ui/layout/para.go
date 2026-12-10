@@ -50,6 +50,7 @@ type Run struct {
 	Object                           *InlineObject
 	Equation                         *MathBox
 	Attachment                       *docx.Attachment
+	WordArt                          *docx.WordArt
 }
 
 type InlineObject struct {

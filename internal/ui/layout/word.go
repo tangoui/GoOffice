@@ -202,6 +202,12 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				continue
 			}
 			switch v := value.(type) {
+			case *docx.WordArt:
+				addText("\ufffc", base)
+				run := &word.Runs[len(word.Runs)-1]
+				w := max(24, float64(v.WidthEMU)/12700)
+				h := max(24, float64(v.HeightEMU)/12700)
+				run.WordArt, run.Object = v, &InlineObject{Width: min(w, width), Height: h}
 			case *docx.Attachment:
 				addText("\ufffc", base)
 				run := &word.Runs[len(word.Runs)-1]

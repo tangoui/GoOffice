@@ -237,7 +237,7 @@ func (l *DocLayout) scan() {
 				offset += utf8.RuneCountInString(v.VisibleText())
 			case *docx.Equation:
 				offset += utf8.RuneCountInString(v.Text)
-			case *docx.TextBox, *docx.Image, *docx.Attachment:
+			case *docx.TextBox, *docx.Image, *docx.Attachment, *docx.WordArt:
 				offset++
 			case *docx.FootnoteRef:
 				offset++

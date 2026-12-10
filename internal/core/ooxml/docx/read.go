@@ -338,6 +338,9 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 		case only.Is(ns, "ruby"):
 			return d.readRuby(n, only, part)
 		case only.Is(ns, "pict"), only.Is(ns, "drawing"):
+			if art := d.readWordArt(only, state); art != nil {
+				return art
+			}
 			if box := d.readTextBox(only, state); box != nil {
 				return box
 			}

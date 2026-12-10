@@ -57,6 +57,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:icon", "doc.parity.icons", true},
 		{"d:attachment", "doc.parity.attachment", false},
 		{"d:office-object", "doc.parity.object", true},
+		{"d:word-art", "doc.parity.wordArt", true},
 		{"d:date", "ribbon.toolbar.date", true},
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
@@ -126,6 +127,11 @@ func (s *Shell) runWordParity(id string) {
 		v.attachmentOpen = true
 	case "d:office-object":
 		s.insertWordFile(v, s.docSave.objectPick, e.Document.AddOfficeObject, "doc.parity.objectReadError")
+	case "d:word-art":
+		v.wordArt = wordArtDialog{open: true, color: "2B6CF0", prior: e.CurrentWordArt()}
+		if art := v.wordArt.prior; art != nil {
+			v.wordArt.value, v.wordArt.color, v.wordArt.shadow = art.Text, art.Color, art.Shadow
+		}
 	case "d:date":
 		e.Paste(time.Now().Format(i18n.T("format.date")))
 		s.wordChanged(v)

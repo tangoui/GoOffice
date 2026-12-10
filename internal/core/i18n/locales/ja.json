@@ -1,4 +1,7 @@
 {
+  "doc.parity.wordArt": "ワードアート",
+  "doc.parity.wordArtOrange": "オレンジ",
+  "doc.parity.wordArtShadow": "影",
   "doc.parity.object": "オブジェクト",
   "doc.parity.officeObjectFiles": "Office 文書",
   "doc.parity.objectReadError": "Office 文書を埋め込めません",
