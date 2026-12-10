@@ -1,4 +1,8 @@
 {
+  "doc.parity.attachment": "첨부 파일",
+  "doc.parity.addAttachment": "첨부 파일 추가",
+  "doc.parity.attachmentReadError": "첨부 파일을 읽거나 삽입할 수 없습니다. 최대 64 MB입니다.",
+  "doc.parity.attachmentWriteError": "첨부 파일을 저장할 수 없습니다",
   "doc.parity.markIndex": "색인 항목 표시",
   "doc.parity.insertIndex": "색인 삽입",
   "doc.parity.updateIndex": "색인 업데이트",

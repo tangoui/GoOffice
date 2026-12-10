@@ -1,4 +1,8 @@
 {
+  "doc.parity.attachment": "附件",
+  "doc.parity.addAttachment": "添加附件",
+  "doc.parity.attachmentReadError": "无法读取或嵌入附件，文件上限为 64 MB。",
+  "doc.parity.attachmentWriteError": "无法保存附件",
   "doc.parity.markIndex": "标记索引项",
   "doc.parity.insertIndex": "插入索引",
   "doc.parity.updateIndex": "更新索引",

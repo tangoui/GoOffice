@@ -55,6 +55,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:cover-page", "doc.parity.coverPage", true},
 		{"d:bookmark", "doc.parity.bookmark", false},
 		{"d:icon", "doc.parity.icons", true},
+		{"d:attachment", "doc.parity.attachment", false},
 		{"d:date", "ribbon.toolbar.date", true},
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
@@ -120,6 +121,8 @@ func (s *Shell) runWordParity(id string) {
 		v.bookmark = wordBookmarkDialog{open: true}
 	case "d:icon":
 		v.insert.iconGallery = true
+	case "d:attachment":
+		v.attachmentOpen = true
 	case "d:date":
 		e.Paste(time.Now().Format(i18n.T("format.date")))
 		s.wordChanged(v)

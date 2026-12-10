@@ -330,6 +330,11 @@ func (d *Document) readRun(n *xmlx.Node, part *partState) Inline {
 	}
 	if count == 1 {
 		switch {
+		case only.Is(ns, "object"):
+			if attachment := d.readAttachment(only, state); attachment != nil {
+				return attachment
+			}
+			return &RawInline{Node: *n}
 		case only.Is(ns, "ruby"):
 			return d.readRuby(n, only, part)
 		case only.Is(ns, "pict"), only.Is(ns, "drawing"):

@@ -202,6 +202,10 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				continue
 			}
 			switch v := value.(type) {
+			case *docx.Attachment:
+				addText("\ufffc", base)
+				run := &word.Runs[len(word.Runs)-1]
+				run.Attachment, run.Object = v, &InlineObject{Width: min(136, width), Height: 18}
 			case *docx.Run:
 				for at, kind := range v.BreakTypes {
 					m.breaks = append(m.breaks, pageBreak{offset + at, kind})

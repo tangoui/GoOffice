@@ -1,4 +1,8 @@
 {
+  "doc.parity.attachment": "Attachments",
+  "doc.parity.addAttachment": "Add Attachment",
+  "doc.parity.attachmentReadError": "Unable to read or embed the attachment. The limit is 64 MB.",
+  "doc.parity.attachmentWriteError": "Unable to save the attachment",
   "doc.parity.markIndex": "Mark Index Entry",
   "doc.parity.insertIndex": "Insert Index",
   "doc.parity.updateIndex": "Update Index",

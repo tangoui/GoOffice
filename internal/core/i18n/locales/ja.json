@@ -1,4 +1,8 @@
 {
+  "doc.parity.attachment": "添付ファイル",
+  "doc.parity.addAttachment": "添付ファイルを追加",
+  "doc.parity.attachmentReadError": "添付ファイルを読み込めません。上限は 64 MB です。",
+  "doc.parity.attachmentWriteError": "添付ファイルを保存できません",
   "doc.parity.markIndex": "索引項目の登録",
   "doc.parity.insertIndex": "索引の挿入",
   "doc.parity.updateIndex": "索引の更新",

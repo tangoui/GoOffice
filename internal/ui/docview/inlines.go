@@ -19,7 +19,7 @@ func inlineSize(item docx.Inline) int {
 		return inlinesSize(v.Inlines)
 	case *docx.Field:
 		return inlinesSize(v.Inlines)
-	case *docx.Image, *docx.TextBox, *docx.FootnoteRef:
+	case *docx.Image, *docx.TextBox, *docx.FootnoteRef, *docx.Attachment:
 		return 1
 	default:
 		return 0

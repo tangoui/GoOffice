@@ -49,6 +49,7 @@ type Run struct {
 	CommentIDs                       []int
 	Object                           *InlineObject
 	Equation                         *MathBox
+	Attachment                       *docx.Attachment
 }
 
 type InlineObject struct {
