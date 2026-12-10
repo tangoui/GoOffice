@@ -1,10 +1,14 @@
 package shell
 
 import (
+	"net/url"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 
+	systemshell "github.com/tangoui/tango/sys/shell"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/layout"
@@ -145,6 +149,16 @@ func (s *Shell) followPPTShowLink(v *pptDocument, show *pptShowState, bounds geo
 	address, target := slide.ShapeLink(shape)
 	if target != nil {
 		return state.Jump(slices.Index(state.Slides, target))
+	}
+	if file, err := url.Parse(address); err == nil && file.Scheme == "file" && file.Host == "" && show.media.app != nil {
+		path := file.Path
+		if runtime.GOOS == "windows" && len(path) > 2 && path[2] == ':' {
+			path = path[1:]
+		}
+		if err := systemshell.OpenPath(show.media.app, filepath.FromSlash(path)); err != nil {
+			widget.Toast(err.Error())
+		}
+		return true
 	}
 	if address == "" || s.pdf.openURL == nil {
 		return false

@@ -21,6 +21,7 @@ import (
 )
 
 type pptReviewState struct {
+	commentOpen                               bool
 	proofLanguage, commentScope               string
 	showLanguage, advancedMarkup              bool
 	speech                                    pptSpeechState

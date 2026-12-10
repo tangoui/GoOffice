@@ -93,7 +93,7 @@ func (s *Shell) drawPPTReviewDropdownDialogs(c *ui.Context, tab *workspace.Doc, 
 			}}, &d.showLanguage)
 	}
 	if d.commentScope != "" {
-		open := true
+		d.commentOpen = true
 		slides, key := []*pptx.Slide{v.current()}, "deleteSlide"
 		if d.commentScope == "deck" {
 			slides, key = v.p.Slides, "deleteDeck"
@@ -112,8 +112,8 @@ func (s *Shell) drawPPTReviewDropdownDialogs(c *ui.Context, tab *workspace.Doc, 
 					v.changed(tab)
 				}
 				return true
-			}}, &open)
-		if !open {
+			}}, &d.commentOpen)
+		if !d.commentOpen {
 			d.commentScope = ""
 		}
 	}

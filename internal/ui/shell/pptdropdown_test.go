@@ -24,6 +24,9 @@ import (
 // TestPPTDropdownInventory opens each ribbon control with the headless Driver.
 // Set ONEPAGE_PPT_DROPDOWN_CAPTURE_DIR to export the inventory and screenshots.
 func TestPPTDropdownInventory(t *testing.T) {
+	previous := i18n.Locale()
+	i18n.SetLocale("zh-CN")
+	t.Cleanup(func() { i18n.SetLocale(previous) })
 	dir := os.Getenv("ONEPAGE_PPT_DROPDOWN_CAPTURE_DIR")
 	if dir != "" {
 		if err := os.MkdirAll(dir, 0755); err != nil {
@@ -60,6 +63,7 @@ func TestPPTDropdownInventory(t *testing.T) {
 					}
 				}
 			} else {
+				t.Errorf("%s / %s did not open a dropdown", tabName, name)
 				fmt.Fprintln(&inventory, "  (未打开下拉)")
 			}
 			savePPTDropdownScreenshot(t, d, dir, fmt.Sprintf("%s-%02d.png", tabName, i+1))
@@ -108,6 +112,23 @@ func TestPPTDropdownInventory(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(inventory.String()), 0644); err != nil {
 			t.Fatal(err)
 		}
+	}
+	golden, err := os.ReadFile("testdata/ppt-dropdowns.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	actual := strings.Split(inventory.String(), "\n")
+	for i, want := range strings.Split(string(golden), "\n") {
+		if i >= len(actual) || actual[i] != want {
+			got := "<end of inventory>"
+			if i < len(actual) {
+				got = actual[i]
+			}
+			t.Fatalf("PPT dropdown inventory line %d = %q, want %q", i+1, got, want)
+		}
+	}
+	if string(golden) != inventory.String() {
+		t.Fatal("PPT dropdown inventory has unexpected trailing rows")
 	}
 }
 

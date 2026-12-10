@@ -22,6 +22,7 @@ func TestPPTRibbonEquation(t *testing.T) {
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
 	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.equation"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.insert.newEquation"))
 	click(t, d, a11y.RoleTextbox, i18n.T("word.equation.linearInput"))
 	d.Type(`x = \frac{1}{2}`)
 	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))

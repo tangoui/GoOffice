@@ -28,7 +28,7 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 		i18n.T("ribbon.toolbar.textAlignment"), i18n.T("ribbon.toolbar.textDirection"), i18n.T("ribbon.toolbar.wordartStyles"), i18n.T("ribbon.toolbar.table"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.headerFooter"):
 		return true, ""
 	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.autoAdvance"),
-		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"), i18n.T("slides.dropdown.show.speakerNotes"), i18n.T("slides.dropdown.review.speech"), i18n.T("slides.dropdown.home.selection"), i18n.T("slides.dropdown.home.settings"):
+		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"), i18n.T("slides.dropdown.show.speakerNotes"), i18n.T("slides.dropdown.review.speech"), i18n.T("slides.dropdown.home.selection"), i18n.T("slides.dropdown.home.settings"), i18n.T("slides.dropdown.insert.moreObjects"):
 		return true, ""
 	}
 	return enabled, stage
@@ -75,6 +75,10 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 		return false
 	}
 	if items := s.pptDesignDropdown(c, r, v, title); len(items) != 0 {
+		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+		return true
+	}
+	if items := s.pptInsertDropdown(c, v, title); len(items) != 0 {
 		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 		return true
 	}
@@ -241,7 +245,9 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return v.insertText(value, false)
 			}))
 		}
-		items = append(items, act(i18n.T("ribbon.toolbar.date"), "calendar", "date", ""))
+		items = append(items, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("slides.dropdown.insert.moreSymbols"), Run: func() { v.insertExtras.mode = "symbols" }},
+			act(i18n.T("ribbon.toolbar.date"), "calendar", "date", ""))
 	case i18n.T("ribbon.toolbar.textAlignment"):
 		for _, op := range []struct{ name, anchor string }{{i18n.T("slides.menus.alignTop"), "t"}, {i18n.T("slides.menus.alignMiddle2"), "ctr"}, {i18n.T("slides.menus.alignBottom"), "b"}} {
 			items = append(items, run(op.name, "", func() bool { return v.format("anchor", op.anchor) }))

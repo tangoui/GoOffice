@@ -159,6 +159,7 @@ func (v *pptDocument) pptSlidesFromOutline(tab *workspace.Doc, outline string) b
 			restore()
 			return false
 		}
+		var hasTitle, hasBody bool
 		if template != nil {
 			for _, shape := range template.Shapes {
 				ref, ok := shape.(*pptx.SpShape)
@@ -168,20 +169,27 @@ func (v *pptDocument) pptSlidesFromOutline(tab *workspace.Doc, outline string) b
 				var lines []string
 				switch ref.Placeholder.Type {
 				case "title", "ctrTitle":
-					lines = []string{block.title}
-				case "body", "obj":
-					lines = block.body
+					if !hasTitle {
+						lines, hasTitle = []string{block.title}, true
+					}
+				case "", "body", "obj":
+					if !hasBody {
+						lines, hasBody = block.body, true
+					}
 				}
-				ph := *ref.Placeholder
-				slide.AddShape(&pptx.SpShape{Name: ref.Name, Placeholder: &ph, Text: pptOutlineText(lines)})
+				if len(lines) > 0 {
+					ph := *ref.Placeholder
+					slide.AddShape(&pptx.SpShape{Name: ref.Name, Placeholder: &ph, Text: pptOutlineText(lines)})
+				}
 			}
-		} else {
-			title := &pptx.SpShape{Name: block.title, Xfrm: dml.Xfrm{OffX: v.p.SlideWEMU / 10, OffY: v.p.SlideHEMU / 12, ExtCX: v.p.SlideWEMU * 8 / 10, ExtCY: v.p.SlideHEMU / 7},
-				Text: pptOutlineText([]string{block.title})}
-			body := &pptx.SpShape{Xfrm: dml.Xfrm{OffX: v.p.SlideWEMU / 10, OffY: v.p.SlideHEMU / 4, ExtCX: v.p.SlideWEMU * 8 / 10, ExtCY: v.p.SlideHEMU / 2},
-				Text: pptOutlineText(block.body)}
-			slide.AddShape(title)
-			slide.AddShape(body)
+		}
+		if !hasTitle {
+			slide.AddShape(&pptx.SpShape{Name: block.title, Geom: "rect", Xfrm: v.fraction(.1, .08, .8, .14),
+				Text: pptOutlineText([]string{block.title})})
+		}
+		if !hasBody && len(block.body) > 0 {
+			slide.AddShape(&pptx.SpShape{Name: i18n.T("ribbon.toolbar.textBox"), Geom: "rect", Xfrm: v.fraction(.1, .25, .8, .55),
+				Text: pptOutlineText(block.body)})
 		}
 		v.goTo(at, false)
 	}
@@ -225,7 +233,7 @@ func (s *Shell) drawPPTReuseSlides(c *ui.Context, tab *workspace.Doc, v *pptDocu
 	if deck == nil {
 		return
 	}
-	open := true
+	d.open = true
 	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("slides.dropdown.home.reuse"), Width: 485,
 		Body: func(c *ui.Context, _ int) {
 			ui.Scroll(c, func() {
@@ -250,8 +258,8 @@ func (s *Shell) drawPPTReuseSlides(c *ui.Context, tab *workspace.Doc, v *pptDocu
 				return false
 			}
 			return true
-		}}, &open)
-	if !open {
+		}}, &d.open)
+	if !d.open {
 		d.mode, d.reuseDeck, d.reuseSelected = "", nil, nil
 	}
 }

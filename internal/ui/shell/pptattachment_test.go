@@ -42,7 +42,11 @@ func TestPPTRibbonAttachment(t *testing.T) {
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
 	click(t, d, a11y.RoleButton, i18n.T("slides.parity.insertObject"))
+	if _, visible := d.A11yFind(a11y.RoleButton, i18n.T("slides.parity.attachment")); !visible {
+		click(t, d, a11y.RoleButton, i18n.T("ribbonview.moreCommands"))
+	}
 	click(t, d, a11y.RoleButton, i18n.T("slides.parity.attachment"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.insert.fileObject"))
 	frame, ok := v.view().Shape(v.view().Selected[0]).(*pptx.GraphicFrame)
 	if !ok || frame.Attachment == nil || frame.Attachment.Name != name || !tab.Dirty {
 		t.Fatal("the attachment was not inserted")

@@ -3,6 +3,7 @@ package pptx
 import (
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -68,7 +69,7 @@ func (s *Slide) ShapeLink(shape *SpShape) (external string, target *Slide) {
 		if rel.ID != shape.ClickRelID {
 			continue
 		}
-		if rel.External && validPresentationURL(rel.Target) {
+		if rel.External && (validPresentationURL(rel.Target) || localFileURL(rel.Target)) {
 			return rel.Target, nil
 		}
 		if !rel.External && shape.ClickAction == slideJumpAction {
@@ -174,4 +175,21 @@ func (p *Presentation) refreshSlideNumbers() {
 			}
 		})
 	}
+}
+
+// SetShapeFileLink writes a hyperlink to the selected absolute local file.
+func (s *Slide) SetShapeFileLink(shape *SpShape, filename string) error {
+	if !filepath.IsAbs(filename) {
+		return fmt.Errorf("local hyperlink requires an absolute path")
+	}
+	location := filepath.ToSlash(filename)
+	if !strings.HasPrefix(location, "/") {
+		location = "/" + location
+	}
+	return s.setShapeLink(shape, (&url.URL{Scheme: "file", Path: location}).String(), true)
+}
+
+func localFileURL(raw string) bool {
+	value, err := url.Parse(raw)
+	return err == nil && value.Scheme == "file" && value.Host == "" && strings.HasPrefix(value.Path, "/")
 }

@@ -24,6 +24,7 @@ import (
 )
 
 type pptDocument struct {
+	insertExtras      pptInsertExtras
 	poster            bool
 	fontsReplaced     bool
 	undo, redo        []pptHistoryEntry
@@ -285,6 +286,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	defer s.drawPPTWPSDialog(c, tab, v)
 	defer s.drawPPTReviewDropdownDialogs(c, tab, v)
 	defer s.drawPPTHomeDialogs(c, tab, v)
+	defer s.drawPPTInsertExtras(c, tab, v)
 	defer s.drawPPTPrint(c, v)
 	defer s.drawPPTInkReview(c, tab, v)
 	defer s.drawPPTScreenCapture(c, tab, v)

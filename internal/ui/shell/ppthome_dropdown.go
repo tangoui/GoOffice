@@ -17,6 +17,8 @@ import (
 )
 
 type pptHomeState struct {
+	open bool
+
 	reuseDeck                        *pptx.Presentation
 	reuseSelected                    []bool
 	mode, align, from, to, pasteMode string
@@ -140,7 +142,7 @@ func (s *Shell) drawPPTHomeDialogs(c *ui.Context, tab *workspace.Doc, v *pptDocu
 	if d.mode == "" {
 		return
 	}
-	open := true
+	d.open = true
 	spec := widget.DialogSpec{Title: i18n.T("slides.dropdown.home." + d.mode), Width: 430}
 	column := func(body func()) func(*ui.Context, int) {
 		return func(c *ui.Context, _ int) { ui.Column(c, body, layout.Pad(16), layout.Gap(7)) }
@@ -224,8 +226,8 @@ func (s *Shell) drawPPTHomeDialogs(c *ui.Context, tab *workspace.Doc, v *pptDocu
 	default:
 		return
 	}
-	widget.Dialog(c, &spec, &open)
-	if !open {
+	widget.Dialog(c, &spec, &d.open)
+	if !d.open {
 		d.mode = ""
 	}
 }

@@ -3683,13 +3683,15 @@
           "k": "b",
           "l": "音频",
           "i": "speaker",
-          "a": "p:ins:audio"
+          "a": "p:ins:audio",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "视频",
           "i": "video",
-          "a": "p:ins:video"
+          "a": "p:ins:video",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3716,7 +3718,8 @@
           "k": "b",
           "l": "公式",
           "i": "eq",
-          "a": "p:wps:equation"
+          "a": "p:wps:equation",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3727,7 +3730,8 @@
         {
           "k": "b",
           "l": "页眉页脚",
-          "i": "header"
+          "i": "header",
+          "dd": 1
         },
         {
           "k": "i",
@@ -3751,7 +3755,8 @@
               "k": "i",
               "l": "超链接",
               "i": "link",
-              "a": "p:wps:link"
+              "a": "p:wps:link",
+              "dd": 1
             }
           ]
         },
@@ -3762,7 +3767,14 @@
           "k": "b",
           "l": "附件",
           "i": "open",
-          "a": "p:wps:attachment"
+          "a": "p:wps:attachment",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "其他对象",
+          "i": "box",
+          "dd": 1
         }
       ],
       "设计": [
