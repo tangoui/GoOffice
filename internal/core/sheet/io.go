@@ -21,12 +21,13 @@ import (
 // Workbook owns the editable sheets and original spreadsheet package. Use it
 // and its sheets serially. Recalc may run while the model is read.
 type Workbook struct {
-	file    *excelize.File
-	sheets  []*Sheet
-	styles  map[int]Style
-	active  int
-	history history
-	calc    calculation
+	structureLocked bool
+	file            *excelize.File
+	sheets          []*Sheet
+	styles          map[int]Style
+	active          int
+	history         history
+	calc            calculation
 }
 
 // NewWorkbook returns a blank workbook with one worksheet.

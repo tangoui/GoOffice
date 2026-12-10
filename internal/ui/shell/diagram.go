@@ -285,12 +285,9 @@ func (s *Shell) diagramNewItems() []widget.MenuItem {
 
 func (s *Shell) diagramFileMenu(items []widget.MenuItem, v *diagramDocument) {
 	for index, action := range map[int]string{4: "save", 5: "saveas", 9: "print"} {
-		items[index].Stage = ""
 		items[index].Run = func() { _ = s.reg.Run(action) }
 	}
-	items[8].Stage = ""
 	items[8].Run = func() { v.print = true }
-	items[6].Stage = ""
 	items[6].Sub = func() []widget.MenuItem {
 		return []widget.MenuItem{
 			{Label: i18n.T("shell.filemenu.exportAsPdf"), Run: s.exportOfficePDF},

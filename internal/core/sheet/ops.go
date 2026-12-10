@@ -532,6 +532,9 @@ func (w *Workbook) sheetLayout(name string, fn func(string) error) (Op, error) {
 type AddSheet struct{ Name string }
 
 func (op AddSheet) Apply(w *Workbook) (Op, error) {
+	if w.structureLocked {
+		return nil, ErrWorkbookStructureLocked
+	}
 	if w.Sheet(op.Name) != nil {
 		return nil, fmt.Errorf("worksheet %q already exists", op.Name)
 	}
@@ -544,6 +547,9 @@ func (op AddSheet) Apply(w *Workbook) (Op, error) {
 type DeleteSheet struct{ Name string }
 
 func (op DeleteSheet) Apply(w *Workbook) (Op, error) {
+	if w.structureLocked {
+		return nil, ErrWorkbookStructureLocked
+	}
 	s, err := w.requireSheet(op.Name)
 	if err != nil {
 		return nil, err
@@ -564,6 +570,9 @@ func (op DeleteSheet) Apply(w *Workbook) (Op, error) {
 type RenameSheet struct{ From, To string }
 
 func (op RenameSheet) Apply(w *Workbook) (Op, error) {
+	if w.structureLocked {
+		return nil, ErrWorkbookStructureLocked
+	}
 	s, err := w.requireSheet(op.From)
 	if err != nil {
 		return nil, err
@@ -590,6 +599,9 @@ type MoveSheet struct {
 }
 
 func (op MoveSheet) Apply(w *Workbook) (Op, error) {
+	if w.structureLocked {
+		return nil, ErrWorkbookStructureLocked
+	}
 	s, err := w.requireSheet(op.Name)
 	if err != nil {
 		return nil, err

@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"strings"
 
+	convert "onepage-office/internal/core/convert/pdf"
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/ooxml/pptx"
 	"onepage-office/internal/core/pdf/atomicfile"
@@ -15,6 +17,52 @@ import (
 	"onepage-office/internal/ui/layout"
 	"onepage-office/internal/ui/widget"
 )
+
+func (s *Shell) exportOfficeImages(doc *workspace.Doc) {
+	if s.pdf.output == nil {
+		return
+	}
+	folder, err := s.pdf.output(i18n.T("shell.filemenu.exportAsImages"), "", true)
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	base := strings.TrimSuffix(doc.Title, filepath.Ext(doc.Title))
+	dir, err := os.MkdirTemp(folder, base+"-")
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	if err := s.writeOfficeImages(context.Background(), doc, filepath.Join(dir, base+".png")); err != nil {
+		_ = os.Remove(dir)
+		s.pdfDialogError(err)
+		return
+	}
+	widget.Toast(dir)
+}
+
+func (s *Shell) writeOfficeImages(ctx context.Context, doc *workspace.Doc, path string) error {
+	dir, err := os.MkdirTemp("", "onepage-office-images-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(dir)
+	pdf := filepath.Join(dir, "pages.pdf")
+	if _, err := s.writeOfficePDFDocument(ctx, doc, pdf); err != nil {
+		return err
+	}
+	eng, err := sharedPDFEngine()
+	if err != nil {
+		return err
+	}
+	source, err := eng.Open(ctx, pdf, "")
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	_, err = convert.Convert(ctx, source, path, convert.Options{Kind: convert.Images, ImageFormat: "png"})
+	return err
+}
 
 func (s *Shell) exportOfficePDF() {
 	if s.pdf.output == nil {

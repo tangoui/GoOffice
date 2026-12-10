@@ -5,6 +5,8 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
+
+	"onepage-office/internal/core/i18n"
 )
 
 func (w *Workbook) TabColor(name string) string {
@@ -30,6 +32,9 @@ type SetSheetVisible struct {
 }
 
 func (op SetSheetVisible) Apply(w *Workbook) (Op, error) {
+	if w.structureLocked {
+		return nil, ErrWorkbookStructureLocked
+	}
 	s, err := w.requireSheet(op.Name)
 	if err != nil {
 		return nil, err
@@ -75,6 +80,9 @@ func (op ProtectSheet) Apply(w *Workbook) (Op, error) {
 }
 
 func (op DuplicateSheet) Apply(w *Workbook) (Op, error) {
+	if w.structureLocked {
+		return nil, ErrWorkbookStructureLocked
+	}
 	src, err := w.requireSheet(op.From)
 	if err != nil {
 		return nil, err
@@ -98,6 +106,27 @@ func (op DuplicateSheet) Apply(w *Workbook) (Op, error) {
 type SetTabColor struct {
 	Sheet string
 	RGB   string
+}
+
+var ErrWorkbookStructureLocked = i18n.Error("sheet.workbook.structureLocked")
+
+func (w *Workbook) StructureLocked() bool { return w.structureLocked }
+
+type ProtectWorkbook struct {
+	Password string
+	Enable   bool
+}
+
+func (op ProtectWorkbook) Apply(w *Workbook) (Op, error) {
+	if op.Enable == w.structureLocked {
+		return nil, nil
+	}
+	return w.reshape(Change{Structural: true}, [2]string{}, func() error {
+		if op.Enable {
+			return w.file.ProtectWorkbook(&excelize.WorkbookProtectionOptions{LockStructure: true, Password: op.Password})
+		}
+		return w.file.UnprotectWorkbook(op.Password)
+	})
 }
 
 func (op SetTabColor) Apply(w *Workbook) (Op, error) {

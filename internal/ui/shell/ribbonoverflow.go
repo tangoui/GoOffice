@@ -12,14 +12,23 @@ import (
 	"slices"
 )
 
+const ribbonIconsOnlyKey ui.ID = 0x6a42d38f91b10a7a
+
+func ribbonIconsOnly(c *ui.Context) *bool {
+	return ui.State(c, ribbonIconsOnlyKey, func() bool { return false })
+}
+
 func ribbonLabelWidth(c *ui.Context, value string) float32 {
-	return text.Measure(value, c.TextStyle(12, text.Regular), c.TextOpts(text.Options{NoWrap: true})).W
+	return text.Measure(value, c.TextStyle(interfaceTextSize(c, 12), text.Regular), c.TextOpts(text.Options{NoWrap: true})).W
 }
 
 func ribbonBigWidth(c *ui.Context, it ribbon.Item) (width, padding float32) {
 	padding = 14
 	if it.Dropdown {
 		padding += 10
+	}
+	if it.Icon != "" && *ribbonIconsOnly(c) {
+		return 42, 42
 	}
 	return min(132, max(theme.RibbonBigWidth, ribbonLabelWidth(c, it.Label)+padding)), padding
 }
@@ -30,6 +39,9 @@ func ribbonSmallWidth(c *ui.Context, it ribbon.Item) (width, labelCap float32) {
 	if it.Dropdown {
 		labelCap -= 13
 		chrome += 13
+	}
+	if it.Icon != "" && *ribbonIconsOnly(c) {
+		return chrome, 0
 	}
 	return chrome + min(labelCap, ribbonLabelWidth(c, it.Label)), labelCap
 }

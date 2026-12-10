@@ -32,7 +32,7 @@ type pdfGesture struct {
 }
 
 func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBox, box *ui.Box) {
-	if v.Reading || v.inlineText != nil {
+	if v.Reading || v.inlineText != nil || v.pdfParityDialogOpen() {
 		return
 	}
 	tool := pdfTool(v)
@@ -43,7 +43,7 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 		cursor = input.CursorGrab
 	case "note", "img":
 		cursor = input.CursorCopy
-	case "hl", "ul", "st", "text":
+	case "hl", "ul", "st", "text", "typewriter", "addText":
 		cursor = input.CursorText
 	case "select":
 		cursor = input.CursorText
@@ -150,6 +150,9 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
+	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) {
+		return
+	}
 	if g.tool == "crop" {
 		w, h := v.Sizes[g.page][0], v.Sizes[g.page][1]
 		crop := pdfRect(g.start, g.end)
@@ -166,7 +169,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 	}
 	item := pdfAnnotation{g.page, a}
 	switch g.tool {
-	case "text", "link":
+	case "text", "typewriter", "link":
 		s.editPDFAnnot(v, item, a.Type)
 	case "img":
 		if s.pdf.pickImage == nil {
@@ -444,6 +447,10 @@ func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 
 func (s *Shell) pdfAnnotMenu(v *pdfDocument, a pdfAnnotation) []widget.MenuItem {
 	var items []widget.MenuItem
+	done := i18n.T("pdf.annot.markAsDone")
+	if a.Resolved {
+		done = i18n.T("pdf.annot.reopen")
+	}
 	if a.Type == "text" {
 		items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.editText"), Icon: "text", Run: func() { s.editPDFAnnot(v, a, "text") }})
 	}
@@ -456,7 +463,10 @@ func (s *Shell) pdfAnnotMenu(v *pdfDocument, a pdfAnnotation) []widget.MenuItem 
 			a.Annot = transformPDFAnnot(a.Annot, engine.Point{X: 12, Y: 12}, false)
 			s.addPDFAnnot(v, a)
 		}},
-		widget.MenuItem{Label: i18n.T("pdf.annot.markAsDone"), Icon: "check", Stage: "M5"}, widget.MenuItem{Separator: true},
+		widget.MenuItem{Label: done, Icon: "check", Run: func() {
+			a.Resolved = !a.Resolved
+			s.updatePDFAnnot(v, a)
+		}}, widget.MenuItem{Separator: true},
 		widget.MenuItem{Label: i18n.T("ribbon.toolbar.delete"), Icon: "trash", Shortcut: "⌫", Run: func() { s.deletePDFAnnot(v, a.ID) }},
 	)
 }

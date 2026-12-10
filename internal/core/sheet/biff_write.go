@@ -18,6 +18,15 @@ var ErrBIFFExport = errors.New("无法完整保存为 .xls，请另存为 .xlsx"
 // SaveBIFF8 exports workbooks whose contents fit the binary writer. Unsupported
 // features fail before replacing the destination.
 func (w *Workbook) SaveBIFF8(ctx context.Context, path string) error {
+	if err := w.WriteBIFF8Copy(ctx, path); err != nil {
+		return err
+	}
+	w.MarkSaved()
+	return nil
+}
+
+// WriteBIFF8Copy writes a snapshot without advancing the saved revision.
+func (w *Workbook) WriteBIFF8Copy(ctx context.Context, path string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -62,7 +71,6 @@ func (w *Workbook) SaveBIFF8(ctx context.Context, path string) error {
 	if err := os.Rename(file.Name(), path); err != nil {
 		return err
 	}
-	w.history.saved = w.history.revision
 	return nil
 }
 

@@ -34,11 +34,24 @@ type Settings struct {
 	Chrome                  string
 	HistoryLimitMB          int
 	DefaultSaveFormat       string `json:",omitempty"`
+	OpenLastFile            bool   `json:",omitempty"`
+	InterfaceFontSize       int    `json:",omitempty"`
+	RibbonIconsOnly         bool   `json:",omitempty"`
+	DisableAutoBackup       bool   `json:",omitempty"`
+	BackupMinutes           int    `json:",omitempty"`
+	BackupDirectory         string `json:",omitempty"`
+	DisableLiveSpelling     bool   `json:",omitempty"`
+	DisableChineseQuotes    bool   `json:",omitempty"`
+	DisableAutoLists        bool   `json:",omitempty"`
 	Locale                  string `json:",omitempty"` // An empty value follows the system language.
 	TranslationURL          string `json:",omitempty"`
 	ScreenRecordingMinutes  int    `json:",omitempty"`
 	ScreenRecordingShortcut string `json:",omitempty"`
 	UserDisableMacros       bool   `json:",omitempty"`
+}
+
+func (v Settings) BackupInterval() time.Duration {
+	return time.Duration(max(1, v.BackupMinutes)) * time.Minute
 }
 
 func (v Settings) ScreenRecordingLimit() time.Duration {
@@ -146,6 +159,10 @@ func (s *Store) Policy() policy.Rules { return s.policy }
 
 func (v Settings) valid() bool {
 	return v.HistoryLimitMB >= 0 && v.HistoryLimitMB <= 100000 &&
+		(v.DefaultSaveFormat == "" || v.DefaultSaveFormat == policy.OfficeOpenXML || v.DefaultSaveFormat == policy.OpenDocument) &&
+		(v.InterfaceFontSize == 0 || v.InterfaceFontSize == 12 || v.InterfaceFontSize == 14 || v.InterfaceFontSize == 16) &&
+		(v.BackupMinutes == 0 || v.BackupMinutes == 1 || v.BackupMinutes == 5 || v.BackupMinutes == 10 || v.BackupMinutes == 15) &&
+		(v.BackupDirectory == "" || filepath.IsAbs(v.BackupDirectory)) &&
 		v.ScreenRecordingMinutes >= 0 && v.ScreenRecordingMinutes <= MaxScreenRecordingMinutes &&
 		(v.Theme == "system" || v.Theme == "light" || v.Theme == "dark" || v.Theme == "highContrast") &&
 		(v.Chrome == "auto" || v.Chrome == "mac" || v.Chrome == "win")

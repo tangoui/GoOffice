@@ -88,7 +88,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		h -= v.notesHeight
 	}
 	width := c.Size().W - left
-	if v.anim.pane {
+	if v.anim.pane || v.flags["taskPane"] && c.Size().W >= 720 {
 		width -= 261
 	}
 	box := ui.StackBox(c, func() {
@@ -115,7 +115,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 	}
 	area, scale := v.stageRect(box.Rect(), tab.Zoom)
 	for _, ev := range c.PointerEvents() {
-		if widget.MenuOpen(c) || v.chartEdit.open || v.smartArt.editor.open || v.review.modal() {
+		if widget.MenuOpen(c) || v.chartEdit.open || v.smartArt.editor.open || v.review.modal() || v.wps.open {
 			break
 		}
 		pt := func(p geom.Point) slideview.Point {
@@ -134,6 +134,11 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 				continue
 			}
 			c.SetFocus(v.focus)
+			if v.applyPPTAnimationBrush(v.view().Hit(pt(ev.Pos))) {
+				v.changed(tab)
+				c.Invalidate()
+				continue
+			}
 			if v.applyBrush(pt(ev.Pos)) {
 				v.changed(tab)
 				c.Invalidate()
@@ -158,7 +163,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		}
 	}
 
-	if c.Focused() == v.focus && !v.chartEdit.open && !v.smartArt.editor.open && !v.review.modal() {
+	if c.Focused() == v.focus && !v.chartEdit.open && !v.smartArt.editor.open && !v.review.modal() && !v.wps.open {
 		s.pptInput(c, tab, v, scale)
 	}
 	var boxText slidepaint.TextBox
@@ -211,7 +216,14 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		if s.pptCPU && s.pdf.post != nil && phase >= 1 && !activePreview && v.drag.mode == "" {
 			v.raster.replace(l, start, c.PixelScale(), s.pdf.post)
 		}
+		if v.flags["ruler"] {
+			s.drawPPTRulers(l, area, scale)
+		}
 		l.Clip(area, geom.Rad(2))
+		if v.flags["referenceGuides"] {
+			s.drawPPTReferenceGuides(l, area)
+		}
+		s.drawPPTCommentMarks(l, area, v)
 		if v.flags["pgrid"] {
 			grid := color.NRGBA{A: 16}
 			for i := 1; i < 20; i++ {

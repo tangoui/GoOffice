@@ -96,6 +96,7 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 	parents := make(map[types.IndirectRef]int)
 	replies := make(map[types.IndirectRef][]AnnotReply)
 	states := make(map[types.IndirectRef]string)
+	explicitStates := make(map[types.IndirectRef]bool)
 	for index := range p.list {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -120,6 +121,7 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 		if a, ok := p.read(dict, id); ok {
 			if ref, ok := p.list[index].(types.IndirectRef); ok {
 				parents[ref] = len(out)
+				explicitStates[ref] = p.text(dict["StateModel"]) == "Review"
 			}
 			out = append(out, a)
 		}
@@ -127,7 +129,7 @@ func (d *pdfDoc) Annotations(ctx context.Context, i int) ([]Annot, error) {
 	for ref, i := range parents {
 		out[i].Replies = replies[ref]
 		out[i].ReplyCount = len(replies[ref])
-		if state, ok := states[ref]; ok && !out[i].Resolved {
+		if state, ok := states[ref]; ok && !explicitStates[ref] {
 			out[i].Resolved = state == "Completed"
 		}
 	}
@@ -379,6 +381,20 @@ func (d *pdfDoc) changeAnnot(ctx context.Context, page int, a Annot, add, remove
 			}
 			if !found {
 				return fmt.Errorf("reply parent: %w", ErrAnnot)
+			}
+		}
+		if !add && !a.Resolved {
+			if ref, ok := p.list[index].(types.IndirectRef); ok {
+				for i := range p.list {
+					reply, _, err := p.entry(i)
+					if err != nil {
+						return err
+					}
+					if reply["IRT"] == ref && p.text(reply["StateModel"]) == "Review" {
+						dict["StateModel"] = types.StringLiteral("Review")
+						break
+					}
+				}
 			}
 		}
 		if err := p.writeAnnot(dict, a); err != nil {

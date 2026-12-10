@@ -139,6 +139,7 @@ func (p *Presentation) writeSp(parent *xmlx.Node, s *SpShape) xmlx.Node {
 		p.addIdentity(&n, "nvSpPr", "cNvSpPr", s.ID, s.Name)
 	}
 	p.patchIdentity(&n, s.ID, s.Name, s.Placeholder)
+	p.patchShapeClick(&n, s)
 	oldProps := n.Child(p.p, "spPr")
 	props := dml.Element(&n, oldProps, p.p, "p", "spPr")
 	p.patchXfrm(&props, p.a, "a", s.Xfrm, false, false)

@@ -135,8 +135,10 @@ type pdfShell struct {
 	sessions                                     sync.Map
 	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
+	pickAnnotations                              func() ([]string, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
+	convertWordPath                              string
 	output                                       func(title, name string, folder bool) (string, error)
 	conflict                                     *workspace.Doc
 	conflictOpen, closeAfterSave                 bool
@@ -152,6 +154,13 @@ type pdfDocument struct {
 	fixed     *ofd.Document
 	exporting bool
 	pdfview.View
+	reader                   pdfReader
+	pageAdjust               pdfPageAdjustments
+	contentDialog            pdfContentDialog
+	pictureOCR               pdfPictureOCR
+	ribbonBatch              pdfRibbonBatch
+	formView                 pdfFormView
+	formEditor               pdfFormEditor
 	id                       string
 	bytes                    int64
 	renderer                 pdfRenderer
@@ -274,6 +283,9 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 				s.finishPDFPassword()
 			}
 			if err != nil {
+				if s.pdf.convertWordPath == path {
+					s.pdf.convertWordPath = ""
+				}
 				widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 				return
 			}
@@ -287,6 +299,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 			view.id = doc.ID
 			doc.Payload = view
 			s.addRecent(path)
+			s.finishHomePDFConversion(path, view)
 			if s.pdf.signAfterOpen && view.fixed == nil {
 				s.pdf.signAfterOpen = false
 				s.initPDFSignature(view)
@@ -448,14 +461,29 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFSignature(c, view)
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
+	s.drawPDFPageAdjustments(c, view)
+	s.drawPDFPageContent(c, view)
 	s.drawPDFInfoDialog(c, view)
 	s.drawPDFRedactionDialogs(c, view)
 	s.drawPDFAdvanced(c, view)
 	s.drawPDFAppearanceDialogs(c, view)
 	s.drawPDFConversion(c, view)
+	s.drawPDFPictureOCR(c, view)
+	s.drawPDFRibbonBatch(c, view)
+	s.drawPDFFormFilling(c, view)
+	s.drawPDFFormEditor(c, view)
+}
+
+func (v *pdfDocument) pdfParityDialogOpen() bool {
+	return v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
+		v.ribbonBatch.open || v.formView.open || v.formEditor.open
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
+	if view.reader.playing {
+		s.drawPDFPlayback(c, view)
+		return
+	}
 	ui.StackBox(c, func() {
 		zoom := int(math.Round(float64(min(820, c.Size().W*.92)) / 6))
 		s.drawPDFDesk(c, view, c.Size().W, c.Size().H, zoom, false)
@@ -467,6 +495,7 @@ func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocum
 
 func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height float32, zoom int, dual bool) {
 	p := s.palette()
+	s.preparePDFFormHighlight(view)
 	bg := p.Desk
 	if view.Reading {
 		bg = color.NRGBA{R: 43, G: 45, B: 49, A: 255}
@@ -504,8 +533,10 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 							if img != nil {
 								drawPDFBitmap(l, img, r, pixelScale)
 							}
+							view.reader.paintTint(l, r)
 							s.paintPDFText(l, view, pb, r)
 							s.paintPDFAnnots(l, view, pb, r)
+							paintPDFFormHighlight(l, view.formView, pb, r)
 						})
 						s.interactPDFPage(c, view, pb, box)
 					})
@@ -522,6 +553,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 			c.Invalidate()
 		}
 		s.handlePDFPan(c, view, scroll)
+		view.reader.autoScroll(c, view, scroll)
 		x, y := scroll.Offset()
 		if float32(x) != view.ScrollX || float32(y) != view.ScrollY {
 			view.SetScroll(float32(x), float32(y))

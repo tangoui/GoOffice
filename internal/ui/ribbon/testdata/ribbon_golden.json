@@ -73,7 +73,6 @@
               "k": "i",
               "l": "形状",
               "i": "shape",
-              "a": null,
               "dd": 1
             }
           ]
@@ -128,6 +127,39 @@
               "p": "pd:dual"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "播放",
+          "i": "play",
+          "a": "pd:play"
+        },
+        {
+          "k": "b",
+          "l": "阅读模式",
+          "i": "read",
+          "a": "pd:read"
+        },
+        {
+          "k": "b",
+          "l": "自动滚动",
+          "i": "down",
+          "a": "pd:autoscroll",
+          "p": "pd:autoscroll",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "背景色",
+          "i": "fill",
+          "a": "pd:tint",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -210,10 +242,25 @@
         },
         {
           "k": "b",
-          "l": "画笔",
+          "l": "涂鸦",
           "i": "pen",
           "a": "tool:pen",
           "p": "tool:pen"
+        },
+        {
+          "k": "b",
+          "l": "打字机",
+          "i": "text",
+          "a": "pd:typewriter",
+          "p": "pd:typewriter"
+        },
+        {
+          "k": "b",
+          "l": "盖章",
+          "i": "stamp",
+          "a": "stamp",
+          "ic": "#e5484d",
+          "dd": 1
         },
         {
           "k": "s",
@@ -251,6 +298,13 @@
           "a": "annlist"
         },
         {
+          "k": "b",
+          "l": "批注管理",
+          "i": "list",
+          "a": "pd:annot-manage",
+          "dd": 1
+        },
+        {
           "k": "s",
           "x": [
             {
@@ -285,10 +339,39 @@
         },
         {
           "k": "b",
+          "l": "添加文字",
+          "i": "pdf-add-text",
+          "a": "pd:parity:addText",
+          "p": "pd:parity:addText"
+        },
+        {
+          "k": "b",
           "l": "添加图片",
           "i": "image",
           "a": "tool:img",
           "p": "tool:img"
+        },
+        {
+          "k": "b",
+          "l": "插入表格",
+          "i": "table",
+          "a": "pd:parity:insertTable",
+          "p": "pd:parity:insertTable"
+        },
+        {
+          "k": "b",
+          "l": "修正液",
+          "i": "pdf-correction-fluid",
+          "a": "pd:parity:correction",
+          "p": "pd:parity:correction"
+        },
+        {
+          "k": "b",
+          "l": "盖章",
+          "i": "stamp",
+          "a": "stamp",
+          "ic": "#e5484d",
+          "dd": 1
         },
         {
           "k": "b",
@@ -298,13 +381,30 @@
           "p": "tool:link"
         },
         {
+          "k": "b",
+          "l": "书签",
+          "i": "list",
+          "a": "pd:parity:outline"
+        },
+        {
           "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "裁剪页面",
+          "i": "crop",
+          "a": "pd:crop"
+        },
+        {
+          "k": "b",
+          "l": "拆分页面",
+          "i": "split",
+          "a": "pd:parity:splitPage"
         },
         {
           "k": "b",
           "l": "水印",
           "i": "water",
-          "a": null,
           "dd": 1
         },
         {
@@ -324,8 +424,118 @@
           "k": "b",
           "l": "背景",
           "i": "fill",
-          "a": null,
           "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "填写表单",
+          "i": "text",
+          "a": "pd:form-fill"
+        },
+        {
+          "k": "b",
+          "l": "高亮表单域",
+          "i": "hl",
+          "a": "pd:form-highlight",
+          "p": "pd:form-highlight"
+        }
+      ],
+      "插入": [
+        {
+          "k": "b",
+          "l": "抓手",
+          "i": "hand",
+          "a": "tool:hand",
+          "p": "tool:hand"
+        },
+        {
+          "k": "b",
+          "l": "选择",
+          "i": "select",
+          "a": "tool:select",
+          "p": "tool:select"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "插入页面",
+          "i": "inspage",
+          "a": "pd:pg:blank",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "水印",
+          "i": "water",
+          "a": "pd:insert-watermark",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "页码",
+          "i": "pagenum",
+          "a": "pd:hf:num"
+        },
+        {
+          "k": "b",
+          "l": "页眉页脚",
+          "i": "header",
+          "a": "pd:hf",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文字",
+          "i": "text",
+          "a": "pd:parity:addText",
+          "p": "pd:parity:addText"
+        },
+        {
+          "k": "b",
+          "l": "添加图片",
+          "i": "image",
+          "a": "tool:img",
+          "p": "tool:img"
+        },
+        {
+          "k": "b",
+          "l": "插入表格",
+          "i": "table",
+          "a": "pd:parity:insertTable",
+          "p": "pd:parity:insertTable"
+        },
+        {
+          "k": "b",
+          "l": "签名",
+          "i": "sign",
+          "a": "sign",
+          "ic": "var(--accent)"
+        },
+        {
+          "k": "b",
+          "l": "盖章",
+          "i": "stamp",
+          "a": "stamp",
+          "ic": "#e5484d",
+          "dd": 1
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文本框",
+          "i": "textbox",
+          "a": "tool:text",
+          "p": "tool:text"
         }
       ],
       "页面": [
@@ -335,6 +545,12 @@
           "i": "inspage",
           "a": "pd:pg:blank",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "导入页面",
+          "i": "open",
+          "a": "pd:parity:importPages"
         },
         {
           "k": "b",
@@ -349,6 +565,54 @@
           "a": "pd:pg:extract"
         },
         {
+          "k": "b",
+          "l": "替换页面",
+          "i": "dup",
+          "a": "pd:parity:replacePages"
+        },
+        {
+          "k": "b",
+          "l": "裁剪",
+          "i": "crop",
+          "a": "pd:crop"
+        },
+        {
+          "k": "b",
+          "l": "拆分单页",
+          "i": "split",
+          "a": "pd:parity:splitPage"
+        },
+        {
+          "k": "b",
+          "l": "合并",
+          "i": "merge",
+          "a": "tools:merge"
+        },
+        {
+          "k": "b",
+          "l": "页面尺寸",
+          "i": "fit",
+          "a": "pd:parity:pageSize"
+        },
+        {
+          "k": "b",
+          "l": "纠偏",
+          "i": "rotate",
+          "a": "pd:parity:deskew"
+        },
+        {
+          "k": "b",
+          "l": "逆序",
+          "i": "sort",
+          "a": "pd:parity:reversePages"
+        },
+        {
+          "k": "b",
+          "l": "导入目录",
+          "i": "list",
+          "a": "pd:parity:importOutline"
+        },
+        {
           "k": "sep"
         },
         {
@@ -357,12 +621,6 @@
           "i": "rotate",
           "a": "pd:pg:rotr",
           "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "裁剪",
-          "i": "crop",
-          "a": "pd:crop"
         },
         {
           "k": "s",
@@ -383,12 +641,6 @@
         },
         {
           "k": "sep"
-        },
-        {
-          "k": "b",
-          "l": "合并",
-          "i": "merge",
-          "a": "tools:merge"
         },
         {
           "k": "b",
@@ -428,9 +680,14 @@
         },
         {
           "k": "b",
+          "l": "转 TXT",
+          "i": "text",
+          "a": "pd:conv:txt"
+        },
+        {
+          "k": "b",
           "l": "更多转换",
           "i": "conv",
-          "a": null,
           "dd": 1
         },
         {
@@ -457,6 +714,36 @@
           "i": "ai",
           "a": "ai",
           "ic": "var(--md)"
+        },
+        {
+          "k": "b",
+          "l": "图片转文字",
+          "i": "ocr",
+          "a": "pd:picturetext"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "双层 PDF",
+          "i": "ocr",
+          "a": "pd:searchable"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "OFD 转 PDF",
+          "i": "conv",
+          "a": "pd:ofd-to-pdf"
+        },
+        {
+          "k": "b",
+          "l": "PDF 转 OFD",
+          "i": "conv",
+          "a": "pd:to-ofd"
         }
       ],
       "保护": [
@@ -464,24 +751,7 @@
           "k": "b",
           "l": "加密",
           "i": "lock",
-          "a": null,
           "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "密文",
-          "i": "crop",
-          "a": "pd:redact",
-          "dd": 1
-        },
-        {
-          "k": "b",
-          "l": "清除隐私",
-          "i": "trash",
-          "a": "pd:priv"
-        },
-        {
-          "k": "sep"
         },
         {
           "k": "b",
@@ -504,9 +774,127 @@
         },
         {
           "k": "b",
+          "l": "电子印章",
+          "i": "stamp",
+          "a": "pd:sign-cert"
+        },
+        {
+          "k": "b",
           "l": "比较 PDF",
           "i": "compare",
           "a": "pd:compare"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "密文",
+          "i": "crop",
+          "a": "pd:redact",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "应用密文",
+          "i": "check",
+          "a": "pd:rdapply"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "清除隐私",
+          "i": "trash",
+          "a": "pd:priv"
+        }
+      ],
+      "工具": [
+        {
+          "k": "b",
+          "l": "抓手",
+          "i": "hand",
+          "a": "tool:hand",
+          "p": "tool:hand"
+        },
+        {
+          "k": "b",
+          "l": "选择",
+          "i": "select",
+          "a": "tool:select",
+          "p": "tool:select"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "压缩",
+          "i": "zip",
+          "a": "tools:compress"
+        },
+        {
+          "k": "b",
+          "l": "批量打印",
+          "i": "print",
+          "a": "pd:parity:batchPrint"
+        },
+        {
+          "k": "b",
+          "l": "批量重命名",
+          "i": "text",
+          "a": "pd:parity:batchRename"
+        }
+      ],
+      "表单编辑": [
+        {
+          "k": "b",
+          "l": "抓手",
+          "i": "hand",
+          "a": "tool:hand",
+          "p": "tool:hand"
+        },
+        {
+          "k": "b",
+          "l": "选择",
+          "i": "select",
+          "a": "tool:select",
+          "p": "tool:select"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "添加域",
+          "i": "text",
+          "a": "pd:form-add",
+          "p": "pd:form-add"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "字体",
+          "i": "text",
+          "a": "pd:form-style:font"
+        },
+        {
+          "k": "b",
+          "l": "字体颜色",
+          "i": "fill",
+          "a": "pd:form-style:color"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "边框",
+          "i": "shape",
+          "a": "pd:form-style:border"
         }
       ]
     },
@@ -2781,11 +3169,26 @@
             },
             {
               "k": "i",
+              "l": "替换",
+              "i": "rotate",
+              "a": "p:wps:replace"
+            },
+            {
+              "k": "i",
               "l": "全选对象",
               "i": "select",
               "a": "p:select:all"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "统一字体",
+          "i": "text",
+          "a": "p:wps:font"
         }
       ],
       "插入": [
@@ -2822,6 +3225,12 @@
           "l": "形状",
           "i": "shape",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图标",
+          "i": "image",
+          "a": "p:wps:icons"
         },
         {
           "k": "b",
@@ -2891,6 +3300,32 @@
           "k": "b",
           "l": "页眉页脚",
           "i": "header"
+        },
+        {
+          "k": "i",
+          "l": "幻灯片编号",
+          "i": "header",
+          "a": "p:wps:number"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "动作设置",
+              "i": "play",
+              "a": "p:wps:action"
+            },
+            {
+              "k": "i",
+              "l": "超链接",
+              "i": "link",
+              "a": "p:wps:link"
+            }
+          ]
         }
       ],
       "设计": [
@@ -2934,6 +3369,12 @@
           "l": "背景",
           "i": "image",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "统一字体",
+          "i": "text",
+          "a": "p:wps:font"
         },
         {
           "k": "sep"
@@ -3016,6 +3457,12 @@
           "x": [
             {
               "k": "i",
+              "l": "速度",
+              "i": "timer",
+              "dd": 1
+            },
+            {
+              "k": "i",
               "l": "持续时间",
               "i": "timer",
               "dd": 1
@@ -3048,6 +3495,13 @@
         }
       ],
       "动画": [
+        {
+          "k": "b",
+          "l": "动画刷",
+          "i": "brush",
+          "a": "p:wps:animation-painter",
+          "p": "p:wps:animation-painter"
+        },
         {
           "k": "b",
           "l": "预览效果",
@@ -3140,6 +3594,12 @@
           "l": "删除动画",
           "i": "trash",
           "a": "p:adel"
+        },
+        {
+          "k": "b",
+          "l": "智能动画",
+          "i": "anim",
+          "a": "p:wps:smart-animation"
         }
       ],
       "放映": [
@@ -3170,6 +3630,12 @@
           "l": "放映设置",
           "i": "gear",
           "a": "p:showset"
+        },
+        {
+          "k": "b",
+          "l": "自定义放映",
+          "i": "list",
+          "a": "p:wps:custom-show"
         },
         {
           "k": "s",
@@ -3227,9 +3693,30 @@
               "a": "p:export:video"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "放映到",
+          "i": "read",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "倒计时",
+          "i": "timer",
+          "a": "p:wps:countdown"
         }
       ],
       "审阅": [
+        {
+          "k": "b",
+          "l": "拼写检查",
+          "i": "check",
+          "a": "p:wps:spelling"
+        },
         {
           "k": "b",
           "l": "比较",
@@ -3250,6 +3737,56 @@
           "l": "批注列表",
           "i": "sideR",
           "a": "p:comments"
+        },
+        {
+          "k": "b",
+          "l": "删除批注",
+          "i": "trash",
+          "a": "p:wps:comment-delete"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上一条批注",
+              "i": "prev",
+              "a": "p:wps:comment-prev"
+            },
+            {
+              "k": "i",
+              "l": "下一条批注",
+              "i": "next",
+              "a": "p:wps:comment-next"
+            },
+            {
+              "k": "i",
+              "l": "显示/隐藏标记",
+              "i": "eye",
+              "a": "p:wps:comment-marks",
+              "p": "p:wps:comment-marks"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "转换为简体中文",
+              "i": "text",
+              "a": "p:wps:simplified"
+            },
+            {
+              "k": "i",
+              "l": "转换为繁体中文",
+              "i": "text",
+              "a": "p:wps:traditional"
+            }
+          ]
         }
       ],
       "视图": [
@@ -3321,6 +3858,32 @@
           ]
         },
         {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "任务窗格",
+              "i": "sideR",
+              "a": "p:wps:task-pane",
+              "p": "p:wps:task-pane"
+            },
+            {
+              "k": "i",
+              "l": "标尺",
+              "i": "fit",
+              "a": "p:wps:ruler",
+              "p": "p:wps:ruler"
+            },
+            {
+              "k": "i",
+              "l": "参考线",
+              "i": "crop",
+              "a": "p:wps:guides",
+              "p": "p:wps:guides"
+            }
+          ]
+        },
+        {
           "k": "sep"
         },
         {
@@ -3342,6 +3905,18 @@
           "l": "宏管理器",
           "i": "ppt-macro",
           "a": "macros"
+        },
+        {
+          "k": "b",
+          "l": "宏安全性",
+          "i": "lock",
+          "a": "p:wps:macro-security"
+        },
+        {
+          "k": "b",
+          "l": "加载项",
+          "i": "box",
+          "a": "p:wps:add-ins"
         },
         {
           "k": "sep"

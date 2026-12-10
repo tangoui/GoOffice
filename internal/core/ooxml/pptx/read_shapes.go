@@ -32,7 +32,11 @@ func (p *Presentation) readShape(n *xmlx.Node, owner string) Shape {
 	xfrm := dml.ReadXfrm(props.Child(p.a, "xfrm"), p.a)
 	switch {
 	case n.Is(p.p, "sp"), n.Is(p.p, "cxnSp"):
-		return &SpShape{OuterShadow: props.Child(p.a, "effectLst").Child(p.a, "outerShdw") != nil, ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, Geom: props.Child(p.a, "prstGeom").Get("", "prst"),
+		_, cnv := p.shapeClick(n)
+		click := cnv.Child(p.a, "hlinkClick")
+		return &SpShape{OuterShadow: props.Child(p.a, "effectLst").Child(p.a, "outerShdw") != nil,
+			ClickRelID: click.Get(p.r, "id"), ClickAction: click.Get("", "action"),
+			ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, Geom: props.Child(p.a, "prstGeom").Get("", "prst"),
 			Fill: dml.ReadPaint(props, p.a), Line: dml.ReadPaint(props.Child(p.a, "ln"), p.a),
 			Text: dml.ReadText(n.Child(p.p, "txBody"), p.a), source: n}
 	case n.Is(p.p, "pic"):

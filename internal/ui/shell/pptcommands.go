@@ -60,7 +60,6 @@ func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	for _, name := range []string{i18n.T("ribbon.toolbar.brandBlue"), i18n.T("ribbon.toolbar.minimalWhite"), i18n.T("ribbon.toolbar.midnight"), i18n.T("ribbon.toolbar.warmOrange")} {
 		add(command.Command{ID: "p:theme:" + name, Label: name, Enabled: func() bool { return s.activePPT() != nil }, Run: func(string) { s.pptCommand("theme", name) }})
 	}
-	add(command.Command{ID: "brush", Label: i18n.T("ribbon.toolbar.formatPainter"), Stage: "M5"})
 	for _, item := range []struct{ id, label string }{{"pgrid", i18n.T("ribbon.toolbar.gridlines")}, {"pguide", i18n.T("ribbon.toolbar.smartGuides")}, {"ploop", i18n.T("ribbon.toolbar.loopSlideShow")}} {
 		add(command.Command{ID: "flag:" + item.id, Label: item.label, Enabled: func() bool { return s.activePPT() != nil },
 			Run: func(string) { v := s.activePPT(); v.flags[item.id] = !v.flags[item.id] }, Checked: func() bool {

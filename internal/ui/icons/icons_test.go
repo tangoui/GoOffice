@@ -19,7 +19,8 @@ chart pie pivot table image shape textbox link header pagenum margin orient pape
 toc foot track check x compare comment newslide layout trans anim speaker timer save
 undo redo print rotate crop extract inspage delpage trash eye grid read page1 fit paste
 cut copy brush filld dup valid group up down moon gear clock star starf folder box home
-menu share open new saveas info close pagebreak cmd minus2 plus2 dot`
+menu share open new saveas info close pagebreak cmd minus2 plus2 dot
+pdf-add-text pdf-correction-fluid`
 
 func TestAllPrototypeIconsRegistered(t *testing.T) {
 	Register()

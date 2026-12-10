@@ -44,6 +44,7 @@ type Shell struct {
 	ws               *workspace.Workspace
 	st               *store.Store
 	versions         *history.Store
+	backup           autoBackup
 	history          historyDrawer
 	historyLimitText string
 	templates        templateLibrary
@@ -56,6 +57,8 @@ type Shell struct {
 	themeName           string
 	themeDark           bool
 	themeContrast       bool
+	fontThemeBase       *uitheme.Theme
+	fontTheme           *uitheme.Theme
 	ribbonKeys          ribbonKeyState
 	keyboardPointer     keyboardPointer
 	collapsed           bool
@@ -82,6 +85,7 @@ type Shell struct {
 
 	opener        func(kind.Kind) ([]string, error)
 	revealPath    func(string) error
+	openWindow    func(string)
 	queuedKeys    []input.KeyEvent
 	queuedZoom    []float32 // Ctrl+wheel deltas, zoomwheel.go
 	zoomWheel     float32
@@ -90,6 +94,9 @@ type Shell struct {
 	homeStars     bool
 	settingsOpen  bool
 	settingsTab   int
+	proofing      officeProofing
+	xlsSettings   xlsPrintSettingsDialog
+	preferences   preferenceDialogs
 	translation   wordTranslationSettings
 	about         aboutState
 	paletteOpen   bool
@@ -110,7 +117,7 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		flags:       map[string]bool{"pdfSide": true, "pdfRight": true, "docSide": true, "docCmt": true, "ruler": true},
 		tabDragFrom: -1,
 	}
-	s.versions = history.New(st.DataDir())
+	s.versions = history.NewDirectory(s.backupDirectory(st.Settings()))
 	s.SetMacrosDisabled(s.st.Settings().UserDisableMacros)
 	s.BindPluginRunner(s)
 	s.officePasswords = make(map[*workspace.Doc]string)
@@ -169,6 +176,15 @@ func (s *Shell) Draw(c *ui.Context) {
 	case "highContrast":
 		appearance = highContrastTangoTheme()
 	}
+	if size := s.st.Settings().InterfaceFontSize; size != 0 && size != 14 {
+		if appearance == nil {
+			appearance = c.Theme
+		}
+		if s.fontThemeBase != appearance || s.fontTheme.FontSize != float32(size) {
+			s.fontThemeBase, s.fontTheme = appearance, resizeInterfaceTheme(appearance, float32(size))
+		}
+		appearance = s.fontTheme
+	}
 	if appearance == nil {
 		s.draw(c)
 		return
@@ -181,6 +197,8 @@ func (s *Shell) Draw(c *ui.Context) {
 }
 
 func (s *Shell) draw(c *ui.Context) {
+	*ribbonIconsOnly(c) = s.st.Settings().RibbonIconsOnly
+	s.tickBackup(c)
 	if s.commandLocale != "" && s.commandLocale != i18n.Locale() {
 		localized := command.New()
 		RegisterCommands(localized, s)
@@ -281,6 +299,8 @@ func (s *Shell) draw(c *ui.Context) {
 	s.drawMacroManager(c)
 	s.drawClose(c)
 	s.drawSettings(c)
+	s.drawOfficeProofing(c)
+	s.drawXLSPrintSettings(c)
 	s.drawHistory(c)
 	s.drawTemplates(c)
 	s.drawFormDesigner(c)
@@ -342,11 +362,31 @@ func (s *Shell) symbol(c *ui.Context, name string, size float32, ink color.NRGBA
 }
 
 func label(c *ui.Context, title string, size float32, ink color.NRGBA) *ui.Label {
+	size = interfaceTextSize(c, size)
 	return ui.Text(c, title).NoWrap().Size(size).LineHeight(size * 1.35).Color(ink)
 }
 
+func interfaceTextSize(c *ui.Context, size float32) float32 {
+	return size * c.Theme.FontSize / 14
+}
+
+func resizeInterfaceTheme(base *uitheme.Theme, size float32) *uitheme.Theme {
+	alias := uitheme.Alias{FontSize: size, FontSizeSM: size - 2, FontSizeLG: size + 2}
+	t := *base
+	t.FontSize, t.FontSizeSM, t.FontSizeLG, t.FontSizeXL = size, size-2, size+2, size+6
+	return t.Override(uitheme.Components{
+		Button:  uitheme.ButtonToken{Alias: alias, ContentFontSize: size},
+		Input:   uitheme.InputToken{Alias: alias, InputFontSize: size, InputFontSizeSM: size, InputFontSizeLG: size + 2},
+		Select:  uitheme.SelectToken{Alias: alias, OptionFontSize: size},
+		Tooltip: uitheme.TooltipToken{Alias: alias, ContentFontSize: size - 2},
+	})
+}
+
 func fitLabel(c *ui.Context, title string, width, size float32) string {
-	style, options := c.TextStyle(size, text.Regular), c.TextOpts(text.Options{NoWrap: true})
+	if width <= 0 {
+		return ""
+	}
+	style, options := c.TextStyle(interfaceTextSize(c, size), text.Regular), c.TextOpts(text.Options{NoWrap: true})
 	if text.Measure(title, style, options).W <= width {
 		return title
 	}

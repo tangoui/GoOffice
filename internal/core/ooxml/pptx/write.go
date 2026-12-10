@@ -111,6 +111,9 @@ func (p *Presentation) writePresentation() xmlx.Node {
 	if p.sectionsDirty || (p.listDirty && len(p.sectionList()) != 0) {
 		p.writeSections(&n)
 	}
+	if p.listDirty {
+		p.pruneCustomShows(&n)
+	}
 	return n
 }
 
@@ -248,6 +251,7 @@ func (p *Presentation) insertSlide(s *Slide, at int) {
 	s.id = p.nextSlideID
 	s.relID = p.pkg.AddRel(p.main, p.r+"/slide", partTarget(s.part))
 	p.Slides = slices.Insert(p.Slides, min(max(at, 0), len(p.Slides)), s)
+	p.refreshSlideNumbers()
 	p.listDirty = true
 }
 
@@ -259,6 +263,7 @@ func (p *Presentation) MoveSlide(from, to int) {
 	s := p.Slides[from]
 	p.Slides = slices.Delete(p.Slides, from, from+1)
 	p.Slides = slices.Insert(p.Slides, to, s)
+	p.refreshSlideNumbers()
 	p.listDirty = true
 }
 
@@ -270,6 +275,7 @@ func (p *Presentation) DeleteSlide(i int) {
 	}
 	s := p.Slides[i]
 	p.Slides = slices.Delete(p.Slides, i, i+1)
+	p.refreshSlideNumbers()
 	p.pkg.RemovePart(s.part)
 	if s.notesPart != "" && !slices.ContainsFunc(p.Slides, func(slide *Slide) bool { return slide.notesPart == s.notesPart }) {
 		p.pkg.RemovePart(s.notesPart)

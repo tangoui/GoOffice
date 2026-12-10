@@ -20,9 +20,6 @@ import (
 )
 
 func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool, string) {
-	if it.Action == "brush" {
-		return true, ""
-	}
 	if it.Action != "" {
 		return enabled, stage
 	}
@@ -33,10 +30,6 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.autoAdvance"),
 		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"):
 		return true, ""
-	case i18n.T("ribbon.toolbar.sound"):
-		return false, "M5"
-	case i18n.T("ribbon.toolbar.audio"), i18n.T("ribbon.toolbar.video"), i18n.T("ribbon.toolbar.compare"), i18n.T("ribbon.toolbar.spelling"), i18n.T("ribbon.toolbar.newComment2"), i18n.T("ribbon.toolbar.section"):
-		return false, "M5"
 	}
 	return enabled, stage
 }
@@ -44,16 +37,6 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 	v := s.activePPT()
 	if v == nil || v.current() == nil {
 		return false
-	}
-	if it.Action == "brush" {
-		if len(v.view().Selected) > 0 {
-			if shape, ok := v.view().Shape(v.view().Selected[0]).(*pptx.SpShape); ok {
-				style := *shape
-				style.Text = slideview.CloneText(shape.Text)
-				v.brush = &style
-			}
-		}
-		return true
 	}
 	if it.Label == i18n.T("ribbon.toolbar.paste") {
 		s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.paste"))
@@ -73,6 +56,17 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 		}
 	}
 	return false
+}
+
+func (v *pptDocument) armPPTPainter() {
+	if v.current() == nil || len(v.view().Selected) == 0 {
+		return
+	}
+	if shape, ok := v.view().Shape(v.view().Selected[0]).(*pptx.SpShape); ok {
+		style := *shape
+		style.Text = slideview.CloneText(shape.Text)
+		v.brush = &style
+	}
 }
 
 func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {

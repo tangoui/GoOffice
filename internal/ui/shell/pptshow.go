@@ -34,6 +34,7 @@ type pptShowState struct {
 	state     *slideview.Show
 	presenter bool
 	kiosk     time.Duration
+	countdown time.Time
 	close     func()
 	media     pptShowMedia
 	ink       pptShowInk
@@ -72,7 +73,7 @@ func (s *Shell) bindPPTShow(app *tango.App) {
 				s.finishPPTShowMedia(v, show)
 				if v.show == show {
 					s.reviewPPTInk(v, show)
-					v.goTo(show.state.Index, false)
+					v.goTo(slices.Index(v.p.Slides, show.state.Slides[show.state.Index]), false)
 					v.show = nil
 				}
 			})
@@ -94,17 +95,24 @@ func (s *Shell) startPPTShow(v *pptDocument, index int, presenter bool) {
 }
 
 func (s *Shell) startPPTShowMode(v *pptDocument, index int, presenter bool, mode pptShowMode) {
+	s.startPPTShowSequence(v, v.p.Slides, index, presenter, mode)
+}
+
+func (s *Shell) startPPTShowSequence(v *pptDocument, slides []*pptx.Slide, index int, presenter bool, mode pptShowMode) {
 	if v.show != nil {
 		return
 	}
 	v.edit = nil
-	state := slideview.NewShow(slices.Clone(v.p.Slides), index, time.Now)
+	state := slideview.NewShow(slices.Clone(slides), index, time.Now)
 	if state.Ended {
 		widget.Toast(i18n.T("slides.show.thereAreNoSlidesToShow"))
 		return
 	}
 	state.Loop = mode == pptShowStandard && (v.flags["ploop"] || v.anim.showMode == "kiosk")
 	v.show = &pptShowState{state: state, presenter: presenter || v.anim.showPresenter, media: pptShowMedia{mode: mode, tab: s.ws.Active()}}
+	if mode == pptShowStandard && v.wps.countdownSeconds > 0 {
+		v.show.countdown = time.Now().Add(time.Duration(v.wps.countdownSeconds) * time.Second)
+	}
 	if mode == pptShowStandard && v.anim.showMode == "kiosk" {
 		v.show.kiosk = 5 * time.Second
 	}
@@ -132,6 +140,7 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 		c.WakeAt(c.Now().Add(time.Second / 60))
 	}
 	area := ui.StackBox(c, func() {
+		defer drawPPTCountdown(c, show.countdown)
 		if show.presenter {
 			s.drawPPTPresenter(c, v, show)
 			s.drawPPTShowMedia(c, v, show)
@@ -149,7 +158,11 @@ func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 		})
 		s.handlePPTInk(c, v, show, page.Rect(), false)
 		if page.Interact(input.CursorPointer).Clicked && show.ink.tool == "" {
-			state.Next()
+			point, _ := c.Pointer()
+			bounds, _ := fitShow(show.media.pageRect, v.p)
+			if !s.followPPTShowLink(v, show, bounds, point) {
+				state.Next()
+			}
 			c.Invalidate()
 		}
 		ui.Row(c, func() {
