@@ -93,6 +93,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("m6d.screenRecord"), "ppt-record-screen", "p:record:screen"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
+			B(i18n.T("ribbon.toolbar.equation"), "eq", "p:wps:equation"),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "p:comment"),
 			B(i18n.T("ribbon.toolbar.headerFooter"), "header", ""),
 			I(i18n.T("slides.parity.slideNumber"), "header", "p:wps:number"),

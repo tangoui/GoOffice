@@ -2319,5 +2319,6 @@
   "slides.parity.icons": "Icons",
   "slides.parity.iconStar": "Star",
   "slides.parity.iconCheck": "Check Mark",
-  "slides.parity.smartAnimation": "Smart Animation"
+  "slides.parity.smartAnimation": "Smart Animation",
+  "slides.parity.invalidEquation": "Invalid equation"
 }

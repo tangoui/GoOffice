@@ -2318,5 +2318,6 @@
   "slides.parity.icons": "아이콘",
   "slides.parity.iconStar": "별",
   "slides.parity.iconCheck": "확인 표시",
-  "slides.parity.smartAnimation": "스마트 애니메이션"
+  "slides.parity.smartAnimation": "스마트 애니메이션",
+  "slides.parity.invalidEquation": "수식이 올바르지 않습니다"
 }

@@ -27,6 +27,15 @@ func (p *Presentation) readShapes(tree *xmlx.Node, owner string) []Shape {
 }
 
 func (p *Presentation) readShape(n *xmlx.Node, owner string) Shape {
+	if n.Is(mcNS, "AlternateContent") {
+		for _, choice := range n.Elements(mcNS, "Choice") {
+			if child := choice.Child(p.p, "sp"); p.shapeEquation(child) != nil {
+				shape := p.readShape(child, owner).(*SpShape)
+				shape.equationWrapper = n
+				return shape
+			}
+		}
+	}
 	id, name, ph := p.readIdentity(n)
 	props := n.Child(p.p, "spPr")
 	xfrm := dml.ReadXfrm(props.Child(p.a, "xfrm"), p.a)
@@ -34,11 +43,12 @@ func (p *Presentation) readShape(n *xmlx.Node, owner string) Shape {
 	case n.Is(p.p, "sp"), n.Is(p.p, "cxnSp"):
 		_, cnv := p.shapeClick(n)
 		click := cnv.Child(p.a, "hlinkClick")
+		equation := p.shapeEquation(n)
 		return &SpShape{OuterShadow: props.Child(p.a, "effectLst").Child(p.a, "outerShdw") != nil,
 			ClickRelID: click.Get(p.r, "id"), ClickAction: click.Get("", "action"),
 			ID: id, Name: name, Placeholder: ph, Xfrm: xfrm, Geom: props.Child(p.a, "prstGeom").Get("", "prst"),
 			Fill: dml.ReadPaint(props, p.a), Line: dml.ReadPaint(props.Child(p.a, "ln"), p.a),
-			Text: dml.ReadText(n.Child(p.p, "txBody"), p.a), source: n}
+			Text: dml.ReadText(n.Child(p.p, "txBody"), p.a), source: n, Equation: equation, equationSource: equation}
 	case n.Is(p.p, "pic"):
 		blip := n.Child(p.p, "blipFill").Child(p.a, "blip")
 		idRel, linked := dml.BlipReference(blip, p.r)

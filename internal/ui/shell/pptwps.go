@@ -27,6 +27,7 @@ type pptWPSState struct {
 	countdownSeconds int
 	linkShape        *pptx.SpShape
 	linkSlide        *pptx.Slide
+	equationID       int
 	spellingIssues   []pptx.SpellingIssue
 }
 
@@ -170,6 +171,10 @@ func (v *pptDocument) finishPPTDeckEdit(tab *workspace.Doc, restore func()) {
 func (s *Shell) drawPPTWPSDialog(c *ui.Context, tab *workspace.Doc, v *pptDocument) {
 	d := &v.wps
 	if !d.open {
+		return
+	}
+	if d.mode == "equation" {
+		s.drawPPTEquation(c, tab, v)
 		return
 	}
 	if s.drawPPTWPSInsert(c, tab, v) {

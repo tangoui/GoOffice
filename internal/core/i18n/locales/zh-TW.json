@@ -2318,5 +2318,6 @@
   "slides.parity.icons": "圖示",
   "slides.parity.iconStar": "星形",
   "slides.parity.iconCheck": "核取記號",
-  "slides.parity.smartAnimation": "智慧動畫"
+  "slides.parity.smartAnimation": "智慧動畫",
+  "slides.parity.invalidEquation": "公式輸入有誤"
 }

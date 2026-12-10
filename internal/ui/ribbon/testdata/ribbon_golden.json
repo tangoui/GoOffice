@@ -2697,6 +2697,12 @@
         },
         {
           "k": "b",
+          "l": "公式",
+          "i": "eq",
+          "a": "p:wps:equation"
+        },
+        {
+          "k": "b",
           "l": "新建批注",
           "i": "comment",
           "a": "p:comment"

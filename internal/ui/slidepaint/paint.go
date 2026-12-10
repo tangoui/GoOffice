@@ -310,6 +310,10 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 		if !template && a.opt.SkipTextID != 0 && a.opt.SkipTextID == s.ID {
 			return
 		}
+		if s.Equation != nil {
+			a.equation(s, r)
+			return
+		}
 		body := s.Text
 		if !template && a.opt.PlaceholderHints && s.Placeholder != nil && strings.TrimSpace(s.Text.PlainText()) == "" {
 			hint := map[string]string{"title": i18n.T("slidepaint.clickToAddTitle"), "ctrTitle": i18n.T("slidepaint.clickToAddTitle"), "subTitle": i18n.T("slidepaint.clickToAddSubtitle")}[s.Placeholder.Type]
@@ -609,6 +613,34 @@ func (a painter) text(body *dml.TextBody, r geom.Rect) {
 	box := layoutText(body, float64(r.W/a.scale), float64(r.H/a.scale), a.theme, a.mapping, a.opt.Shaper)
 	for _, b := range box.Paras {
 		a.paragraph(b, r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale)
+	}
+}
+
+func (a painter) equation(shape *pptx.SpShape, r geom.Rect) {
+	font := layout.FontSpec{Family: "Cambria Math", Italic: true}
+	shaper := a.opt.Shaper
+	if shaper == nil {
+		shaper = TangoShaper{}
+	}
+	box := layout.LayoutEquation(shape.Equation, shaper, font, 24)
+	scale := min(a.scale, r.W/float32(max(1, box.Width)), r.H/float32(max(1, box.Ascent+box.Descent)))
+	if scale <= 0 {
+		return
+	}
+	x := r.X + (r.W-float32(box.Width)*scale)/2
+	y := r.Y + (r.H+float32(box.Ascent-box.Descent)*scale)/2
+	ink := ResolveColor(dml.Color{Kind: "schemeClr", Value: "tx1"}, a.theme, a.mapping)
+	draw := a.opt.DrawText
+	if draw == nil {
+		draw = DrawText
+	}
+	for _, label := range box.Labels {
+		draw(a.c, TextSpan{Text: label.Text, Font: font, Size: float32(label.Size) * scale, Color: ink,
+			Origin: geom.Pt(x+float32(label.X)*scale, y+float32(label.Baseline)*scale)})
+	}
+	for _, rule := range box.Rules {
+		a.c.Fill(geom.R(x+float32(rule.X)*scale, y+float32(rule.Y)*scale, float32(rule.Width)*scale, max(.7, scale)),
+			geom.Rad(0), ink)
 	}
 }
 

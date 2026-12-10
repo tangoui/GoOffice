@@ -6,6 +6,7 @@ import (
 	"slices"
 
 	"onepage-office/internal/core/ooxml/dml"
+	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/core/ooxml/opc"
 	"onepage-office/internal/core/ooxml/smartart"
 	"onepage-office/internal/core/ooxml/xmlx"
@@ -80,8 +81,11 @@ type SpShape struct {
 	Geom                    string
 	Fill, Line              dml.Paint
 	Text                    *dml.TextBody
+	Equation                *docx.Equation
 	Placeholder             *PH
 	source                  *xmlx.Node
+	equationSource          *docx.Equation
+	equationWrapper         *xmlx.Node
 }
 
 type PH struct {

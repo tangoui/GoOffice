@@ -2318,5 +2318,6 @@
   "slides.parity.icons": "图标",
   "slides.parity.iconStar": "星形",
   "slides.parity.iconCheck": "对勾",
-  "slides.parity.smartAnimation": "智能动画"
+  "slides.parity.smartAnimation": "智能动画",
+  "slides.parity.invalidEquation": "公式输入有误"
 }

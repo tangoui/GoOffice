@@ -2318,5 +2318,6 @@
   "slides.parity.icons": "アイコン",
   "slides.parity.iconStar": "星",
   "slides.parity.iconCheck": "チェック マーク",
-  "slides.parity.smartAnimation": "スマート アニメーション"
+  "slides.parity.smartAnimation": "スマート アニメーション",
+  "slides.parity.invalidEquation": "数式が無効です"
 }

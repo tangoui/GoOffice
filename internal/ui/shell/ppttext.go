@@ -23,7 +23,7 @@ type pptTextEdit struct {
 
 func (v *pptDocument) startText(id int, point slideview.Point, hit bool) bool {
 	s, ok := v.view().Shape(id).(*pptx.SpShape)
-	if !ok {
+	if !ok || s.Equation != nil {
 		return false
 	}
 	pos := pptTextPos{}
