@@ -74,7 +74,7 @@ func (s *Shell) pptTransitionSpeedItems(v *pptDocument) []widget.MenuItem {
 				slide.Transition.DurMs = speed.ms
 				slide.Touch()
 				v.changed(tab)
-				v.anim.transition = time.Now()
+				v.autoPreviewTransition()
 			},
 		})
 	}
@@ -108,7 +108,7 @@ func (s *Shell) registerPPTWPSAnimation(add func(command.Command)) {
 			restore := v.deckState()
 			if count := v.current().AnimateObjects(v.view().Selected); count > 0 {
 				v.finishPPTDeckEdit(s.ws.Active(), restore)
-				v.previewAnimation()
+				v.autoPreviewAnimation()
 			}
 		}})
 	source := func(v *pptDocument) int {

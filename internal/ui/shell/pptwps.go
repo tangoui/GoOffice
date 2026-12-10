@@ -174,7 +174,7 @@ func (s *Shell) drawPPTWPSDialog(c *ui.Context, tab *workspace.Doc, v *pptDocume
 	if !d.open {
 		return
 	}
-	if d.mode == "equation" {
+	if d.mode == "equation" || d.mode == "latex" {
 		s.drawPPTEquation(c, tab, v)
 		return
 	}

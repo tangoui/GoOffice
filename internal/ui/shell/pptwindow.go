@@ -15,11 +15,12 @@ import (
 )
 
 type pptWindowState struct {
-	group   *pptWindowGroup
-	surface *tango.Surface
-	open    func(*workspace.Doc)
-	arrange func(*workspace.Doc)
-	closing bool
+	group      *pptWindowGroup
+	surface    *tango.Surface
+	open       func(*workspace.Doc)
+	arrange    func(*workspace.Doc)
+	arrangePPT func(*workspace.Doc, string)
+	closing    bool
 }
 
 type pptWindowGroup struct {
@@ -46,9 +47,10 @@ func (s *Shell) bindPPTWindows(app *tango.App, surface *tango.Surface) {
 			}
 		})
 	}
-	state.arrange = func(doc *workspace.Doc) {
+	state.arrange = func(doc *workspace.Doc) { state.arrangePPT(doc, "") }
+	state.arrangePPT = func(doc *workspace.Doc, mode string) {
 		app.Post(func() {
-			if err := state.group.arrange(app, doc); err != nil {
+			if err := state.group.arrange(app, doc, mode); err != nil {
 				widget.Toast(i18n.T("slides.parity.arrangeError"))
 			}
 		})
@@ -100,7 +102,7 @@ func (s *Shell) registerPPTWindows(add func(command.Command)) {
 	}, Run: func(string) { s.pptWindows.arrange(s.ws.Active()) }})
 }
 
-func (g *pptWindowGroup) arrange(app *tango.App, doc *workspace.Doc) error {
+func (g *pptWindowGroup) arrange(app *tango.App, doc *workspace.Doc, mode string) error {
 	type displayWindows struct {
 		area    screen.Rect
 		windows []*tango.Surface
@@ -128,7 +130,7 @@ func (g *pptWindowGroup) arrange(app *tango.App, doc *workspace.Doc) error {
 		group.windows = append(group.windows, surface)
 	}
 	for _, display := range displays {
-		for i, area := range pptWindowTiles(display.area, len(display.windows)) {
+		for i, area := range pptWindowLayout(display.area, len(display.windows), mode) {
 			surface := display.windows[i]
 			if surface.State() != tango.StateNormal {
 				if err := surface.Restore(); err != nil {
@@ -159,4 +161,32 @@ func pptWindowTiles(area screen.Rect, count int) []screen.Rect {
 		}
 	}
 	return tiles
+}
+
+func pptWindowLayout(area screen.Rect, count int, mode string) []screen.Rect {
+	if count <= 0 || area.Width <= 0 || area.Height <= 0 {
+		return nil
+	}
+	rects := make([]screen.Rect, count)
+	switch mode {
+	case "horizontal":
+		for i := range rects {
+			top, bottom := i*area.Height/count, (i+1)*area.Height/count
+			rects[i] = screen.Rect{X: area.X, Y: area.Y + top, Width: area.Width, Height: bottom - top}
+		}
+	case "vertical":
+		for i := range rects {
+			left, right := i*area.Width/count, (i+1)*area.Width/count
+			rects[i] = screen.Rect{X: area.X + left, Y: area.Y, Width: right - left, Height: area.Height}
+		}
+	case "cascade":
+		step := min(36, min(area.Width, area.Height)/2/max(1, count-1))
+		inset := step * (count - 1)
+		for i := range rects {
+			rects[i] = screen.Rect{X: area.X + i*step, Y: area.Y + i*step, Width: area.Width - inset, Height: area.Height - inset}
+		}
+	default:
+		return pptWindowTiles(area, count)
+	}
+	return rects
 }

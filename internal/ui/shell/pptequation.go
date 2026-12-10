@@ -22,8 +22,12 @@ func (v *pptDocument) openEquation(id int) bool {
 
 func (s *Shell) drawPPTEquation(c *ui.Context, tab *workspace.Doc, v *pptDocument) {
 	state := &v.wps
+	title := i18n.T("ribbon.toolbar.equation")
+	if state.mode == "latex" {
+		title = i18n.T("slides.dropdown.insert.latex")
+	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: i18n.T("ribbon.toolbar.equation"), Width: 520, Centered: true,
+		Title: title, Width: 520, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				wordTextField(c, i18n.T("word.equation.linearInput"), &state.value)

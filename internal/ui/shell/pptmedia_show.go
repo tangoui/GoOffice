@@ -4,7 +4,10 @@ import (
 	"context"
 	"fmt"
 	"image/color"
+	"net/url"
 	"os"
+	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"time"
@@ -32,23 +35,25 @@ const (
 )
 
 type pptShowMedia struct {
-	mode           pptShowMode
-	tab            *workspace.Doc
-	app            *tango.App
-	post           func(func())
-	dir            string
-	pageRect       geom.Rect
-	visit          int
-	clips          []pptx.SlideMedia
-	players        map[int]*video.Player
-	transition     *video.Player
-	transitionLoop bool
-	clipError      string
-	record         *pptmedia.Recording
-	recordAt       time.Time
-	recordingBusy  bool
-	recordPage     *pptx.Slide
-	closed         bool
+	mode              pptShowMode
+	tab               *workspace.Doc
+	app               *tango.App
+	post              func(func())
+	dir               string
+	pageRect          geom.Rect
+	visit             int
+	clips             []pptx.SlideMedia
+	players           map[int]*video.Player
+	transition        *video.Player
+	soundtrack        *video.Player
+	soundtrackStarted bool
+	transitionLoop    bool
+	clipError         string
+	record            *pptmedia.Recording
+	recordAt          time.Time
+	recordingBusy     bool
+	recordPage        *pptx.Slide
+	closed            bool
 }
 
 func (m *pptShowMedia) stopClips() {
@@ -74,15 +79,27 @@ func (m *pptShowMedia) play(asset pptx.MediaAsset, id string, draw, loop bool) (
 	if err := bundle.CheckPlayback(); err != nil {
 		return nil, err
 	}
-	if m.dir == "" {
-		m.dir, err = os.MkdirTemp("", "onepage-office-ppt-play-")
+	var path string
+	if asset.FileURL != "" {
+		value, err := url.Parse(asset.FileURL)
+		if err != nil || value.Scheme != "file" || value.Host != "" {
+			return nil, fmt.Errorf("invalid local media link")
+		}
+		path = filepath.FromSlash(value.Path)
+		if runtime.GOOS == "windows" && len(path) > 2 && path[2] == ':' {
+			path = path[1:]
+		}
+	} else {
+		if m.dir == "" {
+			m.dir, err = os.MkdirTemp("", "onepage-office-ppt-play-")
+			if err != nil {
+				return nil, err
+			}
+		}
+		path, err = stagePPTMedia(m.dir, id, asset)
 		if err != nil {
 			return nil, err
 		}
-	}
-	path, err := stagePPTMedia(m.dir, id, asset)
-	if err != nil {
-		return nil, err
 	}
 	player, err := video.New(m.app, video.Options{LibraryPath: bundle.LibMPV, Video: draw, OnEvent: func(event video.Event) {
 		if m.post != nil {
@@ -152,6 +169,17 @@ func (m *pptShowMedia) sync(s *Shell, v *pptDocument, show *pptShowState) {
 		m.stopTransition()
 		return
 	}
+	if m.mode == pptShowStandard && !m.soundtrackStarted {
+		m.soundtrackStarted = true
+		if asset, ok := v.p.BackgroundMusic(); ok {
+			player, err := m.play(asset, "background-music", false, true)
+			if err != nil {
+				m.clipError = i18n.T("slides.media_show.couldnTPlayMedia") + err.Error()
+			} else {
+				m.soundtrack = player
+			}
+		}
+	}
 	if t := page.Transition; t != nil && t.Sound != nil {
 		m.stopTransition()
 		if asset := page.TransitionAudio(); asset.Extension != "" {
@@ -164,7 +192,7 @@ func (m *pptShowMedia) sync(s *Shell, v *pptDocument, show *pptShowState) {
 		}
 	}
 	for _, clip := range m.clips {
-		if clip.Auto {
+		if clip.Auto && clip.Kind != pptx.BackgroundMedia {
 			m.toggle(clip)
 		}
 	}
@@ -311,6 +339,10 @@ func (s *Shell) finishPPTShowMedia(v *pptDocument, show *pptShowState) {
 	m.closed = true
 	m.stopClips()
 	m.stopTransition()
+	if m.soundtrack != nil {
+		_ = m.soundtrack.Close()
+		m.soundtrack = nil
+	}
 	if m.dir != "" {
 		_ = os.RemoveAll(m.dir)
 	}

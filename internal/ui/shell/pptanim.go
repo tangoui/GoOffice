@@ -29,15 +29,18 @@ var pptTransitions = i18n.ByLocale(func() map[string]string {
 })
 
 type pptAnimationState struct {
-	showPresenter     bool
-	showMode, display string
-	pane, settings    bool
-	at                int
-	preview           slideview.Preview
-	transition        time.Time
-	dragFrom          int
-	dragStart         float32
-	dragging          bool
+	showPresenter       bool
+	noTransitionPreview bool
+	noAnimationPreview  bool
+	options             pptAnimationOptions
+	showMode, display   string
+	pane, settings      bool
+	at                  int
+	preview             slideview.Preview
+	transition          time.Time
+	dragFrom            int
+	dragStart           float32
+	dragging            bool
 }
 
 func (s *Shell) registerPPTAnimation(add func(command.Command)) {
@@ -93,14 +96,14 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 			}
 			v.current().Touch()
 			v.changed(s.ws.Active())
-			v.anim.transition = time.Now()
+			v.autoPreviewTransition()
 		})
 	}
 	for _, item := range slideview.Effects() {
 		register("anim:"+item.Label, item.Label, func(v *pptDocument) {
 			if v.setAnimation(item) {
 				v.changed(s.ws.Active())
-				v.previewAnimation()
+				v.autoPreviewAnimation()
 			}
 		})
 	}
@@ -374,7 +377,7 @@ func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) b
 				change(v.current().Transition)
 				v.current().Touch()
 				v.changed(s.ws.Active())
-				v.anim.transition = time.Now()
+				v.autoPreviewTransition()
 				c.Invalidate()
 			}
 		}
@@ -439,5 +442,11 @@ func drawAnimationBadges(l *paint.List, r geom.Rect, scale float32, v *pptDocume
 		l.Fill(tag, geom.Rad(2), color.NRGBA{R: 255, G: 255, B: 255, A: 255})
 		l.Stroke(tag, geom.Rad(2), 1, ink)
 		slidepaint.DrawText(l, slidepaint.TextSpan{Text: fmt.Sprint(i + 1), Origin: geom.Pt(tag.X+4, tag.Y+11), Size: 10, Color: ink})
+	}
+}
+
+func (v *pptDocument) autoPreviewTransition() {
+	if !v.anim.noTransitionPreview {
+		v.anim.transition = time.Now()
 	}
 }

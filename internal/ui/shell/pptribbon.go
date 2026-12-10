@@ -125,10 +125,80 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 	timeLabel := func(ms int) string { return fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000) }
 	var items []widget.MenuItem
 	switch {
+	case tab.RibbonTab == "ribbon.tab.transitions" && title == i18n.T("ribbon.toolbar.preview"):
+		items = []widget.MenuItem{
+			s.pptMenuCommand(c, "slides.dropdown.previewTransition", "play", "p:tprev"),
+			{Label: i18n.T("slides.dropdown.autoPreview"), Checked: !v.anim.noTransitionPreview,
+				Run: func() { v.anim.noTransitionPreview = !v.anim.noTransitionPreview }},
+		}
+	case tab.RibbonTab == "ribbon.tab.animations" && title == i18n.T("ribbon.toolbar.previewEffect"):
+		items = []widget.MenuItem{
+			s.pptMenuCommand(c, "ribbon.toolbar.previewEffect", "play", "p:aprev"),
+			{Label: i18n.T("slides.dropdown.autoPreview"), Checked: !v.anim.noAnimationPreview,
+				Run: func() { v.anim.noAnimationPreview = !v.anim.noAnimationPreview }},
+		}
+	case tab.RibbonTab == "ribbon.tab.animations" && title == i18n.T("ribbon.toolbar.removeAnimation"):
+		items = s.pptDeleteAnimationMenu(c, v)
 	case title == i18n.T("slides.parity.transitionSpeed"):
 		items = s.pptTransitionSpeedItems(v)
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("ribbon.toolbar.setUpSlideShow"):
+		timings := v.p.UseShowTimings()
+		setTimings := func(use bool) func() {
+			return func() {
+				if timings == use {
+					return
+				}
+				if err := v.p.SetUseShowTimings(use); err != nil {
+					widget.Toast(err.Error())
+					return
+				}
+				tab.Dirty = true
+			}
+		}
+		items = []widget.MenuItem{
+			{Label: i18n.T("slides.dropdown.show.manual"), Checked: !timings, Run: setTimings(false)},
+			{Label: i18n.T("slides.dropdown.show.auto"), Checked: timings, Run: setTimings(true)},
+			{Separator: true},
+			s.pptMenuCommand(c, "ribbon.toolbar.setUpSlideShow", "gear", "p:showset"),
+		}
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("ribbon.toolbar.rehearseTimings"):
+		items = []widget.MenuItem{
+			s.pptMenuCommand(c, "slides.dropdown.show.rehearseAll", "timer", "p:rehearse:start"),
+			{Label: i18n.T("slides.dropdown.show.rehearseCurrent"), Icon: "timer", Run: func() {
+				s.startPPTShowSequence(v, []*pptx.Slide{v.current()}, 0, true, pptShowRehearsal)
+			}},
+		}
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("slides.dropdown.show.capture"):
+		asset, found := v.pptLastRecording()
+		items = []widget.MenuItem{
+			{Label: i18n.T("slides.dropdown.show.viewRecording"), Icon: "play", Disabled: !found || s.pptSave.attachments.open == nil,
+				Run: func() {
+					if err := s.pptSave.attachments.openCopy("recording.mp4", asset.Data()); err != nil {
+						s.pdfDialogError(err)
+					}
+				}},
+			s.pptMenuCommand(c, "slides.dropdown.show.startRecording", "ppt-record-screen", "p:record:screen"),
+		}
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("slides.dropdown.show.speakerNotes"):
+		items = []widget.MenuItem{{Label: title, Checked: !v.hideNotes && v.viewMode == 0, Run: func() {
+			if v.viewMode != 0 {
+				v.viewMode, v.hideNotes = 0, false
+			} else {
+				v.hideNotes = !v.hideNotes
+			}
+		}}}
+	case tab.RibbonTab == "ribbon.tab.review":
+		items = s.pptReviewDropdown(c, v, title)
 	case title == i18n.T("slides.parity.showOn"):
 		items = s.pptDisplayItems(v)
+	case title == i18n.T("slides.parity.arrangeWindows"):
+		for _, mode := range []string{"horizontal", "vertical", "cascade"} {
+			items = append(items, widget.MenuItem{Label: i18n.T("slides.dropdown.window." + mode),
+				Disabled: s.pptWindows.arrangePPT == nil, Run: func() { s.pptWindows.arrangePPT(tab, mode) }})
+		}
+		items = append(items, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("slides.dropdown.window.automatic"),
+				Disabled: s.pptWindows.arrange == nil, Run: func() { s.pptWindows.arrange(tab) }})
 	case title == i18n.T("ribbon.toolbar.zoom"):
 		for _, value := range []int{25, 50, 75, 100} {
 			items = append(items, widget.MenuItem{Label: fmt.Sprintf("%d%%", value), Run: func() {
@@ -199,10 +269,17 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 			for _, mode := range []struct {
 				build pptx.TextBuild
 				label string
-			}{{"", "allText"}, {pptx.TextByParagraph, "byParagraph"}, {pptx.TextByWord, "byWord"}, {pptx.TextByLetter, "byLetter"}} {
+			}{{"", "allText"}, {pptx.TextByParagraph, "byParagraph"}, {pptx.TextByWord, "byWord"}} {
 				items = append(items, widget.MenuItem{Label: i18n.T("slides.parity." + mode.label),
 					Checked: effect.TextBuild == mode.build, Run: edit(func(e *pptx.Effect) { e.TextBuild = mode.build })})
 			}
+
+			items = append(items, widget.MenuItem{Separator: true},
+				widget.MenuItem{Label: i18n.T("slides.dropdown.animation.moreText"), Run: func() {
+					v.openPPTTextEffectOptions(i, effect)
+				}},
+				widget.MenuItem{Label: i18n.T("slides.parity.byLetter"), Checked: effect.TextBuild == pptx.TextByLetter,
+					Run: edit(func(e *pptx.Effect) { e.TextBuild = pptx.TextByLetter })})
 		case i18n.T("slides.anim.home"):
 			for _, trigger := range []string{"onClick", "withPrev", "afterPrev"} {
 				items = append(items, widget.MenuItem{Label: pptTriggerName(trigger), Checked: pptTriggerName(effect.Trigger) == pptTriggerName(trigger), Run: edit(func(e *pptx.Effect) { e.Trigger = trigger })})
@@ -222,4 +299,10 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 	}
 	widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 	return true
+}
+
+func (s *Shell) pptMenuCommand(c *ui.Context, key, icon, command string) widget.MenuItem {
+	enabled, checked, _ := s.reg.State(command)
+	return widget.MenuItem{Label: i18n.T(key), Icon: icon, Disabled: !enabled, Checked: checked,
+		Run: func() { s.run(c, command) }}
 }

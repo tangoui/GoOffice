@@ -425,7 +425,10 @@ func (s *Shell) drawPPTGallery(c *ui.Context, v *pptDocument, tab *workspace.Doc
 				}, layout.Gap(8))
 			}
 		case i18n.T("ribbon.toolbar.table"):
-			label(c, i18n.T("word.insert.insertTable"), 12, p.Ink2)
+			if ui.Button(c, i18n.T("word.insert.insertTable")).Small().Clicked() {
+				v.insertExtras = pptInsertExtras{mode: "table", rows: "3", cols: "4"}
+				close()
+			}
 			for rows := 1; rows <= 8; rows++ {
 				ui.Row(c, func() {
 					for cols := 1; cols <= 10; cols++ {

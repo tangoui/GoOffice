@@ -152,3 +152,12 @@ func (p *Presentation) writeSections(root *xmlx.Node) {
 	dml.ReplaceChild(&list, old, ext)
 	dml.ReplaceChild(root, original, list)
 }
+
+func (p *Presentation) RemoveAllSections() bool {
+	if len(p.activeSections()) == 0 {
+		return false
+	}
+	p.sections = nil
+	p.sectionsDirty = true
+	return true
+}

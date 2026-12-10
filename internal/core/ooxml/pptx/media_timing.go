@@ -214,7 +214,7 @@ func (p *Presentation) writeMediaTiming(root *xmlx.Node, slide *Slide) {
 	}
 	listed := p.automaticMedia(&timing)
 	for _, item := range media {
-		if item.Kind != NarrationMedia || listed[item.Picture.ID] {
+		if (item.Kind != NarrationMedia && item.Kind != BackgroundMedia) || listed[item.Picture.ID] {
 			continue
 		}
 		top := timing.Child(p.p, "tnLst")
@@ -240,7 +240,13 @@ func (p *Presentation) writeMediaTiming(root *xmlx.Node, slide *Slide) {
 		priorChildren := timeRoot.Child(p.p, "childTnLst")
 		children := dml.Element(&timeRoot, priorChildren, p.p, "p", "childTnLst")
 		maxID++
-		children.Children = append(slices.Clone(children.Children), p.narrationNode(&children, item.Picture.ID, maxID))
+		node := p.narrationNode(&children, item.Picture.ID, maxID)
+		if item.Kind == BackgroundMedia {
+			media := node.Child(p.p, "cMediaNode")
+			media.SetAttr("", "", "numSld", strconv.Itoa(len(p.Slides)))
+			media.Child(p.p, "cTn").SetAttr("", "", "repeatCount", "indefinite")
+		}
+		children.Children = append(slices.Clone(children.Children), node)
 		dml.ReplaceChild(&timeRoot, priorChildren, children)
 		dml.ReplaceChild(&wrapper, priorTimeRoot, timeRoot)
 		dml.ReplaceChild(&list, existing, wrapper)

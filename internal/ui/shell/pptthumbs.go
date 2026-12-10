@@ -38,8 +38,21 @@ func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocum
 	}
 	const thumbW = 150
 	thumbH := float32(thumbW) * h / w
+	sections := v.p.Sections()
+	if len(sections) == 0 {
+		v.home.sectionsCollapsed = false
+	}
 	scroll := ui.Scroll(c, func() {
+		section := 0
 		for i, slide := range v.p.Slides {
+			if section < len(sections) && sections[section].First == i {
+				label(c, sections[section].Name, 12, p.Ink2)
+				section++
+			}
+			if v.home.sectionsCollapsed {
+				rects = append(rects, geom.Rect{})
+				continue
+			}
 			ui.Key(c, slide, func() {
 				ink := p.Ink3
 				selected := slices.Contains(v.selected, i)

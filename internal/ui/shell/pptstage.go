@@ -401,7 +401,7 @@ func (v *pptDocument) pptMove(pt slideview.Point, shift, alt bool, scale float64
 		v.setTextCaret(pt, true)
 		return
 	case "marquee":
-		view.Marquee(d.start, pt, d.selected)
+		view.MarqueeMode(d.start, pt, d.selected, v.home.intersect)
 		d.marquee = geom.R(float32(min(d.start.X, pt.X)), float32(min(d.start.Y, pt.Y)),
 			float32(math.Abs(pt.X-d.start.X)), float32(math.Abs(pt.Y-d.start.Y)))
 		return

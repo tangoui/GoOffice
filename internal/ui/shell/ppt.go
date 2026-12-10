@@ -24,6 +24,10 @@ import (
 )
 
 type pptDocument struct {
+	textboxPreset     pptTextBoxDialog
+	recordedSlide     *pptx.Slide
+	recordedVideo     int
+	insertExtras      pptInsertExtras
 	poster            bool
 	fontsReplaced     bool
 	undo, redo        []pptHistoryEntry
@@ -35,6 +39,7 @@ type pptDocument struct {
 	chartEdit         chartEditor
 	smartArt          pptSmartArtEditor
 	review            pptReviewState
+	home              pptHomeState
 	search            pptSearchState
 	wps               pptWPSState
 	master            pptMasterEditor
@@ -282,6 +287,10 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 		c.WakeAt(c.Now().Add(250 * time.Millisecond))
 	}
 	defer s.drawPPTWPSDialog(c, tab, v)
+	defer s.drawPPTReviewDropdownDialogs(c, tab, v)
+	defer s.drawPPTHomeDialogs(c, tab, v)
+	defer s.drawPPTInsertExtras(c, tab, v)
+	defer s.drawPPTTextBoxPreset(c, v)
 	defer s.drawPPTPrint(c, v)
 	defer s.drawPPTInkReview(c, tab, v)
 	defer s.drawPPTScreenCapture(c, tab, v)
@@ -327,6 +336,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPPTDialogs(c, v, tab)
 	s.drawPPTShowSettings(c, v)
+	s.drawPPTAnimationOptions(c, tab, v)
 }
 
 func (v *pptDocument) status() []string {

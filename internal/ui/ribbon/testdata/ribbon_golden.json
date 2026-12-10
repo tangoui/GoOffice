@@ -3366,7 +3366,8 @@
               "l": "当页开始",
               "i": "play",
               "a": "p:playcur",
-              "ic": "var(--ppt)"
+              "ic": "var(--ppt)",
+              "dd": 1
             },
             {
               "k": "i",
@@ -3417,7 +3418,8 @@
               "k": "i",
               "l": "节",
               "i": "cols",
-              "a": "p:section"
+              "a": "p:section",
+              "dd": 1
             }
           ]
         },
@@ -3676,19 +3678,31 @@
               "k": "i",
               "l": "查找",
               "i": "find",
-              "a": "p:find"
+              "a": "p:find",
+              "dd": 1
             },
             {
               "k": "i",
               "l": "替换",
               "i": "rotate",
               "a": "p:wps:replace"
-            },
+            }
+          ]
+        },
+        {
+          "k": "s",
+          "x": [
             {
               "k": "i",
               "l": "全选对象",
               "i": "select",
               "a": "p:select:all"
+            },
+            {
+              "k": "i",
+              "l": "选择",
+              "i": "select",
+              "dd": 1
             }
           ]
         },
@@ -3700,6 +3714,12 @@
           "l": "统一字体",
           "i": "text",
           "a": "p:wps:font"
+        },
+        {
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "dd": 1
         }
       ],
       "插入": [
@@ -3732,6 +3752,23 @@
           "dd": 1
         },
         {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "屏幕截图",
+              "i": "crop",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "截图识字",
+              "i": "find",
+              "dd": 1
+            }
+          ]
+        },
+        {
           "k": "b",
           "l": "形状",
           "i": "shape",
@@ -3747,7 +3784,8 @@
           "k": "b",
           "l": "图表",
           "i": "chart",
-          "a": "p:ins:chart"
+          "a": "p:ins:chart",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3784,13 +3822,15 @@
           "k": "b",
           "l": "音频",
           "i": "speaker",
-          "a": "p:ins:audio"
+          "a": "p:ins:audio",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "视频",
           "i": "video",
-          "a": "p:ins:video"
+          "a": "p:ins:video",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3817,7 +3857,8 @@
           "k": "b",
           "l": "公式",
           "i": "eq",
-          "a": "p:wps:equation"
+          "a": "p:wps:equation",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3828,7 +3869,8 @@
         {
           "k": "b",
           "l": "页眉页脚",
-          "i": "header"
+          "i": "header",
+          "dd": 1
         },
         {
           "k": "i",
@@ -3852,7 +3894,8 @@
               "k": "i",
               "l": "超链接",
               "i": "link",
-              "a": "p:wps:link"
+              "a": "p:wps:link",
+              "dd": 1
             }
           ]
         },
@@ -3863,7 +3906,14 @@
           "k": "b",
           "l": "附件",
           "i": "open",
-          "a": "p:wps:attachment"
+          "a": "p:wps:attachment",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "其他对象",
+          "i": "box",
+          "dd": 1
         }
       ],
       "设计": [
@@ -3912,7 +3962,8 @@
           "k": "b",
           "l": "统一字体",
           "i": "text",
-          "a": "p:wps:font"
+          "a": "p:wps:font",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -3922,7 +3973,8 @@
           "l": "幻灯片母版",
           "i": "layout",
           "a": "p:view:master",
-          "p": "p:view:master"
+          "p": "p:view:master",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3945,7 +3997,8 @@
           "k": "b",
           "l": "预览",
           "i": "play",
-          "a": "p:tprev"
+          "a": "p:tprev",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -4044,7 +4097,8 @@
           "k": "b",
           "l": "预览效果",
           "i": "play",
-          "a": "p:aprev"
+          "a": "p:aprev",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -4137,7 +4191,8 @@
           "k": "b",
           "l": "删除动画",
           "i": "trash",
-          "a": "p:adel"
+          "a": "p:adel",
+          "dd": 1
         },
         {
           "k": "b",
@@ -4173,7 +4228,8 @@
           "k": "b",
           "l": "放映设置",
           "i": "gear",
-          "a": "p:showset"
+          "a": "p:showset",
+          "dd": 1
         },
         {
           "k": "b",
@@ -4197,12 +4253,23 @@
               "i": "rotate",
               "a": "flag:ploop",
               "p": "flag:ploop"
-            },
+            }
+          ]
+        },
+        {
+          "k": "s",
+          "x": [
             {
               "k": "i",
               "l": "备注页",
               "i": "note",
               "a": "p:view:notes"
+            },
+            {
+              "k": "i",
+              "l": "演讲者备注",
+              "i": "note",
+              "dd": 1
             }
           ]
         },
@@ -4213,7 +4280,8 @@
           "k": "b",
           "l": "排练计时",
           "i": "timer",
-          "a": "p:rehearse:start"
+          "a": "p:rehearse:start",
+          "dd": 1
         },
         {
           "k": "s",
@@ -4226,9 +4294,10 @@
             },
             {
               "k": "i",
-              "l": "屏幕录制",
+              "l": "放映录屏",
               "i": "ppt-record-screen",
-              "a": "p:record:screen"
+              "a": "p:record:screen",
+              "dd": 1
             },
             {
               "k": "i",
@@ -4259,13 +4328,20 @@
           "k": "b",
           "l": "拼写检查",
           "i": "check",
-          "a": "p:wps:spelling"
+          "a": "p:wps:spelling",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "比较",
           "i": "compare",
           "a": "p:compare"
+        },
+        {
+          "k": "b",
+          "l": "朗读",
+          "i": "speaker",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -4286,7 +4362,8 @@
           "k": "b",
           "l": "删除批注",
           "i": "trash",
-          "a": "p:wps:comment-delete"
+          "a": "p:wps:comment-delete",
+          "dd": 1
         },
         {
           "k": "s",
@@ -4308,7 +4385,8 @@
               "l": "显示/隐藏标记",
               "i": "eye",
               "a": "p:wps:comment-marks",
-              "p": "p:wps:comment-marks"
+              "p": "p:wps:comment-marks",
+              "dd": 1
             }
           ]
         },
@@ -4463,7 +4541,8 @@
           "k": "b",
           "l": "重排窗口",
           "i": "layout",
-          "a": "p:view:arrange-windows"
+          "a": "p:view:arrange-windows",
+          "dd": 1
         },
         {
           "k": "b",

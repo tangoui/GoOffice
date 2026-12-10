@@ -28,7 +28,7 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 		i18n.T("ribbon.toolbar.textAlignment"), i18n.T("ribbon.toolbar.textDirection"), i18n.T("ribbon.toolbar.wordartStyles"), i18n.T("ribbon.toolbar.table"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.headerFooter"):
 		return true, ""
 	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.autoAdvance"),
-		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"):
+		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"), i18n.T("slides.dropdown.show.speakerNotes"), i18n.T("slides.dropdown.review.speech"), i18n.T("slides.dropdown.home.selection"), i18n.T("slides.dropdown.home.settings"), i18n.T("slides.dropdown.insert.moreObjects"), i18n.T("slides.dropdown.capture.menu"), i18n.T("slides.dropdown.capture.ocr"):
 		return true, ""
 	}
 	return enabled, stage
@@ -38,7 +38,7 @@ func (s *Shell) pptRibbonClick(c *ui.Context, r geom.Rect, it ribbon.Item) bool 
 	if v == nil || v.current() == nil {
 		return false
 	}
-	if it.Label == i18n.T("ribbon.toolbar.paste") {
+	if it.Label == i18n.T("ribbon.toolbar.paste") && !it.Dropdown {
 		s.usePPTClipboard(c, v, i18n.T("ribbon.toolbar.paste"))
 		return true
 	}
@@ -73,6 +73,18 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePPT()
 	if v == nil || v.current() == nil {
 		return false
+	}
+	if items := s.pptDesignDropdown(c, r, v, title); len(items) != 0 {
+		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+		return true
+	}
+	if items := s.pptInsertDropdown(c, v, title); len(items) != 0 {
+		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+		return true
+	}
+	if items := s.pptHomeDropdown(c, r, v, title); len(items) != 0 {
+		widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
+		return true
 	}
 	if s.openPPTRibbonMenu(c, r, title) {
 		return true
@@ -116,10 +128,17 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return v.format("vertical", "vert")
 			}),
 		}
+		items = append(items, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("slides.dropdown.textbox.custom"), Icon: "textbox", Sub: func() []widget.MenuItem {
+				return s.pptCustomTextBoxMenu(c, v)
+			}})
 	case i18n.T("ribbon.toolbar.pictures"):
-		items = []widget.MenuItem{act(i18n.T("word.insert.thisDevice"), "image", "ins:img", "")}
-	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.shapeFill"), i18n.T("ribbon.toolbar.shapeOutline"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.wordartStyles"):
-		id := map[string]string{i18n.T("ribbon.toolbar.fontColor"): "color", i18n.T("ribbon.toolbar.shapeFill"): "fill", i18n.T("ribbon.toolbar.shapeOutline"): "line", i18n.T("ribbon.toolbar.background"): "background", i18n.T("ribbon.toolbar.shading"): "table-fill", i18n.T("ribbon.toolbar.wordartStyles"): "color"}[title]
+		items = []widget.MenuItem{
+			act(i18n.T("word.insert.thisDevice"), "image", "ins:img", ""),
+			s.pptImagePDFMenuItem(),
+		}
+	case i18n.T("ribbon.toolbar.fontColor"), i18n.T("ribbon.toolbar.shapeFill"), i18n.T("ribbon.toolbar.shapeOutline"), i18n.T("slides.dropdown.design.fill"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.wordartStyles"):
+		id := map[string]string{i18n.T("ribbon.toolbar.fontColor"): "color", i18n.T("ribbon.toolbar.shapeFill"): "fill", i18n.T("ribbon.toolbar.shapeOutline"): "line", i18n.T("slides.dropdown.design.fill"): "background", i18n.T("ribbon.toolbar.background"): "background", i18n.T("ribbon.toolbar.shading"): "table-fill", i18n.T("ribbon.toolbar.wordartStyles"): "color"}[title]
 		for _, col := range []struct{ label, value string }{{i18n.T("word.commands.black"), "0F172A"}, {i18n.T("word.appearance.white"), "FFFFFF"}, {i18n.T("ribbon.toolbar.blue"), "1E4FD8"}, {i18n.T("word.appearance.lightBlue"), "DBEAFE"}, {i18n.T("word.commands.red"), "E5484D"}, {i18n.T("slides.menus.orange"), "EA580C"}, {i18n.T("ribbon.toolbar.green"), "1F9D55"}, {i18n.T("word.commands.purple"), "7C5CFF"}} {
 			pick := run(col.label, "", func() bool { return v.applyPPTColor(id, col.value) })
 			swatch := slidepaint.ResolveColor(pptRGB(col.value), nil, nil)
@@ -154,16 +173,38 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 		}
 	case i18n.T("ribbon.toolbar.slideSize"):
 		items = []widget.MenuItem{
-			run(i18n.T("slides.menus.widescreen169"), "paper", func() bool { return v.resizeSlides(12192000, 6858000) }),
 			run(i18n.T("slides.menus.standard43"), "paper", func() bool { return v.resizeSlides(9144000, 6858000) }),
+			run(i18n.T("slides.menus.widescreen169"), "paper", func() bool { return v.resizeSlides(12192000, 6858000) }),
 			{Separator: true}, {Label: i18n.T("slides.menus.customSize"), Run: func() { v.openPPTSize(true); c.Invalidate() }},
 		}
 	case i18n.T("ribbon.toolbar.arrange"), i18n.T("ribbon.toolbar.align"), i18n.T("ribbon.toolbar.rotate"):
 		align := func() []widget.MenuItem {
-			var options []widget.MenuItem
+			options := []widget.MenuItem{{Label: i18n.T("slides.dropdown.home.relative"), Sub: func() []widget.MenuItem {
+				var modes []widget.MenuItem
+				for _, mode := range []string{"Objects", "Slide", "Last"} {
+					modes = append(modes, widget.MenuItem{Label: i18n.T("slides.dropdown.home.relative" + mode),
+						Checked: v.home.align == mode || mode == "Objects" && v.home.align == "",
+						Run:     func() { v.home.align = mode }})
+				}
+				return modes
+			}}}
 			for _, op := range []struct{ name, id string }{{i18n.T("ribbon.toolbar.alignLeft"), "left"}, {i18n.T("slides.menus.alignCenter"), "center"}, {i18n.T("ribbon.toolbar.alignRight"), "right"}, {i18n.T("slides.menus.alignTop"), "top"}, {i18n.T("slides.menus.alignMiddle"), "middle"}, {i18n.T("slides.menus.alignBottom"), "bottom"}, {i18n.T("slides.menus.distributeHorizontally"), "distH"}, {i18n.T("slides.menus.distributeVertically"), "distV"}} {
-				options = append(options, run(op.name, "", func() bool { return view.Align(op.id) }))
+				if op.id == "distH" {
+					options = append(options, widget.MenuItem{Separator: true})
+				}
+				options = append(options, run(op.name, "", func() bool { return view.AlignRelative(op.id, v.home.align) }))
 			}
+			options = append(options, widget.MenuItem{Separator: true})
+			for _, dim := range []string{"Height", "Width", "Size"} {
+				options = append(options, widget.MenuItem{Label: i18n.T("slides.dropdown.home.equal" + dim), Disabled: len(view.Selected) < 2, Run: func() {
+					if view.EqualSize(dim) {
+						v.changed(tab)
+					}
+				}})
+			}
+			options = append(options, widget.MenuItem{Separator: true},
+				s.pptMenuCommand(c, "ribbon.toolbar.gridlines", "grid", "flag:pgrid"),
+				widget.MenuItem{Label: i18n.T("slides.dropdown.home.gridGuides"), Run: func() { v.home.mode = "grid" }})
 			return options
 		}
 		rotate := func() []widget.MenuItem {
@@ -172,7 +213,7 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				name  string
 				delta int
 				h, v  bool
-			}{{i18n.T("pdf.pages.rotateRight90"), 90, false, false}, {i18n.T("pdf.pages.rotateLeft90"), 270, false, false}, {i18n.T("slides.menus.flipHorizontal"), 0, true, false}, {i18n.T("slides.menus.flipVertical"), 0, false, true}} {
+			}{{i18n.T("pdf.pages.rotateLeft90"), 270, false, false}, {i18n.T("pdf.pages.rotateRight90"), 90, false, false}, {i18n.T("slides.menus.flipHorizontal"), 0, true, false}, {i18n.T("slides.menus.flipVertical"), 0, false, true}} {
 				options = append(options, run(op.name, "rotate", func() bool {
 					if len(view.Selected) == 0 {
 						return false
@@ -198,8 +239,9 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 		default:
 			items = []widget.MenuItem{act(i18n.T("ribbon.toolbar.bringToFront"), "up", "z:top", ""), act(i18n.T("ribbon.toolbar.sendToBack"), "down", "z:bottom", ""),
 				act(i18n.T("ribbon.toolbar.bringForward"), "up", "z:1", ""), act(i18n.T("ribbon.toolbar.sendBackward"), "down", "z:-1", ""),
-				{Label: i18n.T("ribbon.toolbar.align"), Icon: "layout", Sub: align}, {Label: i18n.T("ribbon.toolbar.rotate"), Icon: "rotate", Sub: rotate},
-				act(i18n.T("slides.anim.group"), "", "group", ""), act(i18n.T("slides.commands.ungroup"), "", "ungroup", "")}
+				s.pptMenuCommand(c, "slides.ribbon.selectAll", "select", "p:select:all"), {Separator: true},
+				act(i18n.T("slides.anim.group"), "", "group", ""), act(i18n.T("slides.commands.ungroup"), "", "ungroup", ""), {Separator: true},
+				{Label: i18n.T("ribbon.toolbar.align"), Icon: "layout", Sub: align}, {Label: i18n.T("ribbon.toolbar.rotate"), Icon: "rotate", Sub: rotate}}
 		}
 	case i18n.T("ribbon.toolbar.symbol"):
 		for _, value := range []string{"©", "®", "™", "✓", "★", "∞", "±", "×", "μ", "Ω", "€", "¥", "→"} {
@@ -210,7 +252,9 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return v.insertText(value, false)
 			}))
 		}
-		items = append(items, act(i18n.T("ribbon.toolbar.date"), "calendar", "date", ""))
+		items = append(items, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("slides.dropdown.insert.moreSymbols"), Run: func() { v.insertExtras.mode = "symbols" }},
+			act(i18n.T("ribbon.toolbar.date"), "calendar", "date", ""))
 	case i18n.T("ribbon.toolbar.textAlignment"):
 		for _, op := range []struct{ name, anchor string }{{i18n.T("slides.menus.alignTop"), "t"}, {i18n.T("slides.menus.alignMiddle2"), "ctr"}, {i18n.T("slides.menus.alignBottom"), "b"}} {
 			items = append(items, run(op.name, "", func() bool { return v.format("anchor", op.anchor) }))

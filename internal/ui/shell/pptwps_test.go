@@ -34,6 +34,7 @@ func TestPPTWPSSpellAndAnimationBrush(t *testing.T) {
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.review"))
 	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.spelling"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.review.spell"))
 	click(t, d, a11y.RoleButton, fmt.Sprintf(i18n.T("slides.review.slide"), 2, "accomodate"))
 	if v.index != 1 || !slices.Equal(v.view().Selected, []int{source}) {
 		t.Fatalf("spelling selection = slide %d, shape %v", v.index, v.view().Selected)
@@ -172,12 +173,19 @@ func TestPPTWPSInsertLinksAndNumbers(t *testing.T) {
 	shape := v.view().Shape(id).(*pptx.SpShape)
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
-	button := func(key string) { click(t, d, a11y.RoleButton, i18n.T(key)) }
+	button := func(key string) {
+		name := i18n.T(key)
+		if _, visible := d.A11yFind(a11y.RoleButton, name); !visible {
+			click(t, d, a11y.RoleButton, i18n.T("ribbonview.moreCommands"))
+		}
+		click(t, d, a11y.RoleButton, name)
+	}
 	field := func(key, value string) {
 		click(t, d, a11y.RoleTextbox, i18n.T(key))
 		d.Type(value)
 	}
 	button("slides.parity.hyperlink")
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.insert.web"))
 	field("word.insert.address", "https://example.test")
 	button("sheet.advanced.ok")
 	if address, _ := v.current().ShapeLink(shape); address != "https://example.test" {
@@ -289,10 +297,12 @@ func TestPPTWPSReviewComments(t *testing.T) {
 		t.Fatalf("previous comment went to slide %d", v.index)
 	}
 	button("slides.parity.showMarks")
+	click(t, d, a11y.RoleMenuItemRadio, i18n.T("slides.dropdown.review.showMarkup"))
 	if !v.flags["hideCommentMarks"] {
 		t.Fatal("comment marks should be hidden")
 	}
 	button("slides.parity.deleteComment")
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.parity.deleteComment"))
 	if _, ok := d.A11yFind(a11y.RoleDialog, i18n.T("slides.parity.deleteComment")); !ok {
 		t.Fatal("delete did not open confirmation")
 	}
@@ -325,6 +335,8 @@ func TestPPTWPSDeckText(t *testing.T) {
 	}
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.design"))
 	button("slides.parity.unifyFont")
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.design.bulkFont"))
+
 	find("ribbon.toolbar.font")
 	d.Type("Noto Sans")
 	button("sheet.advanced.ok")
