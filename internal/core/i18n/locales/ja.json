@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.autoPreview": "自動プレビュー",
+  "slides.dropdown.previewTransition": "効果のプレビュー",
   "slides.dropdown.window.horizontal": "上下に並べて表示",
   "slides.dropdown.window.vertical": "左右に並べて表示",
   "slides.dropdown.window.cascade": "重ねて表示",

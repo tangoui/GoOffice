@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.autoPreview": "自動預覽",
+  "slides.dropdown.previewTransition": "預覽效果",
   "slides.dropdown.window.horizontal": "水平並排",
   "slides.dropdown.window.vertical": "垂直並排",
   "slides.dropdown.window.cascade": "重疊顯示",

@@ -74,7 +74,7 @@ func (s *Shell) pptTransitionSpeedItems(v *pptDocument) []widget.MenuItem {
 				slide.Transition.DurMs = speed.ms
 				slide.Touch()
 				v.changed(tab)
-				v.anim.transition = time.Now()
+				v.autoPreviewTransition()
 			},
 		})
 	}

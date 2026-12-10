@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.autoPreview": "自动预览",
+  "slides.dropdown.previewTransition": "预览效果",
   "slides.dropdown.window.horizontal": "水平平铺",
   "slides.dropdown.window.vertical": "垂直平铺",
   "slides.dropdown.window.cascade": "层叠",

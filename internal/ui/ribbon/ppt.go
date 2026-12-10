@@ -125,7 +125,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.slideSize"), "paper", "", Item{Dropdown: true}),
 		}},
 		{Name: "ribbon.tab.transitions", Items: []Item{
-			B(i18n.T("ribbon.toolbar.preview"), "play", "p:tprev"),
+			B(i18n.T("ribbon.toolbar.preview"), "play", "p:tprev", Item{Dropdown: true}),
 			Sep(),
 			GAL([]GalleryItem{
 				{Label: i18n.T("ribbon.toolbar.none"), Value: i18n.T("ribbon.toolbar.none"), Preview: "<b>—</b>"},

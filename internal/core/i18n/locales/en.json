@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.autoPreview": "Auto Preview",
+  "slides.dropdown.previewTransition": "Preview Effect",
   "slides.dropdown.window.horizontal": "Tile Horizontally",
   "slides.dropdown.window.vertical": "Tile Vertically",
   "slides.dropdown.window.cascade": "Cascade",

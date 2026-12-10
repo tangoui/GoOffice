@@ -125,6 +125,12 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 	timeLabel := func(ms int) string { return fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000) }
 	var items []widget.MenuItem
 	switch {
+	case tab.RibbonTab == "ribbon.tab.transitions" && title == i18n.T("ribbon.toolbar.preview"):
+		items = []widget.MenuItem{
+			s.pptMenuCommand(c, "slides.dropdown.previewTransition", "play", "p:tprev"),
+			{Label: i18n.T("slides.dropdown.autoPreview"), Checked: !v.anim.noTransitionPreview,
+				Run: func() { v.anim.noTransitionPreview = !v.anim.noTransitionPreview }},
+		}
 	case title == i18n.T("slides.parity.transitionSpeed"):
 		items = s.pptTransitionSpeedItems(v)
 	case title == i18n.T("slides.parity.showOn"):
@@ -230,4 +236,10 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 	}
 	widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 	return true
+}
+
+func (s *Shell) pptMenuCommand(c *ui.Context, key, icon, command string) widget.MenuItem {
+	enabled, checked, _ := s.reg.State(command)
+	return widget.MenuItem{Label: i18n.T(key), Icon: icon, Disabled: !enabled, Checked: checked,
+		Run: func() { s.run(c, command) }}
 }
