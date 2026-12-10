@@ -27,6 +27,7 @@ type Doc struct {
 	Path           string
 	Title          string
 	Dirty          bool
+	Pinned         bool
 	Zoom           int
 	RibbonTab      string
 	Payload        any
@@ -180,6 +181,30 @@ func (w *Workspace) Move(from, to int) {
 	if from <= 0 || to <= 0 || from >= len(w.docs) || to >= len(w.docs) || from == to {
 		return
 	}
+	if w.docs[from].Pinned != w.docs[to].Pinned {
+		return
+	}
+	w.move(from, to)
+}
+
+func (w *Workspace) Pin(id string) {
+	from := w.index(id)
+	if from <= 0 {
+		return
+	}
+	d := w.docs[from]
+	end := 1
+	for end < len(w.docs) && w.docs[end].Pinned {
+		end++
+	}
+	if d.Pinned {
+		end--
+	}
+	d.Pinned = !d.Pinned
+	w.move(from, end)
+}
+
+func (w *Workspace) move(from, to int) {
 	d := w.docs[from]
 	if from < to {
 		copy(w.docs[from:to], w.docs[from+1:to+1])

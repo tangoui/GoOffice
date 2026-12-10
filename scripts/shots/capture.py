@@ -61,10 +61,22 @@ XLS_RIBBON_CASES = {
     "xls-view": ("xls", "视图"),
     "xls-tools": ("xls", "工具"),
 }
-APP_CASES = CASES | XLS_RIBBON_CASES | PPT_RIBBON_CASES
+SETTINGS_SECTIONS = {
+    "settings-general": "常规",
+    "settings-appearance": "外观",
+    "settings-backup": "保存与备份",
+    "settings-edit": "编辑",
+    "settings-shortcuts": "快捷键",
+    "settings-about": "关于",
+    "settings-translation": "翻译",
+    "settings-recording": "屏幕录制",
+}
+APP_CASES = CASES | XLS_RIBBON_CASES | PPT_RIBBON_CASES | {case: ("home", None) for case in SETTINGS_SECTIONS}
 
 
 def sizes(case):
+    if case in SETTINGS_SECTIONS:
+        return [(1400, 900)]
     if case == "narrow":
         return [(1024, 900), (1024, 800)]
     return [(1400, 900), (1280, 800)]
@@ -207,6 +219,10 @@ def app_shot(mcp, data, recents, out, case, width, height, missing_xls_tools=Fal
             mcp.click(session, "button", "设置")
             mcp.click(session, "button", "外观")
             mcp.find(session, "button", "跟随系统")
+        if case in SETTINGS_SECTIONS:
+            mcp.click(session, "button", "设置")
+            section = SETTINGS_SECTIONS[case]
+            mcp.click(session, "button", section)
         if case == "tooltip":
             mcp.click(session, "button", "选择")
             time.sleep(.75)
@@ -285,8 +301,8 @@ def main():
         chosen = [case for case in CASES | PPT_RIBBON_CASES if case.startswith("ppt-")]
     if args.mode == "prototype" and any(case in PPT_RIBBON_CASES for case in chosen):
         cli.error("the extended PPT ribbon cases are available for desktop app captures only")
-    if args.mode != "app" and any(case in XLS_RIBBON_CASES for case in chosen):
-        cli.error("the extra XLS ribbon cases are available only in app mode")
+    if args.mode != "app" and any(case in XLS_RIBBON_CASES or case in SETTINGS_SECTIONS for case in chosen):
+        cli.error("the extra XLS ribbon and settings cases are available only in app mode")
     if args.ppt_file is not None and not args.ppt_file.is_file():
         cli.error(f"presentation not found: {args.ppt_file}")
     if args.ppt_file is not None and any(not case.startswith("ppt-") for case in chosen):

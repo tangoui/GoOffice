@@ -13,6 +13,7 @@ import (
 
 	convert "onepage-office/internal/core/convert/pdf"
 	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/pdf/engine"
 	"onepage-office/internal/ui/command"
 	"onepage-office/internal/ui/widget"
@@ -27,6 +28,36 @@ type pdfConvertView struct {
 	progress                            string
 	output                              string
 	cancel                              context.CancelFunc
+}
+
+func (s *Shell) choosePDFForWord() {
+	if s.opener == nil {
+		return
+	}
+	paths, err := s.opener(kind.PDF)
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	if len(paths) > 0 {
+		path, err := filepath.Abs(paths[0])
+		if err != nil {
+			s.pdfDialogError(err)
+			return
+		}
+		s.pdf.convertWordPath = path
+		s.openPDF(path)
+		if s.ws.Active().Path == path && s.pdfEditable() {
+			s.finishHomePDFConversion(path, s.activePDF())
+		}
+	}
+}
+
+func (s *Shell) finishHomePDFConversion(path string, v *pdfDocument) {
+	if s.pdf.convertWordPath == path && v.fixed == nil {
+		s.pdf.convertWordPath = ""
+		s.openPDFConversion(v, convert.Word, false)
+	}
 }
 
 var pdfConversionFormats = i18n.ByLocale(func() map[convert.Format][2]string {

@@ -40,6 +40,7 @@ func xlsFidelityPageSetup(settings sheet.PrintSettings) xlsPageSetup {
 		right: float32(m.Right * 96), bottom: float32(m.Bottom * 96),
 		grid: settings.Grid, headers: settings.Headings, gray: settings.BlackAndWhite,
 		centerX: settings.CenterX, centerY: settings.CenterY, overThenDown: settings.OverThenDown,
+		titleRows: settings.TitleRows, titleColumns: settings.TitleColumns,
 	}
 	if settings.Fit {
 		setup.fitCols, setup.fitRows = settings.FitWidth, settings.FitHeight

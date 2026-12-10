@@ -2962,11 +2962,26 @@
             },
             {
               "k": "i",
+              "l": "替换",
+              "i": "rotate",
+              "a": "p:wps:replace"
+            },
+            {
+              "k": "i",
               "l": "全选对象",
               "i": "select",
               "a": "p:select:all"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "统一字体",
+          "i": "text",
+          "a": "p:wps:font"
         }
       ],
       "插入": [
@@ -3003,6 +3018,12 @@
           "l": "形状",
           "i": "shape",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "图标",
+          "i": "image",
+          "a": "p:wps:icons"
         },
         {
           "k": "b",
@@ -3072,6 +3093,32 @@
           "k": "b",
           "l": "页眉页脚",
           "i": "header"
+        },
+        {
+          "k": "i",
+          "l": "幻灯片编号",
+          "i": "header",
+          "a": "p:wps:number"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "动作设置",
+              "i": "play",
+              "a": "p:wps:action"
+            },
+            {
+              "k": "i",
+              "l": "超链接",
+              "i": "link",
+              "a": "p:wps:link"
+            }
+          ]
         }
       ],
       "设计": [
@@ -3115,6 +3162,12 @@
           "l": "背景",
           "i": "image",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "统一字体",
+          "i": "text",
+          "a": "p:wps:font"
         },
         {
           "k": "sep"
@@ -3197,6 +3250,12 @@
           "x": [
             {
               "k": "i",
+              "l": "速度",
+              "i": "timer",
+              "dd": 1
+            },
+            {
+              "k": "i",
               "l": "持续时间",
               "i": "timer",
               "dd": 1
@@ -3229,6 +3288,13 @@
         }
       ],
       "动画": [
+        {
+          "k": "b",
+          "l": "动画刷",
+          "i": "brush",
+          "a": "p:wps:animation-painter",
+          "p": "p:wps:animation-painter"
+        },
         {
           "k": "b",
           "l": "预览效果",
@@ -3321,6 +3387,12 @@
           "l": "删除动画",
           "i": "trash",
           "a": "p:adel"
+        },
+        {
+          "k": "b",
+          "l": "智能动画",
+          "i": "anim",
+          "a": "p:wps:smart-animation"
         }
       ],
       "放映": [
@@ -3351,6 +3423,12 @@
           "l": "放映设置",
           "i": "gear",
           "a": "p:showset"
+        },
+        {
+          "k": "b",
+          "l": "自定义放映",
+          "i": "list",
+          "a": "p:wps:custom-show"
         },
         {
           "k": "s",
@@ -3408,9 +3486,30 @@
               "a": "p:export:video"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "放映到",
+          "i": "read",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "倒计时",
+          "i": "timer",
+          "a": "p:wps:countdown"
         }
       ],
       "审阅": [
+        {
+          "k": "b",
+          "l": "拼写检查",
+          "i": "check",
+          "a": "p:wps:spelling"
+        },
         {
           "k": "b",
           "l": "比较",
@@ -3431,6 +3530,56 @@
           "l": "批注列表",
           "i": "sideR",
           "a": "p:comments"
+        },
+        {
+          "k": "b",
+          "l": "删除批注",
+          "i": "trash",
+          "a": "p:wps:comment-delete"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "上一条批注",
+              "i": "prev",
+              "a": "p:wps:comment-prev"
+            },
+            {
+              "k": "i",
+              "l": "下一条批注",
+              "i": "next",
+              "a": "p:wps:comment-next"
+            },
+            {
+              "k": "i",
+              "l": "显示/隐藏标记",
+              "i": "eye",
+              "a": "p:wps:comment-marks",
+              "p": "p:wps:comment-marks"
+            }
+          ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "转换为简体中文",
+              "i": "text",
+              "a": "p:wps:simplified"
+            },
+            {
+              "k": "i",
+              "l": "转换为繁体中文",
+              "i": "text",
+              "a": "p:wps:traditional"
+            }
+          ]
         }
       ],
       "视图": [
@@ -3502,6 +3651,32 @@
           ]
         },
         {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "任务窗格",
+              "i": "sideR",
+              "a": "p:wps:task-pane",
+              "p": "p:wps:task-pane"
+            },
+            {
+              "k": "i",
+              "l": "标尺",
+              "i": "fit",
+              "a": "p:wps:ruler",
+              "p": "p:wps:ruler"
+            },
+            {
+              "k": "i",
+              "l": "参考线",
+              "i": "crop",
+              "a": "p:wps:guides",
+              "p": "p:wps:guides"
+            }
+          ]
+        },
+        {
           "k": "sep"
         },
         {
@@ -3523,6 +3698,18 @@
           "l": "宏管理器",
           "i": "ppt-macro",
           "a": "macros"
+        },
+        {
+          "k": "b",
+          "l": "宏安全性",
+          "i": "lock",
+          "a": "p:wps:macro-security"
+        },
+        {
+          "k": "b",
+          "l": "加载项",
+          "i": "box",
+          "a": "p:wps:add-ins"
         },
         {
           "k": "sep"

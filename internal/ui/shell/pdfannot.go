@@ -447,6 +447,10 @@ func (s *Shell) drawPDFAnnotDialog(c *ui.Context, v *pdfDocument) {
 
 func (s *Shell) pdfAnnotMenu(v *pdfDocument, a pdfAnnotation) []widget.MenuItem {
 	var items []widget.MenuItem
+	done := i18n.T("pdf.annot.markAsDone")
+	if a.Resolved {
+		done = i18n.T("pdf.annot.reopen")
+	}
 	if a.Type == "text" {
 		items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.editText"), Icon: "text", Run: func() { s.editPDFAnnot(v, a, "text") }})
 	}
@@ -459,7 +463,10 @@ func (s *Shell) pdfAnnotMenu(v *pdfDocument, a pdfAnnotation) []widget.MenuItem 
 			a.Annot = transformPDFAnnot(a.Annot, engine.Point{X: 12, Y: 12}, false)
 			s.addPDFAnnot(v, a)
 		}},
-		widget.MenuItem{Label: i18n.T("pdf.annot.markAsDone"), Icon: "check", Stage: "M5"}, widget.MenuItem{Separator: true},
+		widget.MenuItem{Label: done, Icon: "check", Run: func() {
+			a.Resolved = !a.Resolved
+			s.updatePDFAnnot(v, a)
+		}}, widget.MenuItem{Separator: true},
 		widget.MenuItem{Label: i18n.T("ribbon.toolbar.delete"), Icon: "trash", Shortcut: "⌫", Run: func() { s.deletePDFAnnot(v, a.ID) }},
 	)
 }

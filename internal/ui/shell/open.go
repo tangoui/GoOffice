@@ -14,15 +14,22 @@ import (
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/input"
 	"github.com/tangoui/tango/ui/layout"
+	"github.com/tangoui/tango/uihost"
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/command"
 	"onepage-office/internal/ui/pdfview"
+	"onepage-office/internal/ui/theme"
 	"onepage-office/internal/ui/widget"
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.bindPreferenceDialogs(app, surface)
+	s.openWindow = func(path string) {
+		app.Post(func() { s.openFileWindow(app, path) })
+	}
 	s.bindWordSave(app, surface)
 	s.bindDiagramOutput(app, surface)
 	s.bindWordTranslation(app)
@@ -109,6 +116,30 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		}
 		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("shell.protection.open"), Multiple: true, Filters: filters})
 	}
+}
+
+func (s *Shell) openFileWindow(app *tango.App, path string) {
+	reg := command.New()
+	window := New(reg, workspace.New(), s.st)
+	RegisterCommands(reg, window)
+	window.BindPDFCacheWorker(s.pdf.cacheWorker)
+	runner, surface, err := uihost.Open(app, uihost.Options{
+		Surface: tango.SurfaceOptions{
+			Title: i18n.T("app.name"), Width: theme.WindowWidth, Height: theme.WindowHeight,
+			MinWidth: theme.MinWindowWidth, MinHeight: theme.MinWindowHeight,
+			Resizable: true, Centered: true, AcceptFiles: true,
+			Appearance: tango.Appearance{TitleBar: tango.TitleBarNone},
+		},
+		Flavor: NewTangoTheme,
+	}, window.Draw, ui.RunnerOptions{})
+	if err != nil {
+		widget.Toast(err.Error())
+		return
+	}
+	window.BindWindow(app, surface)
+	window.BindRunner(runner)
+	surface.OnClosed(window.ClosePDFs)
+	runner.Post(func() { window.OpenPaths([]string{path}) })
 }
 
 func (s *Shell) chooseFiles(k kind.Kind) {

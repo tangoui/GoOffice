@@ -72,15 +72,16 @@ type Master struct {
 type Shape interface{ isShape() }
 
 type SpShape struct {
-	OuterShadow bool
-	ID          int
-	Name        string
-	Xfrm        dml.Xfrm
-	Geom        string
-	Fill, Line  dml.Paint
-	Text        *dml.TextBody
-	Placeholder *PH
-	source      *xmlx.Node
+	OuterShadow             bool
+	ClickRelID, ClickAction string
+	ID                      int
+	Name                    string
+	Xfrm                    dml.Xfrm
+	Geom                    string
+	Fill, Line              dml.Paint
+	Text                    *dml.TextBody
+	Placeholder             *PH
+	source                  *xmlx.Node
 }
 
 type PH struct {
