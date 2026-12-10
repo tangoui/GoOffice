@@ -283,3 +283,30 @@ func setShapeID(shape Shape, id int) {
 		v.ID = id
 	}
 }
+
+// OwnerPresentation returns the presentation containing this slide.
+func (s *Slide) OwnerPresentation() *Presentation { return s.pres }
+
+// ClipboardTheme finds the theme and color mapping active on a slide.
+func (s *Slide) ClipboardTheme() (*dml.Theme, map[string]string) {
+	var theme *dml.Theme
+	var mapping map[string]string
+	if s.pres != nil {
+		theme = s.pres.Theme
+	}
+	if s.Layout != nil {
+		if master := s.Layout.Master; master != nil {
+			if master.Theme != nil {
+				theme = master.Theme
+			}
+			mapping = master.ColorMap
+		}
+		if len(s.Layout.ColorMap) > 0 {
+			mapping = s.Layout.ColorMap
+		}
+	}
+	if len(s.ColorMap) > 0 {
+		mapping = s.ColorMap
+	}
+	return theme, mapping
+}

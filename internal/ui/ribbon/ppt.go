@@ -7,7 +7,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 		{Name: "ribbon.tab.home", Items: clip(
 			Sep(),
 			S(
-				I(i18n.T("ribbon.toolbar.fromCurrentSlide"), "play", "p:playcur", Item{IconColor: "var(--ppt)"}),
+				I(i18n.T("ribbon.toolbar.fromCurrentSlide"), "play", "p:playcur", Item{IconColor: "var(--ppt)", Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.fromBeginning"), "play", "p:play"),
 			),
 			Sep(),
@@ -17,7 +17,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.layout"), "layout", "", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.reset"), "rotate", "p:reset"),
 			),
-			S(I(i18n.T("ribbon.toolbar.section"), "cols", "p:section")),
+			S(I(i18n.T("ribbon.toolbar.section"), "cols", "p:section", Item{Dropdown: true})),
 			Sep(),
 			S(
 				R(
@@ -67,12 +67,14 @@ var ppt = i18n.ByLocale(func() []Tab {
 			),
 			Sep(),
 			S(
-				I(i18n.T("ribbon.toolbar.find"), "find", "p:find"),
+				I(i18n.T("ribbon.toolbar.find"), "find", "p:find", Item{Dropdown: true}),
 				I(i18n.T("word.review.replace"), "rotate", "p:wps:replace"),
 				I(i18n.T("slides.ribbon.selectAll"), "select", "p:select:all"),
+				I(i18n.T("slides.dropdown.home.selection"), "select", "", Item{Dropdown: true}),
 			),
 			Sep(),
 			B(i18n.T("slides.parity.unifyFont"), "text", "p:wps:font"),
+			B(i18n.T("slides.dropdown.home.settings"), "gear", "", Item{Dropdown: true}),
 		)},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("ribbon.toolbar.newSlide"), "newslide", "p:new", Item{Dropdown: true, IconColor: "var(--ppt)"}),

@@ -193,7 +193,9 @@ func (v *View) Toggle(id int) {
 	}
 }
 
-func (v *View) Marquee(a, b Point, extend []int) {
+func (v *View) Marquee(a, b Point, extend []int) { v.MarqueeMode(a, b, extend, false) }
+
+func (v *View) MarqueeMode(a, b Point, extend []int, intersect bool) {
 	v.Selected = slices.Clone(extend)
 	x, y := min(a.X, b.X), min(a.Y, b.Y)
 	right, bottom := max(a.X, b.X), max(a.Y, b.Y)
@@ -204,9 +206,19 @@ func (v *View) Marquee(a, b Point, extend []int) {
 		id := ShapeID(s)
 		f := v.Frame(id)
 		inside := true
-		for _, h := range []Handle{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}} {
+		var bounds Frame
+		for i, h := range []Handle{{-1, -1}, {1, -1}, {1, 1}, {-1, 1}} {
 			p := v.World(h.Point(f))
 			inside = inside && p.X >= x && p.X <= right && p.Y >= y && p.Y <= bottom
+			point := Frame{X: p.X, Y: p.Y}
+			if i == 0 {
+				bounds = point
+			} else {
+				bounds = Union(bounds, point)
+			}
+		}
+		if intersect {
+			inside = bounds.X <= right && bounds.X+bounds.W >= x && bounds.Y <= bottom && bounds.Y+bounds.H >= y
 		}
 		if inside && !slices.Contains(v.Selected, id) {
 			v.Selected = append(v.Selected, id)
@@ -278,7 +290,9 @@ func (v *View) Move(delta Point) bool {
 	return true
 }
 
-func (v *View) Align(how string) bool {
+func (v *View) Align(how string) bool { return v.AlignRelative(how, "") }
+
+func (v *View) AlignRelative(how, relative string) bool {
 	if len(v.Selected) == 0 {
 		return false
 	}
@@ -297,7 +311,9 @@ func (v *View) Align(how string) bool {
 	if len(items) == 0 {
 		return false
 	}
-	if len(items) > 1 {
+	if relative == "Last" {
+		target = items[len(items)-1].bounds
+	} else if len(items) > 1 && relative != "Slide" {
 		target = items[0].bounds
 		for _, in := range items[1:] {
 			target = Union(target, in.bounds)
@@ -528,5 +544,30 @@ func (v *View) Ungroup() bool {
 		v.Selected = append(v.Selected, ShapeID(s))
 	}
 	v.Slide.Touch()
+	return true
+}
+
+func (v *View) EqualSize(dimension string) bool {
+	if len(v.Selected) < 2 {
+		return false
+	}
+	ref := v.Frame(v.Selected[len(v.Selected)-1])
+	if ref.W == 0 || ref.H == 0 {
+		return false
+	}
+	v.Checkpoint()
+	for _, id := range v.Selected[:len(v.Selected)-1] {
+		if Xfrm(v.Shape(id)) == nil {
+			continue
+		}
+		frame := v.Frame(id)
+		if dimension != "Height" {
+			frame.W = ref.W
+		}
+		if dimension != "Width" {
+			frame.H = ref.H
+		}
+		v.SetFrame(id, frame)
+	}
 	return true
 }

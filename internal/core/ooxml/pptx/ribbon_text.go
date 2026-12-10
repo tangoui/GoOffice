@@ -187,3 +187,20 @@ func ShapeText(shapes []Shape) []string {
 	})
 	return text
 }
+
+func (p *Presentation) ReplaceSlideFont(from, to string) int {
+	from, to = strings.TrimSpace(from), strings.TrimSpace(to)
+	if from == "" || to == "" || strings.EqualFold(from, to) {
+		return 0
+	}
+	return p.editRuns(func(run *dml.Run) bool {
+		latin, east := strings.EqualFold(run.Font, from), strings.EqualFold(run.EastAsiaFont, from)
+		if latin {
+			run.Font = to
+		}
+		if east {
+			run.EastAsiaFont = to
+		}
+		return latin || east
+	})
+}
