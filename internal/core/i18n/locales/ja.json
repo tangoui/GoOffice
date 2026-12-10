@@ -1,4 +1,8 @@
 {
+  "doc.parity.markIndex": "索引項目の登録",
+  "doc.parity.insertIndex": "索引の挿入",
+  "doc.parity.updateIndex": "索引の更新",
+  "doc.parity.indexTerm": "索引語",
   "doc.parity.figureTable": "図表目次",
   "doc.parity.lineNumbers": "行番号",
   "doc.parity.linesContinuous": "連続番号",

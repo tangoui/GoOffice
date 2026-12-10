@@ -2207,6 +2207,27 @@
         },
         {
           "k": "b",
+          "l": "标记索引项",
+          "i": "text",
+          "a": "d:index-mark"
+        },
+        {
+          "k": "b",
+          "l": "插入索引",
+          "i": "olist",
+          "a": "d:index-insert"
+        },
+        {
+          "k": "b",
+          "l": "更新索引",
+          "i": "toc",
+          "a": "d:index-update"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
           "l": "邮件合并",
           "i": "link",
           "a": "d:merge"

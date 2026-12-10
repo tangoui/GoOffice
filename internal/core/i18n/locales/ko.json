@@ -1,4 +1,8 @@
 {
+  "doc.parity.markIndex": "색인 항목 표시",
+  "doc.parity.insertIndex": "색인 삽입",
+  "doc.parity.updateIndex": "색인 업데이트",
+  "doc.parity.indexTerm": "색인 항목",
   "doc.parity.figureTable": "그림 목차",
   "doc.parity.lineNumbers": "줄 번호",
   "doc.parity.linesContinuous": "연속",

@@ -65,6 +65,7 @@ type wordDocument struct {
 	styleDialog      wordStyleDialog
 	bookmark         wordBookmarkDialog
 	cover            wordCoverDialog
+	indexEntry       wordIndexDialog
 	print            pdfPrintView
 }
 
@@ -243,6 +244,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordStyleDialog(c, view)
 		s.drawWordBookmark(c, view)
 		s.drawWordCover(c, view)
+		s.drawWordIndexDialog(c, view)
 		s.drawWordBorder(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)

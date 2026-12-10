@@ -128,6 +128,10 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("doc.parity.figureTable"), "toc", "d:figure-table", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.crossReference"), "link", "d:ref"),
 			Sep(),
+			B(i18n.T("doc.parity.markIndex"), "text", "d:index-mark"),
+			B(i18n.T("doc.parity.insertIndex"), "olist", "d:index-insert"),
+			B(i18n.T("doc.parity.updateIndex"), "toc", "d:index-update"),
+			Sep(),
 			B(i18n.T("m6d.mailMerge"), "link", "d:merge"),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{

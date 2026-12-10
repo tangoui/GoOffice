@@ -1,4 +1,8 @@
 {
+  "doc.parity.markIndex": "標記索引項目",
+  "doc.parity.insertIndex": "插入索引",
+  "doc.parity.updateIndex": "更新索引",
+  "doc.parity.indexTerm": "索引項目",
   "doc.parity.figureTable": "圖表目錄",
   "doc.parity.lineNumbers": "行號",
   "doc.parity.linesContinuous": "連續",

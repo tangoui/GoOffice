@@ -61,6 +61,9 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:line-numbers", "doc.parity.lineNumbers", true},
 		{"d:toc:update", "word.insert.updateTable", false},
 		{"d:figure-table", "doc.parity.figureTable", true},
+		{"d:index-mark", "doc.parity.markIndex", true},
+		{"d:index-insert", "doc.parity.insertIndex", true},
+		{"d:index-update", "doc.parity.updateIndex", false},
 		{"d:note:prev", "doc.parity.prevFootnote", false},
 		{"d:note:next", "doc.parity.nextFootnote", false},
 		{"d:note:prev-end", "doc.parity.prevEndnote", false},
@@ -127,6 +130,14 @@ func (s *Shell) runWordParity(id string) {
 		s.wordChanged(v)
 	case "d:toc:update":
 		e.UpdateTOC()
+		s.wordChanged(v)
+	case "d:index-mark":
+		v.indexEntry = wordIndexDialog{open: true, term: strings.Join(strings.Fields(e.SelectedText()), " ")}
+	case "d:index-insert":
+		e.InsertIndex()
+		s.wordChanged(v)
+	case "d:index-update":
+		e.UpdateIndex()
 		s.wordChanged(v)
 	case "d:note:prev", "d:note:next", "d:note:prev-end", "d:note:next-end":
 		s.travelWordNote(v, strings.HasSuffix(id, "-end"), strings.HasPrefix(id, "d:note:next"))

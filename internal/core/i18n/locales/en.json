@@ -1,4 +1,8 @@
 {
+  "doc.parity.markIndex": "Mark Index Entry",
+  "doc.parity.insertIndex": "Insert Index",
+  "doc.parity.updateIndex": "Update Index",
+  "doc.parity.indexTerm": "Index Term",
   "doc.parity.figureTable": "Table of Figures",
   "doc.parity.lineNumbers": "Line Numbers",
   "doc.parity.linesContinuous": "Continuous",

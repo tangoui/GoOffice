@@ -69,6 +69,9 @@ func keepLeft(item docx.Inline) bool {
 	if marker, ok := item.(*docx.CommentRange); ok {
 		return marker.Kind != "start"
 	}
+	if field, ok := item.(*docx.Field); ok && field.Kind == "simple" {
+		return docx.IndexEntry(field.Instruction) != ""
+	}
 	return false
 }
 

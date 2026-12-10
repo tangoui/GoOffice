@@ -18,12 +18,13 @@ const (
 )
 
 type fieldContext struct {
-	grid        docx.ManuscriptGrid
-	page, pages int
-	headings    []Heading
-	figures     []figureEntry
-	anchor      *anchorGeometry
-	inCell      bool
+	grid         docx.ManuscriptGrid
+	page, pages  int
+	headings     []Heading
+	figures      []figureEntry
+	indexEntries []indexEntry
+	anchor       *anchorGeometry
+	inCell       bool
 }
 
 func (f fieldContext) shift(x, y float64) fieldContext {
@@ -136,6 +137,10 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 			return false
 		}
 		switch strings.ToUpper(parts[0]) {
+		case "INDEX":
+			m.toc = true
+			word.Props.TabStops = []float64{max(20, width-20)}
+			addText(indexText(fields.indexEntries), base)
 		case "PAGE":
 			addText(strconv.Itoa(max(1, fields.page)), base)
 		case "NUMPAGES":
