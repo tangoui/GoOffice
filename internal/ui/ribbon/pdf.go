@@ -150,6 +150,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("pdf.parity.toPDF"), "conv", "pd:ofd-to-pdf"),
 			B(i18n.T("pdf.parity.toOFD"), "conv", "pd:to-ofd"),
+			B(i18n.T("ribbon.toolbar.signature"), "sign", "sign", Item{IconColor: "var(--accent)", Dropdown: true, ID: "pdf-split"}),
 		}},
 		{Name: "ribbon.tab.protect", Items: []Item{
 			B(i18n.T("ribbon.toolbar.encrypt"), "lock", "", Item{Dropdown: true}),

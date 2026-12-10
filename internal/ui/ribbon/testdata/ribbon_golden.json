@@ -802,6 +802,15 @@
           "l": "PDF 转 OFD",
           "i": "conv",
           "a": "pd:to-ofd"
+        },
+        {
+          "k": "b",
+          "l": "签名",
+          "i": "sign",
+          "a": "sign",
+          "ic": "var(--accent)",
+          "dd": 1,
+          "id": "pdf-split"
         }
       ],
       "保护": [
