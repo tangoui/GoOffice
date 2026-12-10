@@ -1,4 +1,8 @@
 {
+  "doc.parity.textDirection": "Text Direction",
+  "doc.parity.directionHorizontal": "Horizontal",
+  "doc.parity.directionVertical": "Vertical (Right to Left)",
+  "doc.parity.directionCounterclockwise": "Rotate Text 270°",
   "doc.parity.themes": "Themes",
   "doc.parity.themeModern": "Modern",
   "doc.parity.themeClassic": "Classic",

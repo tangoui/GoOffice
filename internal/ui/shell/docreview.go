@@ -139,6 +139,7 @@ func (s *Shell) selectWordComment(v *wordDocument, id int) {
 func (s *Shell) revealWordSelection(v *wordDocument, selection docview.Selection) {
 	v.editor.SelectMatch(selection)
 	if page, rect, _, ok := v.editor.VisualCaret(selection.Anchor); ok {
+		rect = v.pages()[page].BodyDisplayRect(rect)
 		v.jump, v.jumpPage = true, page
 		v.jumpOffset = float32(max(0, rect.Y-160))
 	}

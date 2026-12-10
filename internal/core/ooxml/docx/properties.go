@@ -174,6 +174,7 @@ func (d *Document) readSection(n *xmlx.Node) Section {
 		HeaderTwips:    mar.Int(ns, "header"), FooterTwips: mar.Int(ns, "footer")}
 	s.PageBorder = d.readBorders(n.Child(ns, "pgBorders"))["top"]
 	s.LineNumbering = d.readLineNumbering(n.Child(ns, "lnNumType"))
+	s.TextDirection = n.Child(ns, "textDirection").Get(ns, "val")
 	grid := n.Child(ns, "docGrid")
 	s.Grid = ManuscriptGrid{Type: grid.Get(ns, "type"), LinePitch: grid.Int(ns, "linePitch"), CharSpace: grid.Int(ns, "charSpace")}
 	for _, r := range n.Elements(ns, "headerReference") {

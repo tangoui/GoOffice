@@ -103,6 +103,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.orientation"), "orient", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.size2"), "paper", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.columns"), "cols", "", Item{Dropdown: true}),
+			B(i18n.T("doc.parity.textDirection"), "ppt-text-direction", "d:text-direction", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.pageBorders"), "border", "d:border"),
 			B(i18n.T("ribbon.toolbar.background"), "fill", "", Item{Dropdown: true}),

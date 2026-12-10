@@ -250,6 +250,7 @@ type TableCell struct {
 
 type Section struct {
 	LineNumbering            LineNumbering
+	TextDirection            string
 	Grid                     ManuscriptGrid
 	PageBorder               Border
 	PageWTwips, PageHTwips   int

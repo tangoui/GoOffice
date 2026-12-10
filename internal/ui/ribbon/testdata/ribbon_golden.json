@@ -2086,6 +2086,13 @@
           "dd": 1
         },
         {
+          "k": "b",
+          "l": "文字方向",
+          "i": "ppt-text-direction",
+          "a": "d:text-direction",
+          "dd": 1
+        },
+        {
           "k": "sep"
         },
         {

@@ -50,6 +50,7 @@ type Page struct {
 	Footnotes     []Box
 	NoteLocations []NoteLocation
 	LineNumbers   []LineNumber
+	TextDirection string
 	sectionStart  bool
 	notes         []noteKey
 	noteHeight    float64
@@ -395,7 +396,7 @@ func (p *paginator) advanceSection(block int) {
 	case "continuous":
 		size, margins, cols := sectionGeometry(s)
 		_, previousMargins, _ := sectionGeometry(p.doc.Sections[p.page().Section])
-		if size == p.page().Size && margins == previousMargins && cols == p.page().Columns {
+		if size == p.page().Size && margins == previousMargins && cols == p.page().Columns && s.TextDirection == p.page().TextDirection {
 			return
 		}
 	case "oddPage":
@@ -424,11 +425,12 @@ func sectionGeometry(s docx.Section) (Size, Margins, int) {
 
 func (p *paginator) newPage() {
 	first := len(p.Pages) == 0 || p.page().Section != p.section
-	size, margins, columns := sectionGeometry(p.sectionProps())
+	section := p.sectionProps()
+	size, margins, columns := sectionGeometry(section)
 	if len(p.Pages) != 0 && p.options.OnPage != nil && len(p.fields.headings) == 0 && len(p.checkpoints) > 0 {
 		p.options.OnPage(len(p.Pages)-1, *p.page())
 	}
-	page := Page{Size: size, Margins: margins, Columns: columns, Section: p.section, sectionStart: first}
+	page := Page{Size: size, Margins: margins, Columns: columns, Section: p.section, sectionStart: first, TextDirection: section.TextDirection}
 	page.Margins, page.Header, page.Footer = p.pageBands(page, len(p.Pages)+1, p.fields.pages)
 	p.Pages = append(p.Pages, page)
 	p.y, p.column = page.Margins.Top, 0
@@ -443,7 +445,7 @@ func (p *paginator) columnGeometry() (x, width float64) {
 	if gap <= 0 {
 		gap = 24
 	}
-	body := max(1, page.Size.W-page.Margins.Left-page.Margins.Right)
+	body := page.bodyFlowSize().W
 	if page.Columns > 1 {
 		gap = min(gap, body/float64(page.Columns))
 	}
@@ -463,7 +465,7 @@ func (p *paginator) advance(kind string) {
 
 func (p *paginator) room() float64 {
 	page := p.page()
-	return page.Size.H - page.Margins.Bottom - page.noteHeight - p.y
+	return page.Margins.Top + page.bodyFlowSize().H - p.y
 }
 
 func (p *paginator) block(b docx.Block, path []int, tail []docx.Block) {

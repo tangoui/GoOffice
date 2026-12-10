@@ -1,4 +1,8 @@
 {
+  "doc.parity.textDirection": "텍스트 방향",
+  "doc.parity.directionHorizontal": "가로",
+  "doc.parity.directionVertical": "세로(오른쪽에서 왼쪽)",
+  "doc.parity.directionCounterclockwise": "텍스트 270° 회전",
   "doc.parity.themes": "테마",
   "doc.parity.themeModern": "모던",
   "doc.parity.themeClassic": "클래식",

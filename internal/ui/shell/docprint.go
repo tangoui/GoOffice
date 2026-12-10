@@ -23,6 +23,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 
 	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/ui/layout"
 	"onepage-office/internal/ui/widget"
 )
 
@@ -103,8 +104,7 @@ func wordPrintFrames(v *wordDocument, pages []int, landscape bool) []wordPrintFr
 		p.pageAppearance(page, pageRect)
 		p.pageWatermark(page, pageRect)
 		p.boxes(page.Header, 0, 0)
-		p.boxes(page.Body, 0, 0)
-		p.lineNumbers(page, 0, 0)
+		p.pageBody(page, pageRect, layout.Rect{}, color.NRGBA{})
 		p.boxes(page.Footnotes, 0, 0)
 		p.boxes(page.Footer, 0, 0)
 		if rotate {

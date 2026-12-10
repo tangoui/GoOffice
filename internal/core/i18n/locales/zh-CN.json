@@ -1,4 +1,8 @@
 {
+  "doc.parity.textDirection": "文字方向",
+  "doc.parity.directionHorizontal": "横排",
+  "doc.parity.directionVertical": "竖排（从右到左）",
+  "doc.parity.directionCounterclockwise": "文字旋转 270°",
   "doc.parity.themes": "主题",
   "doc.parity.themeModern": "现代",
   "doc.parity.themeClassic": "经典",

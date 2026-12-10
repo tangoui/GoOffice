@@ -412,6 +412,7 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 			s.measureDraw("word_edit", func() { s.editDocumentInput(c, tab, v) })
 			if page, caret, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && page < len(positions) {
 				g := positions[page]
+				caret = pages[page].BodyDisplayRect(caret)
 				if v.jump && v.jumpPage < 0 {
 					top := g.y + float32(caret.Y)*g.scale
 					if top < v.scrollY || top+float32(caret.H)*g.scale > v.scrollY+height {

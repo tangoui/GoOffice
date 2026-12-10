@@ -8,6 +8,7 @@ import (
 	_ "image/gif"
 	_ "image/jpeg"
 	_ "image/png"
+	"math"
 	"slices"
 	"strconv"
 	"strings"
@@ -48,19 +49,13 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 					list.Line(geom.Pt(r.X+float32(page.Margins.Left)*g.scale, y), geom.Pt(r.X+r.W-float32(page.Margins.Right)*g.scale, y), 1, wordColor("eef0f3", color.NRGBA{}))
 				}
 			}
-			painter.boxes(page.Body, r.X, r.Y)
-			painter.lineNumbers(page, r.X, r.Y)
+			painter.pageBody(page, r, caret, s.accent())
 			if v.wordViewFlags.noteSeparator && len(page.Footnotes) > 0 {
 				first := painter.rect(page.Footnotes[0].Bounds(), r.X, r.Y)
 				list.Line(geom.Pt(first.X, first.Y-4), geom.Pt(first.X+r.W*.29, first.Y-4), 1, wordColor("9ca3af", painter.ink))
 			}
 			painter.boxes(page.Footnotes, r.X, r.Y)
 			painter.boxes(page.Footer, r.X, r.Y)
-			if caret.H > 0 {
-				cr := painter.rect(caret, r.X, r.Y)
-				cr.W = max(cr.W, 1)
-				list.Fill(cr, geom.Rad(0), s.accent())
-			}
 			list.Pop()
 		})
 	})
@@ -69,12 +64,17 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	}
 	box.Interact(input.CursorText)
 	for _, event := range c.PointerEvents() {
+		onPage := r.Contains(event.Pos)
+		if page.BodyRotation() != 0 {
+			x, y := page.BodyLogicalPoint(float64(event.Pos.X-r.X)/float64(g.scale), float64(event.Pos.Y-r.Y)/float64(g.scale))
+			event.Pos = geom.Pt(r.X+float32(x)*g.scale, r.Y+float32(y)*g.scale)
+		}
 		if s.wordSmartArtPress(c, v, page, r, g, event) || s.wordPointerObject(c, v, i, page, r, g, event) {
 			continue
 		}
 		switch event.Kind {
 		case input.Press:
-			if event.Button != input.ButtonLeft || !r.Contains(event.Pos) || widget.MenuOpen(c) {
+			if event.Button != input.ButtonLeft || !onPage || widget.MenuOpen(c) {
 				continue
 			}
 			pos, ok := v.editor.HitTest(i, float64(event.Pos.X-r.X)/float64(g.scale), float64(event.Pos.Y-r.Y)/float64(g.scale))
@@ -98,7 +98,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 			v.blinkStart = c.Now()
 			c.Invalidate()
 		case input.Move, input.Release:
-			if !v.dragging || !r.Contains(event.Pos) && i != v.dragPage {
+			if !v.dragging || !onPage && i != v.dragPage {
 				continue
 			}
 			if event.Kind == input.Release {
@@ -123,6 +123,25 @@ type wordPainter struct {
 	printing     bool
 	showGrid     bool
 	liveSpelling bool
+	bodyRotation int
+}
+
+func (p wordPainter) pageBody(page layout.Page, r geom.Rect, caret layout.Rect, accent color.NRGBA) {
+	p.bodyRotation = page.BodyRotation()
+	if p.bodyRotation != 0 {
+		x, y := page.BodyDisplayPoint(0, 0)
+		p.list.Transform(geom.Translate(r.X+float32(x)*p.scale, r.Y+float32(y)*p.scale).
+			Mul(geom.Rotate(float64(p.bodyRotation) * math.Pi / 2)).
+			Mul(geom.Translate(-r.X, -r.Y)))
+		defer p.list.Pop()
+	}
+	p.boxes(page.Body, r.X, r.Y)
+	p.lineNumbers(page, r.X, r.Y)
+	if caret.H > 0 {
+		cr := p.rect(caret, r.X, r.Y)
+		cr.W = max(cr.W, 1)
+		p.list.Fill(cr, geom.Rad(0), accent)
+	}
 }
 
 func (p wordPainter) rect(rect layout.Rect, x, y float32) geom.Rect {
@@ -388,6 +407,8 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 	}
 	if span.Typography != nil {
 		p.drawWordTypography(span, run, x, baseline, ink)
+	} else if p.bodyRotation != 0 && uprightWordSpan(span) {
+		p.verticalGlyphs(span, run, x, baseline, ink)
 	} else {
 		drawWordGlyphs(p.list, span, run, runStart, x, baseline, p.scale, ink)
 	}
@@ -414,6 +435,39 @@ func (p wordPainter) span(span layout.Span, run layout.Run, runStart int, line l
 	}
 }
 
+func uprightWordSpan(span layout.Span) bool {
+	for _, glyph := range span.Glyphs {
+		if unicode.In(glyph.Rune, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+			return true
+		}
+	}
+	return false
+}
+
+func (p wordPainter) verticalGlyphs(span layout.Span, run layout.Run, x, baseline float32, ink color.NRGBA) {
+	for _, glyph := range span.Glyphs {
+		advance := float32(glyph.Advance) * p.scale
+		if advance <= 0 {
+			continue
+		}
+		if glyph.Rune != '\t' && glyph.Rune != ' ' {
+			size := span.SizePt * float64(p.scale)
+			style, _ := docTextStyle(run.Font, size, docScript([]rune{glyph.Rune}, run.Font))
+			shaped := text.Shape(string(glyph.Rune), style, text.Options{NoWrap: true})
+			if len(shaped.Lines) != 0 {
+				center := geom.Pt(x+advance/2, baseline-float32(size)*.42)
+				if unicode.In(glyph.Rune, unicode.Han, unicode.Hiragana, unicode.Katakana, unicode.Hangul) {
+					p.list.Transform(geom.RotateAround(-float64(p.bodyRotation)*math.Pi/2, center))
+					p.list.Glyphs(geom.Pt(center.X-shaped.Width/2, center.Y+float32(size)*.42-shaped.Lines[0].Baseline), shaped.Glyphs, ink)
+					p.list.Pop()
+				} else {
+					p.list.Glyphs(geom.Pt(x, baseline-shaped.Lines[0].Baseline), shaped.Glyphs, ink)
+				}
+			}
+		}
+		x += advance
+	}
+}
 func wordDrawUnderline(list *paint.List, x, y, width float32, kind string, ink color.NRGBA) {
 	switch kind {
 	case "dotted", "dash":

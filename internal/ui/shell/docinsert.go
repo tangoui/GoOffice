@@ -660,6 +660,7 @@ func (s *Shell) drawWordNoteLinks(c *ui.Context, v *wordDocument, page layout.Pa
 		if !found || current != i {
 			continue
 		}
+		rect = page.BodyDisplayRect(rect)
 		title := i18n.T("word.insert.goToFootnote")
 		if anchor.Endnote {
 			title = i18n.T("word.insert.goToEndnote")
