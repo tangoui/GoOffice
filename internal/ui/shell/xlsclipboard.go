@@ -237,6 +237,9 @@ func (x *xlsDocument) travel(redo bool) {
 	if changed {
 		x.clip = nil
 		x.doc.Dirty = x.book.Dirty()
+		for _, view := range x.views {
+			view.breakPages = nil
+		}
 		x.recalc(nil)
 	}
 }

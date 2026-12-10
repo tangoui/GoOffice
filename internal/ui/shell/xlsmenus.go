@@ -22,6 +22,26 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
+	case i18n.T("sheet.parity.macroSecurity"), i18n.T("sheet.parity.addIns"):
+		return true, checked, ""
+	case i18n.T("sheet.parity.calcOptions"):
+		return true, checked, ""
+	case i18n.T("sheet.parity.recentFunctions"), i18n.T("sheet.parity.otherFunctions"), i18n.T("sheet.parity.pasteName"):
+		return true, checked, ""
+	case i18n.T("sheet.parity.chineseConversion"):
+		return true, checked, ""
+	case i18n.T("sheet.unhide"):
+		return len(x.book.Sheets()) > len(x.sheetNames()), checked, ""
+	case i18n.T("sheet.parity.textDirection"), i18n.T("sheet.parity.cells"), i18n.T("sheet.parity.rowsAndColumns"), i18n.T("sheet.parity.worksheet"):
+		return true, checked, ""
+	case i18n.T("sheet.parity.refreshAll"):
+		return len(x.book.Queries("")) > 0, checked, ""
+	case i18n.T("sheet.parity.dataQuery"):
+		return false, checked, ""
+	case i18n.T("sheet.parity.aiAnalysis"):
+		return true, checked, ""
+	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"), i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
+		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
 		i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
 		i18n.T("sheet.ribbon.printScale"), i18n.T("sheet.ribbon.cellStyles"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"),
@@ -62,8 +82,23 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 	x := s.activeXLS()
 	ws, view := x.current()
 	switch label {
+	case i18n.T("sheet.parity.refreshAll"):
+		xlsToast(s.refreshXLSQueries(x, x.book.Queries("")))
+	case i18n.T("sheet.parity.aiAnalysis"):
+		s.openXLSDataAI(x)
+	case i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
+		mode := "expand"
+		if label == i18n.T("sheet.parity.collapse") {
+			mode = "collapse"
+		}
+		if len(ws.OutlineGroups(true)) > 0 {
+			xlsToast(x.changeOutline(mode, true))
+		} else if len(ws.OutlineGroups(false)) > 0 {
+			xlsToast(x.changeOutline(mode, false))
+		}
 	case i18n.T("ribbon.toolbar.normal"):
 		view.eye = false
+		view.pageBreakPreview, view.reading = false, false
 	case i18n.T("ribbon.toolbar.pageBreakPreview"):
 		x.openPrint()
 	case i18n.T("ribbon.toolbar.eyeComfortMode"):
@@ -87,6 +122,12 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := s.xlsToolMenu(title); len(items) > 0 {
+		return items
+	}
+	if items := s.xlsHomeParityMenu(c, x, title); len(items) > 0 {
+		return items
+	}
 	ws, v := x.current()
 	m := func(label, icon string, fn func()) widget.MenuItem {
 		return widget.MenuItem{Label: label, Icon: icon, Run: fn}
@@ -102,6 +143,48 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
+	case i18n.T("sheet.parity.calcOptions"):
+		manual := x.book.ManualCalculation()
+		return []widget.MenuItem{
+			{Label: i18n.T("settings.automatic"), Checked: !manual, Run: func() {
+				if err := x.mutate(sheet.SetCalculationMode{}); err != nil {
+					xlsToast(err)
+				} else {
+					x.recalc(nil)
+				}
+			}},
+			{Label: i18n.T("sheet.parity.calcManual"), Checked: manual, Run: func() {
+				xlsToast(x.mutate(sheet.SetCalculationMode{Manual: true}))
+			}},
+		}
+	case i18n.T("sheet.parity.recentFunctions"):
+		return x.xlsFunctionMenu(x.recentFunctions)
+	case i18n.T("sheet.parity.otherFunctions"):
+		return x.xlsFunctionMenu([]string{"ISNUMBER", "ISTEXT", "ISERROR", "TYPE", "CONVERT", "DEC2HEX", "HEX2DEC", "SUBTOTAL", "AGGREGATE"})
+	case i18n.T("sheet.parity.pasteName"):
+		return x.xlsPasteNameMenu()
+	case i18n.T("sheet.parity.chineseConversion"):
+		return x.xlsChineseMenu()
+	case i18n.T("sheet.unhide"):
+		return x.unhideXLSMenu()
+	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"):
+		return s.xlsOutlineMenu(x, title == i18n.T("sheet.parity.group"))
+	case i18n.T("sheet.parity.dataCompare"):
+		return s.xlsDataCompareMenu(x)
+	case i18n.T("sheet.parity.validity"):
+		return []widget.MenuItem{
+			op(title, "valid", x.openXLSValidation),
+			op(i18n.T("sheet.parity.circleInvalid"), "valid", func() error {
+				refs, err := x.book.InvalidCells(ws.Name())
+				if err == nil {
+					v.invalidCells = refs
+				}
+				return err
+			}),
+			m(i18n.T("sheet.parity.clearCircles"), "clear", func() { v.invalidCells = nil }),
+		}
+	case i18n.T("sheet.parity.getData"):
+		return s.xlsExternalMenu(x)
 	case i18n.T("ribbon.toolbar.importData"):
 		return s.xlsExternalMenu(x)
 	case i18n.T("sheet.ribbon.clear"):
@@ -249,7 +332,10 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		var items []widget.MenuItem
 		for _, fn := range xlsFunctionsList {
 			if i18n.T(fn.Category) == category {
-				items = append(items, m(fn.Name, "fx", func() { x.pendingFormula = "=" + fn.Name + "(" }))
+				items = append(items, m(fn.Name, "fx", func() {
+					x.recordXLSFunction(fn.Name)
+					x.pendingFormula = "=" + fn.Name + "("
+				}))
 			}
 		}
 		return append(items, sep, m(i18n.T("sheet.menus.insertFunction"), "fx", func() { x.openFunctions("") }))

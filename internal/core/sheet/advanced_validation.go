@@ -238,29 +238,74 @@ func (w *Workbook) ValidateInput(name string, at Ref, cell Cell) error {
 			return err
 		}
 	}
-	if (value.Kind == Empty || value.Kind == String && value.Str == "") && dv.AllowBlank {
-		return nil
-	}
-	ok := true
-	switch dv.Type {
-	case "list":
-		ok = false
-		for _, option := range w.validationChoices(name, at, found) {
-			if strings.EqualFold(valueText(value), option) {
-				ok = true
-				break
-			}
-		}
-	case "whole", "decimal", "date", "time", "textLength":
-		ok = w.validationNumberMatches(name, at, value, found)
-	}
-	if !ok {
+	if !w.validationMatches(name, at, value, found) {
 		if dv.Error != nil && *dv.Error != "" {
 			return fmt.Errorf("%s", *dv.Error)
 		}
 		return fmt.Errorf("输入的值不符合此单元格的数据验证规则")
 	}
 	return nil
+}
+
+func (w *Workbook) validationMatches(name string, at Ref, value Value, found validationAt) bool {
+	dv := found.definition
+	if (value.Kind == Empty || value.Kind == String && value.Str == "") && dv.AllowBlank {
+		return true
+	}
+	switch dv.Type {
+	case "list":
+		for _, option := range w.validationChoices(name, at, found) {
+			if strings.EqualFold(valueText(value), option) {
+				return true
+			}
+		}
+		return false
+	case "whole", "decimal", "date", "time", "textLength":
+		return w.validationNumberMatches(name, at, value, found)
+	}
+	return true
+}
+
+// InvalidCells returns up to 255 violations for Excel's validation circles.
+func (w *Workbook) InvalidCells(name string) ([]Ref, error) {
+	ws, err := w.requireSheet(name)
+	if err != nil {
+		return nil, err
+	}
+	rules, err := w.file.GetDataValidations(ws.name)
+	if err != nil {
+		return nil, err
+	}
+	var invalid []Ref
+	seen := make(map[Ref]bool)
+	for _, rule := range rules {
+		switch rule.Type {
+		case "list", "whole", "decimal", "date", "time", "textLength":
+		default:
+			continue
+		}
+		for _, reference := range strings.Fields(rule.Sqref) {
+			region, err := ParseRange(reference)
+			if err != nil {
+				continue
+			}
+			found := validationAt{rule, region.Start}
+			top, left, bottom, right := region.Limits()
+			for row := top; row <= bottom; row++ {
+				for col := left; col <= right; col++ {
+					at := Ref{Row: row, Col: col}
+					if !seen[at] && !w.validationMatches(ws.name, at, ws.Cell(row, col).Value, found) {
+						seen[at] = true
+						invalid = append(invalid, at)
+						if len(invalid) == 255 {
+							return invalid, nil
+						}
+					}
+				}
+			}
+		}
+	}
+	return invalid, nil
 }
 
 func (w *Workbook) validateFormulaInput(name string, at Ref, cell Cell, value *Value) error {

@@ -26,6 +26,13 @@ type FormField struct {
 	Type                FormFieldType
 	Page                int
 	X, Y, Width, Height float64
+	Style               *FormFieldStyle
+}
+
+type FormFieldStyle struct {
+	Font, TextColor, Background, BorderColor string
+	FontSize                                 float64
+	BorderWidth                              int
 }
 
 // WriteForm overlays editable widgets on a PDF. Positions use PDF coordinates,
@@ -48,18 +55,22 @@ func WriteForm(ctx context.Context, base io.ReadSeeker, out io.Writer, fields []
 		}
 		contents := spec.Pages[page].Content
 		pos := [2]float64{field.X, field.Y}
+		style := FormFieldStyle{Font: "Helvetica", FontSize: 12, BorderWidth: 1, BorderColor: "#9aa9bd", Background: "#f6f8fb"}
+		if field.Style != nil {
+			style = *field.Style
+		}
 		switch field.Type {
 		case FormText, FormMultiline:
 			contents.TextFields = append(contents.TextFields, &primitives.TextField{
 				ID: field.ID, Tip: field.Label, Position: pos, Tab: i + 1,
 				Width: field.Width, Height: field.Height, Multiline: field.Type == FormMultiline,
-				Font:   &primitives.FormFont{Name: "Helvetica", Size: 12},
-				Border: &primitives.Border{Width: 1, Color: "#9aa9bd"}, BackgroundColor: "#f6f8fb",
+				Font:   &primitives.FormFont{Name: style.Font, Size: style.FontSize, Color: style.TextColor},
+				Border: &primitives.Border{Width: style.BorderWidth, Color: style.BorderColor}, BackgroundColor: style.Background,
 			})
 		case FormCheckbox:
 			contents.CheckBoxes = append(contents.CheckBoxes, &primitives.CheckBox{
 				ID: field.ID, Tip: field.Label, Position: pos, Tab: i + 1,
-				Width: field.Width, BackgroundColor: "#f6f8fb",
+				Width: field.Width, BackgroundColor: style.Background,
 			})
 		default:
 			return fmt.Errorf("pdf: unknown form field type %d", field.Type)
@@ -69,5 +80,5 @@ func WriteForm(ctx context.Context, base io.ReadSeeker, out io.Writer, fields []
 	if err != nil {
 		return err
 	}
-	return api.Create(ctx, base, bytes.NewReader(data), out, pageConfig())
+	return api.Create(ctx, base, bytes.NewReader(data), out, pageConfigWithPassword(ctx))
 }

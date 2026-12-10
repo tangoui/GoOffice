@@ -36,6 +36,14 @@ func (s *Shell) registerPDFTools(add func(command.Command)) {
 	s.registerPDFAdvanced(add)
 	s.registerPDFAppearance(add)
 	s.registerPDFConversions(add)
+	s.registerPDFParityReading(add)
+	s.registerPDFParityPages(add)
+	s.registerPDFPageContent(add)
+	s.registerPDFParityConversion(add)
+	s.registerPDFRibbonBatch(add)
+	s.registerPDFAnnotationManagement(add)
+	s.registerPDFFormFilling(add)
+	s.registerPDFFormEditing(add)
 	add(command.Command{ID: "pd:showann", Label: i18n.T("ribbon.toolbar.showComments"), Enabled: func() bool { return s.activePDF() != nil }, Run: func(string) {
 		v := s.activePDF()
 		v.HideAnnots = !v.HideAnnots
@@ -124,15 +132,19 @@ func buildPDFAnnot(tool string, start, end engine.Point, path []engine.Point, se
 		if tool == "redact" {
 			a.Color, a.Width = defaultPDFInk, 2
 		}
-	case "text", "img":
+	case "text", "typewriter", "img":
 		a.Type = tool
 		if tool == "img" {
 			a.Type = "image"
 		} else {
+			a.Type = "text"
 			a.Color = color.NRGBA{R: 17, G: 24, B: 39, A: 255}
 			a.FontSize = 12
 		}
 		a.Rect = pdfRect(start, engine.Point{X: start.X + 160, Y: start.Y + 48})
+		if tool == "typewriter" {
+			a.Rect = pdfRect(start, engine.Point{X: start.X + 240, Y: start.Y + 19})
+		}
 	case "line", "arrow", "pen":
 		a.Type = tool
 		if start == end && tool != "pen" {

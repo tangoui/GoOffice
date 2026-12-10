@@ -32,7 +32,7 @@ type pdfGesture struct {
 }
 
 func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBox, box *ui.Box) {
-	if v.Reading || v.inlineText != nil {
+	if v.Reading || v.inlineText != nil || v.pdfParityDialogOpen() {
 		return
 	}
 	tool := pdfTool(v)
@@ -43,7 +43,7 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 		cursor = input.CursorGrab
 	case "note", "img":
 		cursor = input.CursorCopy
-	case "hl", "ul", "st", "text":
+	case "hl", "ul", "st", "text", "typewriter", "addText":
 		cursor = input.CursorText
 	case "select":
 		cursor = input.CursorText
@@ -64,6 +64,10 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 				continue
 			}
 			start := pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)
+			if tool == "select" && e.Clicks >= 2 && v.fixed == nil && s.pdfEditable() && s.editPDFTableAt(v, pb.Index, start) {
+				c.Invalidate()
+				continue
+			}
 			if v.advanced.editing {
 				s.openPDFOriginalText(v, pb.Index, start)
 				c.Invalidate()
@@ -150,6 +154,9 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
+	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) || s.finishPDFOCRSelection(v, g) {
+		return
+	}
 	if g.tool == "crop" {
 		w, h := v.Sizes[g.page][0], v.Sizes[g.page][1]
 		crop := pdfRect(g.start, g.end)
@@ -166,7 +173,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 	}
 	item := pdfAnnotation{g.page, a}
 	switch g.tool {
-	case "text", "link":
+	case "text", "typewriter", "link":
 		s.editPDFAnnot(v, item, a.Type)
 	case "img":
 		if s.pdf.pickImage == nil {
@@ -223,7 +230,7 @@ func (s *Shell) paintPDFAnnots(l *paint.List, v *pdfDocument, pb pdfview.PageBox
 		if g.preview != nil {
 			selected = g.preview
 		} else if g.before == nil && g.end != g.start && g.tool != "select" && !textMarkup(g.tool) {
-			if g.tool == "crop" {
+			if g.tool == "crop" || g.tool == "ocrRegion" {
 				l.Stroke(pb.DisplayRect(r, pdfRect(g.start, g.end)), geom.Rad(2), 2, accent)
 			} else if a, ok := buildPDFAnnot(g.tool, g.start, g.end, g.path, v.Selection, v.toolInk, v.toolWidth); ok {
 				if a.Type == "ink" || a.Type == "line" || a.Type == "arrow" {

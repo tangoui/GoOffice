@@ -18,9 +18,11 @@ const (
 )
 
 type Diagram struct {
-	RelID                 string
-	data, drawing         *xmlx.Node
-	dataPart, drawingPart string
+	RelID                      string
+	layoutID, styleID, colorID string
+	template                   Template
+	data, drawing              *xmlx.Node
+	dataPart, drawingPart      string
 	// Some producers relate the drawing directly from the host part.
 	drawingRel      opc.Rel
 	drawingOwner    string
@@ -66,6 +68,16 @@ func Read(pkg *opc.Package, owner, relNS string, ref *xmlx.Node) *Diagram {
 		return nil
 	}
 	d := &Diagram{RelID: id, data: data, dataPart: dataPart, diagramNS: data.Namespace()}
+	d.layoutID, d.styleID, d.colorID = ref.Get(relNS, "lo"), ref.Get(relNS, "qs"), ref.Get(relNS, "cs")
+	if rel := related(pkg, owner, d.layoutID, "/diagramLayout"); rel.ID != "" {
+		layout := readXML(pkg, opc.Resolve(owner, rel.Target))
+		for _, pattern := range Templates() {
+			if layout.Get("", "uniqueId") == templateID(pattern) {
+				d.template = pattern
+				break
+			}
+		}
+	}
 	if d.diagramNS == Namespace {
 		d.a = dml.Namespace
 	} else {

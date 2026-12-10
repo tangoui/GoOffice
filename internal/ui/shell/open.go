@@ -26,6 +26,7 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.bindPPTWindows(app, surface)
 	s.bindPreferenceDialogs(app, surface)
 	s.openWindow = func(path string) {
 		app.Post(func() { s.openFileWindow(app, path) })
@@ -38,6 +39,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindPPTSave(app, surface)
 	s.bindXLSExternalData(app, surface)
 	s.bindPDFCertificatePicker(app, surface)
+	s.bindPDFAnnotationTransfer(app, surface)
 	s.bindCapture(app)
 	s.bindShare(app)
 	s.bindPPTScreen(app, surface)
@@ -118,8 +120,14 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 }
 
 func (s *Shell) openFileWindow(app *tango.App, path string) {
+	s.openOfficeWindow(app, func(window *Shell) { window.OpenPaths([]string{path}) })
+}
+
+func (s *Shell) openOfficeWindow(app *tango.App, open func(*Shell)) {
 	reg := command.New()
 	window := New(reg, workspace.New(), s.st)
+	window.pptWindows.group = s.pptWindows.group
+	window.officePasswords = s.officePasswords
 	RegisterCommands(reg, window)
 	window.BindPDFCacheWorker(s.pdf.cacheWorker)
 	runner, surface, err := uihost.Open(app, uihost.Options{
@@ -138,7 +146,7 @@ func (s *Shell) openFileWindow(app *tango.App, path string) {
 	window.BindWindow(app, surface)
 	window.BindRunner(runner)
 	surface.OnClosed(window.ClosePDFs)
-	runner.Post(func() { window.OpenPaths([]string{path}) })
+	runner.Post(func() { open(window) })
 }
 
 func (s *Shell) chooseFiles(k kind.Kind) {
@@ -277,7 +285,13 @@ func (s *Shell) captureKey(event input.Event) bool {
 			}
 		}
 	}
-	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
+	if view := s.activePDF(); view != nil && view.reader.playing && key.Mods == 0 && pdfPlaybackKey(key.Key) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	if view := s.activePDF(); view != nil && !view.pdfParityDialogOpen() && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
 		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
 		if stop || remove {
@@ -288,6 +302,9 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 	}
 	if view := s.activePDF(); view != nil {
+		if view.pdfParityDialogOpen() {
+			return false
+		}
 		if view.inlineText != nil {
 			if key.Key == input.KeyEscape || key.Key == input.KeyS && (key.Mods.Has(input.ModMeta) || key.Mods.Has(input.ModCtrl)) {
 				if key.Down {
@@ -365,6 +382,11 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		return
 	}
 	if view := s.activePDF(); view != nil {
+		if view.reader.playing && key.Mods == 0 && pdfPlaybackKey(key.Key) {
+			view.handlePDFPlaybackKey(key.Key)
+			c.Invalidate()
+			return
+		}
 		if view.inlineText != nil {
 			s.finishPDFInlineText(view)
 			c.Invalidate()

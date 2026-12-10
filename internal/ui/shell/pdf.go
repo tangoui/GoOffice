@@ -29,6 +29,7 @@ import (
 	"onepage-office/internal/core/ofd"
 	"onepage-office/internal/core/pdf/cache"
 	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ocr"
 	"onepage-office/internal/core/pdf/perftrace"
 	"onepage-office/internal/core/workspace"
 	"onepage-office/internal/ui/pdfview"
@@ -135,6 +136,8 @@ type pdfShell struct {
 	sessions                                     sync.Map
 	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
+	pickAnnotations                              func() ([]string, error)
+	ocrRecognizer                                func(context.Context, string) (ocr.Recognizer, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
 	convertWordPath                              string
@@ -153,6 +156,13 @@ type pdfDocument struct {
 	fixed     *ofd.Document
 	exporting bool
 	pdfview.View
+	reader                   pdfReader
+	pageAdjust               pdfPageAdjustments
+	contentDialog            pdfContentDialog
+	pictureOCR               pdfPictureOCR
+	ribbonBatch              pdfRibbonBatch
+	formView                 pdfFormView
+	formEditor               pdfFormEditor
 	id                       string
 	bytes                    int64
 	renderer                 pdfRenderer
@@ -453,14 +463,29 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFSignature(c, view)
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
+	s.drawPDFPageAdjustments(c, view)
+	s.drawPDFPageContent(c, view)
 	s.drawPDFInfoDialog(c, view)
 	s.drawPDFRedactionDialogs(c, view)
 	s.drawPDFAdvanced(c, view)
 	s.drawPDFAppearanceDialogs(c, view)
 	s.drawPDFConversion(c, view)
+	s.drawPDFPictureOCR(c, view)
+	s.drawPDFRibbonBatch(c, view)
+	s.drawPDFFormFilling(c, view)
+	s.drawPDFFormEditor(c, view)
+}
+
+func (v *pdfDocument) pdfParityDialogOpen() bool {
+	return v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
+		v.ribbonBatch.open || v.formView.open || v.formEditor.open
 }
 
 func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
+	if view.reader.playing {
+		s.drawPDFPlayback(c, view)
+		return
+	}
 	ui.StackBox(c, func() {
 		zoom := int(math.Round(float64(min(820, c.Size().W*.92)) / 6))
 		s.drawPDFDesk(c, view, c.Size().W, c.Size().H, zoom, false)
@@ -472,6 +497,7 @@ func (s *Shell) drawPDFReading(c *ui.Context, doc *workspace.Doc, view *pdfDocum
 
 func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height float32, zoom int, dual bool) {
 	p := s.palette()
+	s.preparePDFFormHighlight(view)
 	bg := p.Desk
 	if view.Reading {
 		bg = color.NRGBA{R: 43, G: 45, B: 49, A: 255}
@@ -509,8 +535,10 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 							if img != nil {
 								drawPDFBitmap(l, img, r, pixelScale)
 							}
+							view.reader.paintTint(l, r)
 							s.paintPDFText(l, view, pb, r)
 							s.paintPDFAnnots(l, view, pb, r)
+							paintPDFFormHighlight(l, view.formView, pb, r)
 						})
 						s.interactPDFPage(c, view, pb, box)
 					})
@@ -521,12 +549,13 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 		scroll.Bg(bg)
 		if view.HasJump {
 			view.HasJump = false
-			y := view.JumpY()
-			scroll.ScrollTo(float64(view.ScrollX), float64(y))
-			view.SetScroll(view.ScrollX, y)
+			x, y := view.JumpX(), view.JumpY()
+			scroll.ScrollTo(float64(x), float64(y))
+			view.SetScroll(x, y)
 			c.Invalidate()
 		}
 		s.handlePDFPan(c, view, scroll)
+		view.reader.autoScroll(c, view, scroll)
 		x, y := scroll.Offset()
 		if float32(x) != view.ScrollX || float32(y) != view.ScrollY {
 			view.SetScroll(float32(x), float32(y))

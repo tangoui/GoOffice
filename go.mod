@@ -13,7 +13,7 @@ require (
 	github.com/mozillazg/go-pinyin v0.21.0
 	github.com/ncruces/go-sqlite3 v0.30.0
 	github.com/pdfcpu/pdfcpu v0.16.0
-	github.com/tangoui/tango v0.8.0
+	github.com/tangoui/tango v0.8.1
 	github.com/tetratelabs/wazero v1.12.0
 	github.com/xuri/efp v0.0.1
 	github.com/xuri/excelize/v2 v2.10.1

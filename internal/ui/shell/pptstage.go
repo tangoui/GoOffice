@@ -376,7 +376,7 @@ func (v *pptDocument) pptPress(pt slideview.Point, clicks int, shift bool, scale
 	if clicks >= 2 && id != 0 {
 		if view.EnterGroup(id) {
 			view.Pick(pt, false)
-		} else if !v.openChartEditor(id) && !v.openSmartArtEditor(id) {
+		} else if !v.openEquation(id) && !v.openAttachment(id) && !v.openChartEditor(id) && !v.openSmartArtEditor(id) {
 			v.startText(id, pt, true)
 		}
 		return true

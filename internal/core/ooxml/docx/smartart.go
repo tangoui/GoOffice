@@ -11,14 +11,11 @@ import (
 )
 
 func (d *Document) NewProcessDiagram(labels [3]string) (*Image, error) {
-	namespace := smartart.Namespace
-	if d.words == strict {
-		namespace = smartart.StrictNamespace
-	}
-	diagram, err := smartart.CreateProcess(d.pkg, d.main.name, d.words.rel, namespace, d.words.draw, labels)
+	diagram, err := smartart.Create(d.pkg, d.main.name, d.words.rel, d.words.draw, smartart.Process, labels[:])
 	if err != nil {
 		return nil, err
 	}
+	namespace := diagram.Namespace()
 	d.nextDrawing++
 	const width, height = 4090000, 660000
 	source := fmt.Sprintf(`<w:r xmlns:w="%s" xmlns:wp="%s" xmlns:a="%s" xmlns:dgm="%s" xmlns:r="%s"><w:drawing><wp:inline><wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="SmartArt"/><a:graphic><a:graphicData uri="%s"><dgm:relIds r:dm="%s"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,

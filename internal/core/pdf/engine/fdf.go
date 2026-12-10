@@ -26,6 +26,8 @@ func ExportFDF(ctx context.Context, doc Doc) ([]byte, error) {
 		return nil, err
 	}
 	var entries []types.Dict
+	refs := make(map[types.IndirectRef]types.IndirectRef)
+	replies := make(map[int]types.IndirectRef)
 	for i := range d.PageCount() {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -47,12 +49,23 @@ func ExportFDF(ctx context.Context, doc Doc) ([]byte, error) {
 				continue
 			}
 			entry := types.Dict{"Type": types.Name("Annot"), "Page": types.Integer(i)}
-			for _, key := range []string{"Subtype", "Rect", "Contents", "T", "NM", "M", "C", "IC", "CA", "F", "QuadPoints", "InkList", "Border", "L", "LE", "Name", "DA"} {
+			for _, key := range []string{"Subtype", "Rect", "Contents", "T", "NM", "M", "C", "IC", "CA", "F", "QuadPoints", "InkList", "Border", "BS", "L", "LE", "Name", "DA", "RT", "State", "StateModel"} {
 				if value := fdfValue(first, a[key], 0); value != nil {
 					entry[key] = value
 				}
 			}
+			if parent, ok := a["IRT"].(types.IndirectRef); ok {
+				replies[len(entries)] = parent
+			}
+			if ref, ok := item.(types.IndirectRef); ok {
+				refs[ref] = *types.NewIndirectRef(len(entries)+2, 0)
+			}
 			entries = append(entries, entry)
+		}
+	}
+	for index, parent := range replies {
+		if ref, found := refs[parent]; found {
+			entries[index]["IRT"] = ref
 		}
 	}
 	var output bytes.Buffer
@@ -73,6 +86,14 @@ func fdfValue(page *annotPage, obj types.Object, depth int) types.Object {
 		return nil
 	}
 	switch value := page.object(obj).(type) {
+	case types.Dict:
+		out := types.Dict{}
+		for k, item := range value {
+			if v := fdfValue(page, item, depth+1); v != nil {
+				out[k] = v
+			}
+		}
+		return out
 	case types.Array:
 		out := make(types.Array, len(value))
 		for i, item := range value {

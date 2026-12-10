@@ -254,7 +254,7 @@ func (s *Shell) windowControls(c *ui.Context, frame ui.WindowFrame) {
 	p := s.palette()
 	toggle := func() { toggleMaximize(frame) }
 	closeWindow := func() {
-		if frame != nil {
+		if frame != nil && s.allowPPTWindowClose() {
 			frame.CloseWindow()
 		}
 	}

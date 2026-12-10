@@ -389,5 +389,6 @@ func (d *pdfDoc) outlineDestination(item *OutlineItem, dest references.FPDF_DEST
 	if pos.Y != nil {
 		y = float64(*pos.Y)
 	}
-	item.Y = g.fromPDF(x, y).Y
+	point := g.fromPDF(x, y)
+	item.X, item.Y = point.X, point.Y
 }

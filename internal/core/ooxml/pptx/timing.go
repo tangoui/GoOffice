@@ -75,6 +75,7 @@ func (p *Presentation) readTiming(n *xmlx.Node) *Timing {
 		return nil
 	}
 	out := &Timing{Raw: slices.Clone(n.Children)}
+	builds := p.paragraphBuilds(n)
 	var walk func(*xmlx.Node, string)
 	walk = func(n *xmlx.Node, trigger string) {
 		if n.Kind != xmlx.Element {
@@ -94,8 +95,10 @@ func (p *Presentation) readTiming(n *xmlx.Node) *Timing {
 					if trigger == "" {
 						trigger = "onClick"
 					}
-					out.Effects = append(out.Effects, Effect{Shape: target.Int("", "spid"), Kind: class, Preset: n.Get("", "presetID"),
-						Trigger: trigger, DurMs: dur, DelayMs: n.Child(p.p, "stCondLst").Child(p.p, "cond").Int("", "delay"), source: n})
+					id := target.Int("", "spid")
+					out.Effects = append(out.Effects, Effect{Shape: id, Kind: class, Preset: n.Get("", "presetID"),
+						Trigger: trigger, DurMs: dur, DelayMs: n.Child(p.p, "stCondLst").Child(p.p, "cond").Int("", "delay"),
+						TextBuild: p.readTextBuild(n, builds[id]), source: n})
 					return
 				}
 			}
@@ -196,7 +199,10 @@ func (p *Presentation) patchEffect(n *xmlx.Node, before, after Effect) xmlx.Node
 		return result
 	}
 	if len(patches) > 0 || before.Kind != after.Kind || before.Preset != after.Preset {
-		return patch(&out)
+		out = patch(&out)
+	}
+	if before.TextBuild != after.TextBuild {
+		p.writeTextIteration(&out, after.TextBuild)
 	}
 	return out
 }
@@ -267,6 +273,7 @@ func (p *Presentation) writeTiming(parent, original *xmlx.Node, t *Timing) xmlx.
 	if original != nil {
 		n, _ = patch(original)
 	}
+	p.writeParagraphBuilds(&n, t)
 	if !rebuild || len(t.Effects) == 0 {
 		return n
 	}
@@ -368,6 +375,7 @@ func (p *Presentation) newEffect(parent *xmlx.Node, e Effect, id int) xmlx.Node 
 	anim.Children = append(anim.Children, bhvr)
 	list.Children = append(list.Children, anim)
 	tn.Children = append(tn.Children, start, list)
+	p.writeTextIteration(&tn, e.TextBuild)
 	par.Children = append(par.Children, tn)
 	return par
 }

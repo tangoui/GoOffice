@@ -216,6 +216,17 @@ func (s *Shell) drawPDFSignatureEvidence(c *ui.Context, signatures []*model.Sign
 		ui.Column(c, func() {
 			label(c, title, 14, p.Ink).Strong()
 			for _, sig := range signatures {
+				if engine.IsElectronicSeal(sig) {
+					authenticated := false
+					for _, signer := range sig.Details.Signers {
+						authenticated = authenticated || signer != nil && signer.Evidence.SignatureAuthenticated == model.True
+					}
+					tone, state := p.Warn, "sealUnverified"
+					if authenticated && sig.DocModified == model.False {
+						tone, state = p.OK, "sealVerified"
+					}
+					ui.Text(c, i18n.T("pdf.parity."+state)).Size(12).Color(tone)
+				}
 				if sig.DocModified == model.True {
 					ui.Text(c, i18n.T("pdf.advanced.theDocumentWasModifiedAfterSigning")).Size(12).Color(p.Warn)
 				} else if sig.DocModified == model.False {

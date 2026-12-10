@@ -13,12 +13,16 @@ import (
 )
 
 type xlsAdvanced struct {
-	pivot      xlsPivotDialog
-	validation xlsValidationDialog
-	names      xlsNameEditor
-	organize   xlsOrganize
-	whatIf     xlsWhatIf
-	external   xlsExternalData
+	pivot        xlsPivotDialog
+	validation   xlsValidationDialog
+	names        xlsNameEditor
+	organize     xlsOrganize
+	whatIf       xlsWhatIf
+	external     xlsExternalData
+	dataTools    xlsDataTools
+	record       xlsRecordDialog
+	subtotal     xlsSubtotalDialog
+	formulaTools xlsFormulaTools
 }
 
 func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
@@ -27,6 +31,16 @@ func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
 		return true, x.openXLSPivot()
 	case "x:validation":
 		return true, x.openXLSValidation()
+	case "x:data-record":
+		return true, x.openXLSRecord()
+	case "x:subtotal":
+		x.openXLSSubtotal()
+		return true, nil
+	case "x:create-names", "x:evaluate-formula", "x:formula-errors":
+		return true, x.openFormulaTool(action)
+	case "x:data-compare", "x:consolidate", "x:dropdown-list":
+		x.openXLSDataTool(action)
+		return true, nil
 	}
 	if handled, err := x.runXLSOrganize(action); handled {
 		return true, err
@@ -44,6 +58,10 @@ func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSOrganize(c, x)
 	s.drawXLSWhatIf(c, x)
 	s.drawXLSExternalData(c, x)
+	s.drawXLSDataTools(c, x)
+	s.drawXLSRecord(c, x)
+	s.drawXLSSubtotal(c, x)
+	s.drawXLSFormulaTools(c, x)
 }
 
 type xlsPivotDialog struct {

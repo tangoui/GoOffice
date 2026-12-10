@@ -82,6 +82,31 @@ func TestOCRCancelAndMissingLang(t *testing.T) {
 	}
 }
 
+func TestRecognizeRegionCropsDisplayedPage(t *testing.T) {
+	eng, err := engine.New(engine.Options{Interpreter: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer eng.Close()
+	doc, err := eng.Open(t.Context(), "../testdata/rotated.pdf", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	area := engine.Rect{Min: engine.Point{X: 80, Y: 120}, Max: engine.Point{X: 260, Y: 170}}
+	rec := recognitionFunc(func(_ context.Context, im image.Image, lang string) ([]engine.TextOverlay, error) {
+		b := im.Bounds()
+		if lang != "eng" || b.Min != (image.Point{}) || b.Dx() < 450 || b.Dx() > 550 || b.Dy() < 120 || b.Dy() > 160 {
+			t.Fatalf("cropped raster = %v, language = %q", b, lang)
+		}
+		return []engine.TextOverlay{{Text: "Region text"}}, nil
+	})
+	got, err := RecognizeRegion(t.Context(), doc, 1, area, rec, "eng")
+	if err != nil || got != "Region text" {
+		t.Fatalf("region text = %q, %v", got, err)
+	}
+}
+
 func TestOCRModelResumesAndValidates(t *testing.T) {
 	const data = "stand-in language model for HTTP transfer"
 	sum := sha256.Sum256([]byte(data))

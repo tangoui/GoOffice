@@ -54,7 +54,7 @@ type Doc interface {
 type OutlineItem struct {
 	Title    string
 	Page     int // -1 for entries without a local page destination.
-	Y        float64
+	X, Y     float64
 	Children []OutlineItem
 }
 

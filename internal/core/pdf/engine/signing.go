@@ -9,6 +9,9 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"image"
+	_ "image/jpeg"
+	_ "image/png"
 	"math"
 	"strings"
 	"time"
@@ -38,11 +41,14 @@ func DecodeSigningIdentity(data []byte, password string) (SigningIdentity, error
 }
 
 type SignatureOptions struct {
-	Page    int
-	Visible bool
+	Page      int
+	Visible   bool
+	SealImage []byte
+	FieldID   int // Optional existing unsigned widget on Page.
 }
 
 const pdfSignatureSpace = 32768
+const pdfSealFieldPrefix = "OnePageElectronicSeal"
 
 // SignPDF appends a PAdES B-B approval signature, preserving earlier revisions.
 func SignPDF(ctx context.Context, doc Doc, identity SigningIdentity, opt SignatureOptions) ([]byte, error) {
@@ -52,6 +58,11 @@ func SignPDF(ctx context.Context, doc Doc, identity SigningIdentity, opt Signatu
 	}
 	if identity.Certificate == nil || identity.Key == nil {
 		return nil, errors.New("pdf: missing signing certificate or private key")
+	}
+	if len(opt.SealImage) != 0 {
+		if _, err := electronicSealImageSize(opt.SealImage); err != nil {
+			return nil, err
+		}
 	}
 	cert := identity.Certificate
 	now := time.Now().UTC()
@@ -164,20 +175,54 @@ func appendSignatureField(ctx context.Context, src *pdfDoc, m *model.Context, ca
 	if err != nil {
 		return err
 	}
+	if opt.FieldID != 0 {
+		if len(opt.SealImage) != 0 {
+			return errors.New("pdf: use a separate signature widget for an electronic seal")
+		}
+		for _, item := range annots {
+			ref, ok := item.(types.IndirectRef)
+			if !ok || ref.ObjectNumber.Value() != opt.FieldID {
+				continue
+			}
+			widget, err := m.DereferenceDict(ref)
+			if err != nil {
+				return err
+			}
+			return signExistingField(m, ref, widget, form, catalog, sig)
+		}
+		return errors.New("pdf: signature field no longer exists on this page")
+	}
 	field := types.Dict{
 		"Type": types.Name("Annot"), "Subtype": types.Name("Widget"), "FT": types.Name("Sig"),
 		"T": types.StringLiteral(fmt.Sprintf("OnePageSignature%d", sig.ObjectNumber.Value())),
 		"P": *pageRef, "V": sig, "Rect": types.NewNumberArray(0, 0, 0, 0), "F": types.Integer(4),
 	}
-	if opt.Visible {
+	if len(opt.SealImage) != 0 {
+		field["T"] = types.StringLiteral(fmt.Sprintf("%s%d", pdfSealFieldPrefix, sig.ObjectNumber.Value()))
+		field["TU"] = types.StringLiteral("Electronic Seal")
+	}
+	if opt.Visible || len(opt.SealImage) != 0 {
 		g, err := src.geometry(opt.Page)
 		if err != nil {
 			return err
 		}
 		w, h := math.Min(156, g.width*.8), math.Min(36, g.height*.16)
+		if len(opt.SealImage) != 0 {
+			size, err := electronicSealImageSize(opt.SealImage)
+			if err != nil {
+				return err
+			}
+			fit := min(96/float64(size.X), 96/float64(size.Y), g.width*.75/float64(size.X), g.height*.75/float64(size.Y))
+			w, h = float64(size.X)*fit, float64(size.Y)*fit
+		}
 		region := normalizedRect(g.toPDF(Point{g.width*.9 - w, g.height*.9 - h}), g.toPDF(Point{g.width * .9, g.height * .9}))
 		field["Rect"] = types.NewNumberArray(region.Min.X, region.Min.Y, region.Max.X, region.Max.Y)
-		appearance, err := makeSignatureAppearance(m)
+		var appearance *types.IndirectRef
+		if len(opt.SealImage) != 0 {
+			appearance, err = makeSealAppearance(m, g, opt.SealImage, w, h)
+		} else {
+			appearance, err = makeSignatureAppearance(m)
+		}
 		if err != nil {
 			return err
 		}
@@ -188,16 +233,102 @@ func appendSignatureField(ctx context.Context, src *pdfDoc, m *model.Context, ca
 		return err
 	}
 	form["Fields"] = append(fields, *ref)
+	markSignatureForm(m, catalog, form)
+	page["Annots"] = append(annots, *ref)
+	m.Write.IncrementWithObjNr(pageRef.ObjectNumber.Value())
+	return nil
+}
+
+func markSignatureForm(m *model.Context, catalog, form types.Dict) {
 	form["SigFlags"] = types.Integer(3)
-	if formRef, ok := catalog["AcroForm"].(types.IndirectRef); ok {
-		m.Write.IncrementWithObjNr(formRef.ObjectNumber.Value())
+	if ref, ok := catalog["AcroForm"].(types.IndirectRef); ok {
+		m.Write.IncrementWithObjNr(ref.ObjectNumber.Value())
 	} else {
 		catalog["AcroForm"] = form
 		m.Write.IncrementWithObjNr(m.Root.ObjectNumber.Value())
 	}
-	page["Annots"] = append(annots, *ref)
-	m.Write.IncrementWithObjNr(pageRef.ObjectNumber.Value())
+}
+
+func signExistingField(m *model.Context, ref types.IndirectRef, widget, form, catalog types.Dict, sig types.IndirectRef) error {
+	p := annotPage{doc: m}
+	if p.object(widget["Subtype"]) != types.Name("Widget") ||
+		p.object(p.fieldValue(widget, "FT")) != types.Name("Sig") || p.object(p.fieldValue(widget, "V")) != nil {
+		return errors.New("pdf: field is not an unsigned signature widget")
+	}
+	field, fieldRef := widget, ref
+	for depth := 0; field["FT"] == nil && depth < 32; depth++ {
+		parent, ok := field["Parent"].(types.IndirectRef)
+		if !ok {
+			return errors.New("pdf: missing parent signature field")
+		}
+		var err error
+		field, err = m.DereferenceDict(parent)
+		if err != nil || field == nil {
+			return errors.New("pdf: invalid parent signature field")
+		}
+		fieldRef = parent
+	}
+	if flags, _ := p.object(p.fieldValue(widget, "Ff")).(types.Integer); flags&1 != 0 {
+		return errors.New("pdf: signature field is read-only")
+	}
+	field["V"] = sig
+	appearance, err := makeSignatureAppearance(m)
+	if err != nil {
+		return err
+	}
+	widget["AP"] = types.Dict{"N": *appearance}
+	m.Write.IncrementWithObjNr(fieldRef.ObjectNumber.Value())
+	m.Write.IncrementWithObjNr(ref.ObjectNumber.Value())
+	markSignatureForm(m, catalog, form)
 	return nil
+}
+
+func IsElectronicSeal(result *model.SignatureValidationResult) bool {
+	return result != nil && strings.HasPrefix(result.Details.FieldName, pdfSealFieldPrefix)
+}
+
+func electronicSealImageSize(raw []byte) (image.Point, error) {
+	if len(raw) == 0 || len(raw) > 16<<20 {
+		return image.Point{}, errors.New("pdf: select a PNG or JPEG seal image up to 16 MiB")
+	}
+	cfg, format, err := image.DecodeConfig(bytes.NewReader(raw))
+	if err != nil || (format != "png" && format != "jpeg") || cfg.Width <= 0 || cfg.Height <= 0 ||
+		cfg.Width > 16_000_000/max(1, cfg.Height) {
+		return image.Point{}, errors.New("pdf: invalid or oversized PNG or JPEG seal image")
+	}
+	return image.Pt(cfg.Width, cfg.Height), nil
+}
+
+func makeSealAppearance(m *model.Context, g pageGeometry, raw []byte, w, h float64) (*types.IndirectRef, error) {
+	var art strings.Builder
+	fmt.Fprint(&art, "q ")
+	switch g.rotation {
+	case 90:
+		fmt.Fprintf(&art, "0 1 -1 0 %.5f 0 cm ", h)
+	case 180:
+		fmt.Fprintf(&art, "-1 0 0 -1 %.5f %.5f cm ", w, h)
+	case 270:
+		fmt.Fprintf(&art, "0 -1 1 0 0 %.5f cm ", w)
+	}
+	fmt.Fprintf(&art, "%.5f 0 0 %.5f 0 0 cm /SealImage Do Q", w, h)
+	a, err := m.NewStreamDictForBuf([]byte(art.String()))
+	if err != nil {
+		return nil, err
+	}
+	resources := types.Dict{}
+	p := annotPage{doc: m}
+	if err := p.addAppearanceImage(resources, "SealImage", raw); err != nil {
+		return nil, err
+	}
+	if g.rotation == 90 || g.rotation == 270 {
+		w, h = h, w
+	}
+	a.Dict["Type"], a.Dict["Subtype"] = types.Name("XObject"), types.Name("Form")
+	a.Dict["BBox"], a.Dict["Resources"] = pdfArray(0, 0, w, h), resources
+	if err := a.Encode(); err != nil {
+		return nil, err
+	}
+	return appendSignatureObject(m, *a)
 }
 
 func makeSignatureAppearance(m *model.Context) (*types.IndirectRef, error) {

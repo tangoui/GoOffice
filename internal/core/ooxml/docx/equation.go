@@ -21,6 +21,14 @@ type Equation struct {
 func (*Equation) isInline() {}
 
 func readEquation(node *xmlx.Node) *Equation {
+	return ReadEquation(node)
+}
+
+// ReadEquation reads an Office Math element, retaining its original XML.
+func ReadEquation(node *xmlx.Node) *Equation {
+	if node == nil {
+		return nil
+	}
 	ns := node.Namespace()
 	if (ns != mathNS && ns != strictMathNS) || (node.Name.Local != "oMath" && node.Name.Local != "oMathPara") {
 		return nil
@@ -43,6 +51,12 @@ func mathText(node *xmlx.Node, ns string) string {
 			return degree + "√(" + text("e") + ")"
 		}
 		return "√(" + text("e") + ")"
+	case "nary":
+		symbol := node.Child(ns, "naryPr").Child(ns, "chr").Get(ns, "val")
+		if symbol == "" {
+			symbol = "∑"
+		}
+		return symbol + mathScript(text("sub"), false) + mathScript(text("sup"), true) + " " + text("e")
 	case "sSup":
 		return text("e") + mathScript(text("sup"), true)
 	case "sSub":

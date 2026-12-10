@@ -2,6 +2,78 @@
 package icons
 
 var prototypeIcons = map[string][]layer{
+	"xls-cell": {
+		{path: "M2 4h12v8H2zM6 4v8m4-8v8M2 8h12", stroke: 1.2},
+	},
+	"xls-chart-gallery": {
+		{path: "M2.5 2.5h11v11h-11zM5 10.7V7m3 3.7V5m3 5.7V8.5", stroke: 1.2},
+	},
+	"xls-sparkline": {
+		{path: "M2 4h12v8H2zM4 9.5l2.5-2.4 2.2 1.2L12 6", stroke: 1.2},
+	},
+	"xls-insert-page-break": {
+		{path: "M4 6V2.5h8V6M4 10v3.5h8V10M2 8h2m1.5 0h2m1.5 0h2m1.5 0h1.5", stroke: 1.2},
+	},
+	"xls-define-name": {
+		{path: "M2.5 4h6l5 4-5 4h-6zM5.3 7.8v.4", stroke: 1.2},
+	},
+	"xls-create-names": {
+		{path: "M2 4h12v8H2zM2 7h12M6 7v5M10 7v5M4 5.5h.5m3.5 0h.5m3.5 0h.5", stroke: 1.2},
+	},
+	"xls-formula-evaluate": {
+		{path: "M4 2.5h8v11H4zM6 5h4M6 8.5h.1m3.8 0h.1M6 11h.1m3.8 0h.1", stroke: 1.2},
+	},
+	"xls-error-check": {
+		{path: "M8 2.5 14 13H2zM8 6v3m0 1.8v.2", stroke: 1.2},
+	},
+	"xls-filter-reapply": {
+		{path: "M2 3h11L9 7M2 3l3.8 4v5l1.8-1m2.1-.4a2.2 2.2 0 1 1 1.2 2.9m-1.5-4.2V11h1.6", stroke: 1.2},
+	},
+	"xls-data-validity": {
+		{path: "M2.5 3.5h11v9h-11zM2.5 6h11M5.5 9l1.6 1.5L10.5 8", stroke: 1.2},
+	},
+	"xls-record-form": {
+		{path: "M3 2.5h10v11H3zM5.5 5.5h1m2 0h2m-5 2.5h1m2 0h2m-5 2.5h1m2 0h2", stroke: 1.2},
+	},
+	"xls-consolidate": {
+		{path: "M2 3h4v3H2zm8 0h4v3h-4zM4 6v2h8V6M8 8v2m-1.5-1L8 10l1.5-1M5.5 11h5v2.7h-5z", stroke: 1.2},
+	},
+	"xls-dropdown-list": {
+		{path: "M2.5 3h11v4h-11zM9.5 3v4M10.7 4.6l.8 1 .8-1M4 8.8h8v4.2H4zM6 10.8h4", stroke: 1.2},
+	},
+	"xls-subtotal": {
+		{path: "M2 3.5h3m-3 3h3m-3 3h3m-3 3h3m2-9h5.5L9 8l3.5 4.5H7", stroke: 1.2},
+	},
+	"xls-ungroup": {
+		{path: "M4.8 3H2.5v10h2.3m6.4-10h2.3v10h-2.3M6.5 5.5l3 5m0-5-3 5", stroke: 1.2},
+	},
+	"xls-outline-expand": {
+		{path: "M2.5 2.5v11h11M5.5 3.5H13v7.5H5.5zM7.5 7.25H11M9.25 5.5V9", stroke: 1.2},
+	},
+	"xls-outline-collapse": {
+		{path: "M2.5 2.5v11h11M5.5 3.5H13v7.5H5.5zM7.5 7.25H11", stroke: 1.2},
+	},
+	"xls-what-if": {
+		{path: "M11.5 3.8A5.6 5.6 0 1 0 12 12m-2.5-6.1A3 3 0 1 0 10 10.2M8 8l5.5-5.5m-2.5 0h2.5V5", stroke: 1.2},
+	},
+	"xls-ai-analysis": {
+		{path: "M2.5 3v10.5h11M5.5 11V8.5m2.8 2.5V6.5m2.8 4.5V8m1.2-5.5v4.4m-2.2-2.2h4.4", stroke: 1.2},
+	},
+	"xls-show-comments": {
+		{path: "M2.5 3.5h8v5h-4l-2 2v-2h-2zM11.8 6h1.7v5h-2v2l-2-2H7.8", stroke: 1.2},
+	},
+	"xls-protect-sheet": {
+		{path: "M2.5 3h11v3h-11zm0 3v7h4M6 3v6M8.5 10H14v4H8.5zM9.5 10V9a1.75 1.75 0 0 1 3.5 0v1", stroke: 1.2},
+	},
+	"xls-protect-workbook": {
+		{path: "M2.5 3h3l1 1h7v2M2.5 3v10h4M8.5 10H14v4H8.5zM9.5 10V9a1.75 1.75 0 0 1 3.5 0v1", stroke: 1.2},
+	},
+	"xls-gridlines": {
+		{path: "M2.5 2.5h11v11h-11zM6.2 3v1m0 1.5v1m0 1.5v1m0 1.5v1m3.6-8.5v1m0 1.5v1m0 1.5v1m0 1.5v1M3.2 8h9.6", stroke: 1.2},
+	},
+	"xls-unhide-sheet": {
+		{path: "M3 3h10v10H3zM5 8c1.6-2.5 4.4-2.5 6 0-1.6 2.5-4.4 2.5-6 0zm3-.1v.2", stroke: 1.2},
+	},
 	"calendar": {
 		{path: "M2.5 4h11v9H2.5z", tint: true},
 		{path: "M2.5 4h11v9H2.5zM2.5 7h11M5 2.5v3m6-3v3M5 9.5h1m2 0h1m2 0h.5", stroke: 1.3},
@@ -69,6 +141,9 @@ var prototypeIcons = map[string][]layer{
 	},
 	"text": {
 		{path: "M3 4V2.8h10V4M8 2.8V13M6 13h4", stroke: 1.3},
+	},
+	"pdf-add-text": {
+		{path: "M2 4V2.8h8V4M6 2.8V13M4 13h4M12 8v5M9.5 10.5h5", stroke: 1.3},
 	},
 	"pen": {
 		{path: "M2.5 13.5c2-1 3-4 5-4s1 3 3 3 2.5-2 3-3", stroke: 1.3},
@@ -435,6 +510,10 @@ var prototypeIcons = map[string][]layer{
 	"crop": {
 		{path: "M4.5 4.5H11.5V11.5H4.5z", tint: true},
 		{path: "M4.5 1.5v10h10M1.5 4.5h10v10", stroke: 1.3},
+	},
+	"pdf-correction-fluid": {
+		{path: "M2.4 8.9l6.4-6.4a1.3 1.3 0 0 1 1.8 0l3 3a1.3 1.3 0 0 1 0 1.8L7.4 13.5H5l-2.6-2.8a1.3 1.3 0 0 1 0-1.8z", tint: true},
+		{path: "M2.4 8.9l6.4-6.4a1.3 1.3 0 0 1 1.8 0l3 3a1.3 1.3 0 0 1 0 1.8L7.4 13.5H5l-2.6-2.8a1.3 1.3 0 0 1 0-1.8zM5.4 5.9l4.7 4.9M7.4 13.5h6.8", stroke: 1.3},
 	},
 	"extract": {
 		{path: "M3.5 2H8.5A1 1 0 0 1 9.5 3V10A1 1 0 0 1 8.5 11H3.5A1 1 0 0 1 2.5 10V3A1 1 0 0 1 3.5 2z", tint: true},

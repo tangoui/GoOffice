@@ -9,6 +9,7 @@ import (
 	"github.com/tangoui/tango/ui/a11y"
 
 	"onepage-office/internal/core/history"
+	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/core/policy"
@@ -33,7 +34,7 @@ func TestSettingsControlsPersistAndUseDesktopServices(t *testing.T) {
 		click(t, d, a11y.RoleOption, option)
 	}
 	choose("启动时打开", "上次文件")
-	choose("默认保存格式", "OpenDocument 格式")
+	choose("默认保存格式", i18n.T("policy.openDocument"))
 	click(t, d, a11y.RoleButton, "设为默认")
 	if launches != 1 || s.managedSaveExtension(kind.DOC, ".docx") != ".odt" ||
 		s.managedSaveExtension(kind.XLS, ".xlsx") != ".ods" || s.managedSaveExtension(kind.PPT, ".pptx") != ".odp" {

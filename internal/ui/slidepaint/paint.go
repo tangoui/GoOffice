@@ -19,6 +19,7 @@ import (
 	"onepage-office/internal/core/ooxml/pptx"
 	"onepage-office/internal/core/ooxml/xmlx"
 	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/slideview"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
@@ -57,6 +58,7 @@ type ObjectFrame struct {
 	Opacity      float32
 	ClipFraction float32
 	Hidden       bool
+	Text         *slideview.TextRange
 }
 
 type Opt struct {
@@ -269,8 +271,10 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 	if w < 0 || h < 0 {
 		return
 	}
+	var textRange *slideview.TextRange
 	if a.opt.Object != nil && !template {
 		f := a.opt.Object(id)
+		textRange = f.Text
 		if f.Hidden {
 			return
 		}
@@ -310,6 +314,10 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 		if !template && a.opt.SkipTextID != 0 && a.opt.SkipTextID == s.ID {
 			return
 		}
+		if s.Equation != nil {
+			a.equation(s, r)
+			return
+		}
 		body := s.Text
 		if !template && a.opt.PlaceholderHints && s.Placeholder != nil && strings.TrimSpace(s.Text.PlainText()) == "" {
 			hint := map[string]string{"title": i18n.T("slidepaint.clickToAddTitle"), "ctrTitle": i18n.T("slidepaint.clickToAddTitle"), "subTitle": i18n.T("slidepaint.clickToAddSubtitle")}[s.Placeholder.Type]
@@ -319,11 +327,13 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 			body = &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: hint, Color: dml.Color{Kind: "srgbClr", Value: "9aa3af"}}}}}}
 			a.c.Stroke(r, geom.Rad(0), 1, hexColor("b6bcc6"))
 		}
-		a.text(body, r)
+		a.textRange(body, r, textRange)
 	case *pptx.Pic:
 		a.picture(s, r)
 	case *pptx.GraphicFrame:
-		if s.SmartArt != nil {
+		if s.Attachment != nil {
+			a.attachment(s.Attachment, r)
+		} else if s.SmartArt != nil {
 			a.smartArt(s.SmartArt, r, xfrm.ExtCX, xfrm.ExtCY)
 		} else if s.Table != nil {
 			a.table(s.Table, r)
@@ -342,6 +352,14 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 		a.shapes(s.Shapes, template)
 		a.c.Pop()
 	}
+}
+
+func (a painter) attachment(item *pptx.Attachment, r geom.Rect) {
+	size := min(r.H*.6, r.W, 48*a.scale)
+	icon := geom.R(r.X+(r.W-size)/2, r.Y, size, size)
+	a.picture(&pptx.Pic{RelID: item.IconID}, icon)
+	a.text(&dml.TextBody{Paras: []dml.Para{{Align: "ctr", Runs: []dml.Run{{Text: item.Name, SizeHundredthPt: 1400}}}}},
+		geom.R(r.X, icon.Bottom(), r.W, max(0, r.H-size)))
 }
 
 func fallbackPlaceholder(p *pptx.Presentation, ph *pptx.PH) dml.Xfrm {
@@ -595,6 +613,10 @@ func decodeSlideImage(data []byte) image.Image {
 }
 
 func (a painter) text(body *dml.TextBody, r geom.Rect) {
+	a.textRange(body, r, nil)
+}
+
+func (a painter) textRange(body *dml.TextBody, r geom.Rect, visible *slideview.TextRange) {
 	if body != nil && (body.Vertical == "vert" || body.Vertical == "vert270") {
 		var at geom.Affine
 		if body.Vertical == "vert" {
@@ -607,26 +629,84 @@ func (a painter) text(body *dml.TextBody, r geom.Rect) {
 		r = geom.R(0, 0, r.H, r.W)
 	}
 	box := layoutText(body, float64(r.W/a.scale), float64(r.H/a.scale), a.theme, a.mapping, a.opt.Shaper)
-	for _, b := range box.Paras {
-		a.paragraph(b, r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale)
+	offset := 0
+	for i, b := range box.Paras {
+		x, y := r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale
+		switch {
+		case visible == nil || visible.ByParagraph && i >= visible.Start && i < visible.End:
+			a.paragraph(b, x, y)
+		case !visible.ByParagraph:
+			a.paragraphRange(b, x, y, visible.Start-offset, visible.End-offset)
+			for _, run := range b.Runs {
+				offset += len([]rune(run.Text))
+			}
+			offset++
+		}
+	}
+}
+
+func (a painter) equation(shape *pptx.SpShape, r geom.Rect) {
+	font := layout.FontSpec{Family: "Cambria Math", Italic: true}
+	shaper := a.opt.Shaper
+	if shaper == nil {
+		shaper = TangoShaper{}
+	}
+	box := layout.LayoutEquation(shape.Equation, shaper, font, 24)
+	scale := min(a.scale, r.W/float32(max(1, box.Width)), r.H/float32(max(1, box.Ascent+box.Descent)))
+	if scale <= 0 {
+		return
+	}
+	x := r.X + (r.W-float32(box.Width)*scale)/2
+	y := r.Y + (r.H+float32(box.Ascent-box.Descent)*scale)/2
+	ink := ResolveColor(dml.Color{Kind: "schemeClr", Value: "tx1"}, a.theme, a.mapping)
+	draw := a.opt.DrawText
+	if draw == nil {
+		draw = DrawText
+	}
+	for _, label := range box.Labels {
+		draw(a.c, TextSpan{Text: label.Text, Font: font, Size: float32(label.Size) * scale, Color: ink,
+			Origin: geom.Pt(x+float32(label.X)*scale, y+float32(label.Baseline)*scale)})
+	}
+	for _, rule := range box.Rules {
+		a.c.Fill(geom.R(x+float32(rule.X)*scale, y+float32(rule.Y)*scale, float32(rule.Width)*scale, max(.7, scale)),
+			geom.Rad(0), ink)
 	}
 }
 
 func (a painter) paragraph(p layout.ParaBox, x, y float32) {
+	a.paragraphRange(p, x, y, 0, int(^uint(0)>>1))
+}
+
+func (a painter) paragraphRange(p layout.ParaBox, x, y float32, lo, hi int) {
 	starts := make([]int, len(p.Runs))
 	for i := 1; i < len(starts); i++ {
 		starts[i] = starts[i-1] + len([]rune(p.Runs[i-1].Text))
 	}
 	for _, line := range p.Lines {
+		if line.Start >= hi || line.End < lo {
+			continue
+		}
 		baseline := y + float32(line.Y+line.Ascent)*a.scale
-		if line.Label != nil && len(p.Runs) > 0 {
+		if line.Label != nil && len(p.Runs) > 0 && lo <= 0 {
 			a.drawSpan("•", *line.Label, p.Runs[0], x, baseline)
 		}
 		for _, sp := range line.Spans {
 			r := p.Runs[sp.Run]
 			runes := []rune(r.Text)
-			start, end := sp.Start-starts[sp.Run], sp.End-starts[sp.Run]
+			start, end := max(sp.Start, lo)-starts[sp.Run], min(sp.End, hi)-starts[sp.Run]
 			if start >= 0 && end <= len(runes) && start < end {
+				if start+starts[sp.Run] > sp.Start {
+					hidden := runes[sp.Start-starts[sp.Run] : start]
+					for _, glyph := range (TangoShaper{}).Shape(hidden, r.Font, sp.SizePt) {
+						sp.X += glyph.Advance
+					}
+				}
+				if start+starts[sp.Run] > sp.Start || end+starts[sp.Run] < sp.End {
+					sp.Width = 0
+					for _, glyph := range (TangoShaper{}).Shape(runes[start:end], r.Font, sp.SizePt) {
+						sp.Width += glyph.Advance
+					}
+				}
 				a.drawSpan(string(runes[start:end]), sp, r, x, baseline)
 			}
 		}
@@ -699,6 +779,13 @@ func ReadMedia(p *pptx.Presentation, s *pptx.Slide) *Media {
 					out.Images[shape.RelID], _ = p.ImageData(s, shape.RelID)
 				}
 			case *pptx.GraphicFrame:
+				if shape.Attachment != nil {
+					id := shape.Attachment.IconID
+					if _, ok := out.Images[id]; !ok {
+						out.Images[id], _ = p.ImageData(s, id)
+					}
+					continue
+				}
 				if _, ok := out.Charts[shape.RelID]; !ok && shape.RelID != "" {
 					out.Charts[shape.RelID], _ = p.ChartData(s, shape.RelID)
 				}

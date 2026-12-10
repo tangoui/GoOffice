@@ -244,6 +244,17 @@ func (op ResetFilterCriteria) Apply(w *Workbook) (Op, error) {
 	return w.applyFilter(s, sheetFilter{rng: s.filter.rng})
 }
 
+// ReapplyFilter updates the stored row visibility using the current criteria.
+type ReapplyFilter struct{ Sheet string }
+
+func (op ReapplyFilter) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil || s.filter == nil || len(s.filter.allowed) == 0 {
+		return nil, err
+	}
+	return w.applyFilter(s, *s.filter)
+}
+
 func (w *Workbook) applyFilter(s *Sheet, filter sheetFilter) (Op, error) {
 	rng := filter.rng
 	return w.reshape(Change{Sheet: s.name, Rng: rng, Structural: true}, [2]string{}, func() error {

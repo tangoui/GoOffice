@@ -46,7 +46,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				t.Fatal("could not prepare format to clear")
 			}
 			x.colorFill, x.colorInk = "1F9D55", "E5484D"
-			if action == "x:recalc" {
+			if action == "x:recalc" || action == "x:recalc-sheet" {
 				if err := x.mutate(sheet.SetCells{Sheet: "Sheet1", At: sheet.Ref{Col: 1}, Cells: [][]sheet.Cell{{{Formula: "A1*2"}}}}); err != nil {
 					t.Fatal(err)
 				}
@@ -56,7 +56,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if action == "x:show-all" {
+			if action == "x:show-all" || action == "x:reapply-filter" {
 				if err := x.mutate(sheet.SetFilter{Sheet: "Sheet1", Rng: xlsRange(0, 0, 1, 0), Col: 0, Allowed: []string{"2"}}); err != nil {
 					t.Fatal(err)
 				}
@@ -73,6 +73,17 @@ func TestEveryXlsCommandWired(t *testing.T) {
 			if action == "x:trace:clear" {
 				_, view := x.current()
 				view.trace = []sheet.Range{xlsRange(0, 0, 0, 0)}
+			}
+			if action == "x:insert-page-break" {
+				ws, view := x.current()
+				if err := view.GoTo(ws, "B2"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if action == "x:evaluate-formula" {
+				if err := x.setCellInput("Sheet1", sheet.Ref{}, "=1+2"); err != nil {
+					t.Fatal(err)
+				}
 			}
 			_, _, stage := s.reg.State(action)
 			if stage != "" {
@@ -117,13 +128,28 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"flag:xgrid": view.hideGrid, "flag:xfbar": x.hideFormulaBar, "flag:xfreeze": frozenRows == 1,
 				"brush": x.painter != nil, "fr:find": x.find.open,
 				"x:strike": style.Font.Strike, "x:va:top": style.VAlign == "top", "x:va:center": style.VAlign == "center", "x:va:bottom": style.VAlign == "bottom",
-				"x:print-preview": x.printView.open && len(x.printView.pages) > 0,
-				"x:print-grid":    ws.PrintSettings().Grid, "x:print-headings": ws.PrintSettings().Headings,
+				"x:print-preview":     x.printView.open && len(x.printView.pages) > 0,
+				"x:insert-page-break": len(ws.PrintSettings().RowBreaks) == 1,
+				"x:page-break-view":   view.pageBreakPreview,
+				"x:show-all-notes":    view.showNotes,
+				"x:reading-mode":      view.reading,
+				"x:create-names":      x.advanced.formulaTools.open,
+				"x:evaluate-formula":  x.advanced.formulaTools.evaluation.Cell.Value.Num == 3,
+				"x:formula-errors":    x.advanced.formulaTools.open,
+				"x:recalc-sheet":      ws.Cell(0, 1).Value.Num == 4,
+				"x:print-grid":        ws.PrintSettings().Grid, "x:print-headings": ws.PrintSettings().Headings,
 				"x:define-name":      x.advanced.names.open && x.advanced.names.value.Ref != "",
 				"x:trace:precedents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.precedents",
 				"x:trace:dependents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.dependents",
 				"x:trace:clear":      len(view.trace) == 0,
 				"x:show-all":         filtered && !ws.FilteredColumn(0) && ws.RowVisible(1),
+				"x:reapply-filter":   filtered && ws.FilteredColumn(0) && !ws.RowVisible(1),
+				"x:data-compare":     x.advanced.dataTools.open,
+				"x:consolidate":      x.advanced.dataTools.open,
+				"x:dropdown-list":    x.advanced.dataTools.open,
+				"x:data-record":      x.advanced.record.open,
+				"x:subtotal":         x.advanced.subtotal.open,
+				"x:data-manager":     x.advanced.external.open && x.advanced.external.action == "x:data-manager",
 				"x:split-text":       x.textColumns.open,
 				"x:note:new":         x.objectDialog.open && x.objectDialog.at.Row == 0,
 				"x:note:delete":      x.book.SheetNote(ws.Name(), sheet.Ref{}) == "",

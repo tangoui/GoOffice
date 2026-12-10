@@ -190,6 +190,10 @@ func (d *pdfDoc) redactPageAnnots(page requests.Page, rects []Rect) error {
 }
 
 func (d *pdfDoc) insertRedactionCover(page requests.Page, r Rect) error {
+	return d.insertPDFCover(page, r, structs.FPDF_COLOR{A: 255})
+}
+
+func (d *pdfDoc) insertPDFCover(page requests.Page, r Rect, color structs.FPDF_COLOR) error {
 	cover, err := d.worker.FPDFPageObj_CreateNewRect(&requests.FPDFPageObj_CreateNewRect{
 		X: float32(r.Min.X), Y: float32(r.Min.Y),
 		W: float32(r.Max.X - r.Min.X), H: float32(r.Max.Y - r.Min.Y),
@@ -204,7 +208,7 @@ func (d *pdfDoc) insertRedactionCover(page requests.Page, r Rect) error {
 		}
 	}()
 	if _, err := d.worker.FPDFPageObj_SetFillColor(&requests.FPDFPageObj_SetFillColor{
-		PageObject: cover.PageObject, FillColor: structs.FPDF_COLOR{A: 255},
+		PageObject: cover.PageObject, FillColor: color,
 	}); err != nil {
 		return err
 	}
