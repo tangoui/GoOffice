@@ -1,4 +1,9 @@
 {
+  "doc.parity.lineNumbers": "行号",
+  "doc.parity.linesContinuous": "连续",
+  "doc.parity.linesPerPage": "每页重新编号",
+  "doc.parity.linesPerSection": "每节重新编号",
+  "doc.parity.linesSuppress": "取消当前段落行号",
   "doc.parity.icons": "图标",
   "doc.parity.taskPane": "任务窗格",
   "doc.parity.coverPage": "封面页",

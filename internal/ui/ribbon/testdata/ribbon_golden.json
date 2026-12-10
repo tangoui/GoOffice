@@ -2064,6 +2064,13 @@
           "a": "d:chinese:grid"
         },
         {
+          "k": "b",
+          "l": "行号",
+          "i": "olist",
+          "a": "d:line-numbers",
+          "dd": 1
+        },
+        {
           "k": "sep"
         },
         {

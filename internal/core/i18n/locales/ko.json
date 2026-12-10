@@ -1,4 +1,9 @@
 {
+  "doc.parity.lineNumbers": "줄 번호",
+  "doc.parity.linesContinuous": "연속",
+  "doc.parity.linesPerPage": "페이지마다 다시 시작",
+  "doc.parity.linesPerSection": "구역마다 다시 시작",
+  "doc.parity.linesSuppress": "현재 단락에서 줄 번호 숨기기",
   "doc.parity.icons": "아이콘",
   "doc.parity.taskPane": "작업창",
   "doc.parity.coverPage": "표지",

@@ -97,6 +97,7 @@ type ParaProps struct {
 	SnapToGrid                                          *bool
 	TabStopsTwips                                       []int
 	Shading                                             string
+	SuppressLineNumbers                                 bool
 	Borders                                             map[string]Border
 	Raw                                                 []xml.Attr
 }
@@ -244,6 +245,7 @@ type TableCell struct {
 }
 
 type Section struct {
+	LineNumbering            LineNumbering
 	Grid                     ManuscriptGrid
 	PageBorder               Border
 	PageWTwips, PageHTwips   int
@@ -256,6 +258,11 @@ type Section struct {
 	EndBlock                 int // Exclusive body index. Zero denotes the final section.
 	BreakType                string
 	HeaderTwips, FooterTwips int
+}
+
+type LineNumbering struct {
+	CountBy, Start, DistanceTwips int
+	Restart                       string
 }
 
 type Styles struct {

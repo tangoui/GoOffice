@@ -282,6 +282,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 	m.box = layoutPara(word, width, sh, area)
 	m.box.TOC = m.toc
 	m.box.Shading, m.box.Borders = props.Shading, props.Borders
+	m.box.SuppressLineNumbers = props.SuppressLineNumbers
 	for _, line := range m.box.Lines {
 		for _, span := range line.Spans {
 			if image, ok := inlineImages[span.Run]; ok {

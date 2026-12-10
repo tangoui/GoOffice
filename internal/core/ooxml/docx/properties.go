@@ -52,6 +52,7 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 	p.NumID = num.Child(ns, "numId").Int(ns, "val")
 	p.NumLevel = num.Child(ns, "ilvl").Int(ns, "val")
 	p.KeepNext = on(n.Child(ns, "keepNext"), ns)
+	p.SuppressLineNumbers = on(n.Child(ns, "suppressLineNumbers"), ns)
 	p.PageBreakBefore = on(n.Child(ns, "pageBreakBefore"), ns)
 	if widow := n.Child(ns, "widowControl"); widow != nil {
 		v := on(widow, ns)
@@ -167,6 +168,7 @@ func (d *Document) readSection(n *xmlx.Node) Section {
 		ColumnGapTwips: n.Child(ns, "cols").Int(ns, "space"),
 		HeaderTwips:    mar.Int(ns, "header"), FooterTwips: mar.Int(ns, "footer")}
 	s.PageBorder = d.readBorders(n.Child(ns, "pgBorders"))["top"]
+	s.LineNumbering = d.readLineNumbering(n.Child(ns, "lnNumType"))
 	grid := n.Child(ns, "docGrid")
 	s.Grid = ManuscriptGrid{Type: grid.Get(ns, "type"), LinePitch: grid.Int(ns, "linePitch"), CharSpace: grid.Int(ns, "charSpace")}
 	for _, r := range n.Elements(ns, "headerReference") {

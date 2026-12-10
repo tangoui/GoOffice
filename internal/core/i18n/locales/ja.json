@@ -1,4 +1,9 @@
 {
+  "doc.parity.lineNumbers": "行番号",
+  "doc.parity.linesContinuous": "連続番号",
+  "doc.parity.linesPerPage": "ページごとに振り直す",
+  "doc.parity.linesPerSection": "セクションごとに振り直す",
+  "doc.parity.linesSuppress": "現在の段落では表示しない",
   "doc.parity.icons": "アイコン",
   "doc.parity.taskPane": "作業ウィンドウ",
   "doc.parity.coverPage": "表紙",

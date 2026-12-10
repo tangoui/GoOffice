@@ -106,6 +106,7 @@ func mergeParagraph(base, next docx.ParaProps) docx.ParaProps {
 	if next.Borders != nil {
 		base.Borders = next.Borders
 	}
+	base.SuppressLineNumbers = base.SuppressLineNumbers || next.SuppressLineNumbers
 	base.KeepNext = base.KeepNext || next.KeepNext
 	base.PageBreakBefore = base.PageBreakBefore || next.PageBreakBefore
 	return base

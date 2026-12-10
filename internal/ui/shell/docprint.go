@@ -104,6 +104,7 @@ func wordPrintFrames(v *wordDocument, pages []int, landscape bool) []wordPrintFr
 		p.pageWatermark(page, pageRect)
 		p.boxes(page.Header, 0, 0)
 		p.boxes(page.Body, 0, 0)
+		p.lineNumbers(page, 0, 0)
 		p.boxes(page.Footnotes, 0, 0)
 		p.boxes(page.Footer, 0, 0)
 		if rotate {

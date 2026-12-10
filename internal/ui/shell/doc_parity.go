@@ -57,6 +57,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:date", "ribbon.toolbar.date", true},
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
+		{"d:line-numbers", "doc.parity.lineNumbers", true},
 		{"d:toc:update", "word.insert.updateTable", false},
 		{"d:note:prev", "doc.parity.prevFootnote", false},
 		{"d:note:next", "doc.parity.nextFootnote", false},
@@ -202,6 +203,9 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:paragraph-shading", "d:paragraph-borders", "d:toc:level":
 		widget.OpenMenu(c, item.Label, s.wordParagraphMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:line-numbers":
+		widget.OpenMenu(c, item.Label, s.wordLineNumberMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	default:
 		return false

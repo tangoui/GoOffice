@@ -1,4 +1,9 @@
 {
+  "doc.parity.lineNumbers": "Line Numbers",
+  "doc.parity.linesContinuous": "Continuous",
+  "doc.parity.linesPerPage": "Restart Each Page",
+  "doc.parity.linesPerSection": "Restart Each Section",
+  "doc.parity.linesSuppress": "Suppress for Current Paragraph",
   "doc.parity.icons": "Icons",
   "doc.parity.taskPane": "Task Pane",
   "doc.parity.coverPage": "Cover Page",

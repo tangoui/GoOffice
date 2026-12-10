@@ -47,6 +47,7 @@ type Page struct {
 	Body          []Box
 	Footnotes     []Box
 	NoteLocations []NoteLocation
+	LineNumbers   []LineNumber
 	sectionStart  bool
 	notes         []noteKey
 	noteHeight    float64
@@ -100,6 +101,7 @@ func LayoutDoc(d *docx.Document, sh Shaper, opt Options) *DocLayout {
 	l.options.OnPage = nil
 	l.wordContext.options.OnPage = nil
 	l.resolveFields()
+	l.numberBodyLines()
 	return l
 }
 
@@ -167,6 +169,7 @@ func (l *DocLayout) relayout(changed []int, textOnly bool) []int {
 		l.paginate(start, fieldContext{})
 	}
 	l.resolveFields()
+	l.numberBodyLines()
 	if oldCount != len(l.Pages) {
 		// A total-page field can change on an earlier page.
 		for i := 0; i < first; i++ {

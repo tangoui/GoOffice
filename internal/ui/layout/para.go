@@ -76,15 +76,16 @@ type Para struct {
 }
 
 type ParaBox struct {
-	Runs        []Run
-	Lines       []Line
-	Height      float64
-	X, Y, Width float64
-	Path        []int
-	Images      []ImageBox
-	TOC         bool
-	Shading     string
-	Borders     map[string]docx.Border
+	Runs                []Run
+	Lines               []Line
+	Height              float64
+	X, Y, Width         float64
+	Path                []int
+	Images              []ImageBox
+	TOC                 bool
+	Shading             string
+	Borders             map[string]docx.Border
+	SuppressLineNumbers bool
 }
 
 func (b ParaBox) Bounds() Rect { return Rect{b.X, b.Y, b.Width, b.Height} }

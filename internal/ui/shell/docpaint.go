@@ -49,6 +49,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 				}
 			}
 			painter.boxes(page.Body, r.X, r.Y)
+			painter.lineNumbers(page, r.X, r.Y)
 			if v.wordViewFlags.noteSeparator && len(page.Footnotes) > 0 {
 				first := painter.rect(page.Footnotes[0].Bounds(), r.X, r.Y)
 				list.Line(geom.Pt(first.X, first.Y-4), geom.Pt(first.X+r.W*.29, first.Y-4), 1, wordColor("9ca3af", painter.ink))
@@ -262,6 +263,25 @@ func (p wordPainter) paintEditMark(mark string, x, y float32, line layout.Line) 
 		glyphs[i].Y -= shaped.Lines[0].Baseline
 	}
 	p.list.Glyphs(geom.Pt(x, y+float32(line.Ascent)*p.scale), glyphs, wordColor("74839A", p.ink))
+}
+
+func (p wordPainter) lineNumbers(page layout.Page, x, y float32) {
+	font := layout.FontSpec{}
+	style, _ := docTextStyle(font, 9*float64(p.scale), docScript([]rune{'0'}, font))
+	for _, line := range page.LineNumbers {
+		number := strconv.Itoa(line.Number)
+		shaped := text.Shape(number, style, text.Options{NoWrap: true})
+		if len(shaped.Lines) == 0 {
+			continue
+		}
+		width, _, _ := shaped.Caret(len(number))
+		glyphs := slices.Clone(shaped.Glyphs)
+		for i := range glyphs {
+			glyphs[i].Y -= shaped.Lines[0].Baseline
+		}
+		at := geom.Pt(x+float32(line.X)*p.scale-width, y+float32(line.Baseline)*p.scale)
+		p.list.Glyphs(at, glyphs, p.ink)
+	}
 }
 
 func (p wordPainter) spellingUnderline(box layout.ParaBox, line layout.Line, x, y float32, mistakes []spelling.Mistake) {

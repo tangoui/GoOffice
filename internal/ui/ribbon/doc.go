@@ -99,6 +99,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.background"), "fill", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.watermark"), "water", "", Item{Dropdown: true}),
 			B(i18n.T("m6d.manuscript"), "grid", "d:chinese:grid"),
+			B(i18n.T("doc.parity.lineNumbers"), "olist", "d:line-numbers", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("doc.parity.breaks"), "pagebreak", "d:pagebreak", Item{Dropdown: true}),
 			B(i18n.T("doc.parity.deleteSection"), "trash", "d:delete-section"),
