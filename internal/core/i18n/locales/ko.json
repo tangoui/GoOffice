@@ -2328,5 +2328,8 @@
   "slides.parity.allText": "한꺼번에",
   "slides.parity.byParagraph": "단락 단위",
   "slides.parity.byWord": "단어 단위",
-  "slides.parity.byLetter": "문자 단위"
+  "slides.parity.byLetter": "문자 단위",
+  "slides.parity.handoutMaster": "유인물 마스터",
+  "slides.parity.notesMaster": "슬라이드 노트 마스터",
+  "slides.parity.invalidMasterColor": "6자리 16진수 색상을 입력하세요"
 }

@@ -2329,5 +2329,8 @@
   "slides.parity.allText": "All at Once",
   "slides.parity.byParagraph": "By Paragraph",
   "slides.parity.byWord": "By Word",
-  "slides.parity.byLetter": "By Letter"
+  "slides.parity.byLetter": "By Letter",
+  "slides.parity.handoutMaster": "Handout Master",
+  "slides.parity.notesMaster": "Notes Master",
+  "slides.parity.invalidMasterColor": "Enter a six-digit hexadecimal color"
 }

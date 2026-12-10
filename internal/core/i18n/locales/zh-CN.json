@@ -2328,5 +2328,8 @@
   "slides.parity.allText": "整段文本",
   "slides.parity.byParagraph": "按段落",
   "slides.parity.byWord": "按词",
-  "slides.parity.byLetter": "按字"
+  "slides.parity.byLetter": "按字",
+  "slides.parity.handoutMaster": "讲义母版",
+  "slides.parity.notesMaster": "备注母版",
+  "slides.parity.invalidMasterColor": "请输入六位十六进制颜色"
 }

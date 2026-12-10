@@ -2328,5 +2328,8 @@
   "slides.parity.allText": "一括",
   "slides.parity.byParagraph": "段落単位",
   "slides.parity.byWord": "単語単位",
-  "slides.parity.byLetter": "文字単位"
+  "slides.parity.byLetter": "文字単位",
+  "slides.parity.handoutMaster": "配布資料マスター",
+  "slides.parity.notesMaster": "ノート マスター",
+  "slides.parity.invalidMasterColor": "6 桁の 16 進数の色を入力してください"
 }

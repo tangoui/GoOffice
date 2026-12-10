@@ -20,6 +20,7 @@ type Presentation struct {
 	Layouts              []*Layout
 	Masters              []*Master
 	Theme                *dml.Theme
+	paperMasters         map[PaperMasterKind]*PaperMaster
 
 	pkg                          *opc.Package
 	main                         string

@@ -218,6 +218,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.readingView"), "read", "p:view:read", Item{Pressed: "p:view:read"}),
 			Sep(),
 			B(i18n.T("m6d.slideMaster"), "layout", "p:view:master", Item{Pressed: "p:view:master"}),
+			B(i18n.T("slides.parity.handoutMaster"), "paper", "p:view:handout-master", Item{Pressed: "p:view:handout-master"}),
+			B(i18n.T("slides.parity.notesMaster"), "note", "p:view:notes-master", Item{Pressed: "p:view:notes-master"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.animationPane"), "anim", "p:apane", Item{Pressed: "p:apane"}),
 			S(

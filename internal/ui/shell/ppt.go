@@ -37,6 +37,7 @@ type pptDocument struct {
 	search            pptSearchState
 	wps               pptWPSState
 	master            pptMasterEditor
+	paperMaster       pptPaperEditor
 	ink               pptInkReview
 	screenCapture     pptScreenCapture
 	chartEditID       int
@@ -282,6 +283,10 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	defer s.drawPPTScreenCapture(c, tab, v)
 	if v.viewMode == pptMasterMode {
 		s.drawPPTMaster(c, tab, v)
+		return
+	}
+	if v.viewMode == pptPaperMasterMode {
+		s.drawPPTPaperMaster(c, tab, v)
 		return
 	}
 	if v.viewMode == 1 {

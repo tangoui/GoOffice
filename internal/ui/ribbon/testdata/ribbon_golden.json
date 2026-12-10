@@ -3261,6 +3261,20 @@
           "p": "p:view:master"
         },
         {
+          "k": "b",
+          "l": "讲义母版",
+          "i": "paper",
+          "a": "p:view:handout-master",
+          "p": "p:view:handout-master"
+        },
+        {
+          "k": "b",
+          "l": "备注母版",
+          "i": "note",
+          "a": "p:view:notes-master",
+          "p": "p:view:notes-master"
+        },
+        {
           "k": "sep"
         },
         {

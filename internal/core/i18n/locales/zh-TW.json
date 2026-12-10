@@ -2328,5 +2328,8 @@
   "slides.parity.allText": "整段文字",
   "slides.parity.byParagraph": "依段落",
   "slides.parity.byWord": "依字詞",
-  "slides.parity.byLetter": "依字元"
+  "slides.parity.byLetter": "依字元",
+  "slides.parity.handoutMaster": "講義母片",
+  "slides.parity.notesMaster": "備忘稿母片",
+  "slides.parity.invalidMasterColor": "請輸入六位十六進位色碼"
 }
