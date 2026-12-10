@@ -244,6 +244,12 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 	case "d:line-numbers":
 		widget.OpenMenu(c, item.Label, s.wordLineNumberMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
+	case "flag:docSide":
+		widget.OpenMenu(c, item.Label, s.wordNavigationMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:arrange-windows":
+		widget.OpenMenu(c, item.Label, s.wordArrangeWindowMenu(), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true

@@ -62,6 +62,7 @@ type wordDocument struct {
 	pageSetup         wordPageSettings
 	parityDialog      string
 	wordViewFlags     wordViewFlags
+	outlineOnRight    bool
 	styleDialog       wordStyleDialog
 	bookmark          wordBookmarkDialog
 	cover             wordCoverDialog
@@ -220,7 +221,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordSideBySide(c, tab, view, height)
 	} else {
 		ui.Row(c, func() {
-			if left > 0 {
+			if left > 0 && !view.outlineOnRight {
 				s.drawWordOutline(c, view, left)
 				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
 			}
@@ -243,6 +244,10 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 				}
 				s.drawWordPages(c, tab, view, width, height)
 			}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Bg(p.Desk)
+			if left > 0 && view.outlineOnRight {
+				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
+				s.drawWordOutline(c, view, left)
+			}
 			if right > 0 {
 				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
 				if view.wordViewFlags.taskPane && view.editor != nil {

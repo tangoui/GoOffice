@@ -29,6 +29,7 @@ func TestWordRibbonWindows(t *testing.T) {
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.view"))
 	click(t, d, a11y.RoleButton, i18n.T("slides.parity.newWindow"))
 	click(t, d, a11y.RoleButton, i18n.T("slides.parity.arrangeWindows"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.dropdown.tileHorizontal"))
 	secondary := second.activeDocument()
 	if !arranged || secondary == primary || secondary.editor != primary.editor || tab.ViewCount() != 2 {
 		t.Fatal("Word windows do not share edits with independent views")

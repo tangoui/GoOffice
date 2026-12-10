@@ -1,4 +1,10 @@
 {
+  "doc.dropdown.placeLeft": "左側に配置",
+  "doc.dropdown.placeRight": "右側に配置",
+  "doc.dropdown.hidePane": "非表示",
+  "doc.dropdown.tileHorizontal": "上下に並べて表示",
+  "doc.dropdown.tileVertical": "左右に並べて表示",
+  "doc.dropdown.cascade": "重ねて表示",
   "doc.dropdown.insertTOC": "目次の挿入",
   "doc.dropdown.removeTOC": "目次の削除",
   "doc.dropdown.noteSettings": "脚注と文末脚注の設定",

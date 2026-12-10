@@ -15,11 +15,12 @@ import (
 )
 
 type pptWindowState struct {
-	group   *pptWindowGroup
-	surface *tango.Surface
-	open    func(*workspace.Doc)
-	arrange func(*workspace.Doc)
-	closing bool
+	group       *pptWindowGroup
+	surface     *tango.Surface
+	open        func(*workspace.Doc)
+	arrange     func(*workspace.Doc)
+	arrangeMode func(*workspace.Doc, string)
+	closing     bool
 }
 
 type pptWindowGroup struct {
@@ -46,13 +47,14 @@ func (s *Shell) bindPPTWindows(app *tango.App, surface *tango.Surface) {
 			}
 		})
 	}
-	state.arrange = func(doc *workspace.Doc) {
+	state.arrangeMode = func(doc *workspace.Doc, mode string) {
 		app.Post(func() {
-			if err := state.group.arrange(app, doc); err != nil {
+			if err := state.group.arrange(app, doc, mode); err != nil {
 				widget.Toast(i18n.T("slides.parity.arrangeError"))
 			}
 		})
 	}
+	state.arrange = func(doc *workspace.Doc) { state.arrangeMode(doc, "") }
 	surface.OnClose(s.allowPPTWindowClose)
 	surface.OnClosed(func() {
 		state.group.shells = slices.DeleteFunc(state.group.shells, func(candidate *Shell) bool { return candidate == s })
@@ -100,7 +102,7 @@ func (s *Shell) registerPPTWindows(add func(command.Command)) {
 	}, Run: func(string) { s.pptWindows.arrange(s.ws.Active()) }})
 }
 
-func (g *pptWindowGroup) arrange(app *tango.App, doc *workspace.Doc) error {
+func (g *pptWindowGroup) arrange(app *tango.App, doc *workspace.Doc, mode string) error {
 	type displayWindows struct {
 		area    screen.Rect
 		windows []*tango.Surface
@@ -128,7 +130,7 @@ func (g *pptWindowGroup) arrange(app *tango.App, doc *workspace.Doc) error {
 		group.windows = append(group.windows, surface)
 	}
 	for _, display := range displays {
-		for i, area := range pptWindowTiles(display.area, len(display.windows)) {
+		for i, area := range windowTiles(display.area, len(display.windows), mode) {
 			surface := display.windows[i]
 			if surface.State() != tango.StateNormal {
 				if err := surface.Restore(); err != nil {

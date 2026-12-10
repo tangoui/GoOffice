@@ -1,4 +1,10 @@
 {
+  "doc.dropdown.placeLeft": "靠左",
+  "doc.dropdown.placeRight": "靠右",
+  "doc.dropdown.hidePane": "隱藏",
+  "doc.dropdown.tileHorizontal": "水平並排",
+  "doc.dropdown.tileVertical": "垂直並排",
+  "doc.dropdown.cascade": "重疊顯示",
   "doc.dropdown.insertTOC": "插入目錄",
   "doc.dropdown.removeTOC": "刪除目錄",
   "doc.dropdown.noteSettings": "註腳與章節附註",

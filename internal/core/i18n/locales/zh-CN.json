@@ -1,4 +1,10 @@
 {
+  "doc.dropdown.placeLeft": "靠左",
+  "doc.dropdown.placeRight": "靠右",
+  "doc.dropdown.hidePane": "隐藏",
+  "doc.dropdown.tileHorizontal": "水平平铺",
+  "doc.dropdown.tileVertical": "垂直平铺",
+  "doc.dropdown.cascade": "层叠",
   "doc.dropdown.insertTOC": "插入目录",
   "doc.dropdown.removeTOC": "删除目录",
   "doc.dropdown.noteSettings": "脚注和尾注",

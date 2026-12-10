@@ -1,4 +1,10 @@
 {
+  "doc.dropdown.placeLeft": "왼쪽에 배치",
+  "doc.dropdown.placeRight": "오른쪽에 배치",
+  "doc.dropdown.hidePane": "숨기기",
+  "doc.dropdown.tileHorizontal": "가로 정렬",
+  "doc.dropdown.tileVertical": "세로 정렬",
+  "doc.dropdown.cascade": "계단식 정렬",
   "doc.dropdown.insertTOC": "목차 삽입",
   "doc.dropdown.removeTOC": "목차 제거",
   "doc.dropdown.noteSettings": "각주 및 미주 설정",

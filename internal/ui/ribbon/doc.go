@@ -179,7 +179,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.webLayout"), "layout", "d:view:web", Item{Pressed: "dv:web"}),
 			Sep(),
 			S(
-				I(i18n.T("ribbon.toolbar.navigationPane"), "side", "flag:docSide", Item{Pressed: "flag:docSide"}),
+				I(i18n.T("ribbon.toolbar.navigationPane"), "side", "flag:docSide", Item{Dropdown: true, Pressed: "flag:docSide"}),
 				I(i18n.T("ribbon.toolbar.ruler"), "margin", "flag:ruler", Item{Pressed: "flag:ruler"}),
 			),
 			S(
@@ -197,7 +197,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("doc.parity.eyeProtection"), "eye", "d:eye-protection", Item{Pressed: "d:eye-protection"}),
 			Sep(),
-			B(i18n.T("slides.parity.arrangeWindows"), "layout", "d:arrange-windows"),
+			B(i18n.T("slides.parity.arrangeWindows"), "layout", "d:arrange-windows", Item{Dropdown: true}),
 			B(i18n.T("slides.parity.newWindow"), "page1", "d:new-window"),
 			Sep(),
 			B(i18n.T("doc.parity.sideBySide"), "compare", "d:side-by-side", Item{Pressed: "d:side-by-side"}),

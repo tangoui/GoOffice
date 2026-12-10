@@ -1,4 +1,10 @@
 {
+  "doc.dropdown.placeLeft": "Place on Left",
+  "doc.dropdown.placeRight": "Place on Right",
+  "doc.dropdown.hidePane": "Hide",
+  "doc.dropdown.tileHorizontal": "Horizontal",
+  "doc.dropdown.tileVertical": "Vertical",
+  "doc.dropdown.cascade": "Cascade",
   "doc.dropdown.insertTOC": "Insert Table of Contents",
   "doc.dropdown.removeTOC": "Remove Table of Contents",
   "doc.dropdown.noteSettings": "Footnote and Endnote Settings",

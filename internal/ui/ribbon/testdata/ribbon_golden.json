@@ -3061,7 +3061,8 @@
               "l": "导航窗格",
               "i": "side",
               "a": "flag:docSide",
-              "p": "flag:docSide"
+              "p": "flag:docSide",
+              "dd": 1
             },
             {
               "k": "i",
@@ -3156,7 +3157,8 @@
           "k": "b",
           "l": "重排窗口",
           "i": "layout",
-          "a": "d:arrange-windows"
+          "a": "d:arrange-windows",
+          "dd": 1
         },
         {
           "k": "b",
