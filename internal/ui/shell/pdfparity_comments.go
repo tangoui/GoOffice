@@ -22,7 +22,7 @@ import (
 func (s *Shell) bindPDFAnnotationTransfer(app *tango.App, surface *tango.Surface) {
 	s.pdf.pickAnnotations = func() ([]string, error) {
 		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("pdf.parity.importAnnotations"),
-			Filters: []dialog.FileFilter{{Name: i18n.T("pdf.parity.annotationTransfer"), Patterns: []string{"*.json"}}}})
+			Filters: []dialog.FileFilter{{Name: i18n.T("pdf.parity.annotationFiles"), Patterns: []string{"*.json", "*.fdf", "*.xfdf"}}}})
 	}
 }
 
@@ -70,7 +70,14 @@ func (s *Shell) importPDFAnnotationTransfer(v *pdfDocument) {
 	}
 	defer f.Close()
 	if s.runPDFRewrite(v, i18n.T("pdf.parity.importAnnotations"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-		return engine.ImportAnnotationTransfer(ctx, doc, f)
+		switch strings.ToLower(filepath.Ext(paths[0])) {
+		case ".fdf":
+			return engine.ImportFDF(ctx, doc, f)
+		case ".xfdf":
+			return engine.ImportXFDF(ctx, doc, f)
+		default:
+			return engine.ImportAnnotationTransfer(ctx, doc, f)
+		}
 	}) {
 		s.showPDFAnnotationFilters(v)
 	}

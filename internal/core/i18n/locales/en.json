@@ -2385,5 +2385,6 @@
   "pdf.parity.formRotatedPage": "Rotate the page upright before adding a form field.",
   "pdf.parity.deskew": "Deskew",
   "pdf.parity.deskewAngle": "Clockwise angle (−15° to 15°)",
-  "pdf.parity.detectDeskew": "Detect automatically"
+  "pdf.parity.detectDeskew": "Detect automatically",
+  "pdf.parity.annotationFiles": "Annotation files (JSON, FDF, XFDF)"
 }

@@ -2384,5 +2384,6 @@
   "pdf.parity.formRotatedPage": "ページを正しい向きに回転してからフォームフィールドを追加してください。",
   "pdf.parity.deskew": "傾き補正",
   "pdf.parity.deskewAngle": "時計回りの角度（−15°〜15°）",
-  "pdf.parity.detectDeskew": "自動検出"
+  "pdf.parity.detectDeskew": "自動検出",
+  "pdf.parity.annotationFiles": "注釈ファイル (JSON, FDF, XFDF)"
 }

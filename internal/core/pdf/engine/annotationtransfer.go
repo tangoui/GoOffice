@@ -39,7 +39,14 @@ func ImportAnnotationTransfer(ctx context.Context, doc Doc, r io.Reader) ([]byte
 	if err := dec.Decode(new(any)); err != io.EOF || limited.N <= 0 || data.Version != 1 || len(data.Pages) == 0 {
 		return nil, errors.New("pdf: invalid annotation transfer file")
 	}
-	for page, items := range data.Pages {
+	return importAnnotations(ctx, doc, data.Pages)
+}
+
+func importAnnotations(ctx context.Context, doc Doc, pages map[int][]Annot) ([]byte, error) {
+	if len(pages) == 0 {
+		return nil, errors.New("pdf: no supported annotations in transfer file")
+	}
+	for page, items := range pages {
 		if page < 0 || page >= doc.PageCount() {
 			return nil, ErrPage
 		}
@@ -54,7 +61,8 @@ func ImportAnnotationTransfer(ctx context.Context, doc Doc, r io.Reader) ([]byte
 		return nil, err
 	}
 	defer copyDoc.Close()
-	for page, items := range data.Pages {
+	for page := range doc.PageCount() {
+		items := pages[page]
 		for _, a := range items {
 			a.ID, a.ReplyTo = "", ""
 			id, err := copyDoc.AddAnnot(ctx, page, a)
