@@ -2292,5 +2292,21 @@
   "sheet.parity.rows": "Rows",
   "sheet.parity.columns": "Columns",
   "sheet.parity.clearOutline": "Clear Outline",
-  "sheet.parity.outlineLimit": "An outline can contain at most eight levels."
+  "sheet.parity.outlineLimit": "An outline can contain at most eight levels.",
+  "sheet.parity.record": "Data Form",
+  "sheet.parity.searchColumn": "Search Column",
+  "sheet.parity.searchValue": "Search Value",
+  "sheet.parity.previousRecord": "Previous Record",
+  "sheet.parity.nextRecord": "Next Record",
+  "sheet.parity.newRecord": "New Record",
+  "sheet.parity.noRecord": "No matching record.",
+  "sheet.parity.recordOccupied": "The new record would overwrite data.",
+  "sheet.parity.groupBy": "At Each Change In",
+  "sheet.parity.subtotalColumns": "Add Subtotal To",
+  "sheet.parity.replaceSubtotal": "Replace Current Subtotals",
+  "sheet.parity.subtotalPageBreaks": "Page Break Between Groups",
+  "sheet.parity.subtotalBelow": "Summary Below Data",
+  "sheet.parity.removeSubtotals": "Remove All",
+  "sheet.parity.subtotalLabel": " Total",
+  "sheet.parity.subtotalFields": "Choose a group field and at least one subtotal field."
 }

@@ -2291,5 +2291,21 @@
   "sheet.parity.rows": "行",
   "sheet.parity.columns": "列",
   "sheet.parity.clearOutline": "アウトラインをクリア",
-  "sheet.parity.outlineLimit": "アウトラインは最大8レベルです。"
+  "sheet.parity.outlineLimit": "アウトラインは最大8レベルです。",
+  "sheet.parity.record": "データ フォーム",
+  "sheet.parity.searchColumn": "検索する列",
+  "sheet.parity.searchValue": "検索値",
+  "sheet.parity.previousRecord": "前のレコード",
+  "sheet.parity.nextRecord": "次のレコード",
+  "sheet.parity.newRecord": "新しいレコード",
+  "sheet.parity.noRecord": "一致するレコードがありません。",
+  "sheet.parity.recordOccupied": "新しいレコードが既存データと重なります。",
+  "sheet.parity.groupBy": "グループの基準",
+  "sheet.parity.subtotalColumns": "集計するフィールド",
+  "sheet.parity.replaceSubtotal": "現在の集計を置き換える",
+  "sheet.parity.subtotalPageBreaks": "グループごとに改ページ",
+  "sheet.parity.subtotalBelow": "集計行をデータの下に表示",
+  "sheet.parity.removeSubtotals": "すべて削除",
+  "sheet.parity.subtotalLabel": " 集計",
+  "sheet.parity.subtotalFields": "グループの基準と集計するフィールドを選択してください。"
 }

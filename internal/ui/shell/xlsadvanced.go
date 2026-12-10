@@ -20,6 +20,8 @@ type xlsAdvanced struct {
 	whatIf     xlsWhatIf
 	external   xlsExternalData
 	dataTools  xlsDataTools
+	record     xlsRecordDialog
+	subtotal   xlsSubtotalDialog
 }
 
 func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
@@ -28,6 +30,11 @@ func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
 		return true, x.openXLSPivot()
 	case "x:validation":
 		return true, x.openXLSValidation()
+	case "x:data-record":
+		return true, x.openXLSRecord()
+	case "x:subtotal":
+		x.openXLSSubtotal()
+		return true, nil
 	case "x:data-compare", "x:consolidate", "x:dropdown-list":
 		x.openXLSDataTool(action)
 		return true, nil
@@ -49,6 +56,8 @@ func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSWhatIf(c, x)
 	s.drawXLSExternalData(c, x)
 	s.drawXLSDataTools(c, x)
+	s.drawXLSRecord(c, x)
+	s.drawXLSSubtotal(c, x)
 }
 
 type xlsPivotDialog struct {

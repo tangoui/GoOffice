@@ -2291,5 +2291,21 @@
   "sheet.parity.rows": "列",
   "sheet.parity.columns": "欄",
   "sheet.parity.clearOutline": "清除大綱",
-  "sheet.parity.outlineLimit": "大綱最多支援八級。"
+  "sheet.parity.outlineLimit": "大綱最多支援八級。",
+  "sheet.parity.record": "查找錄入",
+  "sheet.parity.searchColumn": "搜尋欄",
+  "sheet.parity.searchValue": "搜尋值",
+  "sheet.parity.previousRecord": "上一筆",
+  "sheet.parity.nextRecord": "下一筆",
+  "sheet.parity.newRecord": "新增記錄",
+  "sheet.parity.noRecord": "沒有符合的記錄。",
+  "sheet.parity.recordOccupied": "新增記錄的位置已有資料。",
+  "sheet.parity.groupBy": "分類欄位",
+  "sheet.parity.subtotalColumns": "選定彙總項",
+  "sheet.parity.replaceSubtotal": "取代目前的分類彙總",
+  "sheet.parity.subtotalPageBreaks": "每組資料分頁",
+  "sheet.parity.subtotalBelow": "彙總結果顯示在資料下方",
+  "sheet.parity.removeSubtotals": "全部刪除",
+  "sheet.parity.subtotalLabel": " 彙總",
+  "sheet.parity.subtotalFields": "請選擇分類欄位和至少一個彙總項。"
 }

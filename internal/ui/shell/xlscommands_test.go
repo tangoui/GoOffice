@@ -128,6 +128,8 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:data-compare":     x.advanced.dataTools.open,
 				"x:consolidate":      x.advanced.dataTools.open,
 				"x:dropdown-list":    x.advanced.dataTools.open,
+				"x:data-record":      x.advanced.record.open,
+				"x:subtotal":         x.advanced.subtotal.open,
 				"x:split-text":       x.textColumns.open,
 				"x:note:new":         x.objectDialog.open && x.objectDialog.at.Row == 0,
 				"x:note:delete":      x.book.SheetNote(ws.Name(), sheet.Ref{}) == "",

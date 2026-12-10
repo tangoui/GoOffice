@@ -2291,5 +2291,21 @@
   "sheet.parity.rows": "行",
   "sheet.parity.columns": "列",
   "sheet.parity.clearOutline": "清除分级显示",
-  "sheet.parity.outlineLimit": "分级显示最多支持八级。"
+  "sheet.parity.outlineLimit": "分级显示最多支持八级。",
+  "sheet.parity.record": "查找录入",
+  "sheet.parity.searchColumn": "查找列",
+  "sheet.parity.searchValue": "查找值",
+  "sheet.parity.previousRecord": "上一条",
+  "sheet.parity.nextRecord": "下一条",
+  "sheet.parity.newRecord": "新增记录",
+  "sheet.parity.noRecord": "没有匹配的记录。",
+  "sheet.parity.recordOccupied": "新增记录的位置已有数据。",
+  "sheet.parity.groupBy": "分类字段",
+  "sheet.parity.subtotalColumns": "选定汇总项",
+  "sheet.parity.replaceSubtotal": "替换当前分类汇总",
+  "sheet.parity.subtotalPageBreaks": "每组数据分页",
+  "sheet.parity.subtotalBelow": "汇总结果显示在数据下方",
+  "sheet.parity.removeSubtotals": "全部删除",
+  "sheet.parity.subtotalLabel": " 汇总",
+  "sheet.parity.subtotalFields": "请选择分类字段和至少一个汇总项。"
 }

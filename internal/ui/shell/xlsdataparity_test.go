@@ -150,6 +150,54 @@ func setXLSDataText(t *testing.T, d *ui.Driver, label, value string) {
 	d.Settle()
 }
 
+func TestXLSDataRibbonRecord(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	value := func(text string) sheet.Cell { return sheet.Cell{Value: sheet.Value{Kind: sheet.String, Str: text}} }
+	if err := x.mutate(sheet.SetCells{Sheet: "Sheet1", Cells: [][]sheet.Cell{
+		{value("Name"), value("Status")}, {value("Pear"), value("Open")}, {value("Apple"), value("Closed")},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "查找录入")
+	setXLSDataText(t, d, "查找值", "Apple")
+	click(t, d, a11y.RoleButton, "下一条")
+	setXLSDataText(t, d, "Status", "Open")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if got := x.book.ActiveSheet().Cell(2, 1).Value.Str; got != "Open" {
+		t.Fatalf("record status = %q", got)
+	}
+}
+
+func TestXLSDataRibbonSubtotal(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	value := func(text string) sheet.Cell { return sheet.Cell{Value: sheet.Value{Kind: sheet.String, Str: text}} }
+	num := func(n float64) sheet.Cell { return sheet.Cell{Value: sheet.Value{Kind: sheet.Number, Num: n}} }
+	if err := x.mutate(sheet.SetCells{Sheet: "Sheet1", Cells: [][]sheet.Cell{
+		{value("Group"), value("Sales")}, {value("A"), num(3)}, {value("A"), num(4)}, {value("B"), num(2)},
+	}}); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "分类汇总")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	ws := x.book.ActiveSheet()
+	if got := ws.Cell(3, 1); got.Formula != "SUBTOTAL(9,B2:B3)" || got.Value.Num != 7 {
+		t.Fatalf("subtotal = %+v", got)
+	}
+	click(t, d, a11y.RoleButton, "分类汇总")
+	click(t, d, a11y.RoleButton, "全部删除")
+	if ws.Cell(3, 1).Formula != "" || ws.Cell(3, 1).Value.Num != 2 || len(ws.OutlineGroups(true)) != 0 {
+		t.Fatal("remove all left subtotal rows or outline")
+	}
+}
+
 func TestXLSParityRibbonCapture(t *testing.T) {
 	dir := os.Getenv("ONEPAGE_XLS_PARITY_CAPTURE_DIR")
 	if dir == "" {

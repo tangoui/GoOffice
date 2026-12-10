@@ -166,11 +166,14 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("sheet.parity.dataCompare"), "compare", "x:data-compare", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.textToColumns"), "cols", "x:split-text"),
 			B(i18n.T("sheet.parity.validity"), "valid", "x:validation", Item{Dropdown: true}),
-			S(I(i18n.T("ribbon.toolbar.fill"), "filld", "", Item{Dropdown: true})),
+			S(
+				I(i18n.T("sheet.parity.record"), "find", "x:data-record"),
+				I(i18n.T("ribbon.toolbar.fill"), "filld", "", Item{Dropdown: true}),
+			),
 			B(i18n.T("sheet.parity.consolidate"), "sum", "x:consolidate"),
 			B(i18n.T("sheet.parity.dropdownList"), "valid", "x:dropdown-list"),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.subtotal"), "sum", ""),
+			B(i18n.T("ribbon.toolbar.subtotal"), "sum", "x:subtotal"),
 			B(i18n.T("sheet.parity.group"), "group", "", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.ungroup"), "group", "", Item{Dropdown: true}),
 			S(

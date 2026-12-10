@@ -71,9 +71,7 @@ func (s *Shell) drawXLSDataTools(c *ui.Context, x *xlsDocument) {
 				s.xlsAdvancedField(c, i18n.T("sheet.parity.source"), &d.source, nil)
 				s.xlsAdvancedField(c, i18n.T("sheet.parity.reference"), &d.reference, nil)
 			case "x:consolidate":
-				s.xlsAdvancedField(c, i18n.T("sheet.parity.function"), &d.function,
-					xlsOptions([]string{i18n.T("ribbon.toolbar.sum"), i18n.T("sheet.advanced.count"), i18n.T("sheet.advanced.average"),
-						i18n.T("sheet.advancedvalidation.maximum"), i18n.T("sheet.parity.minimum")}, []string{"sum", "count", "average", "max", "min"}))
+				s.xlsAdvancedField(c, i18n.T("sheet.parity.function"), &d.function, xlsAggregateOptions())
 				s.xlsAdvancedField(c, i18n.T("sheet.advanced.startingCell"), &d.target, nil)
 				s.drawXLSDataItems(c, d, i18n.T("sheet.parity.reference"), false)
 				ui.Checkbox(c, i18n.T("sheet.parity.topLabels"), &d.topLabels)
