@@ -31,6 +31,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindPPTSave(app, surface)
 	s.bindXLSExternalData(app, surface)
 	s.bindPDFCertificatePicker(app, surface)
+	s.bindPDFAnnotationTransfer(app, surface)
 	s.bindCapture(app)
 	s.bindShare(app)
 	s.bindPPTScreen(app, surface)
@@ -246,7 +247,13 @@ func (s *Shell) captureKey(event input.Event) bool {
 			}
 		}
 	}
-	if view := s.activePDF(); view != nil && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
+	if view := s.activePDF(); view != nil && view.reader.playing && key.Mods == 0 && pdfPlaybackKey(key.Key) {
+		if key.Down {
+			s.queuedKeys = append(s.queuedKeys, key)
+		}
+		return true
+	}
+	if view := s.activePDF(); view != nil && !view.pdfParityDialogOpen() && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
 		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
 		if stop || remove {
@@ -257,6 +264,9 @@ func (s *Shell) captureKey(event input.Event) bool {
 		}
 	}
 	if view := s.activePDF(); view != nil {
+		if view.pdfParityDialogOpen() {
+			return false
+		}
 		if view.inlineText != nil {
 			if key.Key == input.KeyEscape || key.Key == input.KeyS && (key.Mods.Has(input.ModMeta) || key.Mods.Has(input.ModCtrl)) {
 				if key.Down {
@@ -332,6 +342,11 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		return
 	}
 	if view := s.activePDF(); view != nil {
+		if view.reader.playing && key.Mods == 0 && pdfPlaybackKey(key.Key) {
+			view.handlePDFPlaybackKey(key.Key)
+			c.Invalidate()
+			return
+		}
 		if view.inlineText != nil {
 			s.finishPDFInlineText(view)
 			c.Invalidate()

@@ -26,6 +26,17 @@ func (s *Shell) registerPDFAppearance(add func(command.Command)) {
 	add(command.Command{ID: "pd:crop", Label: i18n.T("ribbon.toolbar.crop"), Enabled: s.pdfEditable, Run: func(string) {
 		s.setPDFTool(s.activePDF(), "crop")
 	}})
+	add(command.Command{ID: "pd:insert-watermark", Label: i18n.T("ribbon.toolbar.watermark"), Enabled: s.pdfEditable, Run: func(string) {
+		openPDFCustomWatermark(s.activePDF())
+	}})
+}
+
+func openPDFCustomWatermark(v *pdfDocument) {
+	d := &v.appearance
+	if d.watermark == "" {
+		d.watermark, d.watermarkColor, d.watermarkRange, d.watermarkLayout = i18n.T("word.watermark.internalUseOnlyDoNotDistribute"), i18n.T("word.watermark.lightRed"), i18n.T("word.watermark.entireDocument"), i18n.T("ribbon.toolbar.italic")
+	}
+	d.watermarkOpen = true
 }
 
 func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) bool {
@@ -42,11 +53,7 @@ func (s *Shell) openPDFAppearanceMenu(c *ui.Context, r geom.Rect, title string) 
 			}})
 		}
 		items = append(items, widget.MenuItem{Separator: true}, widget.MenuItem{Label: i18n.T("word.watermark.customWatermark"), Icon: "water", Run: func() {
-			d := &v.appearance
-			if d.watermark == "" {
-				d.watermark, d.watermarkColor, d.watermarkRange, d.watermarkLayout = i18n.T("word.watermark.internalUseOnlyDoNotDistribute"), i18n.T("word.watermark.lightRed"), i18n.T("word.watermark.entireDocument"), i18n.T("ribbon.toolbar.italic")
-			}
-			d.watermarkOpen = true
+			openPDFCustomWatermark(v)
 		}}, widget.MenuItem{Label: i18n.T("word.watermark.removeWatermark"), Icon: "trash", Run: func() {
 			s.setPDFWatermark(v, engine.Watermark{})
 		}})

@@ -289,6 +289,9 @@ func (s *Shell) openRibbonDropdown(c *ui.Context, r geom.Rect, title, stage stri
 	if s.openWordDropdown(c, r, title) || s.wordObjectMenu(c, r, title) || s.wordReviewMenu(c, r, title) || s.wordPageMenu(c, r, title) {
 		return
 	}
+	if s.openPDFParityReadingMenu(c, r, title) || s.openPDFAnnotationManagement(c, r, title) {
+		return
+	}
 	if s.pdfEditable() && (s.openPDFRedactionMenu(c, r, title) || s.openPDFAdvancedMenu(c, r, title) || s.openPDFAppearanceMenu(c, r, title) || s.openPDFConversionMenu(c, r, title)) {
 		return
 	}

@@ -32,7 +32,7 @@ type pdfGesture struct {
 }
 
 func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBox, box *ui.Box) {
-	if v.Reading || v.inlineText != nil {
+	if v.Reading || v.inlineText != nil || v.pdfParityDialogOpen() {
 		return
 	}
 	tool := pdfTool(v)
@@ -43,7 +43,7 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 		cursor = input.CursorGrab
 	case "note", "img":
 		cursor = input.CursorCopy
-	case "hl", "ul", "st", "text":
+	case "hl", "ul", "st", "text", "typewriter", "addText":
 		cursor = input.CursorText
 	case "select":
 		cursor = input.CursorText
@@ -150,6 +150,9 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
+	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) {
+		return
+	}
 	if g.tool == "crop" {
 		w, h := v.Sizes[g.page][0], v.Sizes[g.page][1]
 		crop := pdfRect(g.start, g.end)
@@ -166,7 +169,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 	}
 	item := pdfAnnotation{g.page, a}
 	switch g.tool {
-	case "text", "link":
+	case "text", "typewriter", "link":
 		s.editPDFAnnot(v, item, a.Type)
 	case "img":
 		if s.pdf.pickImage == nil {
