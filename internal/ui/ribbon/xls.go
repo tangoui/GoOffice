@@ -259,6 +259,9 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("macro.manager"), "play", "macros"),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
+			B(i18n.T("sheet.dropdown.splitTables"), "cols", "", Item{Dropdown: true}),
+			B(i18n.T("sheet.dropdown.mergeTables"), "merge", "", Item{Dropdown: true}),
+			Sep(),
 			B(i18n.T("macro.manager"), "play", "macros"),
 			B(i18n.T("sheet.parity.macroSecurity"), "lock", "", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.addIns"), "box", "", Item{Dropdown: true}),

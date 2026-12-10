@@ -2707,5 +2707,17 @@
   "sheet.dropdown.invalidReadingColor": "6 桁の RGB 16 進数を入力してください。",
   "sheet.dropdown.arrangeHorizontal": "水平に並べて表示",
   "sheet.dropdown.arrangeVertical": "垂直に並べて表示",
-  "sheet.dropdown.arrangeCascade": "重ねて表示"
+  "sheet.dropdown.arrangeCascade": "重ねて表示",
+  "sheet.dropdown.splitTables": "表の分割",
+  "sheet.dropdown.splitWorksheet": "シートの分割…",
+  "sheet.dropdown.splitWorkbook": "ブックの分割…",
+  "sheet.dropdown.mergeTables": "表の結合",
+  "sheet.dropdown.mergeWorksheets": "シートの結合…",
+  "sheet.dropdown.mergeRanges": "範囲データの結合…",
+  "sheet.dropdown.splitColumn": "分割する列",
+  "sheet.dropdown.batchValues": "セルの値と書式を新しいシートに書き込みます。",
+  "sheet.dropdown.batchRangeError": "有効な範囲とシート名を入力してください。",
+  "sheet.dropdown.batchSelectSheets": "シートの選択",
+  "sheet.dropdown.splitSaved": "分割したブックを保存しました。",
+  "sheet.dropdown.batchName": "結合結果"
 }

@@ -23,6 +23,8 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
+	case i18n.T("sheet.dropdown.splitTables"), i18n.T("sheet.dropdown.mergeTables"):
+		return !x.calculating, checked, ""
 	case i18n.T("sheet.parity.macroSecurity"), i18n.T("sheet.parity.addIns"):
 		return true, checked, ""
 	case i18n.T("sheet.parity.calcOptions"), i18n.T("sheet.dropdown.themes"), i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"):
@@ -126,6 +128,9 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := s.xlsTableBatchMenu(x, title); len(items) > 0 {
+		return items
+	}
 	if items := s.xlsViewDropdown(x, title); len(items) > 0 {
 		return items
 	}

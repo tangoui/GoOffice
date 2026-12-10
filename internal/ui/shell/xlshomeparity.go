@@ -96,7 +96,12 @@ func (s *Shell) xlsHomeParityMenu(c *ui.Context, x *xlsDocument, title string) [
 			}
 			return choices
 		}}
-		return slices.Insert(items, 4, move)
+		items = slices.Insert(items, 4, move)
+		for _, key := range []string{"sheet.dropdown.mergeTables", "sheet.dropdown.splitTables"} {
+			title := i18n.T(key)
+			items = append(items, widget.MenuItem{Label: title, Sub: func() []widget.MenuItem { return s.xlsTableBatchMenu(x, title) }})
+		}
+		return items
 	}
 	return nil
 }

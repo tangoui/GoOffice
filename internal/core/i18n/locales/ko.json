@@ -2707,5 +2707,17 @@
   "sheet.dropdown.invalidReadingColor": "6자리 RGB 16진수 색을 입력하세요.",
   "sheet.dropdown.arrangeHorizontal": "가로로 배열",
   "sheet.dropdown.arrangeVertical": "세로로 배열",
-  "sheet.dropdown.arrangeCascade": "계단식 배열"
+  "sheet.dropdown.arrangeCascade": "계단식 배열",
+  "sheet.dropdown.splitTables": "표 분할",
+  "sheet.dropdown.splitWorksheet": "워크시트 분할…",
+  "sheet.dropdown.splitWorkbook": "통합 문서 분할…",
+  "sheet.dropdown.mergeTables": "표 병합",
+  "sheet.dropdown.mergeWorksheets": "워크시트 병합…",
+  "sheet.dropdown.mergeRanges": "범위 데이터 병합…",
+  "sheet.dropdown.splitColumn": "분할 기준 열",
+  "sheet.dropdown.batchValues": "셀 값과 서식을 새 워크시트에 기록합니다.",
+  "sheet.dropdown.batchRangeError": "유효한 범위와 워크시트 이름을 입력하세요.",
+  "sheet.dropdown.batchSelectSheets": "워크시트 선택",
+  "sheet.dropdown.splitSaved": "분할된 통합 문서를 저장했습니다.",
+  "sheet.dropdown.batchName": "병합 결과"
 }

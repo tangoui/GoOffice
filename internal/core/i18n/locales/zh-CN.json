@@ -2707,5 +2707,17 @@
   "sheet.dropdown.invalidReadingColor": "请输入六位 RGB 十六进制颜色。",
   "sheet.dropdown.arrangeHorizontal": "水平平铺",
   "sheet.dropdown.arrangeVertical": "垂直平铺",
-  "sheet.dropdown.arrangeCascade": "层叠"
+  "sheet.dropdown.arrangeCascade": "层叠",
+  "sheet.dropdown.splitTables": "拆分表格",
+  "sheet.dropdown.splitWorksheet": "拆分工作表…",
+  "sheet.dropdown.splitWorkbook": "拆分工作簿…",
+  "sheet.dropdown.mergeTables": "合并表格",
+  "sheet.dropdown.mergeWorksheets": "合并工作表…",
+  "sheet.dropdown.mergeRanges": "合并区域数据…",
+  "sheet.dropdown.splitColumn": "拆分依据列",
+  "sheet.dropdown.batchValues": "将数据值与单元格格式写入新工作表。",
+  "sheet.dropdown.batchRangeError": "请输入有效的区域及工作表名称。",
+  "sheet.dropdown.batchSelectSheets": "选择工作表",
+  "sheet.dropdown.splitSaved": "拆分后的工作簿已保存。",
+  "sheet.dropdown.batchName": "合并结果"
 }

@@ -19,15 +19,30 @@ import (
 
 func TestXLSDropdownInventory(t *testing.T) {
 	dir := os.Getenv("ONEPAGE_XLS_DROPDOWN_DIR")
-	if dir == "" {
-		t.Skip("capture directory is unset")
-	}
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		t.Fatal(err)
+	tabDir := os.Getenv("ONEPAGE_XLS_RIBBON_DIR")
+	for _, output := range []string{dir, tabDir} {
+		if output != "" {
+			if err := os.MkdirAll(output, 0755); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 	var report strings.Builder
 	for _, tab := range ribbon.For(kind.XLS) {
 		fmt.Fprintf(&report, "## %s\n", i18n.T(tab.Name))
+		if tabDir != "" {
+			s := newTestShell(t, kind.XLS)
+			d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 2100, Height: 960, Accessibility: true})
+			d.Settle()
+			click(t, d, a11y.RoleTab, i18n.T(tab.Name))
+			if err := d.SavePNG(filepath.Join(tabDir, filepath.Ext(tab.Name)[1:]+".png")); err != nil {
+				t.Fatal(err)
+			}
+			d.Runner().Close()
+			if err := s.activeXLS().book.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
 		var items []ribbon.Item
 		var collect func([]ribbon.Item)
 		collect = func(nodes []ribbon.Item) {
@@ -45,6 +60,19 @@ func TestXLSDropdownInventory(t *testing.T) {
 			d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 2100, Height: 960, Accessibility: true})
 			d.Settle()
 			click(t, d, a11y.RoleTab, i18n.T(tab.Name))
+			resources := s.activeXLS()
+			if item.Label == i18n.T("sheet.unhide") {
+				if err := resources.mutate(sheet.AddSheet{Name: "Hidden"}, sheet.SetSheetVisible{Name: "Hidden"}); err != nil {
+					t.Fatal(err)
+				}
+				d.Settle()
+			}
+			if item.Label == i18n.T("sheet.parity.pasteName") {
+				if err := resources.mutate(sheet.EditDefinedName{After: &sheet.DefinedName{Name: "Sample", Ref: "Sheet1!$A$1"}}); err != nil {
+					t.Fatal(err)
+				}
+				d.Settle()
+			}
 			opener := item.Label
 			if item.Kind == ribbon.Tiny && item.Dropdown {
 				opener = i18n.T("ribbon.label.options", "label", item.Label)
@@ -63,21 +91,43 @@ func TestXLSDropdownInventory(t *testing.T) {
 				} else {
 					report.WriteString("  [无菜单项，可能为专用面板]\n")
 				}
-				d.Move(center(n.Bounds))
-				d.Settle()
-				filename := fmt.Sprintf("%s-%02d.png", filepath.Ext(tab.Name)[1:], index+1)
-				if err := d.SavePNG(filepath.Join(dir, filename)); err != nil {
-					t.Fatal(err)
+				if dir != "" {
+					d.Move(center(n.Bounds))
+					d.Settle()
+					filename := fmt.Sprintf("%s-%02d.png", filepath.Ext(tab.Name)[1:], index+1)
+					if err := d.SavePNG(filepath.Join(dir, filename)); err != nil {
+						t.Fatal(err)
+					}
 				}
 			}
+			d.Runner().Close()
 			if err := s.activeXLS().book.Close(); err != nil {
 				t.Fatal(err)
 			}
 		}
 		report.WriteByte('\n')
 	}
-	if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(report.String()), 0644); err != nil {
+	got := strings.TrimRight(report.String(), "\n") + "\n"
+	if dir != "" {
+		if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(got), 0644); err != nil {
+			t.Fatal(err)
+		}
+		if os.Getenv("ONEPAGE_XLS_UPDATE_MENU_FIXTURE") == "1" {
+			return
+		}
+	}
+	want, err := os.ReadFile("testdata/xls_dropdowns.txt")
+	if err != nil {
 		t.Fatal(err)
+	}
+	actual, expected := strings.Split(got, "\n"), strings.Split(string(want), "\n")
+	if len(actual) != len(expected) {
+		t.Errorf("XLS menu inventory has %d lines, expected %d", len(actual), len(expected))
+	}
+	for i := range min(len(actual), len(expected)) {
+		if actual[i] != expected[i] {
+			t.Fatalf("XLS menu inventory line %d = %q, want %q", i+1, actual[i], expected[i])
+		}
 	}
 }
 

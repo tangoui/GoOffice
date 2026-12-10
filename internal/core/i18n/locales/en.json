@@ -2708,5 +2708,17 @@
   "sheet.dropdown.invalidReadingColor": "Enter a six-digit RGB hex color.",
   "sheet.dropdown.arrangeHorizontal": "Horizontal",
   "sheet.dropdown.arrangeVertical": "Vertical",
-  "sheet.dropdown.arrangeCascade": "Cascade"
+  "sheet.dropdown.arrangeCascade": "Cascade",
+  "sheet.dropdown.splitTables": "Split Tables",
+  "sheet.dropdown.splitWorksheet": "Split Worksheet…",
+  "sheet.dropdown.splitWorkbook": "Split Workbook…",
+  "sheet.dropdown.mergeTables": "Merge Tables",
+  "sheet.dropdown.mergeWorksheets": "Merge Worksheets…",
+  "sheet.dropdown.mergeRanges": "Merge Range Data…",
+  "sheet.dropdown.splitColumn": "Split by Column",
+  "sheet.dropdown.batchValues": "Write cell values and formatting to new worksheets.",
+  "sheet.dropdown.batchRangeError": "Enter a valid range and worksheet name.",
+  "sheet.dropdown.batchSelectSheets": "Select Worksheets",
+  "sheet.dropdown.splitSaved": "The split workbooks have been saved.",
+  "sheet.dropdown.batchName": "Merged Data"
 }

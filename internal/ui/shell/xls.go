@@ -53,6 +53,7 @@ type xlsDocument struct {
 	format              xlsCellDialog
 	review              xlsReviewState
 	readingColor        xlsReadingColor
+	tableBatch          xlsTableBatchDialog
 	sort                xlsSortDialog
 	filter              xlsFilterPane
 	conditions          xlsConditions
@@ -339,6 +340,7 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 			s.drawXLSAdvanced(c, x)
 			s.drawXLSProofingLanguage(c, x)
 			s.drawXLSReadingColor(c, x)
+			s.drawXLSTableBatch(c, x)
 			s.drawXLSChartDialog(c, x)
 			s.drawXLSObjectDialog(c, x)
 			s.drawXLSShapeGallery(c, x)
