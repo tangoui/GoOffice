@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/model"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/primitives"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/types"
 )
@@ -36,10 +37,11 @@ type PDFFieldSpec struct {
 }
 
 type PDFFieldWidget struct {
-	ID     int
-	Name   string
-	Bounds Rect
-	Style  PDFFieldStyle
+	ID                int
+	Name              string
+	Bounds            Rect
+	Style             PDFFieldStyle
+	UnsignedSignature bool
 }
 
 func PDFFields(ctx context.Context, doc Doc, page int) ([]PDFFieldWidget, error) {
@@ -65,7 +67,10 @@ func PDFFields(ctx context.Context, doc Doc, page int) ([]PDFFieldWidget, error)
 			if name == "" {
 				name = p.text(p.fieldValue(widget, "T"))
 			}
-			out = append(out, PDFFieldWidget{ref.ObjectNumber.Value(), name, area, p.readFieldStyle(widget)})
+			out = append(out, PDFFieldWidget{
+				ID: ref.ObjectNumber.Value(), Name: name, Bounds: area, Style: p.readFieldStyle(widget),
+				UnsignedSignature: p.object(p.fieldValue(widget, "FT")) == types.Name("Sig") && p.object(p.fieldValue(widget, "V")) == nil,
+			})
 		}
 		return nil
 	})
@@ -419,8 +424,15 @@ func (p *annotPage) updateFieldAppearance(ctx context.Context, widget types.Dict
 		return primitives.EnsureTextFieldAP(ctx, p.doc, widget, value, int(ff)&fieldMultiline != 0, false, 0, &da, fonts)
 	case "Ch":
 		delete(widget, "AP")
+		rect := widget["Rect"]
+		width, height := area.Max.X-area.Min.X, area.Max.Y-area.Min.Y
+		widget["Rect"] = pdfArray(0, 0, width, height)
+		defer func() { widget["Rect"] = rect }()
 		if int(ff)&fieldCombo != 0 {
-			return primitives.EnsureComboBoxAP(ctx, p.doc, widget, value, &da, fonts)
+			if err := primitives.EnsureComboBoxAP(ctx, p.doc, widget, value, &da, fonts); err != nil {
+				return err
+			}
+			return rotateChoiceAppearance(p.doc, widget, choiceMatrix(p.g.rotation, width, height))
 		}
 		opts, _ := p.doc.DereferenceArray(p.fieldValue(widget, "Opt"))
 		labels := make([]string, 0, len(opts))
@@ -431,7 +443,10 @@ func (p *annotPage) updateFieldAppearance(ctx context.Context, widget types.Dict
 			labels = append(labels, p.text(opt))
 		}
 		selected, _ := p.doc.DereferenceArray(p.fieldValue(widget, "I"))
-		return primitives.EnsureListBoxAP(ctx, p.doc, widget, labels, selected, &da, fonts)
+		if err := primitives.EnsureListBoxAP(ctx, p.doc, widget, labels, selected, &da, fonts); err != nil {
+			return err
+		}
+		return rotateChoiceAppearance(p.doc, widget, choiceMatrix(p.g.rotation, width, height))
 	case "Btn":
 		if int(ff)&fieldPush != 0 {
 			caption := p.text(mk["CA"])
@@ -473,6 +488,34 @@ func (p *annotPage) updateFieldAppearance(ctx context.Context, widget types.Dict
 	return nil
 }
 
+func rotateChoiceAppearance(doc *model.Context, widget types.Dict, matrix types.Array) error {
+	if matrix == nil {
+		return nil
+	}
+	ap := widget.DictEntry("AP")
+	appearance, _, err := doc.DereferenceStreamDict(ap["N"])
+	if err != nil {
+		return err
+	}
+	if appearance == nil {
+		return errors.New("pdf: choice appearance stream is missing")
+	}
+	appearance.Dict["Matrix"] = matrix
+	return nil
+}
+
+func choiceMatrix(rotation int, w, h float64) types.Array {
+	switch rotation {
+	case 90:
+		return pdfArray(0, 1, -1, 0, h, 0)
+	case 180:
+		return pdfArray(-1, 0, 0, -1, w, h)
+	case 270:
+		return pdfArray(0, -1, 1, 0, 0, w)
+	}
+	return nil
+}
+
 func (p *annotPage) fieldAppearanceStream(area Rect, s PDFFieldStyle, fonts types.Dict, da, caption string, checked bool) (*types.IndirectRef, error) {
 	w, h := area.Max.X-area.Min.X, area.Max.Y-area.Min.Y
 	var content strings.Builder
@@ -509,13 +552,8 @@ func (p *annotPage) fieldAppearanceStream(area Rect, s PDFFieldStyle, fonts type
 	sd.Dict["Type"], sd.Dict["Subtype"] = types.Name("XObject"), types.Name("Form")
 	sd.Dict["FormType"] = types.Integer(1)
 	sd.Dict["BBox"] = pdfArray(0, 0, w, h)
-	switch p.g.rotation {
-	case 90:
-		sd.Dict["Matrix"] = pdfArray(0, 1, -1, 0, h, 0)
-	case 180:
-		sd.Dict["Matrix"] = pdfArray(-1, 0, 0, -1, w, h)
-	case 270:
-		sd.Dict["Matrix"] = pdfArray(0, -1, 1, 0, 0, w)
+	if matrix := choiceMatrix(p.g.rotation, w, h); matrix != nil {
+		sd.Dict["Matrix"] = matrix
 	}
 	sd.Dict["Resources"] = types.Dict{"Font": fonts}
 	if err := sd.Encode(); err != nil {

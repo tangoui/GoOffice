@@ -2,6 +2,7 @@ package engine_test
 
 import (
 	"bytes"
+	"crypto/x509"
 	"image/color"
 	"path/filepath"
 	"testing"
@@ -12,6 +13,51 @@ import (
 
 	"onepage-office/internal/core/pdf/engine"
 )
+
+func TestSignExistingAcroFormWidget(t *testing.T) {
+	ctx := t.Context()
+	base := open(t, "simple")
+	area := engine.Rect{Min: engine.Point{X: 40, Y: 50}, Max: engine.Point{X: 190, Y: 90}}
+	data, err := engine.AddPDFField(ctx, base, 0, area, engine.PDFFieldSpec{
+		Name: "Approval", Kind: "signature", Style: engine.PDFFieldStyle{Font: "Helvetica", Size: 12},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := engine.OpenDerived(ctx, base, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer doc.Close()
+	fields, err := engine.PDFFields(ctx, doc, 0)
+	if err != nil || len(fields) != 1 || !fields[0].UnsignedSignature {
+		t.Fatalf("unsigned widgets = %+v (%v)", fields, err)
+	}
+	cert, ca, key := testSignCert(t, "Form signature")
+	signed, err := engine.SignPDF(ctx, doc, engine.SigningIdentity{
+		Certificate: cert, Chain: []*x509.Certificate{ca}, Key: key,
+	}, engine.SignatureOptions{Page: 0, FieldID: fields[0].ID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := engine.OpenDerived(ctx, base, signed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	roots := x509.NewCertPool()
+	roots.AddCert(ca)
+	results, err := engine.VerifySignatures(ctx, reopened, roots)
+	if err != nil || len(results) != 1 || results[0].Details.FieldName != "Approval" ||
+		results[0].DocModified != model.False || len(results[0].Details.Signers) != 1 ||
+		results[0].Details.Signers[0].Evidence.SignatureAuthenticated != model.True {
+		t.Fatalf("signature = %+v (%v)", results, err)
+	}
+	fields, err = engine.PDFFields(ctx, reopened, 0)
+	if err != nil || len(fields) != 1 || fields[0].UnsignedSignature || fields[0].Bounds != area {
+		t.Fatalf("signed widgets = %+v (%v)", fields, err)
+	}
+}
 
 func TestCreateAndStyleRotatedAcroForm(t *testing.T) {
 	ctx := t.Context()
@@ -117,5 +163,24 @@ func TestCreateAndStyleRotatedAcroForm(t *testing.T) {
 	fields, err = engine.PDFFields(ctx, reopened, page)
 	if err != nil || fields[6].Style.Font != "Courier" || fields[6].Style.Size != 16 || fields[6].Style.Background.R != 200 {
 		t.Fatalf("reopened fields: %+v, %v", fields, err)
+	}
+	parsed, err = api.ReadContext(ctx, bytes.NewReader(data), model.NewStatelessConfiguration())
+	if err != nil {
+		t.Fatal(err)
+	}
+	dropdown, err := parsed.DereferenceDict(*types.NewIndirectRef(fields[2].ID, 0))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ap, _ := parsed.DereferenceDict(dropdown["AP"])
+	stream, _, err := parsed.DereferenceStreamDict(ap["N"])
+	if err != nil || stream == nil {
+		t.Fatalf("filled dropdown appearance = %v", err)
+	}
+	if err := stream.Decode(); err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Contains(stream.Content, []byte("(One)")) {
+		t.Fatalf("filled dropdown appearance content = %q", stream.Content)
 	}
 }

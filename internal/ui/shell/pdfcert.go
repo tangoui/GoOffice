@@ -32,6 +32,8 @@ type pdfCertView struct {
 	seal           bool
 	sealImage      []byte
 	preview        image.Image
+	fields         []engine.PDFFieldWidget
+	field          string
 	path, password string
 	source, chosen string
 	identities     []engine.SigningIdentity
@@ -56,9 +58,19 @@ func (s *Shell) bindPDFCertificatePicker(app *tango.App, surface *tango.Surface)
 
 func (s *Shell) registerPDFCertificateAndCompare(add func(command.Command)) {
 	add(command.Command{ID: "pd:sign-cert", Label: i18n.T("pdf.m6.sign"), Enabled: s.pdfEditable, Run: func(string) {
-		d := &s.activePDF().advanced.certificate
+		v := s.activePDF()
+		d := &v.advanced.certificate
 		if !d.loading {
 			*d = pdfCertView{visible: true, source: "file"}
+			_ = v.Session.WithDoc(func(doc engine.Doc) error {
+				fields, err := engine.PDFFields(context.Background(), doc, v.Current)
+				for _, field := range fields {
+					if field.UnsignedSignature {
+						d.fields = append(d.fields, field)
+					}
+				}
+				return err
+			})
 		}
 		d.open = true
 	}})
@@ -118,7 +130,16 @@ func (s *Shell) drawPDFCertificate(c *ui.Context, v *pdfDocument) {
 						ui.Input(c, &d.password).Password().A11yLabel(i18n.T("pdf.m6.password")).Layout(layout.Grow(1))
 					})
 				}
-				if !d.seal {
+				if len(d.fields) != 0 {
+					options := []ui.Option{{Value: "", Label: i18n.T("pdf.parity.newSignature")}}
+					for _, field := range d.fields {
+						options = append(options, ui.Option{Value: strconv.Itoa(field.ID), Label: field.Name})
+					}
+					s.m6PDFFormRow(c, i18n.T("pdf.parity.fieldSignature"), func() {
+						ui.Select(c, &d.field, options).A11yLabel(i18n.T("pdf.parity.fieldSignature")).Layout(layout.Grow(1))
+					})
+				}
+				if !d.seal && d.field == "" {
 					ui.Checkbox(c, i18n.T("pdf.m6.visibleStamp"), &d.visible)
 				}
 			}, layout.Pad(16), layout.Gap(10))
@@ -134,8 +155,9 @@ func (s *Shell) drawPDFCertificate(c *ui.Context, v *pdfDocument) {
 				return false
 			}
 			d.password = ""
+			fieldID, _ := strconv.Atoi(d.field)
 			return s.runPDFRewrite(v, i18n.T("pdf.m6.signed"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
-				return engine.SignPDF(ctx, doc, identity, engine.SignatureOptions{Page: v.Current, Visible: d.visible, SealImage: d.sealImage})
+				return engine.SignPDF(ctx, doc, identity, engine.SignatureOptions{Page: v.Current, Visible: d.visible, SealImage: d.sealImage, FieldID: fieldID})
 			})
 		},
 	}, &d.open)

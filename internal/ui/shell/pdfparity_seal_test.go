@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
 	"software.sslmate.com/src/go-pkcs12"
 
 	"onepage-office/internal/core/pdf/engine"
@@ -99,4 +100,43 @@ func TestPDFParityElectronicSeal(t *testing.T) {
 	if err != nil || len(results) != 1 || !engine.IsElectronicSeal(results[0]) {
 		t.Fatalf("reopened verification = %+v, %v", results, err)
 	}
+	t.Run("existing field", func(t *testing.T) {
+		s := openPDFParityFixture(t)
+		d := driverFor(s)
+		click(t, d, a11y.RoleTab, "表单编辑")
+		click(t, d, a11y.RoleButton, "添加域")
+		d.Drag(geom.Pt(560, 360), geom.Pt(750, 395))
+		d.Settle()
+		click(t, d, a11y.RoleTextbox, "域名称")
+		d.Type("Approval")
+		click(t, d, a11y.RoleCombobox, "域类型")
+		click(t, d, a11y.RoleOption, "签名域")
+		click(t, d, a11y.RoleButton, "确定")
+		click(t, d, a11y.RoleTab, "保护")
+		click(t, d, a11y.RoleButton, "证书签署")
+		click(t, d, a11y.RoleCombobox, "签名域")
+		click(t, d, a11y.RoleOption, "Approval")
+		click(t, d, a11y.RoleTextbox, "证书文件")
+		d.Type(path)
+		click(t, d, a11y.RoleTextbox, "证书密码")
+		d.Type("test-seal")
+		click(t, d, a11y.RoleButton, "签署")
+		out := filepath.Join(t.TempDir(), "signed-field.pdf")
+		if err := s.activePDF().Session.WriteCopy(t.Context(), out); err != nil {
+			t.Fatal(err)
+		}
+		reopened, err := e.Open(t.Context(), out, "")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer reopened.Close()
+		widgets, err := engine.PDFFields(t.Context(), reopened, 0)
+		if err != nil || len(widgets) != 1 || widgets[0].UnsignedSignature {
+			t.Fatalf("signed widgets = %+v, %v", widgets, err)
+		}
+		signatures, err := engine.VerifySignatures(t.Context(), reopened, roots)
+		if err != nil || len(signatures) != 1 || signatures[0].Details.FieldName != "Approval" {
+			t.Fatalf("existing field verification = %+v, %v", signatures, err)
+		}
+	})
 }

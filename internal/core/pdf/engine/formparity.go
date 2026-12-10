@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
 	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu/form"
@@ -41,7 +42,59 @@ func FillPDFForm(ctx context.Context, doc Doc, values *form.FormGroup) ([]byte, 
 	}
 	var out bytes.Buffer
 	err = api.FillForm(ctx, bytes.NewReader(d.source), bytes.NewReader(data), &out, formConfig(d.password))
-	return out.Bytes(), err
+	if err != nil {
+		return nil, err
+	}
+	return d.refreshComboAppearances(ctx, out.Bytes())
+}
+
+func (d *pdfDoc) refreshComboAppearances(ctx context.Context, data []byte) ([]byte, error) {
+	m, err := api.ReadContext(ctx, bytes.NewReader(data), formConfig(d.password))
+	if err != nil {
+		return nil, err
+	}
+	m.PageCount = d.count
+	changed := false
+	for index := range d.count {
+		page, _, _, err := m.PageDict(ctx, index+1, false)
+		if err != nil {
+			return nil, err
+		}
+		items, err := m.DereferenceArray(page["Annots"])
+		if err != nil {
+			return nil, err
+		}
+		p := annotPage{doc: m}
+		for _, ref := range items {
+			widget, err := m.DereferenceDict(ref)
+			if err != nil {
+				return nil, err
+			}
+			flags, _ := p.object(widget["Ff"]).(types.Integer)
+			// pdfcpu fills the choice value but may keep the old normal appearance.
+			if p.object(widget["FT"]) != types.Name("Ch") || int(flags)&fieldCombo == 0 ||
+				!strings.HasPrefix(p.text(widget["DA"]), "/OnePage") {
+				continue
+			}
+			p.g, err = d.geometry(index)
+			if err != nil {
+				return nil, err
+			}
+			if err := p.updateFieldAppearance(ctx, widget, p.readFieldStyle(widget), ""); err != nil {
+				return nil, err
+			}
+			changed = true
+		}
+	}
+	if !changed {
+		return data, nil
+	}
+	m.WriteObjectStream, m.WriteXRefStream = false, false
+	var out bytes.Buffer
+	if err := api.WriteContext(ctx, m, &out); err != nil {
+		return nil, err
+	}
+	return out.Bytes(), nil
 }
 
 func formConfig(password string) *model.Configuration {

@@ -44,6 +44,7 @@ type SignatureOptions struct {
 	Page      int
 	Visible   bool
 	SealImage []byte
+	FieldID   int // Optional existing unsigned widget on Page.
 }
 
 const pdfSignatureSpace = 32768
@@ -174,6 +175,23 @@ func appendSignatureField(ctx context.Context, src *pdfDoc, m *model.Context, ca
 	if err != nil {
 		return err
 	}
+	if opt.FieldID != 0 {
+		if len(opt.SealImage) != 0 {
+			return errors.New("pdf: use a separate signature widget for an electronic seal")
+		}
+		for _, item := range annots {
+			ref, ok := item.(types.IndirectRef)
+			if !ok || ref.ObjectNumber.Value() != opt.FieldID {
+				continue
+			}
+			widget, err := m.DereferenceDict(ref)
+			if err != nil {
+				return err
+			}
+			return signExistingField(m, ref, widget, form, catalog, sig)
+		}
+		return errors.New("pdf: signature field no longer exists on this page")
+	}
 	field := types.Dict{
 		"Type": types.Name("Annot"), "Subtype": types.Name("Widget"), "FT": types.Name("Sig"),
 		"T": types.StringLiteral(fmt.Sprintf("OnePageSignature%d", sig.ObjectNumber.Value())),
@@ -215,15 +233,53 @@ func appendSignatureField(ctx context.Context, src *pdfDoc, m *model.Context, ca
 		return err
 	}
 	form["Fields"] = append(fields, *ref)
+	markSignatureForm(m, catalog, form)
+	page["Annots"] = append(annots, *ref)
+	m.Write.IncrementWithObjNr(pageRef.ObjectNumber.Value())
+	return nil
+}
+
+func markSignatureForm(m *model.Context, catalog, form types.Dict) {
 	form["SigFlags"] = types.Integer(3)
-	if formRef, ok := catalog["AcroForm"].(types.IndirectRef); ok {
-		m.Write.IncrementWithObjNr(formRef.ObjectNumber.Value())
+	if ref, ok := catalog["AcroForm"].(types.IndirectRef); ok {
+		m.Write.IncrementWithObjNr(ref.ObjectNumber.Value())
 	} else {
 		catalog["AcroForm"] = form
 		m.Write.IncrementWithObjNr(m.Root.ObjectNumber.Value())
 	}
-	page["Annots"] = append(annots, *ref)
-	m.Write.IncrementWithObjNr(pageRef.ObjectNumber.Value())
+}
+
+func signExistingField(m *model.Context, ref types.IndirectRef, widget, form, catalog types.Dict, sig types.IndirectRef) error {
+	p := annotPage{doc: m}
+	if p.object(widget["Subtype"]) != types.Name("Widget") ||
+		p.object(p.fieldValue(widget, "FT")) != types.Name("Sig") || p.object(p.fieldValue(widget, "V")) != nil {
+		return errors.New("pdf: field is not an unsigned signature widget")
+	}
+	field, fieldRef := widget, ref
+	for depth := 0; field["FT"] == nil && depth < 32; depth++ {
+		parent, ok := field["Parent"].(types.IndirectRef)
+		if !ok {
+			return errors.New("pdf: missing parent signature field")
+		}
+		var err error
+		field, err = m.DereferenceDict(parent)
+		if err != nil || field == nil {
+			return errors.New("pdf: invalid parent signature field")
+		}
+		fieldRef = parent
+	}
+	if flags, _ := p.object(p.fieldValue(widget, "Ff")).(types.Integer); flags&1 != 0 {
+		return errors.New("pdf: signature field is read-only")
+	}
+	field["V"] = sig
+	appearance, err := makeSignatureAppearance(m)
+	if err != nil {
+		return err
+	}
+	widget["AP"] = types.Dict{"N": *appearance}
+	m.Write.IncrementWithObjNr(fieldRef.ObjectNumber.Value())
+	m.Write.IncrementWithObjNr(ref.ObjectNumber.Value())
+	markSignatureForm(m, catalog, form)
 	return nil
 }
 
