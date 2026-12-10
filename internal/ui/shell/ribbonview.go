@@ -29,7 +29,16 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 		}
 	}
 	if extra := s.pluginRibbonItems(d); len(extra) > 0 {
-		items = append(slices.Clone(items), extra...)
+		at := len(items)
+		if d.Kind == kind.DOC && d.RibbonTab == "ribbon.tab.home" {
+			if optional := slices.IndexFunc(items, func(item ribbon.Item) bool {
+				return item.Action == "d:paragraph-menu"
+			}); optional >= 0 {
+				// Keep installed Word actions visible when the Home tab needs overflow.
+				at = optional
+			}
+		}
+		items = slices.Insert(slices.Clone(items), at, extra...)
 	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Hair)

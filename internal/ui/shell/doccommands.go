@@ -358,6 +358,7 @@ func (s *Shell) handleWordButton(c *ui.Context, it ribbon.Item, hit ui.Interacti
 	case i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"):
 		if txt := e.SelectedText(); txt != "" {
 			c.Window().WriteClipboard(txt)
+			s.wordClipboard.text, s.wordClipboard.format = txt, e.CurrentFont()
 			if it.Label == i18n.T("ribbon.toolbar.cut") {
 				e.Delete(false)
 			}
@@ -401,6 +402,8 @@ func (s *Shell) openWordDropdown(c *ui.Context, r geom.Rect, title string) bool 
 		}
 	case i18n.T("word.commands.moreStyles"):
 		items = s.wordStyleMenu(c, v)
+	case i18n.T("ribbon.toolbar.select"):
+		items = s.wordSelectionMenu(c, v)
 	case i18n.T("ribbon.toolbar.underline"):
 		for i, label := range wordUnderlineLabels() {
 			add(label, "exec:underline", wordUnderline[i])
@@ -446,9 +449,7 @@ func (s *Shell) openWordDropdown(c *ui.Context, r geom.Rect, title string) bool 
 		}
 		add(i18n.T("word.commands.paragraphOptions"), "d:para", "")
 	case i18n.T("ribbon.toolbar.paste"):
-		for _, label := range []string{i18n.T("ribbon.toolbar.paste"), i18n.T("word.commands.keepTextOnly")} {
-			items = append(items, widget.MenuItem{Label: label, Run: func() { e.Paste(c.Window().ReadClipboard()); s.wordChanged(v); c.Invalidate() }})
-		}
+		items = s.wordPasteMenu(c, v)
 	default:
 		return false
 	}

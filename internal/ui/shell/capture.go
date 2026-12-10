@@ -36,27 +36,29 @@ import (
 )
 
 type captureView struct {
-	source    func(context.Context, string) (image.Image, error)
-	displays  []screen.Display
-	display   string
-	denied    bool
-	copyPNG   func([]byte) error
-	copyText  func(string) error
-	open      bool
-	busy      bool
-	snapshot  image.Image
-	region    image.Rectangle
-	marks     []image.Rectangle
-	marking   bool
-	dragging  bool
-	start     image.Point
-	end       image.Point
-	fields    [4]string
-	ocrText   string
-	language  string
-	ocrActive bool
-	err       string
-	cancel    context.CancelFunc
+	source               func(context.Context, string) (image.Image, error)
+	excludeSource        func(context.Context, string) (image.Image, error)
+	excludeOwn, textOnly bool
+	displays             []screen.Display
+	display              string
+	denied               bool
+	copyPNG              func([]byte) error
+	copyText             func(string) error
+	open                 bool
+	busy                 bool
+	snapshot             image.Image
+	region               image.Rectangle
+	marks                []image.Rectangle
+	marking              bool
+	dragging             bool
+	start                image.Point
+	end                  image.Point
+	fields               [4]string
+	ocrText              string
+	language             string
+	ocrActive            bool
+	err                  string
+	cancel               context.CancelFunc
 }
 
 func (s *Shell) bindCapture(app *tango.App) {
@@ -70,12 +72,20 @@ func (s *Shell) bindCapture(app *tango.App) {
 	} else if runtime.GOOS == "windows" {
 		s.desktop.openSettings = func() error { return systemshell.OpenURL(app, "ms-settings:privacy") }
 	}
-	s.capture.source = func(ctx context.Context, display string) (image.Image, error) {
-		frame, err := screencap.Snapshot(ctx, app, screencap.Options{DisplayID: display})
+	snapshot := func(ctx context.Context, display string, exclude bool) (image.Image, error) {
+		frame, err := screencap.Snapshot(ctx, app, screencap.Options{DisplayID: display, ExcludeOwnWindows: exclude})
 		if err != nil {
 			return nil, err
 		}
 		return capture.Bitmap(frame), nil
+	}
+	s.capture.source = func(ctx context.Context, display string) (image.Image, error) {
+		return snapshot(ctx, display, false)
+	}
+	if runtime.GOOS != "linux" {
+		s.capture.excludeSource = func(ctx context.Context, display string) (image.Image, error) {
+			return snapshot(ctx, display, true)
+		}
 	}
 	s.capture.copyPNG = func(data []byte) error { return clipboard.WriteImage(app, data) }
 	s.capture.copyText = func(text string) error { return clipboard.WriteText(app, text) }
@@ -88,12 +98,14 @@ func (s *Shell) registerCapture(add func(command.Command)) {
 	})
 }
 
-func (s *Shell) openCapture() {
+func (s *Shell) openCapture() { s.openCaptureMode(false, false) }
+
+func (s *Shell) openCaptureMode(excludeOwn, textOnly bool) {
 	d := &s.capture
 	if d.source == nil || d.busy || d.ocrActive {
 		return
 	}
-	d.open = true
+	d.open, d.excludeOwn, d.textOnly = true, excludeOwn, textOnly
 	d.display, d.displays = "", nil
 	s.resetScreenshot()
 	if s.desktop.displays != nil {
@@ -126,13 +138,20 @@ func (s *Shell) takeScreenshot() {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	d.cancel = cancel
 	source, display := d.source, d.display
+	if d.excludeOwn {
+		source = d.excludeSource
+	}
 	post := s.pdf.post
 	work := func() {
 		defer cancel()
 		var snapshot image.Image
 		err := s.desktop.authorize()
 		if err == nil {
-			snapshot, err = source(ctx, display)
+			if source == nil {
+				err = screencap.ErrUnsupported
+			} else {
+				snapshot, err = source(ctx, display)
+			}
 		}
 		apply := func() {
 			d.busy, d.cancel = false, nil
@@ -171,8 +190,12 @@ func (d *captureView) setRegion(box image.Rectangle) {
 
 func (s *Shell) drawCapture(c *ui.Context) {
 	d := &s.capture
+	title := i18n.T("capture.title")
+	if d.textOnly {
+		title = i18n.T("doc.dropdown.screenOCR")
+	}
 	widget.Dialog(c, &widget.DialogSpec{
-		Title: i18n.T("capture.title"), Width: 850, Centered: true, NoCancel: true, OK: i18n.T("shell.commands.close"),
+		Title: title, Width: 850, Centered: true, NoCancel: true, OK: i18n.T("shell.commands.close"),
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
 				if len(d.displays) > 1 {

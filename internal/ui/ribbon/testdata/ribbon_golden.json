@@ -2402,6 +2402,13 @@
           "a": "d:para"
         },
         {
+          "k": "b",
+          "l": "段落布局",
+          "i": "layout",
+          "a": "d:paragraph-menu",
+          "dd": 1
+        },
+        {
           "k": "sep"
         },
         {
@@ -2452,7 +2459,8 @@
             {
               "k": "i",
               "l": "选择",
-              "i": "select"
+              "i": "select",
+              "dd": 1
             }
           ]
         },
@@ -2477,6 +2485,34 @@
               "i": "layout"
             }
           ]
+        },
+        {
+          "k": "b",
+          "l": "文字识别",
+          "i": "crop",
+          "a": "d:screen-ocr",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "翻译",
+          "i": "conv",
+          "a": "d:home-translate",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "排列",
+          "i": "layout",
+          "a": "d:home-arrange",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "a": "d:home-settings",
+          "dd": 1
         }
       ],
       "插入": [

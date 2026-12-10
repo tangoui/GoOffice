@@ -49,6 +49,16 @@ func (s *Shell) wordStyleMenu(c *ui.Context, v *wordDocument) []widget.MenuItem 
 		items = append(items, widget.MenuItem{Label: i18n.T(edit.label), Disabled: e.Document.Settings.ReadOnly,
 			Run: func() { s.openWordStyle(v, edit.create); c.Invalidate() }})
 	}
+	items = append(items, widget.MenuItem{Separator: true},
+		widget.MenuItem{Label: i18n.T("doc.dropdown.clearStyle"), Disabled: e.Document.Settings.ReadOnly, Run: func() {
+			e.FormatParagraphs(func(props *docx.ParaProps) { props.StyleID = "" })
+			s.wordChanged(v)
+			c.Invalidate()
+		}},
+		widget.MenuItem{Label: i18n.T("word.commands.moreStyles"), Run: func() {
+			v.wordViewFlags.taskPane, v.wordViewFlags.taskPaneReview = true, false
+			c.Invalidate()
+		}})
 	return items
 }
 

@@ -20,6 +20,7 @@ import (
 	"onepage-office/internal/core/history"
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/core/store"
 	"onepage-office/internal/core/workspace"
 	"onepage-office/internal/ui/command"
@@ -30,6 +31,10 @@ import (
 )
 
 type Shell struct {
+	wordClipboard struct {
+		text   string
+		format docx.RunProps
+	}
 	frameObserve     func(string, time.Duration)
 	macros           macroShell
 	commandLocale    string

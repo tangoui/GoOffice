@@ -51,6 +51,11 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		id, label string
 		edit      bool
 	}{
+		{"d:paragraph-menu", "doc.dropdown.paragraphLayout", true},
+		{"d:home-arrange", "doc.dropdown.arrange", false},
+		{"d:home-settings", "shell.commands.settings", false},
+		{"d:screen-ocr", "doc.dropdown.textIdentification", false},
+		{"d:home-translate", "m6d.translation", false},
 		{"d:blank-page", "doc.parity.blankPage", true},
 		{"d:quick-parts", "doc.dropdown.quickParts", true},
 		{"d:cover-page", "doc.parity.coverPage", true},
@@ -262,6 +267,17 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 			return false
 		}
 		widget.OpenMenu(c, item.Label, s.wordExtraInsertMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:screen-ocr":
+		widget.OpenMenu(c, item.Label, s.wordCaptureMenu(c, true), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:home-translate":
+		if s.TranslationAllowed() {
+			widget.OpenMenu(c, item.Label, s.wordExtraReviewMenu(c, "d:translate"), geom.Pt(bounds.X, bounds.Bottom()+3))
+		}
+		return true
+	case "d:paragraph-menu", "d:home-arrange", "d:home-settings":
+		widget.OpenMenu(c, item.Label, s.wordHomeMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))

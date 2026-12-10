@@ -46,6 +46,7 @@ var doc = i18n.ByLocale(func() []Tab {
 				),
 			),
 			L("d:para", i18n.T("ribbon.toolbar.paragraph")),
+			B(i18n.T("doc.dropdown.paragraphLayout"), "layout", "d:paragraph-menu", Item{Dropdown: true}),
 			Sep(),
 			GAL([]GalleryItem{
 				{Label: i18n.T("ribbon.toolbar.normal2"), Value: "p", Preview: i18n.T("ribbon.toolbar.bAabbB")},
@@ -57,13 +58,17 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.findAndReplace"), "find", "fr:find", Item{Dropdown: true}),
 			S(
 				I(i18n.T("word.review.replace"), "text", "fr:replace"),
-				I(i18n.T("ribbon.toolbar.select"), "select", ""),
+				I(i18n.T("ribbon.toolbar.select"), "select", "", Item{Dropdown: true}),
 			),
 			S(
 				I(i18n.T("doc.parity.chineseLayout"), "conv", "d:chinese:ruby", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.textTools"), "text", ""),
 				I(i18n.T("ribbon.toolbar.pageFormatting"), "layout", ""),
 			),
+			B(i18n.T("doc.dropdown.textIdentification"), "crop", "d:screen-ocr", Item{Dropdown: true}),
+			B(i18n.T("m6d.translation"), "conv", "d:home-translate", Item{Dropdown: true}),
+			B(i18n.T("doc.dropdown.arrange"), "layout", "d:home-arrange", Item{Dropdown: true}),
+			B(i18n.T("shell.commands.settings"), "gear", "d:home-settings", Item{Dropdown: true}),
 		)},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("doc.parity.blankPage"), "page1", "d:blank-page", Item{Dropdown: true}),
