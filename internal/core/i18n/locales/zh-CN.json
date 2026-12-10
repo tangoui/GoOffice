@@ -2689,5 +2689,16 @@
   "sheet.dropdown.unmergeAndFill": "取消合并并填充",
   "sheet.dropdown.batchPictures": "批量插入图片…",
   "sheet.dropdown.picturesToPDF": "图片转 PDF…",
-  "sheet.dropdown.moreSymbols": "更多符号…"
+  "sheet.dropdown.moreSymbols": "更多符号…",
+  "sheet.dropdown.proofingLanguage": "设置校对语言…",
+  "sheet.dropdown.englishProofing": "英语",
+  "sheet.dropdown.skipProofing": "不检查拼写",
+  "sheet.dropdown.fullSpeech": "全文朗读",
+  "sheet.dropdown.selectionSpeech": "选区朗读",
+  "sheet.dropdown.enterSpeech": "回车朗读",
+  "sheet.dropdown.showSpeech": "显示朗读工具栏",
+  "sheet.dropdown.resetNote": "重置批注",
+  "sheet.dropdown.resetAllNotes": "重置所有批注",
+  "sheet.dropdown.showNotes": "显示批注",
+  "sheet.dropdown.showActiveNote": "显示/隐藏批注"
 }

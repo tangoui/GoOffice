@@ -1970,7 +1970,14 @@
         {
           "k": "b",
           "l": "拼写检查",
-          "i": "check"
+          "i": "check",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "朗读",
+          "i": "speaker",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -2006,10 +2013,15 @@
         },
         {
           "k": "b",
-          "l": "显示所有批注",
+          "l": "重置批注",
+          "i": "rotate",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "显示批注",
           "i": "xls-show-comments",
-          "a": "x:show-all-notes",
-          "p": "x:show-all-notes"
+          "dd": 1
         },
         {
           "k": "sep"

@@ -2689,5 +2689,16 @@
   "sheet.dropdown.unmergeAndFill": "取消合併並填滿",
   "sheet.dropdown.batchPictures": "批次插入圖片…",
   "sheet.dropdown.picturesToPDF": "圖片轉 PDF…",
-  "sheet.dropdown.moreSymbols": "更多符號…"
+  "sheet.dropdown.moreSymbols": "更多符號…",
+  "sheet.dropdown.proofingLanguage": "設定校訂語言…",
+  "sheet.dropdown.englishProofing": "英語",
+  "sheet.dropdown.skipProofing": "不檢查拼字",
+  "sheet.dropdown.fullSpeech": "全文朗讀",
+  "sheet.dropdown.selectionSpeech": "選區朗讀",
+  "sheet.dropdown.enterSpeech": "按 Enter 朗讀",
+  "sheet.dropdown.showSpeech": "顯示朗讀工具列",
+  "sheet.dropdown.resetNote": "重設註解",
+  "sheet.dropdown.resetAllNotes": "重設所有註解",
+  "sheet.dropdown.showNotes": "顯示註解",
+  "sheet.dropdown.showActiveNote": "顯示/隱藏註解"
 }

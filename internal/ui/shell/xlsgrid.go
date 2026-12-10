@@ -20,6 +20,7 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/core/speech"
 	"onepage-office/internal/ui/sheetview"
 	"onepage-office/internal/ui/theme"
 	"onepage-office/internal/ui/widget"
@@ -120,7 +121,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		!x.size.open && !x.structure.open && !x.namesOpen && !x.chartDialog.open &&
 		!x.advanced.pivot.open && !x.advanced.validation.open && !x.advanced.dataTools.open && !x.advanced.record.open &&
 		!x.advanced.subtotal.open && !x.advanced.formulaTools.open &&
-		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.advanced.customPrint.open && !x.advanced.watermark.open && !x.traceDialog.open && !x.advanced.calcDiagnostic.open && !x.objectDialog.open && !x.shapeInsert.open {
+		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.advanced.customPrint.open && !x.advanced.watermark.open && !x.traceDialog.open && !x.advanced.calcDiagnostic.open && !x.review.languageOpen && !x.objectDialog.open && !x.shapeInsert.open {
 		s.xlsGridPointerWithCharts(c, x, r, charts)
 		s.xlsGridKeys(c, x)
 	}
@@ -141,6 +142,14 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		paintXLSNotes(l, bounds, view, notes, p.Err)
 		if view.showNotes {
 			paintXLSNoteCards(c, l, bounds, p, view, notes)
+		} else if len(view.visibleNotes) != 0 {
+			shown := make(map[sheet.Ref]string)
+			for at := range view.visibleNotes {
+				if note, exists := notes[at]; exists {
+					shown[at] = note
+				}
+			}
+			paintXLSNoteCards(c, l, bounds, p, view, shown)
 		}
 		s.paintXLSObjects(l, bounds, ws, view, objects)
 		s.paintXLSCharts(l, bounds, ws, view, charts)
@@ -357,6 +366,11 @@ func (s *Shell) xlsGridKeys(c *ui.Context, x *xlsDocument) {
 			v.Move(ws, 0, 1, shift, mod)
 		case input.KeyTab, input.KeyEnter:
 			if mod {
+				continue
+			}
+			if key.Key == input.KeyEnter && x.review.enterSpeech {
+				x.startXLSSpeech(xlsSpeechCell, speech.SystemVoice)
+				c.Invalidate()
 				continue
 			}
 			if key.Key == input.KeyEnter && x.clip != nil && x.clip.cut {

@@ -2690,5 +2690,16 @@
   "sheet.dropdown.unmergeAndFill": "Unmerge and Fill",
   "sheet.dropdown.batchPictures": "Batch Insert Pictures…",
   "sheet.dropdown.picturesToPDF": "Pictures to PDF…",
-  "sheet.dropdown.moreSymbols": "More Symbols…"
+  "sheet.dropdown.moreSymbols": "More Symbols…",
+  "sheet.dropdown.proofingLanguage": "Set Proofing Language…",
+  "sheet.dropdown.englishProofing": "English",
+  "sheet.dropdown.skipProofing": "Do Not Check Spelling",
+  "sheet.dropdown.fullSpeech": "Read Entire Workbook",
+  "sheet.dropdown.selectionSpeech": "Read Selection",
+  "sheet.dropdown.enterSpeech": "Press Enter to Read",
+  "sheet.dropdown.showSpeech": "Show Speech Toolbar",
+  "sheet.dropdown.resetNote": "Reset Comment",
+  "sheet.dropdown.resetAllNotes": "Reset All Comments",
+  "sheet.dropdown.showNotes": "Show Comments",
+  "sheet.dropdown.showActiveNote": "Show/Hide Comment"
 }

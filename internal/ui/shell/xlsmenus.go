@@ -48,7 +48,8 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		i18n.T("sheet.ribbon.printScale"), i18n.T("sheet.ribbon.cellStyles"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"),
 		i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("ribbon.toolbar.nameManager"), i18n.T("ribbon.toolbar.pictures"), i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.link"), i18n.T("ribbon.toolbar.textBox"), i18n.T("ribbon.toolbar.comment"), i18n.T("ribbon.toolbar.normal"), i18n.T("ribbon.toolbar.pageBreakPreview"), i18n.T("ribbon.toolbar.eyeComfortMode"), i18n.T("ribbon.toolbar.protectSheet"):
 		return true, checked, ""
-	case i18n.T("ribbon.toolbar.spelling"), i18n.T("ribbon.toolbar.compareFiles"):
+	case i18n.T("ribbon.toolbar.spelling"), i18n.T("ribbon.toolbar.compareFiles"), i18n.T("m6d.readAloud"),
+		i18n.T("sheet.dropdown.resetNote"), i18n.T("sheet.dropdown.showNotes"):
 		return !x.calculating, checked, ""
 	case i18n.T("ribbon.toolbar.printTitles"), i18n.T("ribbon.toolbar.headerFooter"):
 		return !x.calculating, checked, ""
@@ -123,6 +124,9 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := s.xlsReviewDropdown(c, x, title); len(items) > 0 {
+		return items
+	}
 	if items := x.xlsFormulaDropdown(title); len(items) > 0 {
 		return items
 	}

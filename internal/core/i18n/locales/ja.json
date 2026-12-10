@@ -2689,5 +2689,16 @@
   "sheet.dropdown.unmergeAndFill": "結合を解除して入力",
   "sheet.dropdown.batchPictures": "画像を一括挿入…",
   "sheet.dropdown.picturesToPDF": "画像を PDF に変換…",
-  "sheet.dropdown.moreSymbols": "その他の記号…"
+  "sheet.dropdown.moreSymbols": "その他の記号…",
+  "sheet.dropdown.proofingLanguage": "校正言語の設定…",
+  "sheet.dropdown.englishProofing": "英語",
+  "sheet.dropdown.skipProofing": "スペル チェックを行わない",
+  "sheet.dropdown.fullSpeech": "ブック全体を読み上げる",
+  "sheet.dropdown.selectionSpeech": "選択範囲を読み上げる",
+  "sheet.dropdown.enterSpeech": "Enter キーで読み上げる",
+  "sheet.dropdown.showSpeech": "読み上げツールバーの表示",
+  "sheet.dropdown.resetNote": "コメントのリセット",
+  "sheet.dropdown.resetAllNotes": "すべてのコメントをリセット",
+  "sheet.dropdown.showNotes": "コメントの表示",
+  "sheet.dropdown.showActiveNote": "コメントの表示／非表示"
 }

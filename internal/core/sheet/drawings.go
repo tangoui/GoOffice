@@ -5,6 +5,7 @@ import (
 	"errors"
 	"image"
 	"net/url"
+	"slices"
 	"strings"
 
 	"github.com/xuri/excelize/v2"
@@ -192,6 +193,38 @@ func (op SetSheetNote) Apply(w *Workbook) (Op, error) {
 		}
 		if text := strings.TrimSpace(op.Text); text != "" {
 			return w.file.AddComment(name, excelize.Comment{Cell: at, Author: "编辑者", Text: text})
+		}
+		return nil
+	})
+}
+
+// ResetNoteLayout restores the default Excel note box at the original cell.
+type ResetNoteLayout struct {
+	Sheet string
+	At    *Ref
+}
+
+func (op ResetNoteLayout) Apply(w *Workbook) (Op, error) {
+	notes, err := w.file.GetComments(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	if op.At != nil {
+		target := FormatRef(*op.At)
+		notes = slices.DeleteFunc(notes, func(note excelize.Comment) bool { return note.Cell != target })
+	}
+	if len(notes) == 0 {
+		return nil, nil
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		for _, note := range notes {
+			if err := w.file.DeleteComment(name, note.Cell); err != nil {
+				return err
+			}
+			note.Width, note.Height = 0, 0
+			if err := w.file.AddComment(name, note); err != nil {
+				return err
+			}
 		}
 		return nil
 	})

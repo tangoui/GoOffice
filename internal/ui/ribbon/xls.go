@@ -216,7 +216,8 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("sheet.parity.dataQuery"), "find", ""),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
-			B(i18n.T("ribbon.toolbar.spelling"), "check", ""),
+			B(i18n.T("ribbon.toolbar.spelling"), "check", "", Item{Dropdown: true}),
+			B(i18n.T("m6d.readAloud"), "speaker", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "x:note:new"),
 			S(
@@ -224,7 +225,8 @@ var xls = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.previous"), "prev", "x:note:prev"),
 				I(i18n.T("ribbon.toolbar.next"), "next", "x:note:next"),
 			),
-			B(i18n.T("sheet.parity.showAllNotes"), "xls-show-comments", "x:show-all-notes", Item{Pressed: "x:show-all-notes"}),
+			B(i18n.T("sheet.dropdown.resetNote"), "rotate", "", Item{Dropdown: true}),
+			B(i18n.T("sheet.dropdown.showNotes"), "xls-show-comments", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("sheet.ribbon.lockCell"), "lock", "x:lock-cell"),
 			B(i18n.T("ribbon.toolbar.protectSheet"), "xls-protect-sheet", ""),

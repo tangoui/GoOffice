@@ -35,6 +35,10 @@ func (s *Shell) registerOfficeProofing(add func(command.Command)) {
 	spell := i18n.T("ribbon.toolbar.spelling")
 	add(command.Command{ID: "x:spell", Label: spell, Enabled: xls, Run: func(string) {
 		x := s.activeXLS()
+		if x.review.skipProofing {
+			widget.Toast(i18n.T("sheet.dropdown.skipProofing"))
+			return
+		}
 		results := checkWorkbookSpelling(x.book)
 		for i := range results {
 			r := &results[i]
