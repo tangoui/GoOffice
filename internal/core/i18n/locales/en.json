@@ -2655,5 +2655,14 @@
   "pdf.dropdown.redactProperties": "Redact Document Properties",
   "pdf.dropdown.receiptAssistant": "Receipt Assistant",
   "pdf.dropdown.receiptPrint": "Batch Print",
-  "pdf.dropdown.useAnnotationTool": "Use This Comment Tool"
+  "pdf.dropdown.useAnnotationTool": "Use This Comment Tool",
+  "pdf.dropdown.path": "Path",
+  "pdf.dropdown.roundRect": "Rounded Rectangle",
+  "pdf.dropdown.lineCorrection": "Line Correction",
+  "pdf.dropdown.rectCorrection": "Rectangle Correction",
+  "pdf.dropdown.roundCap": "Round Cap",
+  "pdf.dropdown.flatCap": "Flat Cap",
+  "pdf.dropdown.lineStyle": "Line Style",
+  "pdf.dropdown.dashed": "Dashed",
+  "pdf.dropdown.solid": "Solid"
 }

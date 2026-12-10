@@ -41,6 +41,7 @@ func (s *Shell) registerPDFTools(add func(command.Command)) {
 	s.registerPDFParityReading(add)
 	s.registerPDFParityPages(add)
 	s.registerPDFPageContent(add)
+	s.registerPDFGraphic(add)
 	s.registerPDFContentDropdowns(add)
 	s.registerPDFParityConversion(add)
 	s.registerPDFRibbonBatch(add)

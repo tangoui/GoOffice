@@ -382,7 +382,16 @@
           "l": "修正液",
           "i": "pdf-correction-fluid",
           "a": "pd:parity:correction",
-          "p": "pd:parity:correction"
+          "p": "pd:parity:correction",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "路径",
+          "i": "shape",
+          "a": "pd:graphic:path",
+          "dd": 1
         },
         {
           "k": "b",

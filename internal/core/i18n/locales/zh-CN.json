@@ -2654,5 +2654,14 @@
   "pdf.dropdown.redactProperties": "文档属性密文",
   "pdf.dropdown.receiptAssistant": "票据助手",
   "pdf.dropdown.receiptPrint": "批量打印",
-  "pdf.dropdown.useAnnotationTool": "使用此批注工具"
+  "pdf.dropdown.useAnnotationTool": "使用此批注工具",
+  "pdf.dropdown.path": "路径",
+  "pdf.dropdown.roundRect": "圆角矩形",
+  "pdf.dropdown.lineCorrection": "线条修正液",
+  "pdf.dropdown.rectCorrection": "矩形修正液",
+  "pdf.dropdown.roundCap": "圆形端点",
+  "pdf.dropdown.flatCap": "平直端点",
+  "pdf.dropdown.lineStyle": "线型",
+  "pdf.dropdown.dashed": "虚线",
+  "pdf.dropdown.solid": "实线"
 }

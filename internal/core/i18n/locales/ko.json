@@ -2654,5 +2654,14 @@
   "pdf.dropdown.redactProperties": "문서 속성 가리기",
   "pdf.dropdown.receiptAssistant": "전표 도우미",
   "pdf.dropdown.receiptPrint": "일괄 인쇄",
-  "pdf.dropdown.useAnnotationTool": "이 주석 도구 사용"
+  "pdf.dropdown.useAnnotationTool": "이 주석 도구 사용",
+  "pdf.dropdown.path": "경로",
+  "pdf.dropdown.roundRect": "둥근 사각형",
+  "pdf.dropdown.lineCorrection": "선으로 수정",
+  "pdf.dropdown.rectCorrection": "사각형으로 수정",
+  "pdf.dropdown.roundCap": "둥근 끝",
+  "pdf.dropdown.flatCap": "평평한 끝",
+  "pdf.dropdown.lineStyle": "선 스타일",
+  "pdf.dropdown.dashed": "파선",
+  "pdf.dropdown.solid": "실선"
 }

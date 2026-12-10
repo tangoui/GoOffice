@@ -201,6 +201,8 @@ type pdfDocument struct {
 	colorSample              func(color.NRGBA)
 	colorDialog              pdfColorDialog
 	annotationColors         map[string]color.NRGBA
+	graphic                  engine.Graphic
+	correctionInk            color.NRGBA
 	panX, panY               float32
 	panOrigin                geom.Point
 	panning                  bool

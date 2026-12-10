@@ -162,7 +162,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
-	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) || s.finishPDFOCRSelection(v, g) {
+	if s.finishPDFGraphic(v, g) || s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) || s.finishPDFOCRSelection(v, g) {
 		return
 	}
 	if g.tool == "crop" {

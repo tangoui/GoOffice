@@ -2654,5 +2654,14 @@
   "pdf.dropdown.redactProperties": "文書プロパティを墨消し",
   "pdf.dropdown.receiptAssistant": "領収書アシスタント",
   "pdf.dropdown.receiptPrint": "一括印刷",
-  "pdf.dropdown.useAnnotationTool": "この注釈ツールを使う"
+  "pdf.dropdown.useAnnotationTool": "この注釈ツールを使う",
+  "pdf.dropdown.path": "パス",
+  "pdf.dropdown.roundRect": "角丸四角形",
+  "pdf.dropdown.lineCorrection": "線で修正",
+  "pdf.dropdown.rectCorrection": "四角形で修正",
+  "pdf.dropdown.roundCap": "丸型の端",
+  "pdf.dropdown.flatCap": "平らな端",
+  "pdf.dropdown.lineStyle": "線種",
+  "pdf.dropdown.dashed": "破線",
+  "pdf.dropdown.solid": "実線"
 }

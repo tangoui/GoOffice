@@ -51,7 +51,15 @@ func (s *Shell) finishPDFPageContent(v *pdfDocument, g *pdfGesture) bool {
 		return true
 	}
 	if g.tool == "correction" {
-		s.insertPDFPageContent(v, g.page, engine.PageContent{Bounds: area, Whiteout: true})
+		if v.correctionInk.A == 0 {
+			s.insertPDFPageContent(v, g.page, engine.PageContent{Bounds: area, Whiteout: true})
+		} else {
+			s.runPDFRewrite(v, "", false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				return engine.AddPDFGraphic(ctx, doc, g.page, engine.Graphic{
+					Shape: "rect", Width: 1, Filled: true, From: area.Min, To: area.Max, Color: v.correctionInk,
+				})
+			})
+		}
 	} else if g.tool == "insertTable" {
 		s.openPDFTableEditor(v, g.page, engine.PDFTable{Bounds: area, Rows: 3, Columns: 3}, 0, 0)
 	} else {
