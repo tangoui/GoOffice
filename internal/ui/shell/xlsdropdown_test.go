@@ -61,6 +61,21 @@ func TestXLSDropdownInventory(t *testing.T) {
 			d.Settle()
 			click(t, d, a11y.RoleTab, i18n.T(tab.Name))
 			resources := s.activeXLS()
+			switch item.Label {
+			case i18n.T("slides.parity.arrangeWindows"):
+				s.xlsArrangeAvailable = func() bool { return true }
+				s.xlsArrangeWindows = func(xlsWindowLayout) {}
+				d.Settle()
+			case i18n.T("sheet.parity.refreshAll"):
+				ws := resources.book.ActiveSheet()
+				if err := resources.mutate(sheet.WriteQuery{Sheet: ws.Name(),
+					Binding: sheet.QueryBinding{ID: "sample"},
+					Rows:    [][]sheet.Cell{{{Value: sheet.Value{Kind: sheet.String, Str: "Sample"}}}},
+				}); err != nil {
+					t.Fatal(err)
+				}
+				d.Settle()
+			}
 			if item.Label == i18n.T("sheet.unhide") {
 				if err := resources.mutate(sheet.AddSheet{Name: "Hidden"}, sheet.SetSheetVisible{Name: "Hidden"}); err != nil {
 					t.Fatal(err)

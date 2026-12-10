@@ -34,7 +34,7 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	case i18n.T("sheet.parity.chineseConversion"):
 		return true, checked, ""
 	case i18n.T("slides.parity.arrangeWindows"):
-		return s.xlsArrangeWindows != nil && len(s.xlsWorkbookWindows()) > 1, checked, ""
+		return s.xlsArrangeAvailable != nil && s.xlsArrangeAvailable(), checked, ""
 	case i18n.T("sheet.unhide"):
 		return len(x.book.Sheets()) > len(x.sheetNames()), checked, ""
 	case i18n.T("sheet.parity.textDirection"), i18n.T("sheet.parity.cells"), i18n.T("sheet.parity.rowsAndColumns"), i18n.T("sheet.parity.worksheet"):

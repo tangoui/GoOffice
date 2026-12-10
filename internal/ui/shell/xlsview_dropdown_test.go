@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/tangoui/tango/sys/screen"
@@ -26,6 +27,17 @@ func TestXLSViewDropdowns(t *testing.T) {
 	node, found := d.A11yFind(a11y.RoleButton, "重排窗口")
 	if !found || !node.States.Has(a11y.Disabled) {
 		t.Fatal("arrange must be disabled with fewer than two workbook windows")
+	}
+	s.xlsArrangeAvailable = func() bool { return true }
+	var modes []xlsWindowLayout
+	s.xlsArrangeWindows = func(mode xlsWindowLayout) { modes = append(modes, mode) }
+	d.Settle()
+	for _, label := range []string{"水平平铺", "垂直平铺", "层叠"} {
+		click(t, d, a11y.RoleButton, "重排窗口")
+		click(t, d, a11y.RoleMenuItem, label)
+	}
+	if !slices.Equal(modes, []xlsWindowLayout{xlsWindowHorizontal, xlsWindowVertical, xlsWindowCascade}) {
+		t.Fatalf("arrange operations = %v", modes)
 	}
 }
 

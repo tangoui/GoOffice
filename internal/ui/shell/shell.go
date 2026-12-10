@@ -86,6 +86,7 @@ type Shell struct {
 	xlsWritePicture     func([]byte) error
 	xlsPickPictures     func(string) ([]string, error)
 	xlsArrangeWindows   func(xlsWindowLayout)
+	xlsArrangeAvailable func() bool
 	xlsOutput           func(string) (string, error)
 	xlsSaveDoc          *xlsDocument
 	xlsExternal         xlsExternalServices

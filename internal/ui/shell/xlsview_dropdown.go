@@ -101,6 +101,7 @@ func (s *Shell) xlsWorkbookWindows() []*tango.Surface {
 }
 
 func (s *Shell) bindXLSArrangeWindows(app *tango.App, surface *tango.Surface) {
+	s.xlsArrangeAvailable = func() bool { return len(s.xlsWorkbookWindows()) > 1 }
 	s.xlsArrangeWindows = func(mode xlsWindowLayout) {
 		app.Post(func() {
 			windows := s.xlsWorkbookWindows()
