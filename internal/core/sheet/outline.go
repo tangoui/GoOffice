@@ -9,6 +9,8 @@ import (
 	"slices"
 	"strconv"
 
+	"github.com/xuri/excelize/v2"
+
 	"onepage-office/internal/core/i18n"
 )
 
@@ -21,6 +23,62 @@ type outlineAxis struct {
 type OutlineGroup struct {
 	First, Last, Level, Summary int
 	Collapsed                   bool
+}
+
+type OutlineSummary struct {
+	Below, Right bool
+}
+
+func (s *Sheet) OutlineSummary() OutlineSummary {
+	return OutlineSummary{Below: !s.rowOutline.before, Right: !s.colOutline.before}
+}
+
+type SetOutlineSummary struct {
+	Sheet   string
+	Summary OutlineSummary
+}
+
+func (op SetOutlineSummary) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	previous := s.OutlineSummary()
+	if previous == op.Summary {
+		return nil, nil
+	}
+	if s.Protected() {
+		return nil, i18n.Error("sheet.m6.protected")
+	}
+	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
+		if err := w.file.SetSheetProps(s.name, &excelize.SheetPropsOptions{
+			OutlineSummaryBelow: &op.Summary.Below, OutlineSummaryRight: &op.Summary.Right,
+		}); err != nil {
+			return err
+		}
+		for _, setting := range []struct {
+			rows, before bool
+			limit        int
+		}{{true, !op.Summary.Below, MaxRows}, {false, !op.Summary.Right, MaxCols}} {
+			source := s.outline(setting.rows)
+			if source.before == setting.before {
+				continue
+			}
+			dest := outlineAxis{level: source.level, before: setting.before, collapsed: make(map[int]bool)}
+			groups := source.groups()
+			updated := dest.groups()
+			for index, group := range groups {
+				marker := updated[index].Summary
+				if group.Collapsed && marker >= 0 && marker < setting.limit && int(dest.level[marker]) == group.Level-1 {
+					dest.collapsed[marker] = true
+				}
+			}
+			if err := w.syncOutline(s, setting.rows, *source, dest); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }
 
 func (s *Sheet) OutlineGroups(rows bool) []OutlineGroup {
@@ -161,56 +219,61 @@ func (op ModifyOutline) Apply(w *Workbook) (Op, error) {
 	if maps.Equal(before.level, after.level) && maps.Equal(before.collapsed, after.collapsed) {
 		return nil, nil
 	}
-	oldHidden, newHidden := collapsedOutlineTracks(oldGroups), collapsedOutlineTracks(after.groups())
 	return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
-		changes := make(map[int]outlineTrack)
-		for index, level := range before.level {
-			if level != after.level[index] {
-				changes[index] = after.track(index)
-			}
+		return w.syncOutline(s, op.Rows, *before, after)
+	})
+}
+
+func (w *Workbook) syncOutline(s *Sheet, rows bool, before, after outlineAxis) error {
+	oldHidden, newHidden := collapsedOutlineTracks(before.groups()), collapsedOutlineTracks(after.groups())
+	changes := make(map[int]outlineTrack)
+	for index, level := range before.level {
+		if level != after.level[index] {
+			changes[index] = after.track(index)
 		}
-		for index := range after.level {
-			if before.level[index] != after.level[index] {
-				changes[index] = after.track(index)
-			}
+	}
+	for index := range after.level {
+		if before.level[index] != after.level[index] {
+			changes[index] = after.track(index)
 		}
-		for index := range before.collapsed {
-			if !after.collapsed[index] {
-				changes[index] = after.track(index)
-			}
+	}
+	for index := range before.collapsed {
+		if !after.collapsed[index] {
+			changes[index] = after.track(index)
 		}
-		for index := range after.collapsed {
-			if !before.collapsed[index] {
-				changes[index] = after.track(index)
-			}
+	}
+	for index := range after.collapsed {
+		if !before.collapsed[index] {
+			changes[index] = after.track(index)
 		}
-		for _, index := range slices.Sorted(maps.Keys(changes)) {
-			// Ensure a row/column record exists before writing its outline attributes.
-			if op.Rows {
-				err = w.file.SetRowOutlineLevel(s.name, index+1, 1)
-			} else {
-				err = w.file.SetColOutlineLevel(s.name, columnName(index), 1)
-			}
-			if err != nil {
+	}
+	for _, index := range slices.Sorted(maps.Keys(changes)) {
+		// Ensure a row/column record exists before writing its outline attributes.
+		var err error
+		if rows {
+			err = w.file.SetRowOutlineLevel(s.name, index+1, 1)
+		} else {
+			err = w.file.SetColOutlineLevel(s.name, columnName(index), 1)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	for index := range oldHidden {
+		if !newHidden[index] {
+			if err := w.setOutlineVisibility(s, rows, index, true); err != nil {
 				return err
 			}
 		}
-		for index := range oldHidden {
-			if !newHidden[index] {
-				if err := w.setOutlineVisibility(s, op.Rows, index, true); err != nil {
-					return err
-				}
+	}
+	for index := range newHidden {
+		if !oldHidden[index] {
+			if err := w.setOutlineVisibility(s, rows, index, false); err != nil {
+				return err
 			}
 		}
-		for index := range newHidden {
-			if !oldHidden[index] {
-				if err := w.setOutlineVisibility(s, op.Rows, index, false); err != nil {
-					return err
-				}
-			}
-		}
-		return w.writeOutline(s, op.Rows, changes)
-	})
+	}
+	return w.writeOutline(s, rows, changes)
 }
 
 func (w *Workbook) setOutlineVisibility(s *Sheet, rows bool, index int, visible bool) error {

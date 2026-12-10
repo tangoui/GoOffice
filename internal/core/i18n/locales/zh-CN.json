@@ -2722,5 +2722,7 @@
   "sheet.dropdown.batchName": "合并结果",
   "sheet.dropdown.copyPicture": "复制为图片",
   "sheet.dropdown.pastePicture": "粘贴为图片",
-  "sheet.dropdown.emptyPictureClipboard": "剪贴板没有可粘贴的图片。"
+  "sheet.dropdown.emptyPictureClipboard": "剪贴板没有可粘贴的图片。",
+  "sheet.dropdown.outlineSettings": "分级设置…",
+  "sheet.dropdown.summaryRight": "汇总列在明细右侧"
 }

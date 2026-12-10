@@ -2722,5 +2722,7 @@
   "sheet.dropdown.batchName": "合併結果",
   "sheet.dropdown.copyPicture": "複製為圖片",
   "sheet.dropdown.pastePicture": "貼上為圖片",
-  "sheet.dropdown.emptyPictureClipboard": "剪貼簿沒有可貼上的圖片。"
+  "sheet.dropdown.emptyPictureClipboard": "剪貼簿沒有可貼上的圖片。",
+  "sheet.dropdown.outlineSettings": "分級設定…",
+  "sheet.dropdown.summaryRight": "彙總欄在明細右側"
 }

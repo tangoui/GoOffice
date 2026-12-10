@@ -2723,5 +2723,7 @@
   "sheet.dropdown.batchName": "Merged Data",
   "sheet.dropdown.copyPicture": "Copy as Picture",
   "sheet.dropdown.pastePicture": "Paste as Picture",
-  "sheet.dropdown.emptyPictureClipboard": "The clipboard contains no picture."
+  "sheet.dropdown.emptyPictureClipboard": "The clipboard contains no picture.",
+  "sheet.dropdown.outlineSettings": "Outline Settings…",
+  "sheet.dropdown.summaryRight": "Summary Columns to the Right"
 }

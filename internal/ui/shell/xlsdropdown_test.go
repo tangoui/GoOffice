@@ -389,3 +389,18 @@ func TestXLSPrintScalePresetDropdown(t *testing.T) {
 		t.Fatal("print scale did not survive reopening")
 	}
 }
+
+func TestXLSOutlineSettingsDropdown(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "设置")
+	click(t, d, a11y.RoleMenuItem, "分级设置…")
+	click(t, d, a11y.RoleCheckbox, "汇总列在明细右侧")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if x.book.ActiveSheet().OutlineSummary().Right {
+		t.Fatal("summary column did not move to the left")
+	}
+}

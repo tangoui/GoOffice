@@ -23,7 +23,7 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
-	case i18n.T("sheet.dropdown.splitTables"), i18n.T("sheet.dropdown.mergeTables"):
+	case i18n.T("sheet.dropdown.splitTables"), i18n.T("sheet.dropdown.mergeTables"), i18n.T("sheet.dropdown.formatSettings"):
 		return !x.calculating, checked, ""
 	case i18n.T("sheet.parity.macroSecurity"), i18n.T("sheet.parity.addIns"):
 		return true, checked, ""

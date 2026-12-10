@@ -206,6 +206,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("sheet.parity.expand"), "xls-outline-expand", ""),
 				I(i18n.T("sheet.parity.collapse"), "xls-outline-collapse", ""),
+				I(i18n.T("sheet.dropdown.formatSettings"), "gear", "", Item{Dropdown: true}),
 			),
 			Sep(),
 			B(i18n.T("sheet.parity.getData"), "open", "x:text-import", Item{Dropdown: true}),

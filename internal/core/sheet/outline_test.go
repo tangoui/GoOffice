@@ -43,3 +43,25 @@ func TestOutlineCollapseRoundTripAndUndo(t *testing.T) {
 		}
 	}
 }
+
+func TestOutlineSummaryMovesCollapsedMarkersAndRoundTrips(t *testing.T) {
+	w := NewWorkbook()
+	defer w.Close()
+	name := w.ActiveSheet().Name()
+	mustDo(t, w, ModifyOutline{Sheet: name, Rows: true, First: 2, Last: 4, Mode: "group"},
+		ModifyOutline{Sheet: name, Rows: true, First: 2, Last: 4, Mode: "collapse"},
+		ModifyOutline{Sheet: name, First: 2, Last: 4, Mode: "group"},
+		ModifyOutline{Sheet: name, First: 2, Last: 4, Mode: "collapse"})
+	mustDo(t, w, SetOutlineSummary{Sheet: name, Summary: OutlineSummary{}})
+	reopened := reopenAdvancedWorkbook(t, w)
+	ws := reopened.ActiveSheet()
+	if summary := ws.OutlineSummary(); summary.Below || summary.Right {
+		t.Fatalf("outline summary did not round trip: %+v", summary)
+	}
+	for _, rows := range []bool{true, false} {
+		groups := ws.OutlineGroups(rows)
+		if len(groups) != 1 || groups[0].Summary != 1 || !groups[0].Collapsed {
+			t.Fatalf("outline %v after reopening: %+v", rows, groups)
+		}
+	}
+}
