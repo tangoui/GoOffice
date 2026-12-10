@@ -199,6 +199,8 @@ type pdfDocument struct {
 	toolInk                  color.NRGBA
 	toolWidth                float64
 	colorSample              func(color.NRGBA)
+	colorDialog              pdfColorDialog
+	annotationColors         map[string]color.NRGBA
 	panX, panY               float32
 	panOrigin                geom.Point
 	panning                  bool
@@ -463,6 +465,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPDFAnnotDialog(c, view)
 	s.drawPDFDeleteLinks(c, view)
+	s.drawPDFColorDialog(c, view)
 	s.drawPDFExport(c, view)
 	s.drawPDFSignature(c, view)
 	s.drawPDFStamp(c, view)
@@ -481,7 +484,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 }
 
 func (v *pdfDocument) pdfParityDialogOpen() bool {
-	return v.deleteLinksOpen || v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
+	return v.colorDialog.open || v.deleteLinksOpen || v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
 		v.ribbonBatch.open || v.formView.open || v.formEditor.open
 }
 

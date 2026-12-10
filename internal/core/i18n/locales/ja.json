@@ -2653,5 +2653,6 @@
   "pdf.dropdown.redactPage": "ページを墨消し",
   "pdf.dropdown.redactProperties": "文書プロパティを墨消し",
   "pdf.dropdown.receiptAssistant": "領収書アシスタント",
-  "pdf.dropdown.receiptPrint": "一括印刷"
+  "pdf.dropdown.receiptPrint": "一括印刷",
+  "pdf.dropdown.useAnnotationTool": "この注釈ツールを使う"
 }

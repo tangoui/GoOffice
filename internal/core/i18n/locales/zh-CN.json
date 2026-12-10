@@ -2653,5 +2653,6 @@
   "pdf.dropdown.redactPage": "页面密文",
   "pdf.dropdown.redactProperties": "文档属性密文",
   "pdf.dropdown.receiptAssistant": "票据助手",
-  "pdf.dropdown.receiptPrint": "批量打印"
+  "pdf.dropdown.receiptPrint": "批量打印",
+  "pdf.dropdown.useAnnotationTool": "使用此批注工具"
 }

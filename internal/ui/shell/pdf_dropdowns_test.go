@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -75,6 +76,18 @@ func pdfDropdownButtons(items []ribbon.Item) []ribbon.Item {
 		out = append(out, pdfDropdownButtons(item.Children)...)
 	}
 	return out
+}
+
+func openPDFSubmenu(t *testing.T, d *ui.Driver, label string) {
+	t.Helper()
+	row, ok := d.A11yFind(a11y.RoleMenuItem, label)
+	if !ok {
+		t.Fatalf("submenu trigger %q missing", label)
+	}
+	if err := d.PerformAction(row.ID, a11y.Expand, ""); err != nil {
+		t.Fatal(err)
+	}
+	d.Settle()
 }
 
 func capturePDFMenu(t *testing.T, d *ui.Driver, panel a11y.NodeID, indent, path string, dump *strings.Builder) {
@@ -169,7 +182,21 @@ func TestPDFCommentsDropdowns(t *testing.T) {
 	click(t, d, a11y.RoleTab, "批注")
 	click(t, d, a11y.RoleButton, "添加批注")
 	assertPDFMenuOrder(t, d, "高亮", "区域高亮", "画笔", "打字机", "文本框", "形状", "便签", "下划线", "删除线")
-	click(t, d, a11y.RoleMenuItem, "区域高亮")
+	openPDFSubmenu(t, d, "区域高亮")
+	submenu, _ := d.A11yFind(a11y.RoleMenu, "区域高亮")
+	if submenu == nil {
+		t.Fatal("area highlight color menu did not open")
+	}
+	var labels []string
+	for _, row := range pdfMenuRows(d.AccessibilityTree(), submenu.ID) {
+		labels = append(labels, row.Name)
+	}
+	for _, name := range []string{"其他颜色", "吸管"} {
+		if !slices.Contains(labels, name) {
+			t.Errorf("area highlight submenu lacks %q", name)
+		}
+	}
+	click(t, d, a11y.RoleMenuItem, "使用此批注工具")
 	if pdfTool(s.activePDF()) != "areaHighlight" {
 		t.Fatal("area highlight tool did not activate")
 	}

@@ -2654,5 +2654,6 @@
   "pdf.dropdown.redactPage": "Redact Page",
   "pdf.dropdown.redactProperties": "Redact Document Properties",
   "pdf.dropdown.receiptAssistant": "Receipt Assistant",
-  "pdf.dropdown.receiptPrint": "Batch Print"
+  "pdf.dropdown.receiptPrint": "Batch Print",
+  "pdf.dropdown.useAnnotationTool": "Use This Comment Tool"
 }

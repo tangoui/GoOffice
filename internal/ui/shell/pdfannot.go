@@ -179,6 +179,9 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 	if !ok {
 		return
 	}
+	if ink := v.annotationColors[g.tool]; ink.A != 0 {
+		a.Color = ink
+	}
 	item := pdfAnnotation{g.page, a}
 	switch g.tool {
 	case "text", "typewriter", "link":

@@ -2653,5 +2653,6 @@
   "pdf.dropdown.redactPage": "페이지 가리기",
   "pdf.dropdown.redactProperties": "문서 속성 가리기",
   "pdf.dropdown.receiptAssistant": "전표 도우미",
-  "pdf.dropdown.receiptPrint": "일괄 인쇄"
+  "pdf.dropdown.receiptPrint": "일괄 인쇄",
+  "pdf.dropdown.useAnnotationTool": "이 주석 도구 사용"
 }

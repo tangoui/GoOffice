@@ -2653,5 +2653,6 @@
   "pdf.dropdown.redactPage": "頁面密文",
   "pdf.dropdown.redactProperties": "文件屬性密文",
   "pdf.dropdown.receiptAssistant": "票據助手",
-  "pdf.dropdown.receiptPrint": "批次列印"
+  "pdf.dropdown.receiptPrint": "批次列印",
+  "pdf.dropdown.useAnnotationTool": "使用此註解工具"
 }

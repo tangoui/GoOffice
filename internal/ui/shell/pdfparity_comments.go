@@ -2,6 +2,8 @@ package shell
 
 import (
 	"context"
+	"fmt"
+	"image/color"
 	"io"
 	"os"
 	"path/filepath"
@@ -11,6 +13,7 @@ import (
 	"github.com/tangoui/tango/sys/dialog"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
+	"github.com/tangoui/tango/ui/layout"
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/pdf/atomicfile"
@@ -46,15 +49,22 @@ func (s *Shell) openPDFAnnotationManagement(c *ui.Context, r geom.Rect, title st
 	switch title {
 	case i18n.T("pdf.dropdown.annotates"):
 		items = []widget.MenuItem{
-			s.pdfRibbonMenuAction(c, "ribbon.toolbar.highlight2", "hl", "tool:hl"),
-			{Label: i18n.T("pdf.dropdown.areaHighlight"), Icon: "hl", Run: func() { s.setPDFTool(v, "areaHighlight") }},
+			s.pdfAnnotationColorMenu(v, "ribbon.toolbar.highlight2", "hl", "hl"),
+			s.pdfAnnotationColorMenu(v, "pdf.dropdown.areaHighlight", "hl", "areaHighlight"),
 			s.pdfRibbonMenuAction(c, "ribbon.toolbar.pen", "pen", "tool:pen"),
 			s.pdfRibbonMenuAction(c, "pdf.parity.typewriter", "text", "pd:typewriter"),
 			s.pdfRibbonMenuAction(c, "ribbon.toolbar.textBox", "textbox", "tool:text"),
-			{Label: i18n.T("ribbon.toolbar.shapes"), Icon: "shape", Sub: s.pdfShapeMenu},
-			s.pdfRibbonMenuAction(c, "ribbon.toolbar.stickyNote", "note", "tool:note"),
-			s.pdfRibbonMenuAction(c, "ribbon.toolbar.underline", "ul", "tool:ul"),
-			s.pdfRibbonMenuAction(c, "ribbon.toolbar.strikethrough", "strike", "tool:st"),
+			{Label: i18n.T("ribbon.toolbar.shapes"), Icon: "shape", Sub: func() []widget.MenuItem {
+				return []widget.MenuItem{
+					s.pdfRibbonMenuAction(c, "pdf.side.line", "line", "tool:line"),
+					s.pdfRibbonMenuAction(c, "ribbon.toolbar.arrow", "next", "tool:arrow"),
+					s.pdfRibbonMenuAction(c, "ribbon.toolbar.rectangle", "shape", "tool:rect"),
+					s.pdfRibbonMenuAction(c, "ribbon.toolbar.oval", "shape", "tool:ellipse"),
+				}
+			}},
+			s.pdfAnnotationColorMenu(v, "ribbon.toolbar.stickyNote", "note", "note"),
+			s.pdfAnnotationColorMenu(v, "ribbon.toolbar.underline", "ul", "ul"),
+			s.pdfAnnotationColorMenu(v, "ribbon.toolbar.strikethrough", "strike", "st"),
 		}
 	case i18n.T("pdf.parity.annotations"):
 		items = []widget.MenuItem{
@@ -73,6 +83,75 @@ func (s *Shell) openPDFAnnotationManagement(c *ui.Context, r geom.Rect, title st
 	}
 	widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 	return true
+}
+
+type pdfColorDialog struct {
+	open  bool
+	value string
+	apply func(color.NRGBA)
+}
+
+func openPDFColorDialog(v *pdfDocument, col color.NRGBA, apply func(color.NRGBA)) {
+	v.colorDialog = pdfColorDialog{open: true, value: fmt.Sprintf("#%02X%02X%02X", col.R, col.G, col.B), apply: apply}
+}
+
+func (s *Shell) drawPDFColorDialog(c *ui.Context, v *pdfDocument) {
+	d := &v.colorDialog
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: i18n.T("pdf.dropdown.moreColors"), Width: 390, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() { s.drawPDFFieldColor(c, i18n.T("word.appearance.color"), &d.value) }, layout.Pad(16))
+		},
+		OnOK: func() bool {
+			col, valid := pdfHexColor(d.value)
+			if valid {
+				d.apply(col)
+			}
+			return valid
+		},
+	}, &d.open)
+	if !d.open {
+		d.apply = nil
+	}
+}
+
+func (s *Shell) pdfAnnotationColorMenu(v *pdfDocument, key, icon, tool string) widget.MenuItem {
+	return widget.MenuItem{
+		Label: i18n.T(key), Icon: icon,
+		Sub: func() []widget.MenuItem {
+			activate := func() {
+				v.advanced.editing = false
+				s.setPDFTool(v, tool)
+			}
+			apply := func(col color.NRGBA) {
+				if tool == "hl" || tool == "areaHighlight" {
+					col.A = 107
+				}
+				if v.annotationColors == nil {
+					v.annotationColors = make(map[string]color.NRGBA)
+				}
+				v.annotationColors[tool] = col
+				activate()
+			}
+			value := v.annotationColors[tool]
+			if value.A == 0 {
+				value = defaultPDFInk
+				if tool == "hl" || tool == "areaHighlight" {
+					value = pdfHighlightColors[0]
+				}
+			}
+			items := []widget.MenuItem{{Label: i18n.T("pdf.dropdown.useAnnotationTool"), Icon: icon, Run: activate}, {Separator: true}}
+			for i, col := range pdfInkColors {
+				items = append(items, widget.MenuItem{
+					Label: pdfInkNames()[i], Swatch: &col, Run: func() { apply(col) },
+				})
+			}
+			return append(items, widget.MenuItem{Separator: true},
+				widget.MenuItem{Label: i18n.T("pdf.dropdown.moreColors"), Run: func() { openPDFColorDialog(v, value, apply) }},
+				widget.MenuItem{Label: i18n.T("pdf.dropdown.eyedropper"), Run: func() { s.armPDFColorSample(v, apply) }},
+			)
+		},
+	}
 }
 
 func (s *Shell) importPDFAnnotationTransfer(v *pdfDocument) {
