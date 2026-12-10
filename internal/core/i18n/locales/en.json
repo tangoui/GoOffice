@@ -2606,5 +2606,9 @@
   "pdf.parity.sealUnverified": "Seal signature needs verification",
   "pdf.parity.ocrSelectRegion": "Select an area on the page",
   "pdf.parity.ocrDocumentChanged": "The PDF changed. Start recognition again.",
-  "pdf.parity.newSignature": "New signature"
+  "pdf.parity.newSignature": "New signature",
+  "pdf.dropdown.readerDefault": "Default",
+  "pdf.dropdown.readerDay": "Day mode",
+  "pdf.dropdown.readerNight": "Night mode",
+  "pdf.dropdown.readerParchment": "Parchment"
 }

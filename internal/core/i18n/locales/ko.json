@@ -2605,5 +2605,9 @@
   "pdf.parity.sealUnverified": "인장 서명 확인 필요",
   "pdf.parity.ocrSelectRegion": "페이지 영역 선택",
   "pdf.parity.ocrDocumentChanged": "PDF가 변경되었습니다. 인식을 다시 시작하세요",
-  "pdf.parity.newSignature": "새 서명"
+  "pdf.parity.newSignature": "새 서명",
+  "pdf.dropdown.readerDefault": "기본값",
+  "pdf.dropdown.readerDay": "주간 모드",
+  "pdf.dropdown.readerNight": "야간 모드",
+  "pdf.dropdown.readerParchment": "양피지"
 }

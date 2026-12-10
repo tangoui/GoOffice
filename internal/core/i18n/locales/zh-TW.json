@@ -2605,5 +2605,9 @@
   "pdf.parity.sealUnverified": "印章簽名待驗證",
   "pdf.parity.ocrSelectRegion": "框選頁面區域",
   "pdf.parity.ocrDocumentChanged": "PDF 已變更，請重新開始辨識",
-  "pdf.parity.newSignature": "新增簽名"
+  "pdf.parity.newSignature": "新增簽名",
+  "pdf.dropdown.readerDefault": "預設",
+  "pdf.dropdown.readerDay": "日間模式",
+  "pdf.dropdown.readerNight": "夜間模式",
+  "pdf.dropdown.readerParchment": "羊皮紙"
 }

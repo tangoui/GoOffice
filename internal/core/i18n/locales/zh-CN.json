@@ -2605,5 +2605,9 @@
   "pdf.parity.sealUnverified": "印章签名待核验",
   "pdf.parity.ocrSelectRegion": "框选页面区域",
   "pdf.parity.ocrDocumentChanged": "PDF 已更改，请重新开始识别",
-  "pdf.parity.newSignature": "新建签名"
+  "pdf.parity.newSignature": "新建签名",
+  "pdf.dropdown.readerDefault": "默认",
+  "pdf.dropdown.readerDay": "日间模式",
+  "pdf.dropdown.readerNight": "夜间模式",
+  "pdf.dropdown.readerParchment": "羊皮纸"
 }

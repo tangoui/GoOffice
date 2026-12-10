@@ -2605,5 +2605,9 @@
   "pdf.parity.sealUnverified": "印影付き署名の確認が必要",
   "pdf.parity.ocrSelectRegion": "ページの範囲を選択",
   "pdf.parity.ocrDocumentChanged": "PDF が変更されました。認識をやり直してください",
-  "pdf.parity.newSignature": "新しい署名"
+  "pdf.parity.newSignature": "新しい署名",
+  "pdf.dropdown.readerDefault": "既定",
+  "pdf.dropdown.readerDay": "昼間モード",
+  "pdf.dropdown.readerNight": "夜間モード",
+  "pdf.dropdown.readerParchment": "羊皮紙"
 }

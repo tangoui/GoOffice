@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"image"
 	"image/color"
 	"math"
 	"time"
@@ -22,6 +23,8 @@ type pdfReader struct {
 	speed      float64
 	scrollTime time.Time
 	tint       color.NRGBA
+	night      bool
+	inverted   map[*image.RGBA]*image.RGBA
 }
 
 func (s *Shell) registerPDFParityReading(add func(command.Command)) {
@@ -40,10 +43,11 @@ func (s *Shell) registerPDFParityReading(add func(command.Command)) {
 	}, Checked: func() bool { return active() && s.activePDF().reader.speed != 0 }})
 	add(command.Command{ID: "pd:tint", Label: i18n.T("pdf.parity.readerColor"), Enabled: active, Run: func(string) {
 		r := &s.activePDF().reader
-		if r.tint.A == 0 {
+		if r.tint.A == 0 && !r.night {
 			r.tint = pdfReaderGreen
 		} else {
 			r.tint = color.NRGBA{}
+			r.night, r.inverted = false, nil
 		}
 	}})
 	add(command.Command{ID: "pd:typewriter", Label: i18n.T("pdf.parity.typewriter"), Enabled: s.pdfEditable, Run: func(string) {
@@ -61,27 +65,41 @@ func (s *Shell) openPDFParityReadingMenu(c *ui.Context, r geom.Rect, title strin
 	var items []widget.MenuItem
 	switch title {
 	case i18n.T("pdf.parity.scroll"):
-		items = append(items, widget.MenuItem{Label: i18n.T("pdf.parity.stopScroll"), Checked: v.reader.speed == 0, Run: func() { v.reader.setSpeed(0) }})
 		for _, speed := range []float64{-130, -65, 65, 130} {
 			multiple := fmt.Sprintf("%+.0f×", speed/65)
 			items = append(items, widget.MenuItem{Label: multiple, Checked: v.reader.speed == speed, Run: func() { v.reader.setSpeed(speed) }})
 		}
+		items = append(items, widget.MenuItem{Separator: true}, widget.MenuItem{
+			Label: i18n.T("pdf.parity.stopScroll"), Checked: v.reader.speed == 0, Run: func() { v.reader.setSpeed(0) },
+		})
 	case i18n.T("pdf.parity.readerColor"):
 		for _, option := range []struct {
-			key  string
-			tint color.NRGBA
+			key    string
+			tint   color.NRGBA
+			swatch color.NRGBA
+			night  bool
 		}{
-			{"pdf.appearance.noBackground", color.NRGBA{}},
-			{"pdf.parity.readerGreen", pdfReaderGreen},
-			{"word.appearance.lightYellow", color.NRGBA{R: 234, G: 201, B: 125, A: 78}},
-			{"word.appearance.lightBlue", color.NRGBA{R: 173, G: 210, B: 240, A: 82}},
+			{"pdf.dropdown.readerDefault", color.NRGBA{}, color.NRGBA{255, 255, 255, 255}, false},
+			{"pdf.dropdown.readerDay", color.NRGBA{255, 230, 177, 64}, color.NRGBA{255, 249, 235, 255}, false},
+			{"pdf.dropdown.readerNight", color.NRGBA{}, color.NRGBA{31, 33, 37, 255}, true},
+			{"pdf.parity.readerGreen", pdfReaderGreen, color.NRGBA{172, 218, 156, 255}, false},
+			{"pdf.dropdown.readerParchment", color.NRGBA{205, 158, 93, 84}, color.NRGBA{238, 223, 202, 255}, false},
+			{"word.appearance.lightYellow", color.NRGBA{234, 201, 125, 78}, color.NRGBA{234, 201, 125, 255}, false},
+			{"word.appearance.lightBlue", color.NRGBA{173, 210, 240, 82}, color.NRGBA{173, 210, 240, 255}, false},
 		} {
-			swatch := option.tint
-			swatch.A = 255
-			if option.tint.A == 0 {
-				swatch = color.NRGBA{R: 255, G: 255, B: 255, A: 255}
+			if option.key == "word.appearance.lightYellow" {
+				items = append(items, widget.MenuItem{Separator: true})
 			}
-			items = append(items, widget.MenuItem{Label: i18n.T(option.key), Swatch: &swatch, Checked: v.reader.tint == option.tint, Run: func() { v.reader.tint = option.tint }})
+			items = append(items, widget.MenuItem{
+				Label: i18n.T(option.key), Swatch: &option.swatch,
+				Checked: v.reader.tint == option.tint && v.reader.night == option.night,
+				Run: func() {
+					v.reader.tint, v.reader.night = option.tint, option.night
+					if !option.night {
+						v.reader.inverted = nil
+					}
+				},
+			})
 		}
 	default:
 		return false
@@ -115,6 +133,37 @@ func (r *pdfReader) autoScroll(c *ui.Context, v *pdfDocument, scroll *ui.ScrollB
 	c.WakeAt(now.Add(time.Second / 30))
 }
 
+// viewBitmap keeps night mode separate from the document and the shared render cache.
+func (r *pdfReader) viewBitmap(src *image.RGBA) *image.RGBA {
+	if !r.night {
+		return src
+	}
+	if img := r.inverted[src]; img != nil {
+		return img
+	}
+	if len(r.inverted) >= 4 {
+		clear(r.inverted)
+	}
+	if r.inverted == nil {
+		r.inverted = make(map[*image.RGBA]*image.RGBA)
+	}
+	dst := image.NewRGBA(src.Bounds())
+	for y := src.Rect.Min.Y; y < src.Rect.Max.Y; y++ {
+		row := src.PixOffset(src.Rect.Min.X, y)
+		for x := range src.Rect.Dx() {
+			i := row + 4*x
+			j := dst.PixOffset(src.Rect.Min.X+x, y)
+			alpha := src.Pix[i+3]
+			dst.Pix[j+0] = alpha - src.Pix[i+0]
+			dst.Pix[j+1] = alpha - src.Pix[i+1]
+			dst.Pix[j+2] = alpha - src.Pix[i+2]
+			dst.Pix[j+3] = alpha
+		}
+	}
+	r.inverted[src] = dst
+	return dst
+}
+
 func (r pdfReader) paintTint(l *paint.List, bounds geom.Rect) {
 	if r.tint.A != 0 {
 		l.Fill(bounds, geom.Rad(0), r.tint)
@@ -139,7 +188,7 @@ func (s *Shell) drawPDFPlayback(c *ui.Context, v *pdfDocument) {
 		ui.Div(c, layout.Abs((width-w)/2, (height-56-h)/2, layout.Unset, layout.Unset), layout.Size(w, h)).
 			Bg(p.Paper).Paint(func(l *paint.List, bounds geom.Rect) {
 			if img := s.pdfImage(v, page); img != nil {
-				drawPDFBitmap(l, img, bounds, pixelScale)
+				drawPDFBitmap(l, v.reader.viewBitmap(img), bounds, pixelScale)
 			}
 			v.reader.paintTint(l, bounds)
 		})
