@@ -1232,7 +1232,7 @@
             {
               "k": "i",
               "l": "单元格",
-              "i": "grid",
+              "i": "xls-cell",
               "dd": 1
             },
             {
@@ -1393,14 +1393,14 @@
         {
           "k": "b",
           "l": "更多图表",
-          "i": "chart",
+          "i": "xls-chart-gallery",
           "a": "x:chart:more",
           "dd": 1
         },
         {
           "k": "b",
           "l": "迷你图",
-          "i": "chart",
+          "i": "xls-sparkline",
           "a": "x:sparkline"
         },
         {
@@ -1515,7 +1515,7 @@
         {
           "k": "b",
           "l": "插入分页符",
-          "i": "pagebreak",
+          "i": "xls-insert-page-break",
           "a": "x:insert-page-break"
         },
         {
@@ -1564,7 +1564,7 @@
         {
           "k": "b",
           "l": "常用函数",
-          "i": "fx",
+          "i": "star",
           "dd": 1
         },
         {
@@ -1588,7 +1588,7 @@
         {
           "k": "b",
           "l": "日期时间",
-          "i": "clock",
+          "i": "calendar",
           "dd": 1
         },
         {
@@ -1603,7 +1603,7 @@
             {
               "k": "i",
               "l": "数学",
-              "i": "sum",
+              "i": "eq",
               "dd": 1
             },
             {
@@ -1615,7 +1615,7 @@
             {
               "k": "i",
               "l": "其他函数",
-              "i": "fx",
+              "i": "box",
               "dd": 1
             }
           ]
@@ -1635,13 +1635,13 @@
             {
               "k": "i",
               "l": "定义名称",
-              "i": "toc",
+              "i": "xls-define-name",
               "a": "x:define-name"
             },
             {
               "k": "i",
               "l": "根据所选内容创建",
-              "i": "toc",
+              "i": "xls-create-names",
               "a": "x:create-names"
             }
           ]
@@ -1687,20 +1687,20 @@
             {
               "k": "i",
               "l": "显示公式",
-              "i": "fx",
+              "i": "grid",
               "a": "x:showf",
               "p": "flag:xshowf"
             },
             {
               "k": "i",
               "l": "公式求值",
-              "i": "fx",
+              "i": "xls-formula-evaluate",
               "a": "x:evaluate-formula"
             },
             {
               "k": "i",
               "l": "错误检查",
-              "i": "check",
+              "i": "xls-error-check",
               "a": "x:formula-errors"
             }
           ]
@@ -1711,7 +1711,7 @@
             {
               "k": "i",
               "l": "计算选项",
-              "i": "rotate",
+              "i": "gear",
               "dd": 1
             },
             {
@@ -1758,7 +1758,7 @@
             {
               "k": "i",
               "l": "重新应用",
-              "i": "rotate",
+              "i": "xls-filter-reapply",
               "a": "x:reapply-filter"
             }
           ]
@@ -1796,7 +1796,7 @@
         {
           "k": "b",
           "l": "有效性",
-          "i": "valid",
+          "i": "xls-data-validity",
           "a": "x:validation",
           "dd": 1
         },
@@ -1806,7 +1806,7 @@
             {
               "k": "i",
               "l": "查找录入",
-              "i": "find",
+              "i": "xls-record-form",
               "a": "x:data-record"
             },
             {
@@ -1820,13 +1820,13 @@
         {
           "k": "b",
           "l": "合并计算",
-          "i": "sum",
+          "i": "xls-consolidate",
           "a": "x:consolidate"
         },
         {
           "k": "b",
           "l": "下拉列表",
-          "i": "valid",
+          "i": "xls-dropdown-list",
           "a": "x:dropdown-list"
         },
         {
@@ -1835,7 +1835,7 @@
         {
           "k": "b",
           "l": "分类汇总",
-          "i": "sum",
+          "i": "xls-subtotal",
           "a": "x:subtotal"
         },
         {
@@ -1847,7 +1847,7 @@
         {
           "k": "b",
           "l": "取消组合",
-          "i": "group",
+          "i": "xls-ungroup",
           "dd": 1
         },
         {
@@ -1856,12 +1856,12 @@
             {
               "k": "i",
               "l": "展开",
-              "i": "plus"
+              "i": "xls-outline-expand"
             },
             {
               "k": "i",
               "l": "折叠",
-              "i": "minus"
+              "i": "xls-outline-collapse"
             }
           ]
         },
@@ -1897,14 +1897,14 @@
         {
           "k": "b",
           "l": "模拟分析",
-          "i": "fx",
+          "i": "xls-what-if",
           "a": "x:goal-seek",
           "dd": 1
         },
         {
           "k": "b",
           "l": "AI 数据分析",
-          "i": "fx"
+          "i": "xls-ai-analysis"
         },
         {
           "k": "sep"
@@ -1956,7 +1956,7 @@
         {
           "k": "b",
           "l": "显示所有批注",
-          "i": "comment",
+          "i": "xls-show-comments",
           "a": "x:show-all-notes",
           "p": "x:show-all-notes"
         },
@@ -1972,12 +1972,12 @@
         {
           "k": "b",
           "l": "保护工作表",
-          "i": "lock"
+          "i": "xls-protect-sheet"
         },
         {
           "k": "b",
           "l": "保护工作簿",
-          "i": "lock"
+          "i": "xls-protect-workbook"
         },
         {
           "k": "sep"
@@ -2034,7 +2034,7 @@
             {
               "k": "i",
               "l": "网格线",
-              "i": "grid",
+              "i": "xls-gridlines",
               "a": "flag:xgrid",
               "p": "flag:xgrid"
             },
@@ -2081,7 +2081,7 @@
         {
           "k": "b",
           "l": "取消隐藏…",
-          "i": "eye",
+          "i": "xls-unhide-sheet",
           "dd": 1
         },
         {
@@ -2131,7 +2131,7 @@
         {
           "k": "b",
           "l": "模拟分析",
-          "i": "fx",
+          "i": "xls-what-if",
           "a": "x:goal-seek",
           "dd": 1
         }
