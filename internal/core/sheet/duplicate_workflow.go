@@ -1,7 +1,6 @@
 package sheet
 
 import (
-	"bytes"
 	"fmt"
 	"slices"
 	"strconv"
@@ -52,7 +51,7 @@ func (op ClearDuplicateHighlights) Apply(w *Workbook) (Op, error) {
 	if ws.Protected() {
 		return nil, i18n.Error("sheet.m6.protected")
 	}
-	return w.editDuplicateRules(ws, region, func(root *xmlx.Node) error {
+	return w.editWorksheetXML(ws, region, func(root *xmlx.Node) error {
 		ns := root.Namespace()
 		var additions []xmlx.Node
 		for _, group := range root.Elements(ns, "conditionalFormatting") {
@@ -119,7 +118,7 @@ func (op SetDuplicateEntryRule) Apply(w *Workbook) (Op, error) {
 		return nil, i18n.Error("sheet.m6.protected")
 	}
 	if op.Clear {
-		return w.editDuplicateRules(ws, region, func(root *xmlx.Node) error {
+		return w.editWorksheetXML(ws, region, func(root *xmlx.Node) error {
 			ns := root.Namespace()
 			group := root.Child(ns, "dataValidations")
 			if group == nil {
@@ -184,32 +183,6 @@ func containsDuplicateRange(area, target Range) bool {
 	top, left, bottom, right := area.Limits()
 	t, l, b, r := target.Limits()
 	return top <= t && left <= l && bottom >= b && right >= r
-}
-
-func (w *Workbook) editDuplicateRules(ws *Sheet, region Range, edit func(*xmlx.Node) error) (Op, error) {
-	return w.reshape(Change{Sheet: ws.name, Rng: region}, [2]string{}, func() error {
-		if _, err := w.file.WriteToBuffer(); err != nil {
-			return err
-		}
-		part, found := w.file.Pkg.Load(ws.part)
-		if !found {
-			return fmt.Errorf("missing worksheet part %q", ws.part)
-		}
-		root, err := xmlx.Parse(part.([]byte))
-		if err != nil {
-			return err
-		}
-		if err := edit(root); err != nil {
-			return err
-		}
-		var data bytes.Buffer
-		if err := root.Encode(&data); err != nil {
-			return err
-		}
-		w.file.Pkg.Store(ws.part, data.Bytes())
-		w.file.Sheet.Delete(ws.part)
-		return nil
-	})
 }
 
 func (w *Workbook) matchesDuplicateEntryRule(ws *Sheet, at Ref, value Value, found validationAt) bool {

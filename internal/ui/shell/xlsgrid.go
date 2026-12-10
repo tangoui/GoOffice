@@ -120,7 +120,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		!x.size.open && !x.structure.open && !x.namesOpen && !x.chartDialog.open &&
 		!x.advanced.pivot.open && !x.advanced.validation.open && !x.advanced.dataTools.open && !x.advanced.record.open &&
 		!x.advanced.subtotal.open && !x.advanced.formulaTools.open &&
-		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.objectDialog.open && !x.shapeInsert.open {
+		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.advanced.customPrint.open && !x.advanced.watermark.open && !x.objectDialog.open && !x.shapeInsert.open {
 		s.xlsGridPointerWithCharts(c, x, r, charts)
 		s.xlsGridKeys(c, x)
 	}
@@ -455,6 +455,7 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 	}
 	list.Clip(bounds, geom.Rad(0))
 	list.Transform(geom.Translate(bounds.X, bounds.Y))
+	paintXLSSheetBackground(list, ws, g.Viewport.W, g.Viewport.H, geom.Pt(g.HeaderWidth, g.HeaderHeight), float32(v.Zoom)/100)
 	if !v.hideGrid {
 		for _, t := range g.Rows() {
 			xlsHLine(list, 0, g.Viewport.W, t.End, grid)

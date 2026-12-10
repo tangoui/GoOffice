@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"image"
 	"slices"
 	"sort"
 	"sync"
@@ -34,6 +35,7 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
+	background                        image.Image
 	print                             PrintSettings
 	filterHidden                      map[int]bool
 	rowOutline, colOutline            outlineAxis

@@ -24,7 +24,7 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	switch it.Label {
 	case i18n.T("sheet.parity.macroSecurity"), i18n.T("sheet.parity.addIns"):
 		return true, checked, ""
-	case i18n.T("sheet.parity.calcOptions"):
+	case i18n.T("sheet.parity.calcOptions"), i18n.T("sheet.dropdown.themes"), i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"):
 		return true, checked, ""
 	case i18n.T("sheet.parity.recentFunctions"), i18n.T("sheet.parity.otherFunctions"), i18n.T("sheet.parity.pasteName"):
 		return true, checked, ""
@@ -43,7 +43,7 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"), i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
 		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
-		i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
+		i18n.T("word.view.pageSetup"), i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
 		i18n.T("sheet.ribbon.printScale"), i18n.T("sheet.ribbon.cellStyles"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"),
 		i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("ribbon.toolbar.nameManager"), i18n.T("ribbon.toolbar.pictures"), i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.link"), i18n.T("ribbon.toolbar.textBox"), i18n.T("ribbon.toolbar.comment"), i18n.T("ribbon.toolbar.normal"), i18n.T("ribbon.toolbar.pageBreakPreview"), i18n.T("ribbon.toolbar.eyeComfortMode"), i18n.T("ribbon.toolbar.protectSheet"):
 		return true, checked, ""
@@ -143,6 +143,10 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
+	case i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"):
+		return s.xlsBackgroundMenu(x, title == i18n.T("ribbon.toolbar.watermark"))
+	case i18n.T("sheet.dropdown.themes"):
+		return x.xlsThemeMenu()
 	case i18n.T("ribbon.toolbar.filter"):
 		return x.xlsFilterMenu(x.doc.RibbonTab == "ribbon.tab.home")
 	case i18n.T("sheet.parity.calcOptions"):

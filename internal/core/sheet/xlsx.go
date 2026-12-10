@@ -341,12 +341,14 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 	var filter *filterXML
 	var conditions [][]string
 	var printXML sheetPrintXML
+	var backgroundID string
 	for {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		token, err := d.Token()
 		if err == io.EOF {
+			s.readSheetBackground(ctx, z, backgroundID)
 			printXML.finish()
 			s.print = printXML.settings
 			if filter != nil {
@@ -401,6 +403,8 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			} else {
 				printXML.settings.ColumnBreaks = breaks.manual()
 			}
+		case "picture":
+			backgroundID = attribute(start.Attr, "id")
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
 		case "outlinePr":

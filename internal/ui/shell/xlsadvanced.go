@@ -13,6 +13,8 @@ import (
 )
 
 type xlsAdvanced struct {
+	watermark       xlsWatermarkDialog
+	customPrint     xlsCustomPrintDialog
 	fillMenu        xlsFillMenuDialog
 	filterTools     xlsAdvancedFilter
 	duplicateCounts xlsDuplicateCounts
@@ -68,6 +70,8 @@ func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSDuplicateCounts(c, x)
 	s.drawXLSAdvancedFilter(c, x)
 	s.drawXLSFillMenuDialog(c, x)
+	s.drawXLSCustomPrint(c, x)
+	s.drawXLSWatermark(c, x)
 }
 
 type xlsPivotDialog struct {

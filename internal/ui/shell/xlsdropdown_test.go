@@ -220,3 +220,58 @@ func TestXLSAdvancedFilterDropdown(t *testing.T) {
 		t.Fatal("show all did not restore the filtered row")
 	}
 }
+
+func TestXLSPageDropdowns(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	ws, v := x.current()
+	click(t, d, a11y.RoleTab, "页面")
+	click(t, d, a11y.RoleButton, "页边距")
+	click(t, d, a11y.RoleMenuItem, "自定义页边距…")
+	setXLSDataText(t, d, i18n.T("word.view.left"), "0.42")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if ws.PrintSettings().Margins.Left != .42 {
+		t.Fatal("custom margins were not applied")
+	}
+	click(t, d, a11y.RoleButton, "打印区域")
+	click(t, d, a11y.RoleMenuItem, "设置打印区域")
+	if err := v.GoTo(ws, "C3:D4"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleButton, "打印区域")
+	click(t, d, a11y.RoleMenuItem, "添加打印区域")
+	click(t, d, a11y.RoleButton, "插入分页符")
+	click(t, d, a11y.RoleButton, "分页")
+	click(t, d, a11y.RoleMenuItem, "重置所有分页符")
+	click(t, d, a11y.RoleButton, "打印缩放")
+	click(t, d, a11y.RoleMenuItem, "自定义缩放…")
+	setXLSDataText(t, d, "缩放比例（%）", "72")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	settings := ws.PrintSettings()
+	if len(settings.Areas) != 2 || len(settings.RowBreaks) != 0 || settings.Scale != 72 {
+		t.Fatalf("print settings = %+v", settings)
+	}
+}
+
+func TestXLSPageWatermarkDropdown(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	click(t, d, a11y.RoleTab, "页面")
+	click(t, d, a11y.RoleButton, "水印")
+	click(t, d, a11y.RoleMenuItem, "插入水印…")
+	setXLSDataText(t, d, i18n.T("ribbon.toolbar.text"), "Draft")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	ws := x.book.ActiveSheet()
+	if ws.Background() == nil {
+		t.Fatal("the watermark image was not inserted")
+	}
+	click(t, d, a11y.RoleButton, "水印")
+	click(t, d, a11y.RoleMenuItem, "删除水印")
+	if ws.Background() != nil {
+		t.Fatal("the watermark image was not removed")
+	}
+}
