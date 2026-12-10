@@ -65,8 +65,12 @@ func TestXLSPageReviewViewParity(t *testing.T) {
 	if !v.pageBreakPreview || len(v.breakPages) < 1 {
 		t.Fatal("page break boundaries not visible")
 	}
+	if err := x.mutate(sheet.SetSheetNote{Sheet: name, At: sheet.Ref{Row: 1, Col: 1}, Text: "Note"}); err != nil {
+		t.Fatal(err)
+	}
 	click(t, d, a11y.RoleTab, "审阅")
-	click(t, d, a11y.RoleButton, "显示所有批注")
+	click(t, d, a11y.RoleButton, "显示批注")
+	click(t, d, a11y.RoleMenuItem, "显示所有批注")
 	if !v.showNotes {
 		t.Fatal("review did not enable notes")
 	}
@@ -80,6 +84,7 @@ func TestXLSPageReviewViewParity(t *testing.T) {
 	}
 	click(t, d, a11y.RoleTab, "视图")
 	click(t, d, a11y.RoleButton, "阅读模式")
+	click(t, d, a11y.RoleMenuItem, "阅读模式")
 	if !v.reading {
 		t.Fatal("reading mode did not activate")
 	}

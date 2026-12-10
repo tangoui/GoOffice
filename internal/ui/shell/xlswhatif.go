@@ -28,8 +28,8 @@ type xlsSolverConstraint struct {
 func whatIfCommands() [][2]string {
 	return [][2]string{
 		{"x:goal-seek", i18n.T("sheet.m6.goalSeek")},
-		{"x:data-table", i18n.T("sheet.m6.dataTable")},
 		{"x:solver", i18n.T("sheet.m6.solver")},
+		{"x:data-table", i18n.T("sheet.m6.dataTable")},
 	}
 }
 

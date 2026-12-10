@@ -383,6 +383,62 @@ func (w *Workbook) merge(name string, rng Range, merge bool) (Op, error) {
 	})
 }
 
+// FillUnmergedCells copies the upper-left content into every cell in the
+// former merge while preserving each destination's formatting.
+type FillUnmergedCells struct {
+	Sheet  string
+	Region Range
+}
+
+func (op FillUnmergedCells) Apply(w *Workbook) (Op, error) {
+	s, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	rng, err := localRange(op.Region, s)
+	if err != nil {
+		return nil, err
+	}
+	top, left, bottom, right := rng.Limits()
+	if bottom-top+1 > maxArrayCells/(right-left+1) {
+		return nil, errors.New("merged region exceeds the fill limit")
+	}
+	source := s.Cell(top, left)
+	if source.Formula == "" && source.Value.Kind == Empty {
+		return nil, nil
+	}
+	edits := cellEdits{sheet: s.name}
+	for row := top; row <= bottom; row++ {
+		for col := left; col <= right; col++ {
+			if row == top && col == left {
+				continue
+			}
+			cell := s.Cell(row, col)
+			cell.Value, cell.Formula = source.Value, source.Formula
+			if source.Formula != "" {
+				cell.Formula = formula.Translate(source.Formula, row-top, col-left)
+				cell.Value = Value{}
+			}
+			edits.edits = append(edits.edits, cellEdit{row, col, cell})
+		}
+	}
+	return edits.Apply(w)
+}
+
+type SetDefaultColumnWidth struct {
+	Sheet string
+	Width float64
+}
+
+func (op SetDefaultColumnWidth) Apply(w *Workbook) (Op, error) {
+	if math.IsNaN(op.Width) || op.Width <= 0 || op.Width > 255 {
+		return nil, errors.New("standard column width must be between 0 and 255")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		return w.file.SetSheetProps(name, &excelize.SheetPropsOptions{DefaultColWidth: &op.Width})
+	})
+}
+
 type SetColWidth struct {
 	Sheet string
 	Col   int

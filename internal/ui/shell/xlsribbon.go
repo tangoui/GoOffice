@@ -1,7 +1,6 @@
 package shell
 
 import (
-	"encoding/csv"
 	"slices"
 	"strings"
 
@@ -17,6 +16,8 @@ import (
 type xlsTextColumns struct {
 	open, overwrite  bool
 	sheet, delimiter string
+	widths           string
+	fixed            bool
 	region           sheet.Range
 }
 
@@ -30,10 +31,18 @@ func (s *Shell) drawXLSTextColumns(c *ui.Context, x *xlsDocument) {
 	if !d.open {
 		return
 	}
-	xlsAdvancedModal(c, &d.open, i18n.T("ribbon.toolbar.textToColumns"), 430, func() {
+	title := "ribbon.toolbar.textToColumns"
+	if d.fixed {
+		title = "sheet.dropdown.advancedSplit"
+	}
+	xlsAdvancedModal(c, &d.open, i18n.T(title), 430, func() {
 		ui.Column(c, func() {
-			s.xlsField(c, i18n.T("sheet.m6.delimiter"), &d.delimiter,
-				localizedChoices("sheet.m6.comma", "sheet.m6.semicolon", "sheet.m6.tab", "sheet.m6.pipe", "sheet.m6.space"))
+			if d.fixed {
+				s.xlsField(c, i18n.T("sheet.m6.widths"), &d.widths, nil)
+			} else {
+				s.xlsField(c, i18n.T("sheet.m6.delimiter"), &d.delimiter,
+					localizedChoices("sheet.m6.comma", "sheet.m6.semicolon", "sheet.m6.tab", "sheet.m6.pipe", "sheet.m6.space"))
+			}
 			ui.Checkbox(c, i18n.T("sheet.ribbon.overwrite"), &d.overwrite)
 		}, layout.Pad(16), layout.Gap(8))
 	}, func() error {
@@ -45,11 +54,22 @@ func (s *Shell) drawXLSTextColumns(c *ui.Context, x *xlsDocument) {
 			"sheet.m6.comma": ',', "sheet.m6.semicolon": ';', "sheet.m6.tab": '\t',
 			"sheet.m6.pipe": '|', "sheet.m6.space": ' ',
 		}[d.delimiter]
+		if d.fixed {
+			opts, err := (&xlsExternalData{mode: "fixed", widths: d.widths}).textOptions()
+			if err != nil {
+				return err
+			}
+			return x.splitTextColumnFields(d.region, 0, opts.Widths, d.overwrite)
+		}
 		return x.splitTextColumns(d.region, delimiter, d.overwrite)
 	})
 }
 
 func (x *xlsDocument) splitTextColumns(region sheet.Range, delimiter rune, overwrite bool) error {
+	return x.splitTextColumnFields(region, delimiter, nil, overwrite)
+}
+
+func (x *xlsDocument) splitTextColumnFields(region sheet.Range, delimiter rune, widths []int, overwrite bool) error {
 	ws, _ := x.current()
 	top, left, bottom, right := region.Limits()
 	if left != right {
@@ -61,14 +81,11 @@ func (x *xlsDocument) splitTextColumns(region sheet.Range, delimiter rune, overw
 		if cell.Value.Kind != sheet.String || cell.Formula != "" || cell.Value.Str == "" {
 			return true
 		}
-		reader := csv.NewReader(strings.NewReader(cell.Value.Str))
-		reader.Comma = delimiter
-		fields, err := reader.ReadAll()
-		if err != nil || len(fields) != 1 {
-			failure = i18n.Error("sheet.m6.invalidText")
+		values, err := sheet.SplitTextFields(cell.Value.Str, delimiter, widths)
+		if err != nil {
+			failure = err
 			return false
 		}
-		values := fields[0]
 		if len(values) < 2 {
 			return true
 		}
@@ -143,11 +160,16 @@ func (x *xlsDocument) traceXLSReferences(precedents bool) error {
 			})
 		}
 	}
-	view.trace = nil
+	var traces []sheet.Range
 	for _, region := range refs {
 		if strings.EqualFold(region.Start.Sheet, ws.Name()) {
-			view.trace = append(view.trace, xlsRange(region.Start.Row, region.Start.Col, region.End.Row, region.End.Col))
+			traces = append(traces, xlsRange(region.Start.Row, region.Start.Col, region.End.Row, region.End.Col))
 		}
+	}
+	if precedents {
+		view.precedentTrace = traces
+	} else {
+		view.dependentTrace = traces
 	}
 	x.traceDialog = xlsTraceDialog{open: true, title: title, ranges: refs}
 	return nil

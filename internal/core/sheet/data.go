@@ -238,8 +238,16 @@ type ResetFilterCriteria struct{ Sheet string }
 
 func (op ResetFilterCriteria) Apply(w *Workbook) (Op, error) {
 	s, err := w.requireSheet(op.Sheet)
-	if err != nil || s.filter == nil || len(s.filter.allowed) == 0 {
+	if err != nil {
 		return nil, err
+	}
+	if state, found := w.advancedFilterState(s); found {
+		return w.reshape(Change{Sheet: s.name, Structural: true}, [2]string{}, func() error {
+			return w.clearAdvancedFilter(s, state)
+		})
+	}
+	if s.filter == nil || len(s.filter.allowed) == 0 {
+		return nil, nil
 	}
 	return w.applyFilter(s, sheetFilter{rng: s.filter.rng})
 }
@@ -249,8 +257,14 @@ type ReapplyFilter struct{ Sheet string }
 
 func (op ReapplyFilter) Apply(w *Workbook) (Op, error) {
 	s, err := w.requireSheet(op.Sheet)
-	if err != nil || s.filter == nil || len(s.filter.allowed) == 0 {
+	if err != nil {
 		return nil, err
+	}
+	if state, found := w.advancedFilterState(s); found {
+		return (AdvancedFilter{Sheet: s.name, Source: state.Source, Criteria: state.Criteria, Unique: state.Unique}).Apply(w)
+	}
+	if s.filter == nil || len(s.filter.allowed) == 0 {
+		return nil, nil
 	}
 	return w.applyFilter(s, *s.filter)
 }

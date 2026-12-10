@@ -2,6 +2,7 @@ package shell
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/tangoui/tango/ui"
@@ -22,14 +23,18 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
+	case i18n.T("sheet.dropdown.splitTables"), i18n.T("sheet.dropdown.mergeTables"), i18n.T("sheet.dropdown.formatSettings"):
+		return !x.calculating, checked, ""
 	case i18n.T("sheet.parity.macroSecurity"), i18n.T("sheet.parity.addIns"):
 		return true, checked, ""
-	case i18n.T("sheet.parity.calcOptions"):
+	case i18n.T("sheet.parity.calcOptions"), i18n.T("sheet.dropdown.themes"), i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"):
 		return true, checked, ""
 	case i18n.T("sheet.parity.recentFunctions"), i18n.T("sheet.parity.otherFunctions"), i18n.T("sheet.parity.pasteName"):
 		return true, checked, ""
 	case i18n.T("sheet.parity.chineseConversion"):
 		return true, checked, ""
+	case i18n.T("slides.parity.arrangeWindows"):
+		return s.xlsArrangeAvailable != nil && s.xlsArrangeAvailable(), checked, ""
 	case i18n.T("sheet.unhide"):
 		return len(x.book.Sheets()) > len(x.sheetNames()), checked, ""
 	case i18n.T("sheet.parity.textDirection"), i18n.T("sheet.parity.cells"), i18n.T("sheet.parity.rowsAndColumns"), i18n.T("sheet.parity.worksheet"):
@@ -43,11 +48,12 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"), i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
 		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
-		i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
+		i18n.T("word.view.pageSetup"), i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
 		i18n.T("sheet.ribbon.printScale"), i18n.T("sheet.ribbon.cellStyles"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"),
 		i18n.T("ribbon.toolbar.commonFunctions"), i18n.T("ribbon.toolbar.financial"), i18n.T("ribbon.toolbar.logical"), i18n.T("ribbon.toolbar.text"), i18n.T("ribbon.toolbar.dateTime"), i18n.T("ribbon.toolbar.lookupReference"), i18n.T("ribbon.toolbar.nameManager"), i18n.T("ribbon.toolbar.pictures"), i18n.T("ribbon.toolbar.shapes"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.link"), i18n.T("ribbon.toolbar.textBox"), i18n.T("ribbon.toolbar.comment"), i18n.T("ribbon.toolbar.normal"), i18n.T("ribbon.toolbar.pageBreakPreview"), i18n.T("ribbon.toolbar.eyeComfortMode"), i18n.T("ribbon.toolbar.protectSheet"):
 		return true, checked, ""
-	case i18n.T("ribbon.toolbar.spelling"), i18n.T("ribbon.toolbar.compareFiles"):
+	case i18n.T("ribbon.toolbar.spelling"), i18n.T("ribbon.toolbar.compareFiles"), i18n.T("m6d.readAloud"),
+		i18n.T("sheet.dropdown.resetNote"), i18n.T("sheet.dropdown.showNotes"):
 		return !x.calculating, checked, ""
 	case i18n.T("ribbon.toolbar.printTitles"), i18n.T("ribbon.toolbar.headerFooter"):
 		return !x.calculating, checked, ""
@@ -122,6 +128,18 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := s.xlsTableBatchMenu(x, title); len(items) > 0 {
+		return items
+	}
+	if items := s.xlsViewDropdown(x, title); len(items) > 0 {
+		return items
+	}
+	if items := s.xlsReviewDropdown(c, x, title); len(items) > 0 {
+		return items
+	}
+	if items := x.xlsFormulaDropdown(title); len(items) > 0 {
+		return items
+	}
 	if items := s.xlsToolMenu(title); len(items) > 0 {
 		return items
 	}
@@ -143,24 +161,14 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
-	case i18n.T("sheet.parity.calcOptions"):
-		manual := x.book.ManualCalculation()
-		return []widget.MenuItem{
-			{Label: i18n.T("settings.automatic"), Checked: !manual, Run: func() {
-				if err := x.mutate(sheet.SetCalculationMode{}); err != nil {
-					xlsToast(err)
-				} else {
-					x.recalc(nil)
-				}
-			}},
-			{Label: i18n.T("sheet.parity.calcManual"), Checked: manual, Run: func() {
-				xlsToast(x.mutate(sheet.SetCalculationMode{Manual: true}))
-			}},
-		}
+	case i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"):
+		return s.xlsBackgroundMenu(x, title == i18n.T("ribbon.toolbar.watermark"))
+	case i18n.T("sheet.dropdown.themes"):
+		return x.xlsThemeMenu()
+	case i18n.T("ribbon.toolbar.filter"):
+		return x.xlsFilterMenu(x.doc.RibbonTab == "ribbon.tab.home")
 	case i18n.T("sheet.parity.recentFunctions"):
 		return x.xlsFunctionMenu(x.recentFunctions)
-	case i18n.T("sheet.parity.otherFunctions"):
-		return x.xlsFunctionMenu([]string{"ISNUMBER", "ISTEXT", "ISERROR", "TYPE", "CONVERT", "DEC2HEX", "HEX2DEC", "SUBTOTAL", "AGGREGATE"})
 	case i18n.T("sheet.parity.pasteName"):
 		return x.xlsPasteNameMenu()
 	case i18n.T("sheet.parity.chineseConversion"):
@@ -171,6 +179,17 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return s.xlsOutlineMenu(x, title == i18n.T("sheet.parity.group"))
 	case i18n.T("sheet.parity.dataCompare"):
 		return s.xlsDataCompareMenu(x)
+	case i18n.T("ribbon.toolbar.textToColumns"):
+		return []widget.MenuItem{
+			m(title, "cols", x.openTextColumns),
+			op(i18n.T("sheet.dropdown.smartSplit"), "cols", func() error {
+				return x.splitTextColumns(v.Primary(), 0, false)
+			}),
+			m(i18n.T("sheet.dropdown.advancedSplit"), "cols", func() {
+				x.openTextColumns()
+				x.textColumns.fixed = true
+			}),
+		}
 	case i18n.T("sheet.parity.validity"):
 		return []widget.MenuItem{
 			op(title, "valid", x.openXLSValidation),
@@ -182,6 +201,21 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 				return err
 			}),
 			m(i18n.T("sheet.parity.clearCircles"), "clear", func() { v.invalidCells = nil }),
+		}
+	case i18n.T("sheet.parity.refreshAll"):
+		selected := x.book.Queries(ws.Name())
+		return []widget.MenuItem{
+			{Label: i18n.T("sheet.dropdown.refreshData"), Icon: "rotate", Disabled: len(selected) == 0, Run: func() {
+				if len(selected) == 1 {
+					xlsToast(s.refreshXLSQueries(x, selected))
+				} else {
+					_, err := x.runXLSExternalData("x:query-refresh")
+					xlsToast(err)
+				}
+			}},
+			op(i18n.T("sheet.parity.refreshAll"), "rotate", func() error {
+				return s.refreshXLSQueries(x, x.book.Queries(""))
+			}),
 		}
 	case i18n.T("sheet.parity.getData"):
 		return s.xlsExternalMenu(x)
@@ -204,20 +238,32 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 	case i18n.T("sheet.m6.whatIf"):
 		return s.xlsWhatIfMenu(x)
 	case i18n.T("ribbon.toolbar.duplicates"):
-		return []widget.MenuItem{op(i18n.T("sheet.m6.removeDuplicates"), "trash", func() error {
-			return x.runCommand("x:duplicates", "")
-		})}
+		return x.xlsDuplicateMenu()
 	case i18n.T("ribbon.toolbar.moreCharts"):
 		items := make([]widget.MenuItem, 0, len(xlsChartNames()))
 		for _, choice := range xlsChartNames() {
 			items = append(items, op(choice.label, "chart", func() error { return x.insertChart(choice.kind) }))
 		}
 		return items
-	case i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"):
-		return []widget.MenuItem{m(title, map[string]string{i18n.T("ribbon.toolbar.cut"): "cut", i18n.T("ribbon.toolbar.copy"): "copy"}[title], func() { s.copyXLS(c, x, title == i18n.T("ribbon.toolbar.cut")) })}
+	case i18n.T("ribbon.toolbar.cut"):
+		return []widget.MenuItem{m(title, "cut", func() { s.copyXLS(c, x, true) })}
+	case i18n.T("ribbon.toolbar.copy"):
+		return []widget.MenuItem{
+			m(title, "copy", func() { s.copyXLS(c, x, false) }),
+			op(i18n.T("sheet.dropdown.copyPicture"), "image", func() error { return s.copyXLSPicture(x) }),
+		}
 	case i18n.T("ribbon.toolbar.paste"):
 		return []widget.MenuItem{
 			m(i18n.T("ribbon.toolbar.paste"), "paste", func() { s.pasteXLS(c, x, false) }),
+			m(i18n.T("sheet.dropdown.pasteValues"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteValues) }),
+			m(i18n.T("sheet.dropdown.pasteFormulas"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteFormulas) }),
+			m(i18n.T("sheet.dropdown.pasteNoBorder"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteNoBorder) }),
+			m(i18n.T("sheet.clipboard.transpose"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteTranspose) }),
+			sep,
+			m(i18n.T("sheet.dropdown.pasteVisible"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteValues|sheet.PasteVisible) }),
+			op(i18n.T("sheet.dropdown.pastePicture"), "image", func() error { return s.pasteXLSPicture(x) }),
+			m(i18n.T("sheet.dropdown.pastePlain"), "", func() { s.pasteXLSMode(c, x, false, sheet.PastePlainText) }),
+			sep,
 			m(i18n.T("sheet.menus.pasteSpecial"), "", func() { s.pasteXLS(c, x, true) }),
 		}
 	case i18n.T("ribbon.toolbar.font"), i18n.T("ribbon.toolbar.fontSize"), i18n.T("ribbon.toolbar.numberFormat"):
@@ -251,7 +297,12 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		for _, p := range [][2]string{{i18n.T("ribbon.toolbar.mergeCenter"), "center"}, {i18n.T("ribbon.toolbar.mergeCells"), "same"}, {i18n.T("sheet.menus.mergeCells"), "content"}, {i18n.T("sheet.menus.mergeAcross"), "rows"}, {i18n.T("sheet.menus.unmergeCells"), "un"}} {
 			items = append(items, op(p[0], "merge", func() error { return x.mergeSelection(p[1]) }))
 		}
-		return items
+		items = slices.Insert(items, len(items)-1, sep,
+			op(i18n.T("sheet.dropdown.centerAcross"), "", func() error {
+				return x.applyStyle(sheet.StylePatch{HAlign: xlsPtr("centerContinuous")})
+			}), sep)
+		return append(items, op(i18n.T("sheet.dropdown.unmergeAndFill"), "filld", func() error { return x.mergeSelection("unfill") }),
+			sep, m(i18n.T("sheet.menus.formatCells"), "grid", func() { x.openFormat(1) }))
 	case i18n.T("ribbon.toolbar.sort"):
 		return []widget.MenuItem{
 			op(i18n.T("sheet.data.ascending"), "up", func() error { return x.sortRegion(x.dataRegion(), true, []sheet.SortKey{{Col: v.Active().Col}}) }),
@@ -262,18 +313,20 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		}
 	case i18n.T("ribbon.toolbar.freezePanes"):
 		at := v.Active()
+		rows, cols := ws.Freeze()
+		unfreeze := op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) })
+		unfreeze.Disabled = rows == 0 && cols == 0
 		return []widget.MenuItem{
+			unfreeze, sep,
 			op(i18n.T("ribbon.toolbar.freezePanes"), "freeze", func() error { return x.setFreeze(at.Row, at.Col) }),
+			op(i18n.T("sheet.dropdown.freezeRow"), "", func() error { return x.setFreeze(at.Row, 0) }),
+			op(i18n.T("sheet.dropdown.freezeColumn"), "", func() error { return x.setFreeze(0, at.Col) }),
+			op(i18n.T("sheet.dropdown.freezeHeader"), "", func() error { return x.setFreeze(x.dataRegion().Start.Row+1, 0) }),
 			op(i18n.T("sheet.menus.freezeTopRow"), "", func() error { return x.setFreeze(1, 0) }),
 			op(i18n.T("sheet.menus.freezeFirstColumn"), "", func() error { return x.setFreeze(0, 1) }),
-			sep, op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) }),
 		}
 	case i18n.T("ribbon.toolbar.fill"):
-		return []widget.MenuItem{
-			op(i18n.T("sheet.menus.fillDown"), "filld", func() error { return x.fillSelected(true) }),
-			op(i18n.T("sheet.menus.fillRight"), "", func() error { return x.fillSelected(false) }), sep,
-			m(i18n.T("sheet.menus.series"), "", x.openSeries),
-		}
+		return x.xlsFillMenu()
 	case i18n.T("ribbon.toolbar.sum"), i18n.T("ribbon.toolbar.autosum"):
 		var items []widget.MenuItem
 		for _, pair := range [][2]string{{"SUM", i18n.T("ribbon.toolbar.sum")}, {"AVERAGE", i18n.T("sheet.advanced.average")}, {"COUNT", i18n.T("sheet.advanced.count")}, {"MAX", i18n.T("sheet.advancedvalidation.maximum")}, {"MIN", i18n.T("word.commands.atLeast")}} {
@@ -435,31 +488,37 @@ func (x *xlsDocument) tableStyle(dark, light string) error {
 	return x.mutate(ops...)
 }
 
-func (x *xlsDocument) fillSelected(down bool) error {
-	_, v := x.current()
-	rng := v.Primary()
-	a, b, c, d := rng.Limits()
-	var src sheet.Range
-	if down {
-		y, n := a, c-a
-		if n == 0 && a > 0 {
-			y, n = a-1, 1
+func (x *xlsDocument) fillSelected(direction sheet.Dir) error {
+	_, view := x.current()
+	top, left, bottom, right := view.Primary().Limits()
+	var source sheet.Range
+	var count int
+	switch direction {
+	case sheet.Down:
+		if top == bottom && top > 0 {
+			top--
 		}
-		src = xlsRange(y, b, y, d)
-		if n > 0 {
-			return x.applyFill(src, sheet.Down, n)
+		source, count = xlsRange(top, left, top, right), bottom-top
+	case sheet.Right:
+		if left == right && left > 0 {
+			left--
 		}
-	} else {
-		z, n := b, d-b
-		if n == 0 && b > 0 {
-			z, n = b-1, 1
+		source, count = xlsRange(top, left, bottom, left), right-left
+	case sheet.Up:
+		if top == bottom && bottom+1 < sheet.MaxRows {
+			bottom++
 		}
-		src = xlsRange(a, z, c, z)
-		if n > 0 {
-			return x.applyFill(src, sheet.Right, n)
+		source, count = xlsRange(bottom, left, bottom, right), bottom-top
+	case sheet.Left:
+		if left == right && right+1 < sheet.MaxCols {
+			right++
 		}
+		source, count = xlsRange(top, right, bottom, right), right-left
 	}
-	return i18n.Error("sheet.menus.selectARangeToFill")
+	if count <= 0 {
+		return i18n.Error("sheet.menus.selectARangeToFill")
+	}
+	return x.applyFill(source, direction, count)
 }
 
 func (s *Shell) xlsGridMenu(c *ui.Context, x *xlsDocument, at geom.Point) {

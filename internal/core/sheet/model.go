@@ -1,6 +1,7 @@
 package sheet
 
 import (
+	"image"
 	"slices"
 	"sort"
 	"sync"
@@ -34,6 +35,7 @@ type Cell struct {
 
 // Sheet is a worksheet. Its methods follow the concurrency rules of Workbook.
 type Sheet struct {
+	background                        image.Image
 	print                             PrintSettings
 	filterHidden                      map[int]bool
 	rowOutline, colOutline            outlineAxis
@@ -122,6 +124,13 @@ func (s *Sheet) extendBounds(row, col int) {
 func (s *Sheet) ColWidth(c int) float64 {
 	if width, ok := s.StoredColWidth(c); ok {
 		return width
+	}
+	return s.DefaultColumnWidth()
+}
+
+func (s *Sheet) DefaultColumnWidth() float64 {
+	if s.defaultColWidth > 0 {
+		return s.defaultColWidth
 	}
 	return 8.43
 }

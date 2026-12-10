@@ -4,7 +4,11 @@ import "onepage-office/internal/core/i18n"
 
 var xls = i18n.ByLocale(func() []Tab {
 	return []Tab{
-		{Name: "ribbon.tab.home", Items: clip(
+		{Name: "ribbon.tab.home", Items: []Item{
+			B(i18n.T("ribbon.toolbar.paste"), "paste", "", Item{Dropdown: true}),
+			S(I(i18n.T("ribbon.toolbar.cut"), "cut", ""),
+				I(i18n.T("ribbon.toolbar.copy"), "copy", "", Item{Dropdown: true}),
+				I(i18n.T("ribbon.toolbar.formatPainter"), "brush", "brush", Item{Pressed: "brush"})),
 			Sep(),
 			S(
 				R(
@@ -16,7 +20,7 @@ var xls = i18n.ByLocale(func() []Tab {
 				R(
 					T("bold", i18n.T("ribbon.toolbar.bold"), "x:bold", Item{Pressed: "x:bold"}),
 					T("italic", i18n.T("ribbon.toolbar.italic"), "x:italic", Item{Pressed: "x:italic"}),
-					T("ul", i18n.T("ribbon.toolbar.underline"), "x:u", Item{Pressed: "x:u"}),
+					T("ul", i18n.T("ribbon.toolbar.underline"), "x:u", Item{Pressed: "x:u", Dropdown: true}),
 					T("strike", i18n.T("ribbon.toolbar.strikethrough"), "x:strike", Item{Pressed: "x:strike"}),
 					T("border", i18n.T("ribbon.toolbar.border"), "x:border:all", Item{Dropdown: true}),
 					T("fill", i18n.T("ribbon.toolbar.fillColor"), "x:fill", Item{Dropdown: true}),
@@ -74,16 +78,19 @@ var xls = i18n.ByLocale(func() []Tab {
 				I(i18n.T("sheet.ribbon.cellStyles"), "grid", "", Item{Dropdown: true}),
 			),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.sum"), "sum", "x:sum", Item{Dropdown: true, IconColor: "var(--xls)"}),
-			B(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter"}),
-			B(i18n.T("ribbon.toolbar.sort"), "sort", "x:sort", Item{Dropdown: true}),
+			S(
+				I(i18n.T("ribbon.toolbar.sum"), "sum", "x:sum", Item{Dropdown: true, IconColor: "var(--xls)"}),
+				I(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter", Dropdown: true}),
+				I(i18n.T("ribbon.toolbar.sort"), "sort", "x:sort", Item{Dropdown: true}),
+			),
 			S(
 				I(i18n.T("ribbon.toolbar.fill"), "filld", "", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.find"), "find", "fr:find", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.freezePanes"), "freeze", "flag:xfreeze", Item{Dropdown: true, Pressed: "flag:xfreeze"}),
 			),
 			B(i18n.T("sheet.ribbon.clear"), "clear", "x:clear", Item{Dropdown: true}),
-		)},
+			B(i18n.T("sheet.dropdown.formatSettings"), "gear", "x:fmtdlg:0", Item{Dropdown: true}),
+		}},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("ribbon.toolbar.pivottable"), "pivot", "x:pivot"),
 			B(i18n.T("ribbon.toolbar.table"), "table", "x:table"),
@@ -97,10 +104,11 @@ var xls = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.pieChart"), "pie", "x:chart:pie"),
 			),
 			B(i18n.T("ribbon.toolbar.moreCharts"), "xls-chart-gallery", "x:chart:more", Item{Dropdown: true}),
-			B(i18n.T("sheet.m6.sparkline"), "xls-sparkline", "x:sparkline"),
+			B(i18n.T("sheet.m6.sparkline"), "xls-sparkline", "x:sparkline", Item{Dropdown: true}),
 			B(i18n.T("sheet.m6.slicer"), "filter", "x:slicer"),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.textBox"), "textbox", ""),
+			B(i18n.T("ribbon.toolbar.textBox"), "textbox", "", Item{Dropdown: true}),
+			B(i18n.T("ribbon.toolbar.watermark"), "water", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.link"), "link", ""),
 			B(i18n.T("ribbon.toolbar.comment"), "comment", ""),
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
@@ -123,6 +131,10 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.pageBreak"), "pagebreak", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.pageBreakPreview"), "page1", "x:page-break-view", Item{Pressed: "x:page-break-view"}),
 			B(i18n.T("sheet.ribbon.insertBreak"), "xls-insert-page-break", "x:insert-page-break"),
+			B(i18n.T("word.view.pageSetup"), "gear", "", Item{Dropdown: true}),
+			B(i18n.T("sheet.dropdown.themes"), "layout", "", Item{Dropdown: true}),
+			B(i18n.T("ribbon.toolbar.background"), "image", "", Item{Dropdown: true}),
+			B(i18n.T("ribbon.toolbar.watermark"), "water", "", Item{Dropdown: true}),
 			Sep(),
 			S(I(i18n.T("ribbon.toolbar.printTitles"), "table", ""), I(i18n.T("ribbon.toolbar.headerFooter"), "header", "")),
 		}},
@@ -153,13 +165,13 @@ var xls = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("sheet.ribbon.precedents"), "xls-precedents", "x:trace:precedents"),
 				I(i18n.T("sheet.ribbon.dependents"), "xls-dependents", "x:trace:dependents"),
-				I(i18n.T("sheet.ribbon.clearTraces"), "clear", "x:trace:clear"),
+				I(i18n.T("sheet.ribbon.clearTraces"), "clear", "x:trace:clear", Item{Dropdown: true}),
 			),
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.showFormulas"), "grid", "x:showf", Item{Pressed: "flag:xshowf"}),
 				I(i18n.T("sheet.parity.evaluateFormula"), "xls-formula-evaluate", "x:evaluate-formula"),
-				I(i18n.T("sheet.parity.errorCheck"), "xls-error-check", "x:formula-errors"),
+				I(i18n.T("sheet.parity.errorCheck"), "xls-error-check", "x:formula-errors", Item{Dropdown: true}),
 			),
 			S(
 				I(i18n.T("sheet.parity.calcOptions"), "gear", "", Item{Dropdown: true}),
@@ -170,7 +182,7 @@ var xls = i18n.ByLocale(func() []Tab {
 		{Name: "ribbon.tab.data", Items: []Item{
 			B(i18n.T("ribbon.toolbar.pivottable"), "pivot", "x:pivot"),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter"}),
+			B(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter", Dropdown: true}),
 			S(
 				I(i18n.T("sheet.parity.showAll"), "xls-filter-clear", "x:show-all"),
 				I(i18n.T("sheet.parity.reapply"), "xls-filter-reapply", "x:reapply-filter"),
@@ -179,7 +191,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.duplicates"), "dup", "x:duplicates", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.dataCompare"), "compare", "x:data-compare", Item{Dropdown: true}),
-			B(i18n.T("ribbon.toolbar.textToColumns"), "cols", "x:split-text"),
+			B(i18n.T("ribbon.toolbar.textToColumns"), "cols", "x:split-text", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.validity"), "xls-data-validity", "x:validation", Item{Dropdown: true}),
 			S(
 				I(i18n.T("sheet.parity.record"), "xls-record-form", "x:data-record"),
@@ -194,12 +206,13 @@ var xls = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("sheet.parity.expand"), "xls-outline-expand", ""),
 				I(i18n.T("sheet.parity.collapse"), "xls-outline-collapse", ""),
+				I(i18n.T("sheet.dropdown.formatSettings"), "gear", "", Item{Dropdown: true}),
 			),
 			Sep(),
 			B(i18n.T("sheet.parity.getData"), "open", "x:text-import", Item{Dropdown: true}),
 			S(
 				I(i18n.T("sheet.parity.dataManager"), "table", "x:data-manager"),
-				I(i18n.T("sheet.parity.refreshAll"), "rotate", ""),
+				I(i18n.T("sheet.parity.refreshAll"), "rotate", "", Item{Dropdown: true}),
 			),
 			Sep(),
 			B(i18n.T("sheet.m6.whatIf"), "xls-what-if", "x:goal-seek", Item{Dropdown: true}),
@@ -208,7 +221,8 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("sheet.parity.dataQuery"), "find", ""),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
-			B(i18n.T("ribbon.toolbar.spelling"), "check", ""),
+			B(i18n.T("ribbon.toolbar.spelling"), "check", "", Item{Dropdown: true}),
+			B(i18n.T("m6d.readAloud"), "speaker", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "x:note:new"),
 			S(
@@ -216,7 +230,8 @@ var xls = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.previous"), "prev", "x:note:prev"),
 				I(i18n.T("ribbon.toolbar.next"), "next", "x:note:next"),
 			),
-			B(i18n.T("sheet.parity.showAllNotes"), "xls-show-comments", "x:show-all-notes", Item{Pressed: "x:show-all-notes"}),
+			B(i18n.T("sheet.dropdown.resetNote"), "rotate", "", Item{Dropdown: true}),
+			B(i18n.T("sheet.dropdown.showNotes"), "xls-show-comments", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("sheet.ribbon.lockCell"), "lock", "x:lock-cell"),
 			B(i18n.T("ribbon.toolbar.protectSheet"), "xls-protect-sheet", ""),
@@ -229,7 +244,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.normal"), "grid", "", Item{Pressed: "always"}),
 			B(i18n.T("ribbon.toolbar.pageBreakPreview"), "page1", ""),
 			B(i18n.T("ribbon.toolbar.eyeComfortMode"), "eye", ""),
-			B(i18n.T("ribbon.toolbar.readMode"), "read", "x:reading-mode", Item{Pressed: "x:reading-mode"}),
+			B(i18n.T("ribbon.toolbar.readMode"), "read", "x:reading-mode", Item{Pressed: "x:reading-mode", Dropdown: true}),
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.formulaBar"), "fx", "flag:xfbar", Item{Pressed: "flag:xfbar"}),
@@ -244,10 +259,14 @@ var xls = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.freezePanes"), "freeze", "flag:xfreeze", Item{Dropdown: true, Pressed: "flag:xfreeze"}),
 			B(i18n.T("sheet.unhide"), "xls-unhide-sheet", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.arrangeWindows"), "layout", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("macro.manager"), "play", "macros"),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
+			B(i18n.T("sheet.dropdown.splitTables"), "cols", "", Item{Dropdown: true}),
+			B(i18n.T("sheet.dropdown.mergeTables"), "merge", "", Item{Dropdown: true}),
+			Sep(),
 			B(i18n.T("macro.manager"), "play", "macros"),
 			B(i18n.T("sheet.parity.macroSecurity"), "lock", "", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.addIns"), "box", "", Item{Dropdown: true}),

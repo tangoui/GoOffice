@@ -13,32 +13,59 @@ import (
 	"onepage-office/internal/core/sheet/formula"
 )
 
-type SetCalculationMode struct{ Manual bool }
+type SetCalculationMode struct {
+	Manual bool
+	Mode   string
+}
 
 func (op SetCalculationMode) Apply(w *Workbook) (Op, error) {
-	if w.ManualCalculation() == op.Manual {
+	mode := op.Mode
+	if mode == "" {
+		mode = "auto"
+		if op.Manual {
+			mode = "manual"
+		}
+	}
+	previous := w.CalculationMode()
+	if previous == mode {
 		return nil, nil
 	}
 	settings, err := w.file.GetCalcProps()
 	if err != nil {
 		return nil, err
 	}
-	mode := "auto"
-	if op.Manual {
-		mode = "manual"
-	}
 	settings.CalcMode = &mode
-	inverse := SetCalculationMode{Manual: !op.Manual}
 	if err := w.file.SetCalcProps(&settings); err != nil {
 		return nil, err
 	}
 	w.changed(Change{})
-	return inverse, nil
+	return SetCalculationMode{Mode: previous}, nil
 }
 
-func (w *Workbook) ManualCalculation() bool {
+func (w *Workbook) CalculationMode() string {
 	settings, err := w.file.GetCalcProps()
-	return err == nil && settings.CalcMode != nil && *settings.CalcMode == "manual"
+	if err != nil || settings.CalcMode == nil || *settings.CalcMode == "" {
+		return "auto"
+	}
+	return *settings.CalcMode
+}
+
+func (w *Workbook) ManualCalculation() bool { return w.CalculationMode() == "manual" }
+
+// CalculationDiagnostics inspects the current dependency graph without
+// recalculating or changing the cached results of formulas.
+func (w *Workbook) CalculationDiagnostics(ctx context.Context) (int, []Ref, error) {
+	w.calc.mu.Lock()
+	defer w.calc.mu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return 0, nil, err
+	}
+	if w.calc.graph == nil {
+		if err := w.buildGraph(ctx); err != nil {
+			return 0, nil, err
+		}
+	}
+	return len(w.calc.graph.Affected(nil)), w.circularRefs(), nil
 }
 
 type calculation struct {
@@ -236,6 +263,10 @@ func calcValue(text string, err error, expression string) Value {
 func (w *Workbook) CircularRefs() []Ref {
 	w.calc.mu.Lock()
 	defer w.calc.mu.Unlock()
+	return w.circularRefs()
+}
+
+func (w *Workbook) circularRefs() []Ref {
 	out := slices.Collect(maps.Keys(w.calc.circular))
 	slices.SortFunc(out, func(a, b Ref) int {
 		if n := cmp.Compare(a.Sheet, b.Sheet); n != 0 {

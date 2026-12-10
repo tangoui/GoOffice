@@ -60,21 +60,26 @@ type xlsExternalData struct {
 }
 
 func (s *Shell) xlsExternalMenu(x *xlsDocument) []widget.MenuItem {
-	commands := [][2]string{
-		{"x:text-import", i18n.T("sheet.m6.textImport")},
-		{"x:query", i18n.T("sheet.m6.databaseQuery")},
+	start := func(action string) {
+		_, err := x.runXLSExternalData(action)
+		xlsToast(err)
 	}
-	var items []widget.MenuItem
-	for _, command := range commands {
-		items = append(items, widget.MenuItem{
-			Label: command[1], Icon: "open",
-			Run: func() {
-				_, err := x.runXLSExternalData(command[0])
-				xlsToast(err)
-			},
-		})
+	return []widget.MenuItem{
+		{Label: i18n.T("sheet.m6.textImport"), Icon: "open", Run: func() { start("x:text-import") }},
+		{Label: i18n.T("sheet.dropdown.fromDatabase"), Icon: "table", Sub: func() []widget.MenuItem {
+			var entries []widget.MenuItem
+			for _, server := range [][2]string{{"MySQL", sheet.QueryMySQL}, {"PostgreSQL", sheet.QueryPostgreSQL}, {"SQLite", sheet.QuerySQLite}} {
+				entries = append(entries, widget.MenuItem{Label: server[0], Run: func() {
+					start("x:query")
+					x.advanced.external.connection.Driver = server[1]
+				}})
+			}
+			return entries
+		}},
+		{Separator: true},
+		{Label: i18n.T("sheet.m6.databaseQuery"), Icon: "find", Run: func() { start("x:query") }},
+		{Label: i18n.T("sheet.parity.dataManager"), Icon: "table", Run: func() { start("x:data-manager") }},
 	}
-	return items
 }
 
 func (x *xlsDocument) runXLSExternalData(action string) (bool, error) {

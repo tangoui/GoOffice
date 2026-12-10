@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"math"
 	"strconv"
 
 	"github.com/tangoui/tango/ui"
@@ -15,8 +16,8 @@ import (
 )
 
 type xlsSizeDialog struct {
-	open, row bool
-	size      string
+	open, row, standard bool
+	size                string
 }
 
 type xlsResizeDrag struct {
@@ -36,6 +37,11 @@ func (x *xlsDocument) openSize(row bool) {
 	x.size = xlsSizeDialog{open: true, row: row, size: strconv.FormatFloat(size, 'f', 1, 64)}
 }
 
+func (x *xlsDocument) openStandardWidth() {
+	ws, _ := x.current()
+	x.size = xlsSizeDialog{open: true, standard: true, size: strconv.FormatFloat(ws.DefaultColumnWidth(), 'f', 2, 64)}
+}
+
 func xlsColumnUnits(px float32) float64 { return max(0, float64(px-5)/9) }
 
 func (x *xlsDocument) resizeAxis(row bool, first, last int, n float64) error {
@@ -52,7 +58,9 @@ func (s *Shell) drawXLSSize(c *ui.Context, x *xlsDocument) {
 		return
 	}
 	title, caption := i18n.T("sheet.size.columnWidth"), i18n.T("sheet.size.columnWidthCharacters")
-	if d.row {
+	if d.standard {
+		title = i18n.T("sheet.dropdown.standardWidth")
+	} else if d.row {
 		title, caption = i18n.T("sheet.size.rowHeight"), i18n.T("sheet.size.rowHeightPt")
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 300, Centered: true,
@@ -65,7 +73,16 @@ func (s *Shell) drawXLSSize(c *ui.Context, x *xlsDocument) {
 				widget.Toast(i18n.T("sheet.size.enterAValidRowHeightOrColumnWidth"))
 				return false
 			}
-			_, v := x.current()
+			ws, v := x.current()
+			if d.standard {
+				if n <= 0 || n > 255 || math.IsNaN(n) {
+					widget.Toast(i18n.T("sheet.size.enterAValidRowHeightOrColumnWidth"))
+					return false
+				}
+				err = x.mutate(sheet.SetDefaultColumnWidth{Sheet: ws.Name(), Width: n})
+				xlsToast(err)
+				return err == nil
+			}
 			a, b := v.Primary().Start, v.Primary().End
 			first, last := a.Col, b.Col
 			if d.row {

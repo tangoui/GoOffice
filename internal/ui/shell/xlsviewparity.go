@@ -68,7 +68,7 @@ func paintXLSViewOptions(c *ui.Context, l *paint.List, p theme.Palette, ws *shee
 	g := v.grid
 	if v.reading {
 		active := v.Active()
-		tint := p.XLS
+		tint := xlsColor(v.readingTint, p.XLS)
 		tint.A = 36
 		for _, row := range g.Rows() {
 			if row.Index == active.Row {

@@ -6,6 +6,8 @@ import (
 	"image/color"
 	"net/url"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/geom"
@@ -24,10 +26,22 @@ import (
 )
 
 type xlsObjectDialog struct {
-	open         bool
-	label, value string
-	sheet        string
-	at           sheet.Ref
+	open, vertical bool
+	label, value   string
+	sheet          string
+	at             sheet.Ref
+}
+
+func (x *xlsDocument) insertXLSSymbol(name string, at sheet.Ref, symbol string) error {
+	ws := x.book.Sheet(name)
+	cell := ws.Cell(at.Row, at.Col)
+	cell.Formula = ""
+	cell.Value = sheet.Value{Kind: sheet.String, Str: xlsCellText(cell.Value) + symbol}
+	if err := x.mutate(sheet.SetCells{Sheet: name, At: at, Cells: [][]sheet.Cell{{cell}}}); err != nil {
+		return err
+	}
+	x.recalc(nil)
+	return nil
 }
 
 func (x *xlsDocument) openXLSObject(label string) {
@@ -48,6 +62,19 @@ func (s *Shell) drawXLSObjectDialog(c *ui.Context, x *xlsDocument) {
 		ui.Column(c, func() {
 			if d.label == i18n.T("ribbon.toolbar.link") {
 				ui.Input(c, &d.value).Placeholder(i18n.T("word.insert.address")).A11yLabel(i18n.T("word.insert.address"))
+			} else if d.label == i18n.T("sheet.dropdown.moreSymbols") {
+				for _, group := range []string{"αβγδεθλμπσφω", "∑∏∫∂∇≠≈∈∉⊂⊆∅", "←↑→↓↔⇒⇔✓✕■□●○", "€£¥₹₩¢©®™§¶"} {
+					ui.Row(c, func() {
+						for _, symbol := range group {
+							if ui.Button(c, string(symbol)).Clicked() {
+								d.value = string(symbol)
+								c.Invalidate()
+							}
+						}
+					}, layout.Gap(3))
+				}
+				ui.Input(c, &d.value).A11yLabel(d.label)
+
 			} else {
 				ui.TextArea(c, &d.value).Placeholder(i18n.T("sheet.drawing.enterText")).A11yLabel(d.label).Rows(3)
 			}
@@ -60,7 +87,13 @@ func (s *Shell) drawXLSObjectDialog(c *ui.Context, x *xlsDocument) {
 		case i18n.T("ribbon.toolbar.comment"):
 			err = x.mutate(sheet.SetSheetNote{Sheet: d.sheet, At: d.at, Text: d.value})
 		case i18n.T("ribbon.toolbar.textBox"):
-			err = x.mutate(sheet.InsertSheetShape{Sheet: d.sheet, At: d.at, Preset: "rect", Text: d.value, TextBox: true})
+			err = x.mutate(sheet.InsertSheetShape{Sheet: d.sheet, At: d.at, Preset: "rect", Text: d.value, TextBox: true, Vertical: d.vertical})
+		case i18n.T("sheet.dropdown.moreSymbols"):
+			symbol := strings.TrimSpace(d.value)
+			if r, size := utf8.DecodeRuneInString(symbol); size == 0 || size != len(symbol) || !unicode.IsGraphic(r) {
+				return false
+			}
+			err = x.insertXLSSymbol(d.sheet, d.at, symbol)
 		}
 		xlsToast(err)
 		return err == nil
@@ -85,19 +118,45 @@ func (s *Shell) xlsObjectMenu(x *xlsDocument, title string) []widget.MenuItem {
 	at := view.Active()
 	switch title {
 	case i18n.T("ribbon.toolbar.pictures"):
-		return []widget.MenuItem{{Label: i18n.T("word.insert.thisDevice"), Icon: "image", Run: func() { s.insertXLSImage(x) }}}
-
+		return []widget.MenuItem{
+			{Label: i18n.T("word.insert.thisDevice"), Icon: "image", Run: func() { s.insertXLSImage(x) }},
+			{Label: i18n.T("sheet.dropdown.batchPictures"), Icon: "image", Run: func() { xlsToast(s.insertXLSPictures(x, false)) }},
+			{Label: i18n.T("sheet.dropdown.picturesToPDF"), Icon: "pdf", Run: func() { xlsToast(s.insertXLSPictures(x, true)) }},
+		}
+	case i18n.T("sheet.m6.sparkline"):
+		var items []widget.MenuItem
+		for _, option := range []struct {
+			key  string
+			kind sheet.SparklineKind
+		}{{"sheet.m6.line", sheet.SparklineLine}, {"sheet.m6.column", sheet.SparklineColumn}, {"sheet.m6.winLoss", sheet.SparklineWinLoss}} {
+			items = append(items, widget.MenuItem{Label: i18n.T(option.key), Icon: "xls-sparkline", Run: func() {
+				_, err := x.runXLSOrganize("x:sparkline")
+				if err == nil {
+					x.advanced.organize.choice = string(option.kind)
+				}
+				xlsToast(err)
+			}})
+		}
+		return items
+	case i18n.T("ribbon.toolbar.textBox"):
+		return []widget.MenuItem{
+			{Label: i18n.T("word.insert.horizontalTextBox"), Icon: "textbox", Run: func() { x.openXLSObject(title) }},
+			{Label: i18n.T("word.insert.verticalTextBox"), Icon: "textbox", Run: func() {
+				x.openXLSObject(title)
+				x.objectDialog.vertical = true
+			}},
+		}
 	case i18n.T("ribbon.toolbar.symbol"):
 		var entries []widget.MenuItem
 		for _, symbol := range []string{"©", "®", "™", "°", "×", "÷", "±", "≤", "≥", "√", "∞", "π", "¥", "€", "→", "★"} {
 			entries = append(entries, widget.MenuItem{Label: symbol, Run: func() {
-				cell := ws.Cell(at.Row, at.Col)
-				cell.Formula = ""
-				cell.Value = sheet.Value{Kind: sheet.String, Str: xlsCellText(cell.Value) + symbol}
-				xlsToast(x.mutate(sheet.SetCells{Sheet: ws.Name(), At: at, Cells: [][]sheet.Cell{{cell}}}))
+				xlsToast(x.insertXLSSymbol(ws.Name(), at, symbol))
 			}})
 		}
-		return entries
+		return append(entries, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("sheet.dropdown.moreSymbols"), Icon: "symbol", Run: func() {
+				x.openXLSObject(i18n.T("sheet.dropdown.moreSymbols"))
+			}})
 	}
 	return nil
 }
@@ -130,11 +189,24 @@ func (s *Shell) paintXLSObjects(l *paint.List, bounds geom.Rect, ws *sheet.Sheet
 		l.StrokePath(shape, paint.StrokeStyle{Width: 1}, p.XLS)
 		l.Pop()
 		l.Clip(r, geom.Rad(0))
-		for i, line := range strings.Split(item.Text, "\n") {
+		fontSize := 13 * float32(v.Zoom) / 100
+		lines := strings.Split(item.Text, "\n")
+		if item.Vertical {
+			for col, line := range lines {
+				for row, glyph := range []rune(line) {
+					shaped := text.Shape(string(glyph), text.Style{Size: fontSize}, text.Options{NoWrap: true})
+					x := r.Right() - 6 - float32(col+1)*fontSize
+					y := r.Y + 5 + float32(row)*fontSize*1.2
+					l.Glyphs(geom.Pt(x, y), shaped.Glyphs, p.Ink)
+				}
+			}
+			l.Pop()
+			continue
+		}
+		for i, line := range lines {
 			if line == "" {
 				continue
 			}
-			fontSize := 13 * float32(v.Zoom) / 100
 			shaped := text.Shape(line, text.Style{Size: fontSize}, text.Options{NoWrap: true})
 			l.Glyphs(geom.Pt(r.X+7, r.Y+4+float32(i)*fontSize*1.2), shaped.Glyphs, p.Ink)
 		}

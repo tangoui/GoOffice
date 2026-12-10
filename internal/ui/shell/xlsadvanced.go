@@ -13,16 +13,22 @@ import (
 )
 
 type xlsAdvanced struct {
-	pivot        xlsPivotDialog
-	validation   xlsValidationDialog
-	names        xlsNameEditor
-	organize     xlsOrganize
-	whatIf       xlsWhatIf
-	external     xlsExternalData
-	dataTools    xlsDataTools
-	record       xlsRecordDialog
-	subtotal     xlsSubtotalDialog
-	formulaTools xlsFormulaTools
+	calcDiagnostic  xlsCalcDiagnostic
+	watermark       xlsWatermarkDialog
+	customPrint     xlsCustomPrintDialog
+	fillMenu        xlsFillMenuDialog
+	filterTools     xlsAdvancedFilter
+	duplicateCounts xlsDuplicateCounts
+	pivot           xlsPivotDialog
+	validation      xlsValidationDialog
+	names           xlsNameEditor
+	organize        xlsOrganize
+	whatIf          xlsWhatIf
+	external        xlsExternalData
+	dataTools       xlsDataTools
+	record          xlsRecordDialog
+	subtotal        xlsSubtotalDialog
+	formulaTools    xlsFormulaTools
 }
 
 func (x *xlsDocument) runXLSAdvanced(action string) (bool, error) {
@@ -62,6 +68,12 @@ func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSRecord(c, x)
 	s.drawXLSSubtotal(c, x)
 	s.drawXLSFormulaTools(c, x)
+	s.drawXLSDuplicateCounts(c, x)
+	s.drawXLSAdvancedFilter(c, x)
+	s.drawXLSFillMenuDialog(c, x)
+	s.drawXLSCustomPrint(c, x)
+	s.drawXLSWatermark(c, x)
+	s.drawXLSCalcDiagnosis(c, x)
 }
 
 type xlsPivotDialog struct {

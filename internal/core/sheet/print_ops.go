@@ -17,6 +17,7 @@ type SetPrintLayout struct {
 	Sheet                      string
 	Margins                    *PrintMargins
 	Paper, FitWidth, FitHeight *int
+	Scale                      *uint
 	Landscape, Grid, Headings  *bool
 }
 
@@ -33,7 +34,7 @@ func (op SetPrintLayout) Apply(w *Workbook) (Op, error) {
 				return err
 			}
 		}
-		layout := excelize.PageLayoutOptions{Size: op.Paper, FitToWidth: op.FitWidth, FitToHeight: op.FitHeight}
+		layout := excelize.PageLayoutOptions{Size: op.Paper, FitToWidth: op.FitWidth, FitToHeight: op.FitHeight, AdjustTo: op.Scale}
 		if op.Landscape != nil {
 			orientation := "portrait"
 			if *op.Landscape {
@@ -102,8 +103,9 @@ func (w *Workbook) setPrintOptions(ws *Sheet, grid, headings *bool) error {
 
 // SetPrintArea replaces the worksheet's print area. A nil range clears it.
 type SetPrintArea struct {
-	Sheet string
-	Range *Range
+	Sheet  string
+	Range  *Range
+	Append bool
 }
 
 func (op SetPrintArea) Apply(w *Workbook) (Op, error) {
@@ -121,6 +123,14 @@ func (op SetPrintArea) Apply(w *Workbook) (Op, error) {
 		a.Sheet, a.AbsRow, a.AbsCol = ws.name, true, true
 		b.AbsRow, b.AbsCol = true, true
 		name.RefersTo = FormatRef(a) + ":" + FormatRef(b)
+		if op.Append {
+			for _, previous := range w.file.GetDefinedName() {
+				if strings.EqualFold(previous.Name, name.Name) && strings.EqualFold(previous.Scope, name.Scope) && previous.RefersTo != "" {
+					name.RefersTo = previous.RefersTo + "," + name.RefersTo
+					break
+				}
+			}
+		}
 	}
 	return w.sheetLayout(ws.name, func(string) error {
 		for _, previous := range w.file.GetDefinedName() {
@@ -199,5 +209,22 @@ func (op ChangePageBreak) Apply(w *Workbook) (Op, error) {
 			return w.file.RemovePageBreak(name, at)
 		}
 		return w.file.InsertPageBreak(name, at)
+	})
+}
+
+// ResetPageBreaks restores automatic pagination for a worksheet.
+type ResetPageBreaks struct{ Sheet string }
+
+func (op ResetPageBreaks) Apply(w *Workbook) (Op, error) {
+	ws, err := w.requireSheet(op.Sheet)
+	if err != nil {
+		return nil, err
+	}
+	return w.editWorksheetXML(ws, Range{}, func(root *xmlx.Node) error {
+		ns := root.Namespace()
+		root.Children = slices.DeleteFunc(root.Children, func(node xmlx.Node) bool {
+			return node.Is(ns, "rowBreaks") || node.Is(ns, "colBreaks")
+		})
+		return nil
 	})
 }

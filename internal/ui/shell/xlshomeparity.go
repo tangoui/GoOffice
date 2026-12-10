@@ -36,7 +36,22 @@ func (s *Shell) xlsHomeParityMenu(c *ui.Context, x *xlsDocument, title string) [
 			entry.Checked = active == option.angle
 			items = append(items, entry)
 		}
+		return append(items, sep, item("sheet.menus.formatCells", "grid", func() { x.openFormat(1) }))
+	case i18n.T("ribbon.toolbar.underline"):
+		var items []widget.MenuItem
+		for _, choice := range [][2]string{{"sheet.format.singleUnderline", "single"}, {"sheet.format.doubleUnderline", "double"}, {"sheet.dropdown.accountingUnderline", "doubleAccounting"}} {
+			entry := edit(choice[0], "ul", func() error { return x.applyStyle(sheet.StylePatch{Underline: &choice[1]}) })
+			entry.Checked = x.activeStyle().Font.Underline == choice[1]
+			items = append(items, entry)
+		}
 		return items
+	case i18n.T("sheet.dropdown.formatSettings"):
+		if x.doc.RibbonTab == "ribbon.tab.data" {
+			return []widget.MenuItem{item("sheet.dropdown.outlineSettings", "gear", func() {
+				x.outlineSettings = xlsOutlineSettings{open: true, name: ws.Name(), summary: ws.OutlineSummary()}
+			})}
+		}
+		return []widget.MenuItem{item("sheet.menus.formatCells", "grid", func() { x.openFormat(0) })}
 	case i18n.T("sheet.parity.cells"):
 		return []widget.MenuItem{
 			item("sheet.menus.insertCells", "insrow", func() { x.openStructure(true) }),
@@ -56,13 +71,26 @@ func (s *Shell) xlsHomeParityMenu(c *ui.Context, x *xlsDocument, title string) [
 				_, left, _, right := view.Primary().Limits()
 				s.xlsAutoFit(c, x, false, left, right)
 			}),
+			item("sheet.dropdown.standardWidth", "", x.openStandardWidth),
 			sep,
-			edit("ribbon.toolbar.insertAbove", "insrow", func() error { return x.changeAxis(true, true, false) }),
-			edit("ribbon.toolbar.insertBelow", "", func() error { return x.changeAxis(true, true, true) }),
-			edit("ribbon.toolbar.insertLeft", "", func() error { return x.changeAxis(false, true, false) }),
-			edit("ribbon.toolbar.insertRight", "", func() error { return x.changeAxis(false, true, true) }),
-			edit("word.insert.deleteRows", "delrow", func() error { return x.changeAxis(true, false, false) }),
-			edit("word.insert.deleteColumns", "", func() error { return x.changeAxis(false, false, false) }),
+			{Label: i18n.T("sheet.menus.insertCells"), Icon: "insrow", Sub: func() []widget.MenuItem {
+				return []widget.MenuItem{
+					item("sheet.menus.insertCells", "insrow", func() { x.openStructure(true) }),
+					sep,
+					edit("ribbon.toolbar.insertAbove", "insrow", func() error { return x.changeAxis(true, true, false) }),
+					edit("ribbon.toolbar.insertBelow", "", func() error { return x.changeAxis(true, true, true) }),
+					edit("ribbon.toolbar.insertLeft", "", func() error { return x.changeAxis(false, true, false) }),
+					edit("ribbon.toolbar.insertRight", "", func() error { return x.changeAxis(false, true, true) }),
+				}
+			}},
+			{Label: i18n.T("sheet.menus.deleteCells"), Icon: "delrow", Sub: func() []widget.MenuItem {
+				return []widget.MenuItem{
+					item("sheet.menus.deleteCells", "delrow", func() { x.openStructure(false) }),
+					sep,
+					edit("word.insert.deleteRows", "delrow", func() error { return x.changeAxis(true, false, false) }),
+					edit("word.insert.deleteColumns", "", func() error { return x.changeAxis(false, false, false) }),
+				}
+			}},
 			sep,
 			{Label: i18n.T("sheet.menus.hideUnhide"), Sub: func() []widget.MenuItem {
 				return []widget.MenuItem{
@@ -86,7 +114,12 @@ func (s *Shell) xlsHomeParityMenu(c *ui.Context, x *xlsDocument, title string) [
 			}
 			return choices
 		}}
-		return slices.Insert(items, 4, move)
+		items = slices.Insert(items, 4, move)
+		for _, key := range []string{"sheet.dropdown.mergeTables", "sheet.dropdown.splitTables"} {
+			title := i18n.T(key)
+			items = append(items, widget.MenuItem{Label: title, Sub: func() []widget.MenuItem { return s.xlsTableBatchMenu(x, title) }})
+		}
+		return items
 	}
 	return nil
 }

@@ -86,6 +86,12 @@ type Shell struct {
 	plugins             pluginState
 	docOpen             map[string]bool
 	docSave             wordSaveState
+	xlsSystemClipboard  bool
+	xlsReadPicture      func() ([]byte, error)
+	xlsWritePicture     func([]byte) error
+	xlsPickPictures     func(string) ([]string, error)
+	xlsArrangeWindows   func(xlsWindowLayout)
+	xlsArrangeAvailable func() bool
 	xlsOutput           func(string) (string, error)
 	xlsSaveDoc          *xlsDocument
 	xlsExternal         xlsExternalServices

@@ -165,14 +165,14 @@ func TestXLSRibbonTraceReferences(t *testing.T) {
 		{Formula: "SUM(A1:A3)"},
 	}})
 	ws, v := x.current()
-	if err := x.traceXLSReferences(false); err != nil || len(v.trace) != 1 || v.trace[0] != xlsRange(0, 1, 0, 1) {
-		t.Fatalf("dependents = %v, err = %v", v.trace, err)
+	if err := x.traceXLSReferences(false); err != nil || len(v.dependentTrace) != 1 || v.dependentTrace[0] != xlsRange(0, 1, 0, 1) {
+		t.Fatalf("dependents = %v, err = %v", v.dependentTrace, err)
 	}
 	if err := v.GoTo(ws, "B1"); err != nil {
 		t.Fatal(err)
 	}
-	if err := x.traceXLSReferences(true); err != nil || len(v.trace) != 1 || v.trace[0] != xlsRange(0, 0, 2, 0) {
-		t.Fatalf("precedents = %v, err = %v", v.trace, err)
+	if err := x.traceXLSReferences(true); err != nil || len(v.precedentTrace) != 1 || v.precedentTrace[0] != xlsRange(0, 0, 2, 0) {
+		t.Fatalf("precedents = %v, err = %v", v.precedentTrace, err)
 	}
 	if err := x.mutate(sheet.AddSheet{Name: "Hidden"}, sheet.SetSheetVisible{Name: "Hidden"}); err != nil {
 		t.Fatal(err)

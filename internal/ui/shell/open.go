@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/clipboard"
 	"github.com/tangoui/tango/sys/dialog"
 	sysprint "github.com/tangoui/tango/sys/print"
 	systemshell "github.com/tangoui/tango/sys/shell"
@@ -26,7 +27,11 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.xlsSystemClipboard = true
+	s.xlsReadPicture = func() ([]byte, error) { return clipboard.ReadImage(app) }
+	s.xlsWritePicture = func(data []byte) error { return clipboard.WriteImage(app, data) }
 	s.bindPPTWindows(app, surface)
+	s.bindXLSArrangeWindows(app, surface)
 	s.bindPreferenceDialogs(app, surface)
 	s.openWindow = func(path string) {
 		app.Post(func() { s.openFileWindow(app, path) })
@@ -93,6 +98,11 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		return paths[0], nil
 	}
 	s.pdf.openURL = func(url string) error { return systemshell.OpenURL(app, url) }
+	s.xlsPickPictures = func(title string) ([]string, error) {
+		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: title, Multiple: true,
+			Filters: []dialog.FileFilter{{Name: i18n.T("ribbon.toolbar.pictures"), Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}},
+		})
+	}
 	s.pdf.pickImage = func() ([]byte, error) {
 		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("ribbon.toolbar.addPicture"), Filters: []dialog.FileFilter{{Name: i18n.T("ribbon.toolbar.pictures"), Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
 		if err != nil {

@@ -198,6 +198,7 @@ func (s *Shell) releaseXLS(doc *workspace.Doc) {
 	if !ok {
 		return
 	}
+	x.review.stopSpeech()
 	if x.calcWait != nil {
 		<-x.calcWait
 	}

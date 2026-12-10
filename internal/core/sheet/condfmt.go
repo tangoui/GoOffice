@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/xuri/excelize/v2"
+
+	"onepage-office/internal/core/i18n"
 )
 
 type CondKind uint8
@@ -50,6 +52,7 @@ type CondRule struct {
 	First                   Value
 	Second                  Value
 	N                       int
+	Percent                 bool
 	Style                   StylePatch
 	MinColor                string
 	MidColor                string
@@ -173,10 +176,14 @@ func (r CondRule) excelizeOption() (excelize.ConditionalFormatOptions, error) {
 	case CondDuplicate:
 		out.Type, out.Criteria = "duplicate", "="
 	case CondTop, CondBottom:
+		if r.Percent && (r.N <= 0 || r.N > 100) {
+			return out, i18n.Error("sheet.dropdown.percentRuleRange")
+		}
 		if r.N <= 0 || r.N > 1000 {
 			return out, errors.New("请输入 1–1000 之间的项数")
 		}
 		out.Type, out.Criteria, out.Value = "top", "=", strconv.Itoa(r.N)
+		out.Percent = r.Percent
 		if r.Kind == CondBottom {
 			out.Type = "bottom"
 		}
@@ -324,9 +331,7 @@ func readCondRule(opt excelize.ConditionalFormatOptions) (CondRule, bool) {
 	case "duplicate":
 		rule.Kind = CondDuplicate
 	case "top", "bottom":
-		if opt.Percent {
-			return CondRule{}, false
-		}
+		rule.Percent = opt.Percent
 		rule.Kind = CondTop
 		if opt.Type == "bottom" {
 			rule.Kind = CondBottom
@@ -530,11 +535,15 @@ func (cond *condition) match(value Value) (StylePatch, *Bar, bool) {
 			break
 		}
 		nums := cond.stats.numbers
+		rank := rule.N
+		if rule.Percent {
+			rank = (len(nums)*rank + 99) / 100
+		}
 		switch rule.Kind {
 		case CondTop:
-			apply = value.Num >= nums[max(0, len(nums)-rule.N)]
+			apply = value.Num >= nums[max(0, len(nums)-rank)]
 		case CondBottom:
-			apply = value.Num <= nums[min(len(nums), rule.N)-1]
+			apply = value.Num <= nums[min(len(nums), rank)-1]
 		case CondAboveAverage:
 			apply = value.Num > cond.stats.mean
 		case CondBelowAverage:

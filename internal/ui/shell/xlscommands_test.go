@@ -72,7 +72,8 @@ func TestEveryXlsCommandWired(t *testing.T) {
 			}
 			if action == "x:trace:clear" {
 				_, view := x.current()
-				view.trace = []sheet.Range{xlsRange(0, 0, 0, 0)}
+				view.precedentTrace = []sheet.Range{xlsRange(0, 0, 0, 0)}
+				view.dependentTrace = []sheet.Range{xlsRange(0, 0, 0, 0)}
 			}
 			if action == "x:insert-page-break" {
 				ws, view := x.current()
@@ -141,7 +142,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:define-name":      x.advanced.names.open && x.advanced.names.value.Ref != "",
 				"x:trace:precedents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.precedents",
 				"x:trace:dependents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.dependents",
-				"x:trace:clear":      len(view.trace) == 0,
+				"x:trace:clear":      len(view.precedentTrace) == 0 && len(view.dependentTrace) == 0,
 				"x:show-all":         filtered && !ws.FilteredColumn(0) && ws.RowVisible(1),
 				"x:reapply-filter":   filtered && ws.FilteredColumn(0) && !ws.RowVisible(1),
 				"x:data-compare":     x.advanced.dataTools.open,

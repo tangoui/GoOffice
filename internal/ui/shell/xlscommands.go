@@ -206,7 +206,7 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 	case "x:trace:precedents", "x:trace:dependents":
 		return x.traceXLSReferences(action == "x:trace:precedents")
 	case "x:trace:clear":
-		v.trace = nil
+		v.precedentTrace, v.dependentTrace = nil, nil
 		return nil
 	case "x:split-text":
 		x.openTextColumns()
@@ -320,14 +320,23 @@ func (x *xlsDocument) applyBorder(mode string) error {
 func (x *xlsDocument) mergeSelection(mode string) error {
 	ws, v := x.current()
 	rng := v.Primary()
-	if mode == "un" {
+	if mode == "un" || mode == "unfill" {
 		var ops []sheet.Op
 		for _, m := range ws.Merges() {
 			if intersectsXLS(rng, m) {
 				ops = append(ops, sheet.Unmerge{Sheet: ws.Name(), Rng: m})
+				if mode == "unfill" {
+					ops = append(ops, sheet.FillUnmergedCells{Sheet: ws.Name(), Region: m})
+				}
 			}
 		}
-		return x.mutate(ops...)
+		if err := x.mutate(ops...); err != nil {
+			return err
+		}
+		if mode == "unfill" {
+			x.recalc(nil)
+		}
+		return nil
 	}
 	if rng.Start == rng.End {
 		return nil
