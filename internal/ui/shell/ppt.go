@@ -282,6 +282,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 		c.WakeAt(c.Now().Add(250 * time.Millisecond))
 	}
 	defer s.drawPPTWPSDialog(c, tab, v)
+	defer s.drawPPTReviewDropdownDialogs(c, tab, v)
 	defer s.drawPPTPrint(c, v)
 	defer s.drawPPTInkReview(c, tab, v)
 	defer s.drawPPTScreenCapture(c, tab, v)

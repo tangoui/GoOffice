@@ -21,6 +21,9 @@ import (
 )
 
 type pptReviewState struct {
+	proofLanguage, commentScope               string
+	showLanguage, advancedMarkup              bool
+	speech                                    pptSpeechState
 	comments, listComments, compare, sections bool
 	commentText, sectionName                  string
 	before                                    *pptx.Presentation
@@ -47,7 +50,7 @@ func (s *Shell) registerPPTReview(add func(command.Command)) {
 	})
 	register("comments", i18n.T("ribbon.toolbar.commentsList"), func(v *pptDocument) {
 		v.viewMode = 0
-		v.review.comments, v.review.listComments = true, true
+		v.review.comments, v.review.listComments, v.review.advancedMarkup = true, true, false
 	})
 	register("section", i18n.T("ribbon.toolbar.section"), func(v *pptDocument) {
 		v.review.sections, v.review.sectionName, v.review.index = true, "", v.index
@@ -127,6 +130,9 @@ func (s *Shell) drawPPTReview(c *ui.Context, v *pptDocument, tab *workspace.Doc)
 						for _, comment := range comments {
 							ui.Column(c, func() {
 								label(c, comment.Author, 12, p.Ink2)
+								if d.advancedMarkup && !comment.Date.IsZero() {
+									label(c, comment.Date.Local().Format("2006-01-02 15:04"), 12, p.Ink2)
+								}
 								label(c, comment.Text, 13, p.Ink)
 							}, layout.Pad(6))
 						}

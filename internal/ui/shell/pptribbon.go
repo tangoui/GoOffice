@@ -176,6 +176,8 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 				v.hideNotes = !v.hideNotes
 			}
 		}}}
+	case tab.RibbonTab == "ribbon.tab.review":
+		items = s.pptReviewDropdown(c, v, title)
 	case title == i18n.T("slides.parity.showOn"):
 		items = s.pptDisplayItems(v)
 	case title == i18n.T("slides.parity.arrangeWindows"):

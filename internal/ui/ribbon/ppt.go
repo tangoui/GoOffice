@@ -196,16 +196,17 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("slides.parity.countdown"), "timer", "p:wps:countdown"),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
-			B(i18n.T("ribbon.toolbar.spelling"), "check", "p:wps:spelling"),
+			B(i18n.T("ribbon.toolbar.spelling"), "check", "p:wps:spelling", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.compare"), "compare", "p:compare"),
+			B(i18n.T("slides.dropdown.review.speech"), "speaker", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "p:comment"),
 			B(i18n.T("ribbon.toolbar.commentsList"), "sideR", "p:comments"),
-			B(i18n.T("slides.parity.deleteComment"), "trash", "p:wps:comment-delete"),
+			B(i18n.T("slides.parity.deleteComment"), "trash", "p:wps:comment-delete", Item{Dropdown: true}),
 			S(
 				I(i18n.T("slides.parity.previousComment"), "prev", "p:wps:comment-prev"),
 				I(i18n.T("slides.parity.nextComment"), "next", "p:wps:comment-next"),
-				I(i18n.T("slides.parity.showMarks"), "eye", "p:wps:comment-marks", Item{Pressed: "p:wps:comment-marks"}),
+				I(i18n.T("slides.parity.showMarks"), "eye", "p:wps:comment-marks", Item{Pressed: "p:wps:comment-marks", Dropdown: true}),
 			),
 			Sep(),
 			S(

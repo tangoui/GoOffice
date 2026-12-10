@@ -148,3 +148,42 @@ func (p *Presentation) editRuns(edit func(*dml.Run) bool) int {
 		return n
 	})
 }
+
+// SetProofingLanguage writes the language of existing text runs.
+func (p *Presentation) SetProofingLanguage(language string) int {
+	if language == "" {
+		return 0
+	}
+	return p.editRuns(func(run *dml.Run) bool {
+		if run.Language == language {
+			return false
+		}
+		run.Language = language
+		return true
+	})
+}
+
+// ShapeText returns visible text in shape order, including groups and tables.
+func ShapeText(shapes []Shape) []string {
+	var text []string
+	push := func(body *dml.TextBody) {
+		if value := strings.TrimSpace(body.PlainText()); value != "" {
+			text = append(text, value)
+		}
+	}
+	walkShapes(shapes, func(shape Shape) {
+		switch shape := shape.(type) {
+		case *SpShape:
+			push(shape.Text)
+		case *GraphicFrame:
+			if shape.Table != nil {
+				for _, row := range shape.Table.Rows {
+					for _, cell := range row.Cells {
+						push(cell.Text)
+					}
+				}
+			}
+		}
+	})
+	return text
+}

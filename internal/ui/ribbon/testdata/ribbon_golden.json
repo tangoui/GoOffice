@@ -4154,13 +4154,20 @@
           "k": "b",
           "l": "拼写检查",
           "i": "check",
-          "a": "p:wps:spelling"
+          "a": "p:wps:spelling",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "比较",
           "i": "compare",
           "a": "p:compare"
+        },
+        {
+          "k": "b",
+          "l": "朗读",
+          "i": "speaker",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -4181,7 +4188,8 @@
           "k": "b",
           "l": "删除批注",
           "i": "trash",
-          "a": "p:wps:comment-delete"
+          "a": "p:wps:comment-delete",
+          "dd": 1
         },
         {
           "k": "s",
@@ -4203,7 +4211,8 @@
               "l": "显示/隐藏标记",
               "i": "eye",
               "a": "p:wps:comment-marks",
-              "p": "p:wps:comment-marks"
+              "p": "p:wps:comment-marks",
+              "dd": 1
             }
           ]
         },

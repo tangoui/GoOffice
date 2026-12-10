@@ -173,3 +173,38 @@ func (p *Presentation) xmlList(ctx context.Context, part, tag string) (*xmlx.Nod
 	node := xmlx.NewElement(nil, p.p, "p", tag)
 	return &node, nil
 }
+
+// ClearComments removes all legacy comments from the supplied slides.
+// Build every changed part first so malformed XML cannot leave a partial edit.
+func (p *Presentation) ClearComments(slides []*Slide) (int, error) {
+	parts := make(map[string][]byte)
+	total := 0
+	for _, slide := range slides {
+		if slide.pres != p {
+			continue
+		}
+		name := p.related(slide.part, "comments", "")
+		if name == "" || parts[name] != nil {
+			continue
+		}
+		root, err := p.readPart(context.Background(), name)
+		if err != nil {
+			return 0, err
+		}
+		count := len(root.Elements(p.p, "cm"))
+		if count == 0 {
+			continue
+		}
+		root.Children = slices.DeleteFunc(root.Children, func(n xmlx.Node) bool { return n.Is(p.p, "cm") })
+		var data bytes.Buffer
+		if err := root.Encode(&data); err != nil {
+			return 0, err
+		}
+		parts[name] = data.Bytes()
+		total += count
+	}
+	for name, data := range parts {
+		p.pkg.Part(name).SetData(data)
+	}
+	return total, nil
+}

@@ -34,6 +34,7 @@ func TestPPTWPSSpellAndAnimationBrush(t *testing.T) {
 	d := driverFor(s)
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.review"))
 	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.spelling"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.review.spell"))
 	click(t, d, a11y.RoleButton, fmt.Sprintf(i18n.T("slides.review.slide"), 2, "accomodate"))
 	if v.index != 1 || !slices.Equal(v.view().Selected, []int{source}) {
 		t.Fatalf("spelling selection = slide %d, shape %v", v.index, v.view().Selected)
