@@ -2397,5 +2397,12 @@
   "pdf.parity.fieldType": "欄位類型",
   "pdf.parity.fieldChoices": "選項（以逗號分隔）",
   "pdf.parity.noPageFields": "目前頁面沒有表單欄位",
-  "pdf.parity.invalidFieldStyle": "請輸入有效的字級、顏色和邊框寬度"
+  "pdf.parity.invalidFieldStyle": "請輸入有效的字級、顏色和邊框寬度",
+  "pdf.parity.addChildBookmark": "新增子書籤",
+  "pdf.parity.bookmarkUp": "上移書籤",
+  "pdf.parity.bookmarkDown": "下移書籤",
+  "pdf.parity.bookmarkPromote": "提升書籤層級",
+  "pdf.parity.bookmarkDemote": "降低書籤層級",
+  "pdf.parity.bookmarkCurrentView": "設為目前檢視位置",
+  "pdf.parity.bookmarkAction": "書籤操作"
 }

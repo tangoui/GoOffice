@@ -2397,5 +2397,12 @@
   "pdf.parity.fieldType": "域类型",
   "pdf.parity.fieldChoices": "选项（逗号分隔）",
   "pdf.parity.noPageFields": "当前页没有表单域",
-  "pdf.parity.invalidFieldStyle": "请输入有效的字号、颜色和边框宽度"
+  "pdf.parity.invalidFieldStyle": "请输入有效的字号、颜色和边框宽度",
+  "pdf.parity.addChildBookmark": "添加子书签",
+  "pdf.parity.bookmarkUp": "上移书签",
+  "pdf.parity.bookmarkDown": "下移书签",
+  "pdf.parity.bookmarkPromote": "升级书签",
+  "pdf.parity.bookmarkDemote": "降级书签",
+  "pdf.parity.bookmarkCurrentView": "设为当前视图位置",
+  "pdf.parity.bookmarkAction": "书签操作"
 }

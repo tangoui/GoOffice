@@ -31,6 +31,8 @@ type View struct {
 	Selection            TextSelection
 	JumpPage             int
 	JumpOffset           float64
+	JumpLeft             float64
+	JumpHorizontal       bool
 	JumpCenter, HasJump  bool
 	Tool                 string
 	layoutDual           bool
@@ -124,7 +126,25 @@ func (v *View) Jump(page int, offset float64, center bool) {
 	if page >= 0 && page < len(v.Sizes) {
 		v.Current, v.JumpPage = page, page
 		v.JumpOffset, v.JumpCenter, v.HasJump = offset, center, true
+		v.JumpHorizontal = false
 	}
+}
+
+func (v *View) JumpToBookmark(item engine.OutlineItem) {
+	if item.Page < 0 || item.Page >= len(v.Sizes) {
+		return
+	}
+	v.Jump(item.Page, item.Y, false)
+	v.JumpLeft, v.JumpHorizontal = item.X, true
+}
+
+func (v *View) JumpX() float32 {
+	if !v.JumpHorizontal {
+		return v.ScrollX
+	}
+	page := v.Layout.Pages[v.JumpPage]
+	x := page.X + float32(v.JumpLeft/page.pointWidth)*page.W
+	return max(0, min(x, v.Layout.Width-v.ViewportW))
 }
 
 func (v *View) JumpY() float32 {

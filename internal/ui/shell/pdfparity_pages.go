@@ -1,16 +1,12 @@
 package shell
 
 import (
-	"cmp"
 	"context"
-	"fmt"
 	"image"
 	"math"
-	"slices"
 	"strconv"
 	"strings"
 
-	"github.com/pdfcpu/pdfcpu/pkg/pdfcpu"
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/layout"
 
@@ -143,7 +139,7 @@ func (s *Shell) drawPDFPageAdjustments(c *ui.Context, v *pdfDocument) {
 					return engine.ApplyDeskew(ctx, doc, pages)
 				})
 			case "outline":
-				err = editPDFBookmark(v, d)
+				return s.editPDFBookmark(v, d)
 			}
 			s.applyPDFPageOp(v, err)
 			return err == nil
@@ -209,41 +205,68 @@ func (s *Shell) drawPDFDeskew(c *ui.Context, v *pdfDocument, d *pdfPageAdjustmen
 func (s *Shell) drawPDFBookmarkFields(c *ui.Context, v *pdfDocument, d *pdfPageAdjustments) {
 	choices := []ui.Option{{Value: "add", Label: i18n.T("pdf.parity.addBookmark")}}
 	if len(v.Outline) != 0 {
-		choices = append(choices, ui.Option{Value: "rename", Label: i18n.T("pdf.parity.renameBookmark")},
-			ui.Option{Value: "delete", Label: i18n.T("pdf.parity.deleteBookmark")})
-	}
-	ui.RadioGroup(c, &d.bookmarkOp, choices)
-	if d.bookmarkOp != "add" {
-		options := make([]ui.Option, len(v.Outline))
-		for i, bookmark := range v.Outline {
-			options[i] = ui.Option{Value: strconv.Itoa(i), Label: fmt.Sprintf("%d. %s", i+1, bookmark.Title)}
+		for _, item := range []struct{ value, label string }{
+			{"child", "addChildBookmark"}, {"position", "bookmarkCurrentView"},
+			{"rename", "renameBookmark"}, {"delete", "deleteBookmark"},
+			{"up", "bookmarkUp"}, {"down", "bookmarkDown"}, {"promote", "bookmarkPromote"}, {"demote", "bookmarkDemote"},
+		} {
+			choices = append(choices, ui.Option{Value: item.value, Label: i18n.T("pdf.parity." + item.label)})
 		}
-		ui.Select(c, &d.bookmark, options).A11yLabel(i18n.T("pdf.parity.outline"))
 	}
-	if d.bookmarkOp != "delete" {
+	ui.Select(c, &d.bookmarkOp, choices).A11yLabel(i18n.T("pdf.parity.bookmarkAction"))
+	if d.bookmarkOp != "add" {
+		ui.Scroll(c, func() {
+			ui.Column(c, func() {
+				var visit func([]engine.OutlineItem, string, int)
+				visit = func(items []engine.OutlineItem, prefix string, depth int) {
+					for i, bookmark := range items {
+						path := prefix + strconv.Itoa(i)
+						ui.Key(c, path, func() {
+							row := ui.Row(c, func() {
+								ui.Text(c, bookmark.Title).Ellipsis()
+							}, layout.PadSE(0, 6, 8+float32(depth)*14), layout.Middle(), layout.H(28)).Radius(5)
+							if d.bookmark == path {
+								row.Bg(s.palette().Panel2)
+							}
+							if buttonHit(c, row, bookmark.Title, false, s.palette().Hover).Clicked {
+								d.bookmark = path
+							}
+						})
+						visit(bookmark.Children, path+"/", depth+1)
+					}
+				}
+				visit(v.Outline, "", 0)
+			})
+		}, layout.H(132))
+	}
+	if d.bookmarkOp == "add" || d.bookmarkOp == "child" || d.bookmarkOp == "rename" {
 		ui.Input(c, &d.title).A11yLabel(i18n.T("pdf.parity.bookmarkTitle")).Placeholder(i18n.T("pdf.parity.bookmarkTitle"))
 	}
 }
 
-func editPDFBookmark(v *pdfDocument, d *pdfPageAdjustments) error {
+func (s *Shell) editPDFBookmark(v *pdfDocument, d *pdfPageAdjustments) bool {
 	title := strings.TrimSpace(d.title)
-	if d.bookmarkOp != "delete" && title == "" {
-		return i18n.Error("pdf.parity.bookmarkTitle")
+	if (d.bookmarkOp == "add" || d.bookmarkOp == "child" || d.bookmarkOp == "rename") && title == "" {
+		widget.Toast(i18n.T("pdf.parity.bookmarkTitle"))
+		return false
 	}
-	return v.Session.EditBookmarks(func(items []pdfcpu.Bookmark) ([]pdfcpu.Bookmark, error) {
-		if d.bookmarkOp == "add" {
-			items = append(items, pdfcpu.Bookmark{Title: title, PageFrom: v.Current + 1})
-			slices.SortStableFunc(items, func(a, b pdfcpu.Bookmark) int { return cmp.Compare(a.PageFrom, b.PageFrom) })
-			return items, nil
+	edit := engine.BookmarkEdit{Operation: d.bookmarkOp, Title: title, Page: v.Current}
+	if d.bookmarkOp != "add" {
+		for _, part := range strings.Split(d.bookmark, "/") {
+			index, err := strconv.Atoi(part)
+			if err != nil {
+				widget.Toast(i18n.T("pdf.parity.selectBookmark"))
+				return false
+			}
+			edit.Path = append(edit.Path, index)
 		}
-		index, err := strconv.Atoi(d.bookmark)
-		if err != nil || index < 0 || index >= len(items) {
-			return nil, i18n.Error("pdf.parity.selectBookmark")
-		}
-		if d.bookmarkOp == "delete" {
-			return slices.Delete(items, index, index+1), nil
-		}
-		items[index].Title = title
-		return items, nil
+	}
+	if v.Current >= 0 && v.Current < len(v.Layout.Pages) {
+		p := v.Layout.Pages[v.Current]
+		point := p.DisplayPoint(max(0, min(v.ScrollX-p.X, p.W)), max(0, min(v.ScrollY-p.Y, p.H)))
+		edit.Position = engine.Point{X: point.X, Y: point.Y}
+	}
+	return s.runPDFRewrite(v, i18n.T("pdf.parity.outline"), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+		return engine.EditPDFBookmark(ctx, doc, edit)
 	})
 }

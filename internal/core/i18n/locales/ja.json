@@ -2397,5 +2397,12 @@
   "pdf.parity.fieldType": "フィールドの種類",
   "pdf.parity.fieldChoices": "選択肢（カンマ区切り）",
   "pdf.parity.noPageFields": "現在のページにフォームフィールドがありません",
-  "pdf.parity.invalidFieldStyle": "有効な文字サイズ、色、枠線の幅を入力してください"
+  "pdf.parity.invalidFieldStyle": "有効な文字サイズ、色、枠線の幅を入力してください",
+  "pdf.parity.addChildBookmark": "子ブックマークを追加",
+  "pdf.parity.bookmarkUp": "ブックマークを上へ",
+  "pdf.parity.bookmarkDown": "ブックマークを下へ",
+  "pdf.parity.bookmarkPromote": "ブックマークを上の階層へ",
+  "pdf.parity.bookmarkDemote": "ブックマークを下の階層へ",
+  "pdf.parity.bookmarkCurrentView": "現在の表示位置を設定",
+  "pdf.parity.bookmarkAction": "ブックマーク操作"
 }

@@ -2397,5 +2397,12 @@
   "pdf.parity.fieldType": "필드 유형",
   "pdf.parity.fieldChoices": "옵션(쉼표로 구분)",
   "pdf.parity.noPageFields": "현재 페이지에 양식 필드가 없습니다",
-  "pdf.parity.invalidFieldStyle": "올바른 글꼴 크기, 색상, 테두리 너비를 입력하세요"
+  "pdf.parity.invalidFieldStyle": "올바른 글꼴 크기, 색상, 테두리 너비를 입력하세요",
+  "pdf.parity.addChildBookmark": "하위 책갈피 추가",
+  "pdf.parity.bookmarkUp": "책갈피 위로 이동",
+  "pdf.parity.bookmarkDown": "책갈피 아래로 이동",
+  "pdf.parity.bookmarkPromote": "책갈피 수준 올리기",
+  "pdf.parity.bookmarkDemote": "책갈피 수준 내리기",
+  "pdf.parity.bookmarkCurrentView": "현재 보기 위치 설정",
+  "pdf.parity.bookmarkAction": "책갈피 작업"
 }

@@ -2398,5 +2398,12 @@
   "pdf.parity.fieldType": "Field type",
   "pdf.parity.fieldChoices": "Options (comma separated)",
   "pdf.parity.noPageFields": "No form fields on the current page",
-  "pdf.parity.invalidFieldStyle": "Enter a valid font size, color, and border width"
+  "pdf.parity.invalidFieldStyle": "Enter a valid font size, color, and border width",
+  "pdf.parity.addChildBookmark": "Add child bookmark",
+  "pdf.parity.bookmarkUp": "Move bookmark up",
+  "pdf.parity.bookmarkDown": "Move bookmark down",
+  "pdf.parity.bookmarkPromote": "Promote bookmark",
+  "pdf.parity.bookmarkDemote": "Demote bookmark",
+  "pdf.parity.bookmarkCurrentView": "Set to current view",
+  "pdf.parity.bookmarkAction": "Bookmark action"
 }

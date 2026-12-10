@@ -547,9 +547,9 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 		scroll.Bg(bg)
 		if view.HasJump {
 			view.HasJump = false
-			y := view.JumpY()
-			scroll.ScrollTo(float64(view.ScrollX), float64(y))
-			view.SetScroll(view.ScrollX, y)
+			x, y := view.JumpX(), view.JumpY()
+			scroll.ScrollTo(float64(x), float64(y))
+			view.SetScroll(x, y)
 			c.Invalidate()
 		}
 		s.handlePDFPan(c, view, scroll)

@@ -390,7 +390,7 @@ func (s *Shell) drawPDFOutline(c *ui.Context, v *pdfDocument, items []engine.Out
 			}
 		}, layout.H(30), layout.PadSE(0, 8, 8+float32(depth)*12), layout.Gap(6), layout.Middle()).Radius(5)
 		if buttonHit(c, row, item.Title, item.Page < 0, p.Hover).Clicked {
-			v.Jump(item.Page, item.Y, false)
+			v.JumpToBookmark(item)
 			c.Invalidate()
 		}
 		s.drawPDFOutline(c, v, item.Children, depth+1)
