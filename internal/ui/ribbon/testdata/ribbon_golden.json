@@ -1698,7 +1698,8 @@
               "k": "i",
               "l": "清除追踪",
               "i": "clear",
-              "a": "x:trace:clear"
+              "a": "x:trace:clear",
+              "dd": 1
             }
           ]
         },
@@ -1725,7 +1726,8 @@
               "k": "i",
               "l": "错误检查",
               "i": "xls-error-check",
-              "a": "x:formula-errors"
+              "a": "x:formula-errors",
+              "dd": 1
             }
           ]
         },

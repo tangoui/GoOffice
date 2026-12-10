@@ -88,7 +88,7 @@ type xlsSheetView struct {
 	hideGrid, showFormulas, eye          bool
 	pageBreakPreview, showNotes, reading bool
 	breakPages                           []sheet.Range
-	trace                                []sheet.Range
+	precedentTrace, dependentTrace       []sheet.Range
 	invalidCells                         []sheet.Ref
 	resize                               *xlsResizeDrag
 	textCache                            map[xlsTextKey]*text.Layout

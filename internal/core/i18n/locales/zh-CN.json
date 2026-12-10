@@ -2665,5 +2665,14 @@
   "sheet.dropdown.insertWatermark": "插入水印…",
   "sheet.dropdown.removeWatermark": "删除水印",
   "sheet.dropdown.setBackground": "设置背景图片…",
-  "sheet.dropdown.removeBackground": "删除背景图片"
+  "sheet.dropdown.removeBackground": "删除背景图片",
+  "sheet.dropdown.engineering": "工程",
+  "sheet.dropdown.information": "信息",
+  "sheet.dropdown.clearPrecedents": "移去引用箭头",
+  "sheet.dropdown.clearDependents": "移去从属箭头",
+  "sheet.dropdown.circularRefs": "循环引用",
+  "sheet.dropdown.noCircularRefs": "没有循环引用。",
+  "sheet.dropdown.autoExceptTables": "自动计算（模拟运算表除外）",
+  "sheet.dropdown.calcDiagnostics": "公式计算诊断",
+  "sheet.dropdown.formulaCount": "公式单元格数 {count}"
 }

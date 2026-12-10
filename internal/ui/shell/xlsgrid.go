@@ -120,7 +120,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		!x.size.open && !x.structure.open && !x.namesOpen && !x.chartDialog.open &&
 		!x.advanced.pivot.open && !x.advanced.validation.open && !x.advanced.dataTools.open && !x.advanced.record.open &&
 		!x.advanced.subtotal.open && !x.advanced.formulaTools.open &&
-		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.advanced.customPrint.open && !x.advanced.watermark.open && !x.objectDialog.open && !x.shapeInsert.open {
+		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.advanced.customPrint.open && !x.advanced.watermark.open && !x.traceDialog.open && !x.advanced.calcDiagnostic.open && !x.objectDialog.open && !x.shapeInsert.open {
 		s.xlsGridPointerWithCharts(c, x, r, charts)
 		s.xlsGridKeys(c, x)
 	}
@@ -531,9 +531,11 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 		xlsHLine(list, g.HeaderWidth, g.Viewport.W, g.FrozenY, p.Ink3)
 	}
 	paintXLSReferences(list, x, g, ws.Name())
-	for _, region := range v.trace {
-		if rect := g.RangeRect(region); !rect.Empty() {
-			list.Stroke(rect.Inset(geom.All(1)), geom.Rad(0), 2, p.Accent)
+	for _, traces := range [][]sheet.Range{v.precedentTrace, v.dependentTrace} {
+		for _, region := range traces {
+			if rect := g.RangeRect(region); !rect.Empty() {
+				list.Stroke(rect.Inset(geom.All(1)), geom.Rad(0), 2, p.Accent)
+			}
 		}
 	}
 	marquee, marqueeVisible := x.clip.marquee(ws.Name())

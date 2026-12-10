@@ -2665,5 +2665,14 @@
   "sheet.dropdown.insertWatermark": "워터마크 삽입…",
   "sheet.dropdown.removeWatermark": "워터마크 제거",
   "sheet.dropdown.setBackground": "배경 그림 설정…",
-  "sheet.dropdown.removeBackground": "배경 그림 제거"
+  "sheet.dropdown.removeBackground": "배경 그림 제거",
+  "sheet.dropdown.engineering": "공학",
+  "sheet.dropdown.information": "정보",
+  "sheet.dropdown.clearPrecedents": "참조하는 셀 화살표 제거",
+  "sheet.dropdown.clearDependents": "참조되는 셀 화살표 제거",
+  "sheet.dropdown.circularRefs": "순환 참조",
+  "sheet.dropdown.noCircularRefs": "순환 참조가 없습니다.",
+  "sheet.dropdown.autoExceptTables": "데이터 표 이외 자동",
+  "sheet.dropdown.calcDiagnostics": "수식 계산 진단",
+  "sheet.dropdown.formulaCount": "수식 셀: {count}"
 }

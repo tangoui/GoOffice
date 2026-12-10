@@ -122,6 +122,9 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := x.xlsFormulaDropdown(title); len(items) > 0 {
+		return items
+	}
 	if items := s.xlsToolMenu(title); len(items) > 0 {
 		return items
 	}
@@ -149,24 +152,8 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return x.xlsThemeMenu()
 	case i18n.T("ribbon.toolbar.filter"):
 		return x.xlsFilterMenu(x.doc.RibbonTab == "ribbon.tab.home")
-	case i18n.T("sheet.parity.calcOptions"):
-		manual := x.book.ManualCalculation()
-		return []widget.MenuItem{
-			{Label: i18n.T("settings.automatic"), Checked: !manual, Run: func() {
-				if err := x.mutate(sheet.SetCalculationMode{}); err != nil {
-					xlsToast(err)
-				} else {
-					x.recalc(nil)
-				}
-			}},
-			{Label: i18n.T("sheet.parity.calcManual"), Checked: manual, Run: func() {
-				xlsToast(x.mutate(sheet.SetCalculationMode{Manual: true}))
-			}},
-		}
 	case i18n.T("sheet.parity.recentFunctions"):
 		return x.xlsFunctionMenu(x.recentFunctions)
-	case i18n.T("sheet.parity.otherFunctions"):
-		return x.xlsFunctionMenu([]string{"ISNUMBER", "ISTEXT", "ISERROR", "TYPE", "CONVERT", "DEC2HEX", "HEX2DEC", "SUBTOTAL", "AGGREGATE"})
 	case i18n.T("sheet.parity.pasteName"):
 		return x.xlsPasteNameMenu()
 	case i18n.T("sheet.parity.chineseConversion"):

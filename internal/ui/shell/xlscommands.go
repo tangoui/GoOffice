@@ -206,7 +206,7 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 	case "x:trace:precedents", "x:trace:dependents":
 		return x.traceXLSReferences(action == "x:trace:precedents")
 	case "x:trace:clear":
-		v.trace = nil
+		v.precedentTrace, v.dependentTrace = nil, nil
 		return nil
 	case "x:split-text":
 		x.openTextColumns()

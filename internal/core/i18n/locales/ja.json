@@ -2665,5 +2665,14 @@
   "sheet.dropdown.insertWatermark": "透かしを挿入…",
   "sheet.dropdown.removeWatermark": "透かしを削除",
   "sheet.dropdown.setBackground": "背景画像を設定…",
-  "sheet.dropdown.removeBackground": "背景画像を削除"
+  "sheet.dropdown.removeBackground": "背景画像を削除",
+  "sheet.dropdown.engineering": "エンジニアリング",
+  "sheet.dropdown.information": "情報",
+  "sheet.dropdown.clearPrecedents": "参照元の矢印を削除",
+  "sheet.dropdown.clearDependents": "参照先の矢印を削除",
+  "sheet.dropdown.circularRefs": "循環参照",
+  "sheet.dropdown.noCircularRefs": "循環参照はありません。",
+  "sheet.dropdown.autoExceptTables": "データ テーブル以外自動",
+  "sheet.dropdown.calcDiagnostics": "数式計算の診断",
+  "sheet.dropdown.formulaCount": "数式セル: {count}"
 }

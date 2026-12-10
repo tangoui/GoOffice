@@ -275,3 +275,36 @@ func TestXLSPageWatermarkDropdown(t *testing.T) {
 		t.Fatal("the watermark image was not removed")
 	}
 }
+
+func TestXLSFormulaDropdowns(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	ws, v := x.current()
+	if err := x.setCellInput(ws.Name(), sheet.Ref{}, "=B1+1"); err != nil {
+		t.Fatal(err)
+	}
+	if err := x.setCellInput(ws.Name(), sheet.Ref{Col: 1}, "=A1+1"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "公式")
+	click(t, d, a11y.RoleButton, "错误检查")
+	click(t, d, a11y.RoleMenuItem, "循环引用")
+	if len(x.advanced.calcDiagnostic.cycles) != 2 {
+		t.Fatalf("cycles = %v", x.advanced.calcDiagnostic.cycles)
+	}
+	click(t, d, a11y.RoleButton, i18n.T("shell.commands.close"))
+	v.precedentTrace = []sheet.Range{xlsRange(0, 1, 0, 1)}
+	v.dependentTrace = []sheet.Range{xlsRange(1, 0, 1, 0)}
+	click(t, d, a11y.RoleButton, "清除追踪")
+	click(t, d, a11y.RoleMenuItem, "移去引用箭头")
+	if len(v.precedentTrace) != 0 || len(v.dependentTrace) != 1 {
+		t.Fatal("removing precedent arrows affected dependent arrows")
+	}
+	click(t, d, a11y.RoleButton, "计算选项")
+	click(t, d, a11y.RoleMenuItem, "自动计算（模拟运算表除外）")
+	if x.book.CalculationMode() != "autoNoTable" {
+		t.Fatal("incorrect calculation mode")
+	}
+}

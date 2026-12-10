@@ -13,6 +13,7 @@ import (
 )
 
 type xlsAdvanced struct {
+	calcDiagnostic  xlsCalcDiagnostic
 	watermark       xlsWatermarkDialog
 	customPrint     xlsCustomPrintDialog
 	fillMenu        xlsFillMenuDialog
@@ -72,6 +73,7 @@ func (s *Shell) drawXLSAdvanced(c *ui.Context, x *xlsDocument) {
 	s.drawXLSFillMenuDialog(c, x)
 	s.drawXLSCustomPrint(c, x)
 	s.drawXLSWatermark(c, x)
+	s.drawXLSCalcDiagnosis(c, x)
 }
 
 type xlsPivotDialog struct {

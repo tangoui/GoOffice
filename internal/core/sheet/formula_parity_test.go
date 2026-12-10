@@ -46,3 +46,21 @@ func TestManualCalculationModeAndWorksheetScope(t *testing.T) {
 		t.Fatal("manual calculation setting did not survive save and reopen")
 	}
 }
+
+func TestCalculationDiagnosticsAndModeRoundTrip(t *testing.T) {
+	book := NewWorkbook()
+	defer book.Close()
+	mustDo(t, book, SetCells{Sheet: "Sheet1", Cells: [][]Cell{{{Formula: "B1+1"}, {Formula: "A1+1"}}}},
+		SetCalculationMode{Mode: "autoNoTable"})
+	count, refs, err := book.CalculationDiagnostics(t.Context())
+	if err != nil || count != 2 || len(refs) != 2 || book.ActiveSheet().Cell(0, 0).Value.Kind != Empty {
+		t.Fatalf("diagnosis returned %d formulas, %v cycles, error %v", count, refs, err)
+	}
+	copy := reopenAdvancedWorkbook(t, book)
+	if got := copy.CalculationMode(); got != "autoNoTable" {
+		t.Fatalf("calculation mode = %q", got)
+	}
+	if !book.Undo() || book.CalculationMode() != "auto" {
+		t.Fatal("undo did not restore automatic mode")
+	}
+}

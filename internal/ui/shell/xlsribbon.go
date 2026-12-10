@@ -160,11 +160,16 @@ func (x *xlsDocument) traceXLSReferences(precedents bool) error {
 			})
 		}
 	}
-	view.trace = nil
+	var traces []sheet.Range
 	for _, region := range refs {
 		if strings.EqualFold(region.Start.Sheet, ws.Name()) {
-			view.trace = append(view.trace, xlsRange(region.Start.Row, region.Start.Col, region.End.Row, region.End.Col))
+			traces = append(traces, xlsRange(region.Start.Row, region.Start.Col, region.End.Row, region.End.Col))
 		}
+	}
+	if precedents {
+		view.precedentTrace = traces
+	} else {
+		view.dependentTrace = traces
 	}
 	x.traceDialog = xlsTraceDialog{open: true, title: title, ranges: refs}
 	return nil

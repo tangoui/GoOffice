@@ -2666,5 +2666,14 @@
   "sheet.dropdown.insertWatermark": "Insert Watermark…",
   "sheet.dropdown.removeWatermark": "Remove Watermark",
   "sheet.dropdown.setBackground": "Set Background Picture…",
-  "sheet.dropdown.removeBackground": "Remove Background Picture"
+  "sheet.dropdown.removeBackground": "Remove Background Picture",
+  "sheet.dropdown.engineering": "Engineering",
+  "sheet.dropdown.information": "Information",
+  "sheet.dropdown.clearPrecedents": "Remove Precedents",
+  "sheet.dropdown.clearDependents": "Remove Dependents",
+  "sheet.dropdown.circularRefs": "Circular References",
+  "sheet.dropdown.noCircularRefs": "No circular references.",
+  "sheet.dropdown.autoExceptTables": "Automatic Except for Data Tables",
+  "sheet.dropdown.calcDiagnostics": "Calculation Diagnostics",
+  "sheet.dropdown.formulaCount": "Formula cells: {count}"
 }

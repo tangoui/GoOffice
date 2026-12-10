@@ -2665,5 +2665,14 @@
   "sheet.dropdown.insertWatermark": "插入浮水印…",
   "sheet.dropdown.removeWatermark": "移除浮水印",
   "sheet.dropdown.setBackground": "設定背景圖片…",
-  "sheet.dropdown.removeBackground": "移除背景圖片"
+  "sheet.dropdown.removeBackground": "移除背景圖片",
+  "sheet.dropdown.engineering": "工程",
+  "sheet.dropdown.information": "資訊",
+  "sheet.dropdown.clearPrecedents": "移除前導參照箭號",
+  "sheet.dropdown.clearDependents": "移除從屬參照箭號",
+  "sheet.dropdown.circularRefs": "循環參照",
+  "sheet.dropdown.noCircularRefs": "沒有循環參照。",
+  "sheet.dropdown.autoExceptTables": "自動計算（模擬運算表除外）",
+  "sheet.dropdown.calcDiagnostics": "公式計算診斷",
+  "sheet.dropdown.formulaCount": "公式儲存格數 {count}"
 }

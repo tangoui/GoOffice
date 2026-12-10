@@ -157,13 +157,13 @@ var xls = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("sheet.ribbon.precedents"), "xls-precedents", "x:trace:precedents"),
 				I(i18n.T("sheet.ribbon.dependents"), "xls-dependents", "x:trace:dependents"),
-				I(i18n.T("sheet.ribbon.clearTraces"), "clear", "x:trace:clear"),
+				I(i18n.T("sheet.ribbon.clearTraces"), "clear", "x:trace:clear", Item{Dropdown: true}),
 			),
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.showFormulas"), "grid", "x:showf", Item{Pressed: "flag:xshowf"}),
 				I(i18n.T("sheet.parity.evaluateFormula"), "xls-formula-evaluate", "x:evaluate-formula"),
-				I(i18n.T("sheet.parity.errorCheck"), "xls-error-check", "x:formula-errors"),
+				I(i18n.T("sheet.parity.errorCheck"), "xls-error-check", "x:formula-errors", Item{Dropdown: true}),
 			),
 			S(
 				I(i18n.T("sheet.parity.calcOptions"), "gear", "", Item{Dropdown: true}),
