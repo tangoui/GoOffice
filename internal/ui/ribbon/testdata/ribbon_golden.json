@@ -1286,18 +1286,24 @@
           "x": [
             {
               "k": "i",
-              "l": "排序",
-              "i": "sort",
-              "a": "x:sort",
-              "dd": 1
+              "l": "全部显示",
+              "i": "xls-filter-clear",
+              "a": "x:show-all"
             },
             {
               "k": "i",
-              "l": "清除筛选条件",
-              "i": "xls-filter-clear",
-              "a": "x:show-all"
+              "l": "重新应用",
+              "i": "rotate",
+              "a": "x:reapply-filter"
             }
           ]
+        },
+        {
+          "k": "b",
+          "l": "排序",
+          "i": "sort",
+          "a": "x:sort",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -1311,29 +1317,49 @@
         },
         {
           "k": "b",
+          "l": "数据对比",
+          "i": "compare",
+          "a": "x:data-compare",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "分列",
           "i": "cols",
           "a": "x:split-text"
         },
         {
           "k": "b",
-          "l": "数据验证",
+          "l": "有效性",
           "i": "valid",
-          "a": "x:validation"
-        },
-        {
-          "k": "b",
-          "l": "填充",
-          "i": "filld",
+          "a": "x:validation",
           "dd": 1
         },
         {
-          "k": "sep"
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "填充",
+              "i": "filld",
+              "dd": 1
+            }
+          ]
         },
         {
           "k": "b",
-          "l": "分组",
-          "i": "group"
+          "l": "合并计算",
+          "i": "sum",
+          "a": "x:consolidate"
+        },
+        {
+          "k": "b",
+          "l": "下拉列表",
+          "i": "valid",
+          "a": "x:dropdown-list"
+        },
+        {
+          "k": "sep"
         },
         {
           "k": "b",
@@ -1341,11 +1367,38 @@
           "i": "sum"
         },
         {
+          "k": "b",
+          "l": "创建组",
+          "i": "group",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "取消组合",
+          "i": "group",
+          "dd": 1
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "展开",
+              "i": "plus"
+            },
+            {
+              "k": "i",
+              "l": "折叠",
+              "i": "minus"
+            }
+          ]
+        },
+        {
           "k": "sep"
         },
         {
           "k": "b",
-          "l": "导入数据",
+          "l": "获取数据",
           "i": "open",
           "a": "x:text-import",
           "dd": 1

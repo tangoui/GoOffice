@@ -43,6 +43,13 @@ func (s *Shell) drawXLSGrid(c *ui.Context, x *xlsDocument) {
 
 func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	ws, view := x.current()
+	view.OutlineWidth, view.OutlineHeight = 0, 0
+	if depth := xlsOutlineDepth(ws.OutlineGroups(true)); depth > 0 {
+		view.OutlineWidth = float32(depth+1) * xlsOutlineTrack
+	}
+	if depth := xlsOutlineDepth(ws.OutlineGroups(false)); depth > 0 {
+		view.OutlineHeight = float32(depth+1) * xlsOutlineTrack
+	}
 	p := s.palette()
 	if view.eye {
 		p.Panel = xlsTint(p.Panel, p.XLS, .10)
@@ -53,6 +60,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		if !c.A11yEnabled() {
 			return
 		}
+		xlsOutlineSemantics(c, ws, view.grid)
 		active := view.Active()
 		cell := ws.Cell(active.Row, active.Col)
 		style, _ := x.styleAt(ws, active.Row, active.Col, cell)
@@ -109,7 +117,7 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 	if !widget.MenuOpen(c) && !x.deleteOpen && !x.pasteDialog.open && !x.series.open && !x.functions.open &&
 		!x.format.open && !x.sort.open && !x.conditions.open && !x.conditions.manager && !x.filter.numberOpen &&
 		!x.size.open && !x.structure.open && !x.namesOpen && !x.chartDialog.open &&
-		!x.advanced.pivot.open && !x.advanced.validation.open && !x.objectDialog.open && !x.shapeInsert.open {
+		!x.advanced.pivot.open && !x.advanced.validation.open && !x.advanced.dataTools.open && !x.objectDialog.open && !x.shapeInsert.open {
 		s.xlsGridPointerWithCharts(c, x, r, charts)
 		s.xlsGridKeys(c, x)
 	}
@@ -149,6 +157,15 @@ func (s *Shell) xlsGridPointerWithCharts(c *ui.Context, x *xlsDocument, bounds g
 		case input.Press:
 			if e.Button != input.ButtonLeft || !bounds.Contains(e.Pos) {
 				continue
+			}
+			at := geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y)
+			if at.X < v.grid.OutlineWidth || at.Y < v.grid.OutlineHeight ||
+				at.X < v.grid.HeaderWidth && at.Y < v.grid.HeaderHeight {
+				if button := slices.IndexFunc(xlsOutlineButtons(ws, v.grid), func(button xlsOutlineButton) bool { return button.bounds.Contains(at) }); button >= 0 {
+					xlsToast(x.mutate(xlsOutlineButtons(ws, v.grid)[button].op))
+					c.Invalidate()
+					continue
+				}
 			}
 			row, col, area := v.grid.CellAt(geom.Pt(e.Pos.X-bounds.X, e.Pos.Y-bounds.Y))
 			if area == sheetview.ColResize || area == sheetview.RowResize {
@@ -483,7 +500,22 @@ func paintXLSGrid(c *ui.Context, list *paint.List, bounds geom.Rect, p theme.Pal
 	})
 	list.Glyphs(geom.Point{}, v.numericGlyphs, p.Ink)
 	paintXLSSparklines(list, p, x.book, ws, g)
+	for _, ref := range v.invalidCells {
+		if r := g.RectOf(ref.Row, ref.Col); !r.Empty() {
+			const bezierCircle = .55228475
+			x, y := r.X+r.W/2, r.Y+r.H/2
+			a, b := max(1, r.W/2-2), max(1, r.H/2-2)
+			u, v := a*bezierCircle, b*bezierCircle
+			ellipse := new(paint.Path).MoveTo(x+a, y).
+				CubeTo(x+a, y+v, x+u, y+b, x, y+b).
+				CubeTo(x-u, y+b, x-a, y+v, x-a, y).
+				CubeTo(x-a, y-v, x-u, y-b, x, y-b).
+				CubeTo(x+u, y-b, x+a, y-v, x+a, y).Close()
+			list.StrokePath(ellipse, paint.StrokeStyle{Width: 1.5}, xlsColor("DA2323", p.Ink))
+		}
+	}
 	paintXLSHeaders(c, list, p, v, head, grid, scale)
+	paintXLSOutline(c, list, p, ws, g)
 	if g.FrozenX > g.HeaderWidth {
 		xlsVLine(list, g.FrozenX, g.HeaderHeight, g.Viewport.H, p.Ink3)
 	}
@@ -569,7 +601,7 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 	for _, col := range g.Cols() {
 		xlsVLine(l, col.End, 0, g.HeaderHeight, grid)
 		xlsHLine(l, col.Start, col.End, g.HeaderHeight, grid)
-		r := geom.R(col.Start, 0, col.End-col.Start, g.HeaderHeight)
+		r := geom.R(col.Start, g.OutlineHeight, col.End-col.Start, g.HeaderHeight-g.OutlineHeight)
 		ink := p.Ink3
 		for _, rng := range v.Ranges() {
 			_, left, _, right := rng.Limits()
@@ -586,7 +618,7 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 	for _, row := range g.Rows() {
 		xlsHLine(l, 0, g.HeaderWidth, row.End, grid)
 		xlsVLine(l, g.HeaderWidth, row.Start, row.End, grid)
-		r := geom.R(0, row.Start, g.HeaderWidth, row.End-row.Start)
+		r := geom.R(g.OutlineWidth, row.Start, g.HeaderWidth-g.OutlineWidth, row.End-row.Start)
 		ink := p.Ink3
 		for _, rng := range v.Ranges() {
 			top, _, bottom, _ := rng.Limits()
@@ -601,7 +633,7 @@ func paintXLSHeaders(c *ui.Context, l *paint.List, p theme.Palette, v *xlsSheetV
 	}
 	xlsHLine(l, 0, g.HeaderWidth, g.HeaderHeight, grid)
 	xlsVLine(l, g.HeaderWidth, 0, g.HeaderHeight, grid)
-	l.Transform(geom.Scale(scale, scale))
+	l.Transform(geom.Translate(g.OutlineWidth, g.OutlineHeight).Mul(geom.Scale(scale, scale)))
 	l.Path(xlsCorner, p.Ink4)
 	l.Pop()
 }

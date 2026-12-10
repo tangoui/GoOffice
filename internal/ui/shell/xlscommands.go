@@ -207,6 +207,8 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 		return nil
 	case "x:show-all":
 		return x.mutate(sheet.ResetFilterCriteria{Sheet: ws.Name()})
+	case "x:reapply-filter":
+		return x.mutate(sheet.ReapplyFilter{Sheet: ws.Name()})
 	case "x:note:new":
 		x.openXLSObject(i18n.T("ribbon.toolbar.comment"))
 		return nil

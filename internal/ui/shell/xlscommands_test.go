@@ -56,7 +56,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			if action == "x:show-all" {
+			if action == "x:show-all" || action == "x:reapply-filter" {
 				if err := x.mutate(sheet.SetFilter{Sheet: "Sheet1", Rng: xlsRange(0, 0, 1, 0), Col: 0, Allowed: []string{"2"}}); err != nil {
 					t.Fatal(err)
 				}
@@ -124,6 +124,10 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:trace:dependents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.dependents",
 				"x:trace:clear":      len(view.trace) == 0,
 				"x:show-all":         filtered && !ws.FilteredColumn(0) && ws.RowVisible(1),
+				"x:reapply-filter":   filtered && ws.FilteredColumn(0) && !ws.RowVisible(1),
+				"x:data-compare":     x.advanced.dataTools.open,
+				"x:consolidate":      x.advanced.dataTools.open,
+				"x:dropdown-list":    x.advanced.dataTools.open,
 				"x:split-text":       x.textColumns.open,
 				"x:note:new":         x.objectDialog.open && x.objectDialog.at.Row == 0,
 				"x:note:delete":      x.book.SheetNote(ws.Name(), sheet.Ref{}) == "",

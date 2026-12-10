@@ -86,6 +86,7 @@ type xlsSheetView struct {
 	fill                        *xlsFillDrag
 	hideGrid, showFormulas, eye bool
 	trace                       []sheet.Range
+	invalidCells                []sheet.Ref
 	resize                      *xlsResizeDrag
 	textCache                   map[xlsTextKey]*text.Layout
 	numericGlyphs               []paint.Glyph

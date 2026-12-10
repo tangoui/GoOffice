@@ -22,6 +22,8 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return enabled, checked, stage
 	}
 	switch it.Label {
+	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"), i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
+		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
 		i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),
 		i18n.T("sheet.ribbon.printScale"), i18n.T("sheet.ribbon.cellStyles"), i18n.T("sheet.edit.math"), i18n.T("sheet.edit.statistical"),
@@ -56,6 +58,16 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 	x := s.activeXLS()
 	ws, view := x.current()
 	switch label {
+	case i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
+		mode := "expand"
+		if label == i18n.T("sheet.parity.collapse") {
+			mode = "collapse"
+		}
+		if len(ws.OutlineGroups(true)) > 0 {
+			xlsToast(x.changeOutline(mode, true))
+		} else if len(ws.OutlineGroups(false)) > 0 {
+			xlsToast(x.changeOutline(mode, false))
+		}
 	case i18n.T("ribbon.toolbar.normal"):
 		view.eye = false
 	case i18n.T("ribbon.toolbar.pageBreakPreview"):
@@ -90,6 +102,24 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
+	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"):
+		return s.xlsOutlineMenu(x, title == i18n.T("sheet.parity.group"))
+	case i18n.T("sheet.parity.dataCompare"):
+		return s.xlsDataCompareMenu(x)
+	case i18n.T("sheet.parity.validity"):
+		return []widget.MenuItem{
+			op(title, "valid", x.openXLSValidation),
+			op(i18n.T("sheet.parity.circleInvalid"), "valid", func() error {
+				refs, err := x.book.InvalidCells(ws.Name())
+				if err == nil {
+					v.invalidCells = refs
+				}
+				return err
+			}),
+			m(i18n.T("sheet.parity.clearCircles"), "clear", func() { v.invalidCells = nil }),
+		}
+	case i18n.T("sheet.parity.getData"):
+		return s.xlsExternalMenu(x)
 	case i18n.T("ribbon.toolbar.importData"):
 		return s.xlsExternalMenu(x)
 	case i18n.T("sheet.ribbon.clear"):
