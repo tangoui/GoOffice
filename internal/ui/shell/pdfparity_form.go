@@ -18,10 +18,10 @@ import (
 )
 
 type pdfFormView struct {
-	open, highlight bool
-	data            *form.FormGroup
-	bounds          [][]engine.Rect
-	revision        int
+	open, highlight, autoExpand bool
+	data                        *form.FormGroup
+	bounds                      [][]engine.Rect
+	revision                    int
 }
 
 func (s *Shell) registerPDFFormFilling(add func(command.Command)) {
@@ -36,6 +36,10 @@ func (s *Shell) registerPDFFormFilling(add func(command.Command)) {
 			if err != nil || v.formView.data == nil || len(v.formView.data.Forms) == 0 {
 				widget.Toast(i18n.T("pdf.parity.noFillableForm"))
 				return
+			}
+			if v.formView.autoExpand {
+				s.flags["pdfSide"] = true
+				v.SideTab = 0
 			}
 			v.formView.open = true
 		}})

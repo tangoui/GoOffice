@@ -137,6 +137,12 @@ func SetPDFWatermark(ctx context.Context, doc Doc, opt Watermark) ([]byte, error
 }
 
 func (d *pdfDoc) removePageMarks(page requests.Page, name string) error {
+	return d.removeMatchingPageMarks(page, func(_ references.FPDF_PAGEOBJECT, tag string) (bool, error) {
+		return tag == name || tag == legacyMark(name), nil
+	})
+}
+
+func (d *pdfDoc) removeMatchingPageMarks(page requests.Page, match func(references.FPDF_PAGEOBJECT, string) (bool, error)) error {
 	count, err := d.worker.FPDFPage_CountObjects(&requests.FPDFPage_CountObjects{Page: page})
 	if err != nil {
 		return err
@@ -160,7 +166,11 @@ func (d *pdfDoc) removePageMarks(page requests.Page, name string) error {
 			if err != nil {
 				return err
 			}
-			if tag.Name != name && tag.Name != legacyMark(name) {
+			remove, err := match(ref, tag.Name)
+			if err != nil {
+				return err
+			}
+			if !remove {
 				continue
 			}
 			if _, err := d.worker.FPDFPage_RemoveObject(&requests.FPDFPage_RemoveObject{Page: page, PageObject: ref}); err != nil {

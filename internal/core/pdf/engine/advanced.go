@@ -57,8 +57,28 @@ func withEditableCopy(ctx context.Context, doc Doc, edit func(*pdfDoc) error) ([
 	return raw.Bytes(), ctx.Err()
 }
 
-// WriteHeaderFooter appends page furniture in displayed-page coordinates.
+const (
+	pageMarginsMark     = "OnePageMargins"
+	pageNumberMark      = "OnePageNumber"
+	combinedMarginsMark = "OnePageHeaderFooter"
+)
+
+// WriteHeaderFooter replaces headers, footers and page numbers together.
 func WriteHeaderFooter(ctx context.Context, doc Doc, opt HeaderFooter) ([]byte, error) {
+	return writePageMargins(ctx, doc, opt, true, true)
+}
+
+// WritePageNumbers replaces or removes page numbers and preserves the header and footer.
+func WritePageNumbers(ctx context.Context, doc Doc, format string, start int) ([]byte, error) {
+	return writePageMargins(ctx, doc, HeaderFooter{Number: format, Start: start}, false, true)
+}
+
+// WriteMarginText replaces or removes the header and footer and preserves page numbers.
+func WriteMarginText(ctx context.Context, doc Doc, header, footer string) ([]byte, error) {
+	return writePageMargins(ctx, doc, HeaderFooter{Header: header, Footer: footer}, true, false)
+}
+
+func writePageMargins(ctx context.Context, doc Doc, opt HeaderFooter, margins, numbers bool) ([]byte, error) {
 	if opt.Start < 0 || opt.Start > math.MaxInt-doc.PageCount() {
 		return nil, errors.New("pdf: invalid starting page number")
 	}
@@ -76,7 +96,22 @@ func WriteHeaderFooter(ctx context.Context, doc Doc, opt HeaderFooter) ([]byte, 
 			if err != nil {
 				return err
 			}
-			if err := d.removePageMarks(d.page(i), "OnePageHeaderFooter"); err != nil {
+			err = d.removeMatchingPageMarks(d.page(i), func(ref references.FPDF_PAGEOBJECT, mark string) (bool, error) {
+				switch mark {
+				case pageMarginsMark:
+					return margins, nil
+				case pageNumberMark:
+					return numbers, nil
+				case combinedMarginsMark, legacyMark(combinedMarginsMark):
+					if margins && numbers {
+						return true, nil
+					}
+					isNumber, err := d.legacyPageNumber(ref, g)
+					return isNumber && numbers || !isNumber && margins, err
+				}
+				return false, nil
+			})
+			if err != nil {
 				return err
 			}
 			formatted := strings.NewReplacer("{n}", strconv.Itoa(i+opt.Start), "{N}", strconv.Itoa(d.count+opt.Start-1)).Replace(opt.Number)
@@ -86,6 +121,9 @@ func WriteHeaderFooter(ctx context.Context, doc Doc, opt HeaderFooter) ([]byte, 
 				right bool
 			}{{opt.Header, 30, 25, false}, {opt.Footer, 30, g.height - 20, false}, {formatted, g.width - 30, g.height - 20, true}} {
 				if f.text == "" {
+					continue
+				}
+				if f.right && !numbers || !f.right && !margins {
 					continue
 				}
 				if err := d.appendMarginText(d.page(i), g, font, f.text, f.x, f.y, f.right); err != nil {
@@ -98,6 +136,17 @@ func WriteHeaderFooter(ctx context.Context, doc Doc, opt HeaderFooter) ([]byte, 
 		}
 		return nil
 	})
+}
+
+// Older files used the same mark for all three objects. The writer positioned
+// the footer at x=30 and right-aligned page numbers at the opposite margin.
+func (d *pdfDoc) legacyPageNumber(ref references.FPDF_PAGEOBJECT, g pageGeometry) (bool, error) {
+	matrix, err := d.worker.FPDFPageObj_GetMatrix(&requests.FPDFPageObj_GetMatrix{PageObject: ref})
+	if err != nil {
+		return false, err
+	}
+	origin := g.fromPDF(float64(matrix.Matrix.E), float64(matrix.Matrix.F))
+	return math.Abs(origin.Y-(g.height-20)) < .25 && math.Abs(origin.X-30) > .25, nil
 }
 
 func (d *pdfDoc) appendMarginText(page requests.Page, g pageGeometry, font references.FPDF_FONT, text string, x, y float64, right bool) error {
@@ -131,7 +180,11 @@ func (d *pdfDoc) appendMarginText(page requests.Page, g pageGeometry, font refer
 	if _, err := d.worker.FPDFPageObj_SetMatrix(&requests.FPDFPageObj_SetMatrix{PageObject: ref, Transform: transform}); err != nil {
 		return err
 	}
-	if _, err := d.worker.FPDFPageObj_AddMark(&requests.FPDFPageObj_AddMark{PageObject: ref, Name: "OnePageHeaderFooter"}); err != nil {
+	mark := pageMarginsMark
+	if right {
+		mark = pageNumberMark
+	}
+	if _, err := d.worker.FPDFPageObj_AddMark(&requests.FPDFPageObj_AddMark{PageObject: ref, Name: mark}); err != nil {
 		return err
 	}
 	_, err = d.worker.FPDFPage_InsertObject(&requests.FPDFPage_InsertObject{Page: page, PageObject: ref})

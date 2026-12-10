@@ -2612,5 +2612,22 @@
   "pdf.dropdown.readerNight": "Night mode",
   "pdf.dropdown.readerParchment": "Parchment",
   "pdf.dropdown.annotates": "Add Comment",
-  "pdf.dropdown.areaHighlight": "Area Highlight"
+  "pdf.dropdown.areaHighlight": "Area Highlight",
+  "pdf.dropdown.localImage": "Insert Local Image",
+  "pdf.dropdown.processing": "Document Processing",
+  "pdf.dropdown.merge": "Merge PDFs",
+  "pdf.dropdown.split": "Split PDF",
+  "pdf.dropdown.addOrEditLink": "Add or Edit Link",
+  "pdf.dropdown.deleteLinks": "Delete All Links",
+  "pdf.dropdown.deleteLinksConfirm": "Delete all links in this document?",
+  "pdf.dropdown.autoExpandForm": "Expand Sidebar When Filling",
+  "pdf.dropdown.addBackground": "Add Background",
+  "pdf.dropdown.updateBackground": "Update Background",
+  "pdf.dropdown.deleteBackground": "Delete Background",
+  "pdf.dropdown.updateWatermark": "Update Watermark",
+  "pdf.dropdown.addPageNumber": "Add Page Numbers",
+  "pdf.dropdown.updatePageNumber": "Update Page Numbers",
+  "pdf.dropdown.deletePageNumber": "Remove Page Numbers",
+  "pdf.dropdown.addHeaderFooter": "Add Header and Footer",
+  "pdf.dropdown.updateHeaderFooter": "Update Header and Footer"
 }

@@ -2611,5 +2611,22 @@
   "pdf.dropdown.readerNight": "夜间模式",
   "pdf.dropdown.readerParchment": "羊皮纸",
   "pdf.dropdown.annotates": "添加批注",
-  "pdf.dropdown.areaHighlight": "区域高亮"
+  "pdf.dropdown.areaHighlight": "区域高亮",
+  "pdf.dropdown.localImage": "插入本地图片",
+  "pdf.dropdown.processing": "文档处理",
+  "pdf.dropdown.merge": "合并 PDF",
+  "pdf.dropdown.split": "拆分 PDF",
+  "pdf.dropdown.addOrEditLink": "添加或编辑链接",
+  "pdf.dropdown.deleteLinks": "删除全部链接",
+  "pdf.dropdown.deleteLinksConfirm": "删除此文档中的所有链接？",
+  "pdf.dropdown.autoExpandForm": "填写时自动展开侧栏",
+  "pdf.dropdown.addBackground": "添加背景",
+  "pdf.dropdown.updateBackground": "更新背景",
+  "pdf.dropdown.deleteBackground": "删除背景",
+  "pdf.dropdown.updateWatermark": "更新水印",
+  "pdf.dropdown.addPageNumber": "添加页码",
+  "pdf.dropdown.updatePageNumber": "更新页码",
+  "pdf.dropdown.deletePageNumber": "删除页码",
+  "pdf.dropdown.addHeaderFooter": "添加页眉页脚",
+  "pdf.dropdown.updateHeaderFooter": "更新页眉页脚"
 }

@@ -169,3 +169,33 @@ func TestPrivacyCleanRemovesInvisibleText(t *testing.T) {
 		t.Fatalf("clean text = %q, %v", p.Runes, err)
 	}
 }
+
+func TestEditPDFPageNumbersPreservesHeaderAndFooter(t *testing.T) {
+	ctx := t.Context()
+	doc := open(t, "simple")
+	data, err := engine.WriteHeaderFooter(ctx, doc, engine.HeaderFooter{
+		Header: "HEADER TEST", Footer: "FOOTER TEST", Number: "OLD {n}", Start: 1,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := engine.OpenDerived(ctx, doc, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	data, err = engine.WritePageNumbers(ctx, reopened, "", 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edited, err := engine.OpenDerived(ctx, reopened, data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer edited.Close()
+	page, err := edited.Text(ctx, 0)
+	text := strings.ReplaceAll(string(page.Runes), "\u00a0", " ")
+	if err != nil || !strings.Contains(text, "HEADER TEST") || !strings.Contains(text, "FOOTER TEST") || strings.Contains(text, "OLD 1") {
+		t.Fatalf("page after removing numbers = %q (%v)", text, err)
+	}
+}

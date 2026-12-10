@@ -2611,5 +2611,22 @@
   "pdf.dropdown.readerNight": "夜間モード",
   "pdf.dropdown.readerParchment": "羊皮紙",
   "pdf.dropdown.annotates": "コメントを追加",
-  "pdf.dropdown.areaHighlight": "範囲を強調表示"
+  "pdf.dropdown.areaHighlight": "範囲を強調表示",
+  "pdf.dropdown.localImage": "ローカル画像を挿入",
+  "pdf.dropdown.processing": "文書処理",
+  "pdf.dropdown.merge": "PDF を結合",
+  "pdf.dropdown.split": "PDF を分割",
+  "pdf.dropdown.addOrEditLink": "リンクを追加または編集",
+  "pdf.dropdown.deleteLinks": "すべてのリンクを削除",
+  "pdf.dropdown.deleteLinksConfirm": "この文書のすべてのリンクを削除しますか？",
+  "pdf.dropdown.autoExpandForm": "入力時にサイドバーを展開",
+  "pdf.dropdown.addBackground": "背景を追加",
+  "pdf.dropdown.updateBackground": "背景を更新",
+  "pdf.dropdown.deleteBackground": "背景を削除",
+  "pdf.dropdown.updateWatermark": "透かしを更新",
+  "pdf.dropdown.addPageNumber": "ページ番号を追加",
+  "pdf.dropdown.updatePageNumber": "ページ番号を更新",
+  "pdf.dropdown.deletePageNumber": "ページ番号を削除",
+  "pdf.dropdown.addHeaderFooter": "ヘッダーとフッターを追加",
+  "pdf.dropdown.updateHeaderFooter": "ヘッダーとフッターを更新"
 }

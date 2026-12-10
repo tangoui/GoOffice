@@ -2611,5 +2611,22 @@
   "pdf.dropdown.readerNight": "夜間模式",
   "pdf.dropdown.readerParchment": "羊皮紙",
   "pdf.dropdown.annotates": "新增註解",
-  "pdf.dropdown.areaHighlight": "區域醒目提示"
+  "pdf.dropdown.areaHighlight": "區域醒目提示",
+  "pdf.dropdown.localImage": "插入本機圖片",
+  "pdf.dropdown.processing": "文件處理",
+  "pdf.dropdown.merge": "合併 PDF",
+  "pdf.dropdown.split": "分割 PDF",
+  "pdf.dropdown.addOrEditLink": "新增或編輯連結",
+  "pdf.dropdown.deleteLinks": "刪除所有連結",
+  "pdf.dropdown.deleteLinksConfirm": "刪除此文件中的所有連結？",
+  "pdf.dropdown.autoExpandForm": "填寫時自動展開側欄",
+  "pdf.dropdown.addBackground": "新增背景",
+  "pdf.dropdown.updateBackground": "更新背景",
+  "pdf.dropdown.deleteBackground": "刪除背景",
+  "pdf.dropdown.updateWatermark": "更新浮水印",
+  "pdf.dropdown.addPageNumber": "新增頁碼",
+  "pdf.dropdown.updatePageNumber": "更新頁碼",
+  "pdf.dropdown.deletePageNumber": "刪除頁碼",
+  "pdf.dropdown.addHeaderFooter": "新增頁首及頁尾",
+  "pdf.dropdown.updateHeaderFooter": "更新頁首及頁尾"
 }

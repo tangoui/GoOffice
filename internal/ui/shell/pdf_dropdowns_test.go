@@ -12,6 +12,7 @@ import (
 	"github.com/tangoui/tango/ui/input"
 
 	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/pdf/engine"
 	"onepage-office/internal/ui/ribbon"
 )
 
@@ -41,7 +42,7 @@ func TestCapturePDFDropdowns(t *testing.T) {
 			menus++
 			name := item.Label
 			hit := name
-			if item.Kind == ribbon.Tiny {
+			if item.Kind == ribbon.Tiny || item.ID == "pdf-split" {
 				hit = i18n.T("ribbon.label.options", "label", name)
 			}
 			click(t, d, a11y.RoleButton, hit)
@@ -180,4 +181,59 @@ func TestPDFCommentsDropdowns(t *testing.T) {
 	}
 	click(t, d, a11y.RoleButton, "自动滚动")
 	assertPDFMenuOrder(t, d, "-2×", "-1×", "+1×", "+2×")
+}
+
+func TestPDFEditContentDropdowns(t *testing.T) {
+	s := openPDFParityFixture(t)
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, "编辑")
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.label.options", "label", "添加图片"))
+	assertPDFMenuOrder(t, d, "插入本地图片")
+	click(t, d, a11y.RoleMenuItem, "插入本地图片")
+	if pdfTool(s.activePDF()) != "img" {
+		t.Fatal("image tool did not activate")
+	}
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.label.options", "label", "插入表格"))
+	assertPDFMenuOrder(t, d, "插入表格")
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	click(t, d, a11y.RoleButton, "文档处理")
+	assertPDFMenuOrder(t, d, "合并 PDF", "拆分 PDF")
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.label.options", "label", "页码"))
+	assertPDFMenuOrder(t, d, "添加页码", "更新页码", "删除页码")
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	click(t, d, a11y.RoleButton, "页眉页脚")
+	assertPDFMenuOrder(t, d, "添加页眉页脚", "更新页眉页脚", "删除页眉页脚")
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	click(t, d, a11y.RoleButton, "背景")
+	assertPDFMenuOrder(t, d, "添加背景", "更新背景", "删除背景")
+	d.Key(input.KeyEscape, 0)
+	d.Settle()
+	click(t, d, a11y.RoleButton, "水印")
+	assertPDFMenuOrder(t, d, "更新水印", "删除水印", "内部资料", "机密", "草稿")
+}
+
+func TestPDFLinkDropdownRemovesOnlyLinks(t *testing.T) {
+	s := openPDFParityFixture(t)
+	v := s.activePDF()
+	for _, typ := range []string{"link", "note"} {
+		s.addPDFAnnot(v, pdfAnnotation{0, engine.Annot{
+			Type: typ, URI: "https://example.com",
+			Rect: engine.Rect{Min: engine.Point{X: 40, Y: 35}, Max: engine.Point{X: 100, Y: 65}},
+		}})
+	}
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, "编辑")
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.label.options", "label", "添加链接"))
+	assertPDFMenuOrder(t, d, "添加或编辑链接", "删除全部链接")
+	click(t, d, a11y.RoleMenuItem, "删除全部链接")
+	click(t, d, a11y.RoleButton, "删除")
+	annotations, err := v.Session.Doc().Annotations(t.Context(), 0)
+	if err != nil || len(annotations) != 1 || annotations[0].Type != "note" {
+		t.Fatalf("remaining annotations = %v (%v)", annotations, err)
+	}
 }

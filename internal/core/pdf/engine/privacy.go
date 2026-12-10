@@ -16,6 +16,12 @@ import (
 // PrivacyOptions selects the information to remove from a rewritten PDF.
 type PrivacyOptions struct {
 	Metadata, Annotations, Hidden, Attachments, Actions, ExternalLinks bool
+	allLinks                                                           bool
+}
+
+// DeletePDFLinks removes internal and external link annotations across the document.
+func DeletePDFLinks(ctx context.Context, doc Doc) ([]byte, error) {
+	return CleanPrivacy(ctx, doc, PrivacyOptions{allLinks: true})
 }
 
 func CleanPrivacy(ctx context.Context, doc Doc, opt PrivacyOptions) ([]byte, error) {
@@ -147,7 +153,7 @@ func removeInvisibleText(ctx context.Context, doc Doc, layers map[string]bool) (
 }
 
 func cleanPageAnnots(m *model.Context, page types.Dict, opt PrivacyOptions) error {
-	if !opt.Annotations && !opt.ExternalLinks && !opt.Attachments {
+	if !opt.Annotations && !opt.ExternalLinks && !opt.Attachments && !opt.allLinks {
 		return nil
 	}
 	annots, err := m.DereferenceArray(page["Annots"])
@@ -165,6 +171,8 @@ func cleanPageAnnots(m *model.Context, page types.Dict, opt PrivacyOptions) erro
 		case opt.Annotations && kind != nil && *kind != "Widget" && *kind != "Link":
 			continue
 		case opt.Attachments && kind != nil && *kind == "FileAttachment":
+			continue
+		case opt.allLinks && kind != nil && *kind == "Link":
 			continue
 		case opt.ExternalLinks && kind != nil && *kind == "Link":
 			action, err := m.DereferenceDict(a["A"])

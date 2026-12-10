@@ -2611,5 +2611,22 @@
   "pdf.dropdown.readerNight": "야간 모드",
   "pdf.dropdown.readerParchment": "양피지",
   "pdf.dropdown.annotates": "주석 추가",
-  "pdf.dropdown.areaHighlight": "영역 강조 표시"
+  "pdf.dropdown.areaHighlight": "영역 강조 표시",
+  "pdf.dropdown.localImage": "로컬 이미지 삽입",
+  "pdf.dropdown.processing": "문서 처리",
+  "pdf.dropdown.merge": "PDF 병합",
+  "pdf.dropdown.split": "PDF 분할",
+  "pdf.dropdown.addOrEditLink": "링크 추가 또는 편집",
+  "pdf.dropdown.deleteLinks": "모든 링크 삭제",
+  "pdf.dropdown.deleteLinksConfirm": "이 문서의 모든 링크를 삭제할까요?",
+  "pdf.dropdown.autoExpandForm": "작성 시 사이드바 펼치기",
+  "pdf.dropdown.addBackground": "배경 추가",
+  "pdf.dropdown.updateBackground": "배경 업데이트",
+  "pdf.dropdown.deleteBackground": "배경 삭제",
+  "pdf.dropdown.updateWatermark": "워터마크 업데이트",
+  "pdf.dropdown.addPageNumber": "페이지 번호 추가",
+  "pdf.dropdown.updatePageNumber": "페이지 번호 업데이트",
+  "pdf.dropdown.deletePageNumber": "페이지 번호 삭제",
+  "pdf.dropdown.addHeaderFooter": "머리글 및 바닥글 추가",
+  "pdf.dropdown.updateHeaderFooter": "머리글 및 바닥글 업데이트"
 }

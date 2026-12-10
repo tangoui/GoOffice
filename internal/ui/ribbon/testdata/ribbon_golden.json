@@ -364,14 +364,18 @@
           "l": "添加图片",
           "i": "image",
           "a": "tool:img",
-          "p": "tool:img"
+          "p": "tool:img",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "插入表格",
           "i": "table",
           "a": "pd:parity:insertTable",
-          "p": "pd:parity:insertTable"
+          "p": "pd:parity:insertTable",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -393,7 +397,9 @@
           "l": "添加链接",
           "i": "link",
           "a": "tool:link",
-          "p": "tool:link"
+          "p": "tool:link",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -433,7 +439,9 @@
           "k": "b",
           "l": "页码",
           "i": "pagenum",
-          "a": "pd:hf:num"
+          "a": "pd:hf:num",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -448,7 +456,16 @@
           "k": "b",
           "l": "填写表单",
           "i": "text",
-          "a": "pd:form-fill"
+          "a": "pd:form-fill",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "文档处理",
+          "i": "merge",
+          "a": "pd:processing",
+          "dd": 1
         },
         {
           "k": "b",
