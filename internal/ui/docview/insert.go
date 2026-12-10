@@ -96,19 +96,41 @@ func (e *Editor) SectionIndex() int {
 }
 
 func (e *Editor) InsertSection(landscape bool) {
+	e.InsertSectionBreak("nextPage", landscape)
+}
+
+func (e *Editor) InsertSectionBreak(kind string, landscape bool) {
 	focus := e.Selection.Focus
 	if len(focus.Path) == 0 {
 		return
 	}
 	i := e.SectionIndex()
 	at := focus.Path[0] + 1
+	if end := e.Document.Sections[i].EndBlock; end != 0 && at >= end {
+		return
+	}
 	e.EditSections(func(sections []docx.Section) []docx.Section {
 		original := sections[i]
 		sections[i].EndBlock = at
 		next := original
 		next.Landscape = landscape
-		next.BreakType = "nextPage"
+		next.BreakType = kind
 		return slices.Insert(sections, i+1, next)
+	})
+}
+
+func (e *Editor) DeleteSectionBreak() {
+	index := e.SectionIndex()
+	if index == len(e.Document.Sections)-1 {
+		index--
+	}
+	if index < 0 {
+		return
+	}
+	e.EditSections(func(sections []docx.Section) []docx.Section {
+		// The following section's formatting applies to the joined section.
+		sections[index+1].BreakType = sections[index].BreakType
+		return slices.Delete(sections, index, index+1)
 	})
 }
 

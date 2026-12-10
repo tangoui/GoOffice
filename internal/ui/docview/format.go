@@ -116,7 +116,7 @@ func formatInlines(inlines []docx.Inline, lo, hi int, format func(*docx.RunProps
 	return next
 }
 
-func (e *Editor) ApplyStyle(styleID string) {
+func BuiltinParagraphStyle(styleID string) docx.Style {
 	s := docx.Style{ID: styleID, Name: styleID, Kind: "paragraph", BasedOn: "Normal", Next: "Normal"}
 	if styleID == "Normal" {
 		s.BasedOn = ""
@@ -132,7 +132,14 @@ func (e *Editor) ApplyStyle(styleID string) {
 		s.Run.Color, s.Run.Italic = "4e5969", true
 		s.Paragraph.IndentLeftTwips = 280
 	}
-	e.Document.EnsureStyle(s)
+	return s
+}
+
+func (e *Editor) ApplyStyle(styleID string) {
+	if e.Document.Settings.ReadOnly {
+		return
+	}
+	e.Document.EnsureStyle(BuiltinParagraphStyle(styleID))
 	var edits []action
 	for _, ref := range e.selectedParagraphs() {
 		props := ref.p.Props
@@ -145,6 +152,22 @@ func (e *Editor) ApplyStyle(styleID string) {
 	}
 	e.pendingStyle = nil
 	e.apply(edits, e.Selection, timeZero)
+}
+
+func (e *Editor) EditParagraphStyle(style docx.Style) {
+	var old *docx.Style
+	if e.Document.Styles != nil {
+		if value, found := e.Document.Styles.ByID[style.ID]; found {
+			old = &value
+		}
+	}
+	e.apply([]action{{changed: []int{0}, apply: func(undo bool) {
+		if undo {
+			e.Document.SetStyle(style.ID, old)
+		} else {
+			e.Document.SetStyle(style.ID, &style)
+		}
+	}}}, e.Selection, timeZero)
 }
 
 type IndentHandle int

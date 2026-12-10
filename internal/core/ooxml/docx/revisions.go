@@ -197,24 +197,25 @@ func lastDeletion(inlines []Inline) (*Del, bool) {
 	return d, ok && d.state.dirty
 }
 
-func (d *Document) walkParagraphs(visit func(*Paragraph)) {
-	var walk func([]Block)
-	walk = func(blocks []Block) {
-		for _, block := range blocks {
-			switch b := block.(type) {
-			case *Paragraph:
-				visit(b)
-			case *Table:
-				for _, row := range b.Rows {
-					for _, cell := range row.Cells {
-						walk(cell.Blocks)
-					}
+func walkBlockParagraphs(blocks []Block, visit func(*Paragraph)) {
+	for _, block := range blocks {
+		switch b := block.(type) {
+		case *Paragraph:
+			visit(b)
+		case *Table:
+			for _, row := range b.Rows {
+				for _, cell := range row.Cells {
+					walkBlockParagraphs(cell.Blocks, visit)
 				}
-			case *SDT:
-				walk(b.Blocks)
 			}
+		case *SDT:
+			walkBlockParagraphs(b.Blocks, visit)
 		}
 	}
+}
+
+func (d *Document) walkParagraphs(visit func(*Paragraph)) {
+	walk := func(blocks []Block) { walkBlockParagraphs(blocks, visit) }
 	walk(d.Body)
 	for _, parts := range []map[string][]Block{d.Headers, d.Footers} {
 		for _, key := range slices.Sorted(maps.Keys(parts)) {

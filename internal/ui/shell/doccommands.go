@@ -63,7 +63,11 @@ var wordUnderlineLabels = i18n.ByLocale(func() []string {
 var wordStyleOptions = i18n.ByLocale(func() []struct{ label, value, id string } {
 	return []struct{ label, value, id string }{
 		{i18n.T("ribbon.toolbar.normal2"), "p", "Normal"}, {i18n.T("ribbon.toolbar.heading1"), "h2", "Heading1"}, {i18n.T("ribbon.toolbar.heading2"), "h3", "Heading2"},
-		{i18n.T("word.commands.heading3"), "h4", "Heading3"}, {i18n.T("ribbon.toolbar.quote"), "blockquote", "Quote"},
+		{i18n.T("word.commands.heading3"), "h4", "Heading3"},
+		{fmt.Sprintf(i18n.T("doc.parity.heading"), 4), "h5", "Heading4"},
+		{fmt.Sprintf(i18n.T("doc.parity.heading"), 5), "h6", "Heading5"},
+		{fmt.Sprintf(i18n.T("doc.parity.heading"), 6), "h7", "Heading6"},
+		{i18n.T("ribbon.toolbar.quote"), "blockquote", "Quote"},
 	}
 })
 
@@ -394,9 +398,7 @@ func (s *Shell) openWordDropdown(c *ui.Context, r geom.Rect, title string) bool 
 			add(size.name+"　"+wordSizeDisplayNumber(size.halfPoints), "d:size", size.name)
 		}
 	case i18n.T("word.commands.moreStyles"):
-		for _, style := range wordStyleOptions() {
-			items = append(items, widget.MenuItem{Label: style.label, Run: func() { s.applyWordStyle(style.id); c.Invalidate() }})
-		}
+		items = s.wordStyleMenu(c, v)
 	case i18n.T("ribbon.toolbar.underline"):
 		for i, label := range wordUnderlineLabels() {
 			add(label, "exec:underline", wordUnderline[i])

@@ -289,6 +289,12 @@ func (s *Shell) wordObjectMenu(c *ui.Context, r geom.Rect, title string) bool {
 		add(i18n.T("word.insert.pageBreak"), func() { e.InsertBreak("page") })
 		add(i18n.T("word.insert.columnBreak"), func() { e.InsertBreak("column") })
 		add(i18n.T("word.insert.sectionBreakNextPage"), func() { e.InsertSection(e.Document.Sections[e.SectionIndex()].Landscape) })
+		for _, option := range []struct{ label, kind string }{
+			{"doc.parity.continuousSection", "continuous"}, {"doc.parity.evenPageSection", "evenPage"},
+			{"doc.parity.oddPageSection", "oddPage"},
+		} {
+			add(i18n.T(option.label), func() { e.InsertSectionBreak(option.kind, e.Document.Sections[e.SectionIndex()].Landscape) })
+		}
 		add(i18n.T("word.insert.sectionBreakLandscape"), func() { e.InsertSection(true) })
 	case i18n.T("ribbon.toolbar.columns"):
 		for n, label := range []string{i18n.T("word.insert.oneColumn"), i18n.T("word.insert.twoColumns"), i18n.T("word.insert.threeColumns")} {

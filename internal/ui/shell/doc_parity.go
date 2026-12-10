@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"context"
 	"fmt"
 	"maps"
 	"strings"
@@ -48,6 +49,8 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 	}{
 		{"d:blank-page", "doc.parity.blankPage", true},
 		{"d:date", "ribbon.toolbar.date", true},
+		{"d:insert-document", "doc.parity.insertDocument", true},
+		{"d:delete-section", "doc.parity.deleteSection", true},
 		{"d:toc:update", "word.insert.updateTable", false},
 		{"d:note:prev", "doc.parity.prevFootnote", false},
 		{"d:note:next", "doc.parity.nextFootnote", false},
@@ -67,7 +70,11 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:addins", "doc.parity.addins", false},
 	} {
 		add(command.Command{ID: entry.id, Label: i18n.T(entry.label), Enabled: func() bool {
-			return s.wordReady() && (!entry.edit || !s.activeDocument().editor.Document.Settings.ReadOnly)
+			if !s.wordReady() {
+				return false
+			}
+			document := s.activeDocument().editor.Document
+			return (!entry.edit || !document.Settings.ReadOnly) && (entry.id != "d:delete-section" || len(document.Sections) > 1)
 		}, Checked: func() bool {
 			if v := s.activeDocument(); v != nil {
 				if flag := v.parityFlag(entry.id); flag != nil {
@@ -97,6 +104,11 @@ func (s *Shell) runWordParity(id string) {
 	case "d:date":
 		e.Paste(time.Now().Format(i18n.T("format.date")))
 		s.wordChanged(v)
+	case "d:insert-document":
+		s.importWordText(v)
+	case "d:delete-section":
+		e.DeleteSectionBreak()
+		s.wordChanged(v)
 	case "d:toc:update":
 		e.UpdateTOC()
 	case "d:note:prev", "d:note:next", "d:note:prev-end", "d:note:next-end":
@@ -106,6 +118,26 @@ func (s *Shell) runWordParity(id string) {
 	case "d:macro-security", "d:addins":
 		v.parityDialog = id
 	}
+}
+
+func (s *Shell) importWordText(v *wordDocument) {
+	if s.docSave.importPick == nil {
+		return
+	}
+	name, err := s.docSave.importPick()
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	doc, _, _, err := loadWordFile(context.Background(), name)
+	if err != nil {
+		widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
+		return
+	}
+	if body := doc.BodyText(); body != "" {
+		v.editor.Paste(body)
+	}
+	s.wordChanged(v)
 }
 
 func (s *Shell) travelWordNote(v *wordDocument, endnote, next bool) {

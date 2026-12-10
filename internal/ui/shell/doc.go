@@ -62,6 +62,7 @@ type wordDocument struct {
 	pageSetup        wordPageSettings
 	parityDialog     string
 	wordViewFlags    wordViewFlags
+	styleDialog      wordStyleDialog
 	print            pdfPrintView
 }
 
@@ -230,6 +231,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
 	if view.editor != nil {
 		s.drawWordFormatDialogs(c, view)
+		s.drawWordStyleDialog(c, view)
 		s.drawWordBorder(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)

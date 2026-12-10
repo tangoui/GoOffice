@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -11,8 +12,39 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
+	"onepage-office/internal/ui/docview"
 	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/ribbon"
 )
+
+func TestWordParityReviewCommandsDoNotAccumulate(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	driverFor(s)
+	for range 3 {
+		for _, tab := range s.wordTabs(s.ws.Active()) {
+			if tab.Name != "ribbon.tab.review" {
+				continue
+			}
+			var speech, translation int
+			for _, action := range tab.Items {
+				switch action.Action {
+				case "d:readAloud":
+					speech++
+				case "d:translate":
+					translation++
+				}
+			}
+			if speech != 1 || translation != 1 {
+				t.Fatalf("review has %d speech and %d translation controls", speech, translation)
+			}
+		}
+	}
+	for _, action := range ribbon.Actions(kind.DOC) {
+		if action == "d:readAloud" || action == "d:translate" {
+			t.Fatalf("dynamic action %s leaked into the shared ribbon", action)
+		}
+	}
+}
 
 func TestWordParityRibbonCommands(t *testing.T) {
 	s := newTestShell(t, kind.DOC)
@@ -107,6 +139,66 @@ func TestWordParityParagraphAndView(t *testing.T) {
 	d.Settle()
 	if v.wordViewFlags.fullScreen {
 		t.Fatal("Esc did not exit full-screen mode")
+	}
+}
+
+func TestWordParityStylesAndImport(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1760, Height: 850, Accessibility: true})
+	d.Settle()
+	v := s.activeDocument()
+	click(t, d, a11y.RoleButton, i18n.T("word.commands.moreStyles"))
+	click(t, d, a11y.RoleMenuItem, fmt.Sprintf(i18n.T("doc.parity.heading"), 6))
+	if got := v.editor.CurrentParagraph().StyleID; got != "Heading6" {
+		t.Fatalf("heading style = %s", got)
+	}
+	click(t, d, a11y.RoleButton, i18n.T("word.commands.moreStyles"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.parity.newStyle"))
+	click(t, d, a11y.RoleTextbox, i18n.T("doc.parity.styleName"))
+	d.Type("Editorial")
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	click(t, d, a11y.RoleButton, i18n.T("word.commands.moreStyles"))
+	click(t, d, a11y.RoleMenuItem, "Editorial")
+	current := v.editor.CurrentParagraph().StyleID
+	if current != "OnePageStyle1" {
+		t.Fatalf("new style = %q", current)
+	}
+	click(t, d, a11y.RoleButton, i18n.T("word.commands.moreStyles"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.parity.modifyStyle"))
+	if !v.styleDialog.open || v.styleDialog.style.ID != current {
+		t.Fatal("current style did not open for editing")
+	}
+	v.styleDialog.size = "24"
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if size := v.editor.Document.Styles.ByID[current].Run.SizeHalfPt; size != 48 {
+		t.Fatalf("modified style size = %v", size)
+	}
+
+	file := filepath.Join(t.TempDir(), "import.txt")
+	if err := os.WriteFile(file, []byte("Imported one\nImported two"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	s.docSave.importPick = func() (string, error) { return file, nil }
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.insertDocument"))
+	if got := v.editor.Document.BodyText(); got != "Imported one\nImported two" {
+		t.Fatalf("imported body = %q", got)
+	}
+
+	v.editor.SetCaret(docview.Pos{Path: []int{0}}, false)
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.breaks"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("doc.parity.continuousSection"))
+	sections := v.editor.Document.Sections
+	if len(sections) != 2 || sections[0].EndBlock != 1 || sections[1].BreakType != "continuous" {
+		t.Fatalf("inserted sections = %+v", sections)
+	}
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.page"))
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.deleteSection"))
+	if len(v.editor.Document.Sections) != 1 || v.editor.Document.BodyText() != "Imported one\nImported two" {
+		t.Fatal("deleting the section break changed the document text")
 	}
 }
 

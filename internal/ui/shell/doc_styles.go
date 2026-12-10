@@ -1,0 +1,127 @@
+package shell
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strconv"
+	"strings"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/layout"
+
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/ui/docview"
+	"onepage-office/internal/ui/widget"
+)
+
+type wordStyleDialog struct {
+	open, create bool
+	style        docx.Style
+	name, size   string
+}
+
+func (s *Shell) wordStyleMenu(c *ui.Context, v *wordDocument) []widget.MenuItem {
+	e := v.editor
+	known := make(map[string]bool)
+	var items []widget.MenuItem
+	apply := func(label, id string) {
+		known[id] = true
+		items = append(items, widget.MenuItem{Label: label, Disabled: e.Document.Settings.ReadOnly,
+			Run: func() { s.applyWordStyle(id); c.Invalidate() }})
+	}
+	for _, option := range wordStyleOptions() {
+		apply(option.label, option.id)
+	}
+	if styles := e.Document.Styles; styles != nil {
+		for _, id := range slices.Sorted(maps.Keys(styles.ByID)) {
+			style := styles.ByID[id]
+			if style.Kind == "paragraph" && !known[id] {
+				apply(style.Name, id)
+			}
+		}
+	}
+	for _, edit := range []struct {
+		label  string
+		create bool
+	}{{"doc.parity.newStyle", true}, {"doc.parity.modifyStyle", false}} {
+		items = append(items, widget.MenuItem{Label: i18n.T(edit.label), Disabled: e.Document.Settings.ReadOnly,
+			Run: func() { s.openWordStyle(v, edit.create); c.Invalidate() }})
+	}
+	return items
+}
+
+func (s *Shell) openWordStyle(v *wordDocument, create bool) {
+	e := v.editor
+	props, font := e.CurrentParagraph(), e.CurrentFont()
+	id := props.StyleID
+	styles := e.Document.Styles
+	if id == "" && styles != nil {
+		id = styles.DefaultParagraph
+	}
+	if id == "" {
+		id = "Normal"
+	}
+	style := docview.BuiltinParagraphStyle(id)
+	if styles != nil {
+		if found, ok := styles.ByID[id]; ok {
+			style = found
+		}
+	}
+	if create {
+		// Copy the current formatting and use an identifier independent of the display name.
+		for n := 1; ; n++ {
+			id := fmt.Sprintf("OnePageStyle%d", n)
+			if styles != nil {
+				if _, exists := styles.ByID[id]; exists {
+					continue
+				}
+			}
+			props.StyleID, font.StyleID = "", ""
+			style = docx.Style{ID: id, Kind: "paragraph", BasedOn: "Normal", Next: "Normal", Paragraph: props, Run: font}
+			break
+		}
+	}
+	size := style.Run.SizeHalfPt
+	if size == 0 {
+		size = max(22, font.SizeHalfPt)
+	}
+	v.styleDialog = wordStyleDialog{open: true, create: create, style: style, name: style.Name, size: wordSizeDisplayNumber(size)}
+}
+
+func (s *Shell) drawWordStyleDialog(c *ui.Context, v *wordDocument) {
+	d := &v.styleDialog
+	if !d.open {
+		return
+	}
+	title := i18n.T("doc.parity.modifyStyle")
+	if d.create {
+		title = i18n.T("doc.parity.newStyle")
+	}
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: title, Width: 420, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				wordTextField(c, i18n.T("doc.parity.styleName"), &d.name)
+				wordTextField(c, i18n.T("ribbon.toolbar.fontSize"), &d.size)
+				ui.Checkbox(c, i18n.T("ribbon.toolbar.bold"), &d.style.Run.Bold)
+				ui.Checkbox(c, i18n.T("ribbon.toolbar.italic"), &d.style.Run.Italic)
+			}, layout.Pad(16), layout.Gap(8))
+		},
+		OnOK: func() bool {
+			size, err := strconv.ParseFloat(strings.TrimSpace(d.size), 64)
+			name := strings.TrimSpace(d.name)
+			if name == "" || err != nil || !(size >= 1 && size <= 1638) {
+				widget.Toast(i18n.T("m6d.invalidTypeValue"))
+				return false
+			}
+			d.style.Name = name
+			d.style.Run.SizeHalfPt = int(size*2 + .5)
+			d.style.Run.BoldOff, d.style.Run.ItalicOff = !d.style.Run.Bold, !d.style.Run.Italic
+			v.editor.EditParagraphStyle(d.style)
+			s.wordChanged(v)
+			return true
+		},
+	}, &d.open)
+}

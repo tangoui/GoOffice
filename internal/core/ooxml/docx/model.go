@@ -29,6 +29,7 @@ type Document struct {
 	Settings            Settings
 
 	settingsPart, commentsPart *partState
+	changedStyles              map[string]bool
 	threadDirty                bool
 	nextRevision               int
 	revisionAuthor             string

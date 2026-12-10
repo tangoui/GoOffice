@@ -2,6 +2,7 @@ package docx
 
 import (
 	"slices"
+	"strings"
 	"unicode/utf8"
 
 	"onepage-office/internal/core/ooxml/opc"
@@ -28,6 +29,15 @@ func (d *Document) ReplaceBlocks(start, end int, blocks []Block) {
 		}
 	}
 	d.main.dirty = true
+}
+
+// BodyText returns the document's body paragraphs in reading order.
+func (d *Document) BodyText() string {
+	var paragraphs []string
+	walkBlockParagraphs(d.Body, func(p *Paragraph) {
+		paragraphs = append(paragraphs, p.Text())
+	})
+	return strings.Join(paragraphs, "\n")
 }
 
 // RunSlice copies a range of a text run. The fragment retaining the source

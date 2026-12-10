@@ -21,6 +21,7 @@ import (
 type wordSaveState struct {
 	pick                     func(name string) (string, error)
 	mergePick                func() (string, error)
+	importPick               func() (string, error)
 	conflict                 *workspace.Doc
 	conflictOpen, closeAfter bool
 	text                     wordTextSave
@@ -28,6 +29,19 @@ type wordSaveState struct {
 
 func (s *Shell) bindWordSave(app *tango.App, surface *tango.Surface) {
 	s.bindWordMailMerge(app, surface)
+	s.docSave.importPick = func() (string, error) {
+		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("doc.parity.insertDocument"),
+			Filters: []dialog.FileFilter{{Name: i18n.T("doc.parity.importFiles"), Patterns: []string{
+				"*.docx", "*.docm", "*.odt", "*.rtf", "*.txt", "*.html", "*.htm",
+			}}}})
+		if err != nil {
+			return "", err
+		}
+		if len(files) == 0 {
+			return "", dialog.ErrCanceled
+		}
+		return files[0], nil
+	}
 	s.docSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,
 			Filters: []dialog.FileFilter{

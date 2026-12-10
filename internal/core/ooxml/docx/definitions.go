@@ -30,17 +30,41 @@ func (d *Document) EnsureStyle(style Style) {
 	if _, exists := d.Styles.ByID[style.ID]; exists {
 		return
 	}
-	d.Styles.ByID[style.ID] = style
+	d.SetStyle(style.ID, &style)
+}
+
+// SetStyle updates a style definition. A nil style removes the definition.
+func (d *Document) SetStyle(id string, style *Style) {
+	if d.Styles == nil {
+		d.Styles = &Styles{ByID: map[string]Style{}}
+	}
+	if style == nil {
+		delete(d.Styles.ByID, id)
+	} else {
+		d.Styles.ByID[id] = *style
+	}
+	if d.changedStyles == nil {
+		d.changedStyles = make(map[string]bool)
+	}
+	d.changedStyles[id] = true
 	part := d.relatedDefinition("styles", "styles")
 	part.dirty = true
 	part.render = func() xmlx.Node {
 		root := *part.root
 		root.Children = slices.Clone(root.Children)
-		for _, id := range slices.Sorted(maps.Keys(d.Styles.ByID)) {
-			st := d.Styles.ByID[id]
-			if slices.ContainsFunc(root.Children, func(n xmlx.Node) bool {
+		for _, id := range slices.Sorted(maps.Keys(d.changedStyles)) {
+			index := slices.IndexFunc(root.Children, func(n xmlx.Node) bool {
 				return n.Is(d.words.word, "style") && n.Get(d.words.word, "styleId") == id
-			}) {
+			})
+			st, exists := d.Styles.ByID[id]
+			if !exists {
+				if index >= 0 {
+					root.Children = slices.Delete(root.Children, index, index+1)
+				}
+				continue
+			}
+			if index >= 0 {
+				root.Children[index] = d.updateStyleXML(root.Children[index], st)
 				continue
 			}
 			n := d.node(&root, "style")
@@ -58,6 +82,22 @@ func (d *Document) EnsureStyle(style Style) {
 		}
 		return root
 	}
+}
+
+func (d *Document) updateStyleXML(n xmlx.Node, style Style) xmlx.Node {
+	ns := d.words.word
+	name := n.Child(ns, "name")
+	if name.Get(ns, "val") != style.Name {
+		next := originalOr(name, d.node(&n, "name"))
+		d.attr(&next, "val", style.Name)
+		replaceChild(&n, name, next)
+	}
+	oldRun := n.Child(ns, "rPr")
+	nextRun := d.writeRunProps(&n, oldRun, d.readRunProps(oldRun), style.Run)
+	if oldRun != nil || len(nextRun.Children) > 0 {
+		replaceChild(&n, oldRun, nextRun)
+	}
+	return n
 }
 
 // AddNumbering creates an independent numbering instance using the given levels.

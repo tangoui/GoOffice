@@ -1930,6 +1930,12 @@
         },
         {
           "k": "b",
+          "l": "插入文档",
+          "i": "text",
+          "a": "d:insert-document"
+        },
+        {
+          "k": "b",
           "l": "形状",
           "i": "shape",
           "dd": 1
@@ -2048,6 +2054,12 @@
           "i": "pagebreak",
           "a": "d:pagebreak",
           "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "删除节",
+          "i": "trash",
+          "a": "d:delete-section"
         },
         {
           "k": "sep"

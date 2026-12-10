@@ -51,6 +51,7 @@ func (s *Shell) registerWordSpeech(add func(command.Command)) {
 func wordSpeechTabs(tabs []ribbon.Tab) []ribbon.Tab {
 	for i := range tabs {
 		if tabs[i].Name == "ribbon.tab.review" {
+			tabs = slices.Clone(tabs)
 			tabs[i].Items = append(slices.Clone(tabs[i].Items), ribbon.Sep(),
 				ribbon.B(i18n.T("m6d.readAloud"), "speaker", "d:readAloud"),
 				ribbon.B(i18n.T("m6d.translation"), "conv", "d:translate"))
