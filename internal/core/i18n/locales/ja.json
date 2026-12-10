@@ -2609,5 +2609,7 @@
   "pdf.dropdown.readerDefault": "既定",
   "pdf.dropdown.readerDay": "昼間モード",
   "pdf.dropdown.readerNight": "夜間モード",
-  "pdf.dropdown.readerParchment": "羊皮紙"
+  "pdf.dropdown.readerParchment": "羊皮紙",
+  "pdf.dropdown.annotates": "コメントを追加",
+  "pdf.dropdown.areaHighlight": "範囲を強調表示"
 }

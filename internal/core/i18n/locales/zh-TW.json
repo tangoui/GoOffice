@@ -2609,5 +2609,7 @@
   "pdf.dropdown.readerDefault": "預設",
   "pdf.dropdown.readerDay": "日間模式",
   "pdf.dropdown.readerNight": "夜間模式",
-  "pdf.dropdown.readerParchment": "羊皮紙"
+  "pdf.dropdown.readerParchment": "羊皮紙",
+  "pdf.dropdown.annotates": "新增註解",
+  "pdf.dropdown.areaHighlight": "區域醒目提示"
 }

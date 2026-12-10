@@ -2610,5 +2610,7 @@
   "pdf.dropdown.readerDefault": "Default",
   "pdf.dropdown.readerDay": "Day mode",
   "pdf.dropdown.readerNight": "Night mode",
-  "pdf.dropdown.readerParchment": "Parchment"
+  "pdf.dropdown.readerParchment": "Parchment",
+  "pdf.dropdown.annotates": "Add Comment",
+  "pdf.dropdown.areaHighlight": "Area Highlight"
 }

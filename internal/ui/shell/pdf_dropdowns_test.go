@@ -161,3 +161,23 @@ func assertPDFMenuOrder(t *testing.T, d *ui.Driver, want ...string) {
 		t.Fatalf("menu rows = %q, missing ordered rows %q", got, want[start:])
 	}
 }
+
+func TestPDFCommentsDropdowns(t *testing.T) {
+	s := openPDFParityFixture(t)
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, "批注")
+	click(t, d, a11y.RoleButton, "添加批注")
+	assertPDFMenuOrder(t, d, "高亮", "区域高亮", "画笔", "打字机", "文本框", "形状", "便签", "下划线", "删除线")
+	click(t, d, a11y.RoleMenuItem, "区域高亮")
+	if pdfTool(s.activePDF()) != "areaHighlight" {
+		t.Fatal("area highlight tool did not activate")
+	}
+	click(t, d, a11y.RoleButton, "批注管理")
+	assertPDFMenuOrder(t, d, "显示批注", "筛选批注", "导出批注", "导入批注")
+	click(t, d, a11y.RoleMenuItem, "显示批注")
+	if !s.activePDF().HideAnnots {
+		t.Fatal("annotations are still visible")
+	}
+	click(t, d, a11y.RoleButton, "自动滚动")
+	assertPDFMenuOrder(t, d, "-2×", "-1×", "+1×", "+2×")
+}

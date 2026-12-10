@@ -204,6 +204,13 @@
       "批注": [
         {
           "k": "b",
+          "l": "添加批注",
+          "i": "comment",
+          "a": "annlist",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "高亮",
           "i": "hl",
           "a": "tool:hl",
@@ -325,6 +332,14 @@
               "l": "全部删除",
               "i": "trash",
               "a": "pd:delall"
+            },
+            {
+              "k": "i",
+              "l": "自动滚动",
+              "i": "down",
+              "a": "pd:autoscroll",
+              "dd": 1,
+              "p": "pd:autoscroll"
             }
           ]
         }

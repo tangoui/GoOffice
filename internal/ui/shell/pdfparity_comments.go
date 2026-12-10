@@ -39,18 +39,39 @@ func (s *Shell) showPDFAnnotationFilters(v *pdfDocument) {
 
 func (s *Shell) openPDFAnnotationManagement(c *ui.Context, r geom.Rect, title string) bool {
 	v := s.activePDF()
-	if v == nil || v.fixed != nil || title != i18n.T("pdf.parity.annotations") {
+	if v == nil || v.fixed != nil {
 		return false
 	}
-	widget.OpenMenu(c, title, []widget.MenuItem{
-		{Label: i18n.T("pdf.parity.filterAnnotations"), Icon: "filter", Run: func() { s.showPDFAnnotationFilters(v) }},
-		{Label: i18n.T("pdf.parity.importAnnotations"), Icon: "open", Disabled: s.pdf.pickAnnotations == nil, Run: func() { s.importPDFAnnotationTransfer(v) }},
-		{Label: i18n.T("ribbon.toolbar.exportComments"), Icon: "share", Run: func() {
-			s.loadPDFAnnots(v)
-			v.exportOpen = true
-		}},
-		{Label: i18n.T("pdf.parity.exportAnnotationTransfer"), Disabled: s.pdf.exportOutput == nil, Run: func() { s.exportPDFAnnotationTransfer(v) }},
-	}, geom.Pt(r.X, r.Bottom()+3))
+	var items []widget.MenuItem
+	switch title {
+	case i18n.T("pdf.dropdown.annotates"):
+		items = []widget.MenuItem{
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.highlight2", "hl", "tool:hl"),
+			{Label: i18n.T("pdf.dropdown.areaHighlight"), Icon: "hl", Run: func() { s.setPDFTool(v, "areaHighlight") }},
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.pen", "pen", "tool:pen"),
+			s.pdfRibbonMenuAction(c, "pdf.parity.typewriter", "text", "pd:typewriter"),
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.textBox", "textbox", "tool:text"),
+			{Label: i18n.T("ribbon.toolbar.shapes"), Icon: "shape", Sub: s.pdfShapeMenu},
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.stickyNote", "note", "tool:note"),
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.underline", "ul", "tool:ul"),
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.strikethrough", "strike", "tool:st"),
+		}
+	case i18n.T("pdf.parity.annotations"):
+		items = []widget.MenuItem{
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.showComments", "eye", "pd:showann"),
+			{Label: i18n.T("pdf.parity.filterAnnotations"), Icon: "filter", Run: func() { s.showPDFAnnotationFilters(v) }},
+			{Label: i18n.T("ribbon.toolbar.exportComments"), Icon: "share", Run: func() {
+				s.loadPDFAnnots(v)
+				v.exportOpen = true
+			}},
+			{Label: i18n.T("pdf.parity.importAnnotations"), Icon: "open", Disabled: s.pdf.pickAnnotations == nil, Run: func() { s.importPDFAnnotationTransfer(v) }},
+			{Separator: true},
+			{Label: i18n.T("pdf.parity.exportAnnotationTransfer"), Disabled: s.pdf.exportOutput == nil, Run: func() { s.exportPDFAnnotationTransfer(v) }},
+		}
+	default:
+		return false
+	}
+	widget.OpenMenu(c, title, items, geom.Pt(r.X, r.Bottom()+3))
 	return true
 }
 

@@ -5,6 +5,8 @@ import (
 	"math"
 	"slices"
 
+	"github.com/tangoui/tango/ui"
+
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/pdf/engine"
 	"onepage-office/internal/ui/command"
@@ -81,6 +83,14 @@ func (s *Shell) setPDFTool(v *pdfDocument, tool string) {
 	}
 }
 
+func (s *Shell) pdfRibbonMenuAction(c *ui.Context, labelKey, icon, action string) widget.MenuItem {
+	enabled, _, _ := s.reg.State(action)
+	return widget.MenuItem{
+		Label: i18n.T(labelKey), Icon: icon, Disabled: !enabled,
+		Run: func() { s.run(c, action) },
+	}
+}
+
 func (s *Shell) pdfShapeMenu() []widget.MenuItem {
 	items := make([]widget.MenuItem, 0, 4)
 	for i, tool := range []string{"rect", "ellipse", "line", "arrow"} {
@@ -116,6 +126,12 @@ func buildPDFAnnot(tool string, start, end engine.Point, path []engine.Point, se
 		} else if tool == "ul" {
 			a.Color = color.NRGBA{R: 43, G: 108, B: 240, A: 255}
 		}
+	case "areaHighlight":
+		if math.Abs(end.X-start.X) < 3 || math.Abs(end.Y-start.Y) < 3 {
+			return engine.Annot{}, false
+		}
+		a.Type, a.Rect, a.Color = "highlight", pdfRect(start, end), pdfHighlightColors[0]
+		a.QuadRects = []engine.Rect{a.Rect}
 	case "note":
 		a.Type, a.Color = "note", color.NRGBA{R: 255, G: 184, A: 255}
 		a.Rect = pdfRect(start, engine.Point{X: start.X + 18, Y: start.Y + 18})

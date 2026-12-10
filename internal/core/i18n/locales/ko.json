@@ -2609,5 +2609,7 @@
   "pdf.dropdown.readerDefault": "기본값",
   "pdf.dropdown.readerDay": "주간 모드",
   "pdf.dropdown.readerNight": "야간 모드",
-  "pdf.dropdown.readerParchment": "양피지"
+  "pdf.dropdown.readerParchment": "양피지",
+  "pdf.dropdown.annotates": "주석 추가",
+  "pdf.dropdown.areaHighlight": "영역 강조 표시"
 }

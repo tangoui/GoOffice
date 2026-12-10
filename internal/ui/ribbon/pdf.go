@@ -45,6 +45,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 			),
 		}},
 		{Name: "ribbon.tab.comments", Items: []Item{
+			B(i18n.T("pdf.dropdown.annotates"), "comment", "annlist", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.highlight2"), "hl", "tool:hl", Item{Pressed: "tool:hl"}),
 			B(i18n.T("ribbon.toolbar.underline"), "ul", "tool:ul", Item{Pressed: "tool:ul"}),
 			B(i18n.T("ribbon.toolbar.strikethrough"), "strike", "tool:st", Item{Pressed: "tool:st"}),
@@ -66,6 +67,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.showComments"), "eye", "pd:showann", Item{Pressed: "pd:showann"}),
 				I(i18n.T("ribbon.toolbar.exportComments"), "share", "pd:export"),
 				I(i18n.T("ribbon.toolbar.deleteAll"), "trash", "pd:delall"),
+				I(i18n.T("pdf.parity.scroll"), "down", "pd:autoscroll", Item{Dropdown: true, Pressed: "pd:autoscroll"}),
 			),
 		}},
 		{Name: "ribbon.tab.edit", Items: []Item{
