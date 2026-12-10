@@ -86,7 +86,7 @@ func (s *Shell) runPlugin(id string) {
 }
 
 func (s *Shell) managedSaveExtension(k kind.Kind, fallback string) string {
-	open := s.st.Policy().DefaultSaveFormat
+	open := s.st.Settings().DefaultSaveFormat
 	if open == "" {
 		return fallback
 	}
@@ -98,6 +98,8 @@ func (s *Shell) managedSaveExtension(k kind.Kind, fallback string) string {
 		office, document = ".xlsx", ".ods"
 	case kind.PPT:
 		office, document = ".pptx", ".odp"
+	default:
+		return fallback
 	}
 	if open == policy.OpenDocument {
 		return document

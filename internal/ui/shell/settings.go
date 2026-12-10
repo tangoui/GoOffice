@@ -148,13 +148,10 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 	v := s.st.Settings()
 	switch s.settingsTab {
 	case 0:
-		s.stagedSetting(c, i18n.T("settings.openOnStartup"), "", i18n.T("settings.home"), "M5")
-		if !s.drawManagedSaveFormat(c) {
-			s.stagedSetting(c, i18n.T("settings.defaultFileFormat"), i18n.T("settings.chooseAnOfficeFormatToShareFilesWith"), i18n.T("settings.officeFormatsDocxXlsxPptx"), "M5")
-		}
+		s.drawStartupAndFormat(c, v)
 		s.drawLanguageSetting(c)
 		s.drawManagedFeatures(c)
-		s.stagedSetting(c, i18n.T("settings.defaultPdfApp"), i18n.T("settings.makeGoofficeYourDefaultAppForOpeningPdfs"), i18n.T("settings.setAsDefault"), "M5")
+		s.drawDefaultPDFSetting(c)
 	case 1:
 		s.settingRow(c, i18n.T("pdf.right.theme"), "", func() {
 			s.segment(c, v.Theme, [][2]string{{"system", i18n.T("settings.useSystemSetting")}, {"light", i18n.T("ribbon.toolbar.light")}, {"dark", i18n.T("settings.dark")}, {"highContrast", i18n.T("settings.highContrast")}}, s.changeTheme)
@@ -162,8 +159,7 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 		s.settingRow(c, i18n.T("settings.interfaceStyle"), "", func() {
 			s.segment(c, v.Chrome, [][2]string{{"auto", i18n.T("settings.automatic")}, {"mac", "Mac"}, {"win", "Windows"}}, s.changeChrome)
 		})
-		s.stagedSetting(c, i18n.T("settings.interfaceFontSize"), "", i18n.T("word.commands.normal"), "M5")
-		s.stagedSetting(c, i18n.T("settings.ribbonButtons"), "", i18n.T("settings.iconsAndText"), "M5")
+		s.drawAppearancePreferences(c, v)
 		s.settingRow(c, i18n.T("ribbonview.ribbon"), i18n.T("settings.doubleClickATabToCollapseTheRibbon"), func() {
 			title := i18n.T("settings.collapseTheRibbon")
 			if s.collapsed {
@@ -174,15 +170,9 @@ func (s *Shell) drawSettingsSection(c *ui.Context) {
 			}
 		})
 	case 2:
-		s.stagedSetting(c, i18n.T("menubar.autoBackup"), i18n.T("settings.backUpYourWorkOnThisDeviceWhile"), i18n.T("settings.on"), "M5")
-		s.stagedSetting(c, i18n.T("settings.backupInterval"), "", i18n.T("settings.1Minute"), "M5")
-		s.settingRow(c, i18n.T("settings.keepVersionHistory"), i18n.T("settings.keepAllVersionsFor24HoursOnePer"), func() {})
-		s.drawHistoryLimit(c)
-		s.stagedSetting(c, i18n.T("settings.backupLocation"), i18n.T("settings.onepage"), i18n.T("settings.openFolder"), "M5")
+		s.drawBackupPreferences(c, v)
 	case 3:
-		s.stagedSetting(c, i18n.T("settings.checkSpellingAsYouType"), "", i18n.T("settings.on"), "M3")
-		s.stagedSetting(c, i18n.T("settings.automaticallyUseChineseQuotationMarks"), "", i18n.T("settings.on"), "M3")
-		s.stagedSetting(c, i18n.T("settings.automaticNumberedLists"), i18n.T("settings.type1AndASpaceToStartA"), i18n.T("settings.on"), "M3")
+		s.drawEditingPreferences(c, v)
 	case 4:
 		s.settingRow(c, i18n.T("accessibility.keyboardPointer"), "", func() {
 			label(c, "Ctrl+Shift+F8", 12, p.Ink3).Code()
@@ -259,21 +249,6 @@ func (s *Shell) settingRow(c *ui.Context, title, desc string, control func()) {
 		control()
 	}, layout.Gap(16), layout.Middle(), layout.PadVH(11, 0))
 	ui.Div(c, layout.H(1)).Bg(p.Hair)
-}
-
-func (s *Shell) stagedSetting(c *ui.Context, title, desc, value, stage string) {
-	s.settingRow(c, title, desc, func() { s.settingControl(c, value, stage) })
-}
-
-func (s *Shell) settingControl(c *ui.Context, value, stage string) {
-	p := s.palette()
-	box := ui.Row(c, func() {
-		label(c, value, 12.5, p.Ink2).Ellipsis().Layout(layout.Grow(1), layout.MinW(0))
-		chevron(c, p.Ink3)
-	}, layout.Size(180, 30), layout.PadVH(0, 9), layout.Gap(5), layout.Middle()).
-		Bg(p.Panel).Border(1, p.Line).Radius(6)
-	hit := buttonHit(c, box, value, true, p.Hover)
-	s.controlTip(c, box, hit, value, "", stage)
 }
 
 func (s *Shell) segment(c *ui.Context, current string, options [][2]string, run func(string)) {

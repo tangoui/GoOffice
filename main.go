@@ -127,6 +127,8 @@ func main() {
 		if len(launchFiles) != 0 {
 			openFiles(launchFiles)
 			launchFiles = nil
+		} else if path := s.StartupFile(); path != "" {
+			openFiles([]string{path})
 		}
 		if startupReadyHook != nil {
 			startupReadyHook(app, surface, runner, s, reg)

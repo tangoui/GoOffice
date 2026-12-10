@@ -55,8 +55,10 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					c.Invalidate()
 				}
 				check := ui.Row(c, func() { label(c, i18n.T("ribbon.toolbar.spelling"), 11.8, p.Ink3) }, layout.H(24), layout.Middle())
-				hit := buttonHit(c, check, i18n.T("ribbon.toolbar.spelling"), true, p.Hover)
-				s.controlTip(c, check, hit, i18n.T("ribbon.toolbar.spelling"), "", "M5")
+				if buttonHit(c, check, i18n.T("ribbon.toolbar.spelling"), false, p.Hover).Clicked {
+					s.openWordSpelling(word)
+					c.Invalidate()
+				}
 			}
 			ui.Div(c, layout.Grow(1))
 			if ppt != nil {
@@ -70,26 +72,23 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 			}
 			ui.Row(c, func() {
 				for i, control := range controls {
-					ink, stage := p.Ink3, stageForKind(d.Kind)
+					ink := p.Ink3
 					selected := i == 0
 					if view != nil {
 						selected = i == 0 && !view.Dual || i == 1 && view.Dual
-						stage = ""
 					}
 					if wordReady {
 						selected = word.mode == wordViewTitle(i)
-						stage = ""
 					}
 					if xlsReady {
 						_, current := x.current()
 						selected = i == 0 && !current.eye || i == 2 && current.eye
-						stage = ""
 					}
 					if ppt != nil {
-						selected, stage = i == ppt.viewMode, ""
+						selected = i == ppt.viewMode
 					}
 					if selected {
-						ink, stage = accent, ""
+						ink = accent
 					}
 					box := ui.Row(c, func() { s.symbol(c, control.icon, 16, ink) },
 						layout.Size(24, 22), layout.Center(), layout.Middle()).Radius(4)
@@ -97,7 +96,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 						box.Bg(p.KindSoft(d.Kind))
 					}
 					hit := buttonHit(c, box, control.label, view == nil && !wordReady && !xlsReady && ppt == nil, p.Hover)
-					s.controlTip(c, box, hit, control.label, "", stage)
+					s.controlTip(c, box, hit, control.label, "", "")
 					if ppt != nil && hit.Clicked {
 						if i == 3 {
 							s.startPPTShow(ppt, ppt.index, false)

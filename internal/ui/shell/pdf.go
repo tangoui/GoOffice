@@ -137,6 +137,7 @@ type pdfShell struct {
 	pickImage                                    func() ([]byte, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
+	convertWordPath                              string
 	output                                       func(title, name string, folder bool) (string, error)
 	conflict                                     *workspace.Doc
 	conflictOpen, closeAfterSave                 bool
@@ -274,6 +275,9 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 				s.finishPDFPassword()
 			}
 			if err != nil {
+				if s.pdf.convertWordPath == path {
+					s.pdf.convertWordPath = ""
+				}
 				widget.Toast(i18n.T("word.couldnTOpenTheFile") + err.Error())
 				return
 			}
@@ -287,6 +291,7 @@ func (s *Shell) tryOpenPDF(path, password string, retry bool) {
 			view.id = doc.ID
 			doc.Payload = view
 			s.addRecent(path)
+			s.finishHomePDFConversion(path, view)
 			if s.pdf.signAfterOpen && view.fixed == nil {
 				s.pdf.signAfterOpen = false
 				s.initPDFSignature(view)

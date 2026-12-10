@@ -143,6 +143,55 @@ type ChangePageBreak struct {
 	Remove bool
 }
 
+type SetPrintTitles struct {
+	Sheet         string
+	Rows, Columns PrintTracks
+}
+
+func (op SetPrintTitles) Apply(w *Workbook) (Op, error) {
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		defined := excelize.DefinedName{Name: "_xlnm.Print_Titles", Scope: name}
+		for _, previous := range w.file.GetDefinedName() {
+			if strings.EqualFold(previous.Name, defined.Name) && strings.EqualFold(previous.Scope, name) {
+				if err := w.file.DeleteDefinedName(&previous); err != nil {
+					return err
+				}
+			}
+		}
+		prefix := "'" + strings.ReplaceAll(name, "'", "''") + "'!"
+		var parts []string
+		if op.Rows.First != 0 {
+			parts = append(parts, prefix+op.Rows.Format(true))
+		}
+		if op.Columns.First != 0 {
+			parts = append(parts, prefix+op.Columns.Format(false))
+		}
+		if len(parts) == 0 {
+			return nil
+		}
+		defined.RefersTo = strings.Join(parts, ",")
+		return w.file.SetDefinedName(&defined)
+	})
+}
+
+type SetPrintHeaderFooter struct {
+	Sheet, Header, Footer string
+}
+
+func (op SetPrintHeaderFooter) Apply(w *Workbook) (Op, error) {
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		opts, err := w.file.GetHeaderFooter(name)
+		if err != nil {
+			return err
+		}
+		if opts == nil {
+			opts = &excelize.HeaderFooterOptions{}
+		}
+		opts.OddHeader, opts.OddFooter = op.Header, op.Footer
+		return w.file.SetHeaderFooter(name, opts)
+	})
+}
+
 func (op ChangePageBreak) Apply(w *Workbook) (Op, error) {
 	return w.sheetLayout(op.Sheet, func(name string) error {
 		at := FormatRef(Ref{Row: op.At.Row, Col: op.At.Col})

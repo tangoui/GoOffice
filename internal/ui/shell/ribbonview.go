@@ -121,7 +121,8 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	}
 	if k == kind.DOC && s.wordReady() {
 		switch it.Label {
-		case i18n.T("ribbon.toolbar.columns"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.size"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"):
+		case i18n.T("ribbon.toolbar.columns"), i18n.T("ribbon.toolbar.symbol"), i18n.T("ribbon.toolbar.size"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"),
+			i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.shapes"):
 			if it.Action == "" && it.Dropdown {
 				enabled, stage = true, ""
 			}
@@ -129,7 +130,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 			if s.ws.Active().RibbonTab == "ribbon.tab.tableTools" {
 				enabled, stage = true, ""
 			}
-		case i18n.T("ribbon.toolbar.chart"), i18n.T("ribbon.toolbar.restrictEditing"):
+		case i18n.T("ribbon.toolbar.chart"):
 			stage = "M5"
 		}
 	}
@@ -137,6 +138,17 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		stage = stageForKind(k)
 		if k == kind.PDF && (it.Label == i18n.T("ribbon.toolbar.encrypt") || it.Label == i18n.T("ribbon.toolbar.watermark") || it.Label == i18n.T("ribbon.toolbar.background") || it.Label == i18n.T("ribbon.toolbar.moreConversions")) {
 			stage = "M5"
+		}
+	}
+	if k == kind.DOC && enabled && it.Action == "" {
+		stage = ""
+	}
+	if k == kind.PDF && it.Action == "" && it.Dropdown {
+		switch it.Label {
+		case i18n.T("ribbon.toolbar.encrypt"):
+			enabled, stage = s.activePDF() != nil, ""
+		case i18n.T("ribbon.toolbar.watermark"), i18n.T("ribbon.toolbar.background"), i18n.T("ribbon.toolbar.moreConversions"), i18n.T("ribbon.toolbar.shapes"):
+			enabled, stage = s.pdfEditable(), ""
 		}
 	}
 	if it.Pressed == "always" {
@@ -351,9 +363,13 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 		}
 		button := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.W(16), layout.Center(), layout.Middle())
 		hit := buttonHit(c, button, i18n.T("word.commands.moreStyles"), false, p.Hover)
-		s.controlTip(c, button, hit, i18n.T("word.commands.moreStyles"), "", stageForKind(k))
+		stage := stageForKind(k)
+		if k == kind.DOC && s.wordReady() || k == kind.PPT && s.activePPT() != nil {
+			stage = ""
+		}
+		s.controlTip(c, button, hit, i18n.T("word.commands.moreStyles"), "", stage)
 		if s.ribbonKeyControl(c, button, hit, true, false) {
-			s.openRibbonDropdown(c, button.Rect(), i18n.T("word.commands.moreStyles"), stageForKind(k))
+			s.openRibbonDropdown(c, button.Rect(), i18n.T("word.commands.moreStyles"), stage)
 		}
 	}, layout.H(64), layout.Gap(3), layout.Pad(3), layout.Shrink(0)).
 		Bg(p.Panel).Radius(6).Border(1, p.Line)

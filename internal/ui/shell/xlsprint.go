@@ -8,6 +8,7 @@ import (
 	"math"
 	"slices"
 	"strconv"
+	"strings"
 
 	sysprint "github.com/tangoui/tango/sys/print"
 	"github.com/tangoui/tango/ui"
@@ -66,6 +67,7 @@ type xlsPageSetup struct {
 	headers, grid, gray      bool
 	centerX, centerY         bool
 	overThenDown             bool
+	titleRows, titleColumns  sheet.PrintTracks
 }
 
 func paginateXLS(ws *sheet.Sheet, rng sheet.Range, width, height float32, scaling string, headers bool) []xlsPrintPage {
@@ -103,21 +105,44 @@ func paginateXLSRegion(ws *sheet.Sheet, rng sheet.Range, setup xlsPageSetup) []x
 	if len(rows) == 0 || len(cols) == 0 {
 		return nil
 	}
+	var titleRows, titleCols []xlsPrintTrack
+	for i := setup.titleRows.First - 1; i >= 0 && i < setup.titleRows.Last; i++ {
+		if size := float32(ws.RowHeight(i) * 4 / 3); ws.RowVisible(i) && size > 0 {
+			titleRows = append(titleRows, xlsPrintTrack{i, size})
+		}
+	}
+	for i := setup.titleColumns.First - 1; i >= 0 && i < setup.titleColumns.Last; i++ {
+		if size := xlsPrintColumnWidth(ws, i); !ws.Hidden(false, i) && size > 0 {
+			titleCols = append(titleCols, xlsPrintTrack{i, size})
+		}
+	}
+	if len(rows) > len(titleRows) {
+		rows = slices.DeleteFunc(rows, func(track xlsPrintTrack) bool { return setup.titleRows.Contains(track.index) })
+	} else {
+		titleRows = nil
+	}
+	if len(cols) > len(titleCols) {
+		cols = slices.DeleteFunc(cols, func(track xlsPrintTrack) bool { return setup.titleColumns.Contains(track.index) })
+	} else {
+		titleCols = nil
+	}
 	headW, headH := float32(0), float32(0)
 	if setup.headers {
 		headW, headH = 42, 25
 	}
 	scale := setup.scale
 	if setup.fitCols > 0 {
-		scale = min(scale, xlsFitScale(cols, usableW, headW, setup.fitCols))
+		scale = min(scale, xlsFitScale(cols, usableW, headW+xlsTracksSize(titleCols), setup.fitCols))
 	}
 	if setup.fitRows > 0 {
-		scale = min(scale, xlsFitScale(rows, usableH, headH, setup.fitRows))
+		scale = min(scale, xlsFitScale(rows, usableH, headH+xlsTracksSize(titleRows), setup.fitRows))
 	}
-	rowPages := xlsPaginateAxis(rows, usableH/scale-headH, setup.rowBreaks)
-	colPages := xlsPaginateAxis(cols, usableW/scale-headW, setup.columnBreaks)
+	rowPages := xlsPaginateAxis(rows, usableH/scale-headH-xlsTracksSize(titleRows), setup.rowBreaks)
+	colPages := xlsPaginateAxis(cols, usableW/scale-headW-xlsTracksSize(titleCols), setup.columnBreaks)
 	var pages []xlsPrintPage
 	addPage := func(rs, cs []xlsPrintTrack) {
+		rs = slices.Concat(titleRows, rs)
+		cs = slices.Concat(titleCols, cs)
 		x, y := setup.left, setup.top
 		if setup.centerX {
 			x += max(0, usableW-scale*(headW+xlsTracksSize(cs))) / 2
@@ -378,6 +403,14 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 	p := theme.Light()
 	factor := r.W / page.width
 	l.Clip(r, geom.Rad(0))
+	settings := page.ws.PrintSettings()
+	headerStyle := c.TextStyle(12*factor, text.Regular)
+	if settings.Header != "" {
+		drawXLSPrintCaption(c, l, r, r.Y+12*factor, settings.Header, headerStyle, p.PaperInk)
+	}
+	if settings.Footer != "" {
+		drawXLSPrintCaption(c, l, r, r.Bottom()-24*factor, settings.Footer, headerStyle, p.PaperInk)
+	}
 	l.Transform(geom.Translate(r.X+page.left*factor, r.Y+page.top*factor).Mul(geom.Scale(factor*page.scale, factor*page.scale)))
 	x0, y0 := float32(0), float32(0)
 	if headers {
@@ -484,6 +517,20 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 	}
 	l.Pop()
 	l.Pop()
+}
+
+func drawXLSPrintCaption(c *ui.Context, l *paint.List, r geom.Rect, y float32, title string, style text.Style, ink color.NRGBA) {
+	align := "center"
+	if strings.HasPrefix(title, "&L") {
+		align = "left"
+	} else if strings.HasPrefix(title, "&R") {
+		align = "right"
+	}
+	if strings.HasPrefix(title, "&L") || strings.HasPrefix(title, "&C") || strings.HasPrefix(title, "&R") {
+		title = title[2:]
+	}
+	title = strings.ReplaceAll(title, "&&", "&")
+	xlsGridText(c, l, title, geom.R(r.X+12, y, max(1, r.W-24), style.Size*1.5), align, "center", style, ink, false, false, false)
 }
 
 func drawXLSPrintBorders(l *paint.List, r geom.Rect, sides [4]sheet.BorderSide, gray bool) {
