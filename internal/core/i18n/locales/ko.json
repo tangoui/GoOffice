@@ -2651,5 +2651,7 @@
   "pdf.dropdown.addDigitalSignature": "디지털 서명 추가",
   "pdf.dropdown.seal": "전자 인장 찍기",
   "pdf.dropdown.redactPage": "페이지 가리기",
-  "pdf.dropdown.redactProperties": "문서 속성 가리기"
+  "pdf.dropdown.redactProperties": "문서 속성 가리기",
+  "pdf.dropdown.receiptAssistant": "전표 도우미",
+  "pdf.dropdown.receiptPrint": "일괄 인쇄"
 }

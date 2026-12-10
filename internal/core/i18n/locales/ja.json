@@ -2651,5 +2651,7 @@
   "pdf.dropdown.addDigitalSignature": "デジタル署名を追加",
   "pdf.dropdown.seal": "電子印を押す",
   "pdf.dropdown.redactPage": "ページを墨消し",
-  "pdf.dropdown.redactProperties": "文書プロパティを墨消し"
+  "pdf.dropdown.redactProperties": "文書プロパティを墨消し",
+  "pdf.dropdown.receiptAssistant": "領収書アシスタント",
+  "pdf.dropdown.receiptPrint": "一括印刷"
 }

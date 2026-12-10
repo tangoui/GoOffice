@@ -171,6 +171,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.select"), "select", "tool:select", Item{Pressed: "tool:select"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.compress"), "zip", "tools:compress"),
+			B(i18n.T("pdf.dropdown.receiptAssistant"), "print", "pd:parity:batchPrint", Item{Dropdown: true}),
 			B(i18n.T("pdf.parity.batchPrint"), "print", "pd:parity:batchPrint"),
 			B(i18n.T("pdf.parity.batchRename"), "text", "pd:parity:batchRename"),
 		}},

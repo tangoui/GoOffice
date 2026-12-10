@@ -98,6 +98,8 @@ func (s *Shell) openPDFContentDropdown(c *ui.Context, r geom.Rect, title string)
 		}
 	case i18n.T("pdf.dropdown.smartLayout"):
 		items = s.pdfSmartLayoutMenu(c)
+	case i18n.T("pdf.dropdown.receiptAssistant"):
+		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.receiptPrint", "print", "pd:parity:batchPrint")}
 	case i18n.T("pdf.dropdown.processing"):
 		items = []widget.MenuItem{
 			s.pdfRibbonMenuAction(c, "pdf.dropdown.merge", "merge", "tools:merge"),

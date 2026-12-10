@@ -2651,5 +2651,7 @@
   "pdf.dropdown.addDigitalSignature": "新增數位簽章",
   "pdf.dropdown.seal": "蓋章",
   "pdf.dropdown.redactPage": "頁面密文",
-  "pdf.dropdown.redactProperties": "文件屬性密文"
+  "pdf.dropdown.redactProperties": "文件屬性密文",
+  "pdf.dropdown.receiptAssistant": "票據助手",
+  "pdf.dropdown.receiptPrint": "批次列印"
 }

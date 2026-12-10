@@ -2652,5 +2652,7 @@
   "pdf.dropdown.addDigitalSignature": "Add Digital Signature",
   "pdf.dropdown.seal": "Apply Electronic Seal",
   "pdf.dropdown.redactPage": "Redact Page",
-  "pdf.dropdown.redactProperties": "Redact Document Properties"
+  "pdf.dropdown.redactProperties": "Redact Document Properties",
+  "pdf.dropdown.receiptAssistant": "Receipt Assistant",
+  "pdf.dropdown.receiptPrint": "Batch Print"
 }

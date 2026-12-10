@@ -914,6 +914,13 @@
         },
         {
           "k": "b",
+          "l": "票据助手",
+          "i": "print",
+          "a": "pd:parity:batchPrint",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "批量打印",
           "i": "print",
           "a": "pd:parity:batchPrint"

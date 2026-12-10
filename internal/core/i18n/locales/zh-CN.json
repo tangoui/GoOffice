@@ -2651,5 +2651,7 @@
   "pdf.dropdown.addDigitalSignature": "添加数字签名",
   "pdf.dropdown.seal": "盖章",
   "pdf.dropdown.redactPage": "页面密文",
-  "pdf.dropdown.redactProperties": "文档属性密文"
+  "pdf.dropdown.redactProperties": "文档属性密文",
+  "pdf.dropdown.receiptAssistant": "票据助手",
+  "pdf.dropdown.receiptPrint": "批量打印"
 }
