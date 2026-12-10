@@ -1,4 +1,11 @@
 {
+  "doc.parity.coverPage": "Cover Page",
+  "doc.parity.coverSubtitle": "Subtitle",
+  "doc.parity.bookmark": "Bookmark",
+  "doc.parity.bookmarkName": "Bookmark Name",
+  "doc.parity.bookmarkAdd": "Add Bookmark",
+  "doc.parity.bookmarkInvalid": "Start the bookmark name with a letter and use up to 40 letters, digits, or underscores",
+  "doc.parity.bookmarkDuplicate": "A bookmark with this name already exists",
   "doc.parity.heading": "Heading %d",
   "doc.parity.newStyle": "New Style",
   "doc.parity.modifyStyle": "Modify Current Style",

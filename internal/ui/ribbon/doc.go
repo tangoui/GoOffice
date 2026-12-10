@@ -67,6 +67,7 @@ var doc = i18n.ByLocale(func() []Tab {
 		)},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("doc.parity.blankPage"), "page1", "d:blank-page"),
+			B(i18n.T("doc.parity.coverPage"), "paper", "d:cover-page"),
 			B(i18n.T("doc.parity.breaks"), "pagebreak", "d:pagebreak", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.headerFooter"), "header", "d:hdr"),
 			B(i18n.T("ribbon.toolbar.pageNumber"), "pagenum", "d:num", Item{Dropdown: true}),
@@ -80,6 +81,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.textBox"), "textbox", "d:tb", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.link"), "link", "dlg:link"),
+			B(i18n.T("doc.parity.bookmark"), "toc", "d:bookmark"),
 			B(i18n.T("ribbon.toolbar.date"), "count", "d:date"),
 			B(i18n.T("ribbon.toolbar.equation"), "eq", "d:eq", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
@@ -160,6 +162,8 @@ var doc = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("ribbon.toolbar.navigationPane"), "side", "flag:docSide", Item{Pressed: "flag:docSide"}),
 				I(i18n.T("ribbon.toolbar.ruler"), "margin", "flag:ruler", Item{Pressed: "flag:ruler"}),
+			),
+			S(
 				I(i18n.T("ribbon.toolbar.gridlines"), "grid", "flag:docGrid", Item{Pressed: "flag:docGrid"}),
 				I(i18n.T("ribbon.toolbar.comment"), "comment", "flag:docCmt", Item{Pressed: "flag:docCmt"}),
 			),

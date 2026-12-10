@@ -61,7 +61,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 			list.Pop()
 		})
 	})
-	if v.editor == nil || v.smartArt.editor.open {
+	if v.editor == nil || v.smartArt.editor.open || v.bookmark.open || v.cover.open {
 		return
 	}
 	box.Interact(input.CursorText)

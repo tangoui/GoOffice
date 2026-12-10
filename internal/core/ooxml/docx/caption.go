@@ -18,7 +18,10 @@ func (d *Document) Captions() []Caption {
 			switch value := inline.(type) {
 			case *RawInline:
 				if value.Node.Is(d.words.word, "bookmarkStart") {
-					caption.Bookmark = value.Node.Get(d.words.word, "name")
+					name := value.Node.Get(d.words.word, "name")
+					if caption.Bookmark == "" || strings.HasPrefix(name, "_OnePageCaption") {
+						caption.Bookmark = name
+					}
 				}
 			case *Field:
 				args := strings.Fields(value.Instruction)

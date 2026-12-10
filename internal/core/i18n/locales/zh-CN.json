@@ -1,4 +1,11 @@
 {
+  "doc.parity.coverPage": "封面页",
+  "doc.parity.coverSubtitle": "副标题",
+  "doc.parity.bookmark": "书签",
+  "doc.parity.bookmarkName": "书签名",
+  "doc.parity.bookmarkAdd": "添加书签",
+  "doc.parity.bookmarkInvalid": "书签名须以字母开头，最多 40 个字母、数字或下划线",
+  "doc.parity.bookmarkDuplicate": "该书签名已存在",
   "doc.parity.heading": "标题 %d",
   "doc.parity.newStyle": "新建样式",
   "doc.parity.modifyStyle": "修改当前样式",

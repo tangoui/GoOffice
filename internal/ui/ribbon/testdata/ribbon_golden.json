@@ -1893,6 +1893,12 @@
         },
         {
           "k": "b",
+          "l": "封面页",
+          "i": "paper",
+          "a": "d:cover-page"
+        },
+        {
+          "k": "b",
           "l": "分隔符",
           "i": "pagebreak",
           "a": "d:pagebreak",
@@ -1963,6 +1969,12 @@
           "l": "超链接",
           "i": "link",
           "a": "dlg:link"
+        },
+        {
+          "k": "b",
+          "l": "书签",
+          "i": "toc",
+          "a": "d:bookmark"
         },
         {
           "k": "b",
@@ -2353,7 +2365,12 @@
               "i": "margin",
               "a": "flag:ruler",
               "p": "flag:ruler"
-            },
+            }
+          ]
+        },
+        {
+          "k": "s",
+          "x": [
             {
               "k": "i",
               "l": "网格线",

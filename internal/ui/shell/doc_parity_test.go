@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/tangoui/tango/ui"
@@ -199,6 +200,79 @@ func TestWordParityStylesAndImport(t *testing.T) {
 	click(t, d, a11y.RoleButton, i18n.T("doc.parity.deleteSection"))
 	if len(v.editor.Document.Sections) != 1 || v.editor.Document.BodyText() != "Imported one\nImported two" {
 		t.Fatal("deleting the section break changed the document text")
+	}
+}
+
+func TestWordParityCoverAndBookmark(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	d := driverFor(s)
+	v := s.activeDocument()
+	v.editor.Paste("Document body")
+	d.Settle()
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.coverPage"))
+	click(t, d, a11y.RoleTextbox, i18n.T("shell.properties.title"))
+	d.Type("Report cover")
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.insert"))
+	if len(v.pages()) != 2 || !strings.HasPrefix(v.editor.Document.BodyText(), "Report cover") {
+		t.Fatalf("cover did not precede the body on its own page: %d pages, %q", len(v.pages()), v.editor.Document.BodyText())
+	}
+
+	v.editor.SetCaret(docview.Pos{Path: []int{1}, Offset: 3}, false)
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.bookmark"))
+	click(t, d, a11y.RoleTextbox, i18n.T("doc.parity.bookmarkName"))
+	d.Type("Body")
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.bookmarkAdd"))
+	if marks := v.editor.Bookmarks(); len(marks) != 1 || marks[0].Name != "Body" ||
+		docview.Compare(marks[0].Position, docview.Pos{Path: []int{1}, Offset: 3}) != 0 {
+		t.Fatalf("bookmark list = %+v", marks)
+	}
+	v.editor.SetCaret(docview.Pos{Path: []int{0}}, false)
+	d.Settle()
+	click(t, d, a11y.RoleButton, i18n.T("word.review.goTo"))
+	if got := v.editor.Selection.Focus; docview.Compare(got, docview.Pos{Path: []int{1}, Offset: 3}) != 0 {
+		t.Fatalf("bookmark navigation jumped to %+v", got)
+	}
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.bookmark"))
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.delete"))
+	if len(v.editor.Bookmarks()) != 0 || !v.editor.Undo() || len(v.editor.Bookmarks()) != 1 {
+		t.Fatal("bookmark deletion did not participate in undo")
+	}
+}
+
+func TestWordParityBlankPageAndNotes(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	d := driverFor(s)
+	v := s.activeDocument()
+	e := v.editor
+	e.Paste("FirstSecond")
+	e.SetCaret(docview.Pos{Path: []int{0}, Offset: 5}, false)
+	d.Settle()
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.blankPage"))
+	if len(v.pages()) != 3 {
+		t.Fatalf("expected a blank page between the two text sections, got %d pages", len(v.pages()))
+	}
+	if !e.Undo() {
+		t.Fatal("could not undo blank page")
+	}
+	e.SetCaret(docview.Pos{Path: []int{0}, Offset: 5}, false)
+	first := e.InsertNote(false, "First note")
+	e.SetCaret(docview.Pos{Path: []int{0}, Offset: 9}, false)
+	second := e.InsertNote(false, "Second note")
+	e.SetCaret(docview.Pos{Path: []int{0}}, false)
+	d.Settle()
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.references"))
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.nextFootnote"))
+	if pos := e.Selection.Focus; docview.Compare(pos, e.NoteAnchors()[0].Pos) != 0 || e.NoteAnchors()[0].ID != first {
+		t.Fatalf("first footnote: position %+v", pos)
+	}
+	click(t, d, a11y.RoleButton, i18n.T("doc.parity.nextFootnote"))
+	if pos := e.Selection.Focus; docview.Compare(pos, e.NoteAnchors()[1].Pos) != 0 || e.NoteAnchors()[1].ID != second {
+		t.Fatalf("second footnote: position %+v", pos)
 	}
 }
 

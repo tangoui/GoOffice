@@ -1,4 +1,11 @@
 {
+  "doc.parity.coverPage": "封面頁",
+  "doc.parity.coverSubtitle": "副標題",
+  "doc.parity.bookmark": "書籤",
+  "doc.parity.bookmarkName": "書籤名稱",
+  "doc.parity.bookmarkAdd": "新增書籤",
+  "doc.parity.bookmarkInvalid": "書籤名稱須以字母開頭，最多 40 個字母、數字或底線",
+  "doc.parity.bookmarkDuplicate": "此書籤名稱已存在",
   "doc.parity.heading": "標題 %d",
   "doc.parity.newStyle": "新增樣式",
   "doc.parity.modifyStyle": "修改目前樣式",

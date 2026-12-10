@@ -1,4 +1,11 @@
 {
+  "doc.parity.coverPage": "표지",
+  "doc.parity.coverSubtitle": "부제목",
+  "doc.parity.bookmark": "책갈피",
+  "doc.parity.bookmarkName": "책갈피 이름",
+  "doc.parity.bookmarkAdd": "책갈피 추가",
+  "doc.parity.bookmarkInvalid": "책갈피 이름은 문자로 시작하고 문자, 숫자, 밑줄을 최대 40자까지 사용할 수 있습니다",
+  "doc.parity.bookmarkDuplicate": "이 이름의 책갈피가 이미 있습니다",
   "doc.parity.heading": "제목 %d",
   "doc.parity.newStyle": "새 스타일",
   "doc.parity.modifyStyle": "현재 스타일 수정",

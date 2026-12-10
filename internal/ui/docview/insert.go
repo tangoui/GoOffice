@@ -70,6 +70,15 @@ func (e *Editor) InsertBreak(kind string) {
 	e.InsertInline(item)
 }
 
+func (e *Editor) InsertCover(title, subtitle, author string) {
+	blocks := docx.NewCoverPage(title, subtitle, author)
+	if len(blocks) == 0 {
+		return
+	}
+	first := Pos{Path: []int{0}}
+	e.apply([]action{e.replaceBlocks(0, 0, blocks)}, Selection{first, first}, timeZero)
+}
+
 func (e *Editor) EditSections(edit func([]docx.Section) []docx.Section) {
 	before := slices.Clone(e.Document.Sections)
 	after := edit(slices.Clone(before))

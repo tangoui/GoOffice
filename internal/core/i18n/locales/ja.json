@@ -1,4 +1,11 @@
 {
+  "doc.parity.coverPage": "表紙",
+  "doc.parity.coverSubtitle": "副題",
+  "doc.parity.bookmark": "ブックマーク",
+  "doc.parity.bookmarkName": "ブックマーク名",
+  "doc.parity.bookmarkAdd": "ブックマークを追加",
+  "doc.parity.bookmarkInvalid": "名前は文字で始め、文字、数字、アンダースコアを最大 40 文字まで使用してください",
+  "doc.parity.bookmarkDuplicate": "この名前のブックマークは既にあります",
   "doc.parity.heading": "見出し %d",
   "doc.parity.newStyle": "新しいスタイル",
   "doc.parity.modifyStyle": "現在のスタイルを変更",

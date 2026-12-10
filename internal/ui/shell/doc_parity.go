@@ -48,6 +48,8 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		edit      bool
 	}{
 		{"d:blank-page", "doc.parity.blankPage", true},
+		{"d:cover-page", "doc.parity.coverPage", true},
+		{"d:bookmark", "doc.parity.bookmark", false},
 		{"d:date", "ribbon.toolbar.date", true},
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
@@ -101,6 +103,10 @@ func (s *Shell) runWordParity(id string) {
 	case "d:blank-page":
 		e.InsertInline(&docx.Run{Text: "\n\n", Props: e.CurrentFont(), BreakTypes: map[int]string{0: "page", 1: "page"}})
 		s.wordChanged(v)
+	case "d:cover-page":
+		v.cover = wordCoverDialog{open: true}
+	case "d:bookmark":
+		v.bookmark = wordBookmarkDialog{open: true}
 	case "d:date":
 		e.Paste(time.Now().Format(i18n.T("format.date")))
 		s.wordChanged(v)
