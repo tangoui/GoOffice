@@ -96,11 +96,7 @@ func (s *Shell) drawPDFThumbs(c *ui.Context, v *pdfDocument, width float32) {
 				}
 				box := ui.Row(c, func() { s.symbol(c, it.icon, 15, p.Ink2) }, layout.Size(26, 26), layout.Center(), layout.Middle()).Radius(5)
 				hit := buttonHit(c, box, it.title, it.action == nil, p.Hover)
-				stage := ""
-				if it.action == nil {
-					stage = "M1"
-				}
-				s.controlTip(c, box, hit, it.title, "", stage)
+				s.controlTip(c, box, hit, it.title, "", "")
 				if it.action != nil && hit.Clicked {
 					it.action()
 					c.Invalidate()

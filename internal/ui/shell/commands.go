@@ -23,6 +23,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	add(command.Command{ID: "undo", Label: i18n.T("shell.commands.undo"), Shortcut: "⌘Z", Enabled: func() bool { return s.canTravelDocument(false) }, Run: func(string) { s.travelDocument(false) }})
 	add(command.Command{ID: "redo", Label: i18n.T("shell.commands.redo"), Shortcut: "⌘⇧Z", Enabled: func() bool { return s.canTravelDocument(true) }, Run: func(string) { s.travelDocument(true) }})
 	add(command.Command{ID: "ai", Label: i18n.T("ribbon.toolbar.markdownForAi"), Keywords: "Markdown", Run: func(string) { s.openAI() }})
+	add(command.Command{ID: "conv", Label: i18n.T("home.pdfToWord"), Run: func(string) { s.choosePDFForWord() }})
 	add(command.Command{ID: "share", Label: i18n.T("shell.commands.share"), Enabled: s.canShare, Run: func(string) { s.shareActive() }})
 	add(command.Command{ID: "open", Label: i18n.T("shell.commands.open"), Shortcut: "⌘O", Run: func(string) { s.chooseFiles(kind.Home) }})
 	add(command.Command{ID: "settings", Label: i18n.T("shell.commands.settings"), Shortcut: "⌘,", Keywords: i18n.T("shell.commands.preferencesAppearance"), Run: func(string) { s.openSettings(0) }})
@@ -75,15 +76,22 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerPlugins(add)
 	canEditOffice := func() bool { return s.wordReady() || s.xlsReady() }
 	add(command.Command{
-		ID: "brush", Label: i18n.T("ribbon.toolbar.formatPainter"), Enabled: canEditOffice,
+		ID: "brush", Label: i18n.T("ribbon.toolbar.formatPainter"), Enabled: func() bool {
+			return canEditOffice() || s.activePPT() != nil
+		},
 		Checked: func() bool {
+			if v := s.activePPT(); v != nil {
+				return v.brush != nil
+			}
 			if s.xlsReady() {
 				return s.activeXLS().commandChecked("brush")
 			}
 			return s.wordChecked("brush")
 		},
 		Run: func(arg string) {
-			if s.xlsReady() {
+			if v := s.activePPT(); v != nil {
+				v.armPPTPainter()
+			} else if s.xlsReady() {
 				s.activeXLS().armPainter()
 			} else {
 				s.wordFormatCommand("brush", arg)
@@ -106,6 +114,7 @@ func RegisterCommands(reg *command.Registry, s *Shell) {
 	s.registerWordViews(add)
 	s.registerWordParity(add)
 	s.registerXLSCommands(add)
+	s.registerOfficeProofing(add)
 	s.registerPPTCommands(add)
 	s.registerDiagramCommands(add)
 	for _, flag := range []struct{ id, label string }{

@@ -427,12 +427,13 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 
 func (s *Shell) editDocumentInput(c *ui.Context, tab *workspace.Doc, v *wordDocument) {
 	e := v.editor
+	prefs := s.st.Settings()
 	comp, cursor := c.CompositionFor(v.focus)
 	e.SetComposition(comp, cursor)
 	for _, event := range c.EventsFor(v.focus) {
 		switch event := event.(type) {
 		case input.TextInput:
-			e.Type(event.Text, c.Now())
+			e.TypeWithOptions(event.Text, c.Now(), !prefs.DisableChineseQuotes, !prefs.DisableAutoLists)
 		case input.KeyEvent:
 			if !event.Down || comp != "" {
 				continue

@@ -178,7 +178,7 @@ func (s *Shell) drawPalette(c *ui.Context) {
 // own (menus, home tools, toolbar modes); everything else reuses the icon of
 // the ribbon button with the same action.
 var paletteCommandIcons = map[string]string{
-	"save": "save", "saveas": "saveas", "print": "print", "undo": "undo", "redo": "redo",
+	"save": "save", "saveas": "saveas", "print": "print", "undo": "undo", "redo": "redo", "conv": "conv",
 	"ai": "ai", "share": "share", "open": "open", "settings": "gear", "checkupdate": "info", "close": "close",
 	"new": "new", "theme": "moon", "find": "find", "fr:find": "find", "fr:replace": "find",
 	"fr:goto": "find", "pd:dual": "side", "pd:read": "read", "pd:export": "extract",

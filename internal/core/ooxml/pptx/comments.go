@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -16,6 +17,37 @@ type Comment struct {
 	Author, Text string
 	Date         time.Time
 	X, Y         int
+}
+
+func (s *Slide) DeleteComment(index int) error {
+	if s.pres == nil || index < 0 {
+		return fmt.Errorf("comment index %d is out of range", index)
+	}
+	p := s.pres
+	name := p.related(s.part, "comments", "")
+	if name == "" {
+		return fmt.Errorf("comment index %d is out of range", index)
+	}
+	root, err := p.readPart(context.Background(), name)
+	if err != nil {
+		return err
+	}
+	for i, node := range root.Children {
+		if !node.Is(p.p, "cm") {
+			continue
+		}
+		if index == 0 {
+			root.Children = slices.Delete(root.Children, i, i+1)
+			var data bytes.Buffer
+			if err := root.Encode(&data); err != nil {
+				return err
+			}
+			p.pkg.Part(name).SetData(data.Bytes())
+			return nil
+		}
+		index--
+	}
+	return fmt.Errorf("comment index is out of range")
 }
 
 func (s *Slide) Comments() ([]Comment, error) {

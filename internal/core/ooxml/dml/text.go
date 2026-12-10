@@ -31,18 +31,19 @@ type Para struct {
 }
 
 type Run struct {
-	Text, Font      string
-	EastAsiaFont    string
-	Language        string
-	SizeHundredthPt int
-	Spacing         int // Hundredths of a point.
-	SpacingSet      bool
-	Bold, Italic    bool
-	Underline       string
-	Strike          string
-	Color           Color
-	Kind            string // r, br or fld.
-	source          *xmlx.Node
+	Text, Font         string
+	EastAsiaFont       string
+	Language           string
+	SizeHundredthPt    int
+	Spacing            int // Hundredths of a point.
+	SpacingSet         bool
+	Bold, Italic       bool
+	Underline          string
+	Strike             string
+	Color              Color
+	Kind               string // r, br or fld.
+	FieldID, FieldType string
+	source             *xmlx.Node
 }
 
 func ReadText(n *xmlx.Node, ns string) *TextBody {
@@ -126,6 +127,9 @@ func readRun(n *xmlx.Node, ns string) Run {
 	}
 	out := ReadRunProps(n.Child(ns, "rPr"), ns)
 	out.Kind, out.Text, out.source = n.Name.Local, n.Child(ns, "t").Content(), n
+	if out.Kind == "fld" {
+		out.FieldID, out.FieldType = n.Get("", "id"), n.Get("", "type")
+	}
 	return out
 }
 
@@ -308,6 +312,10 @@ func writeRun(parent *xmlx.Node, ns string, run Run) xmlx.Node {
 	n := Element(parent, run.source, ns, "a", tag)
 	n.Name.Local = tag
 	before := readRun(run.source, ns)
+	if tag == "fld" {
+		SetString(&n, "id", before.FieldID, run.FieldID)
+		SetString(&n, "type", before.FieldType, run.FieldType)
+	}
 	if before.Font != run.Font || before.EastAsiaFont != run.EastAsiaFont || before.Language != run.Language ||
 		before.Spacing != run.Spacing || before.SpacingSet != run.SpacingSet ||
 		before.SizeHundredthPt != run.SizeHundredthPt || before.Bold != run.Bold ||

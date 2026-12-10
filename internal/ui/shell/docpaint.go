@@ -24,6 +24,7 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/spelling"
 	"onepage-office/internal/ui/docview"
 	"onepage-office/internal/ui/layout"
 	"onepage-office/internal/ui/slidepaint"
@@ -32,10 +33,11 @@ import (
 
 func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.Page, g wordPageGeometry, box *ui.Box, caret layout.Rect) {
 	r := box.Rect()
+	liveSpelling := v.editor != nil && !s.st.Settings().DisableLiveSpelling
 	box.Paint(func(list *paint.List, r geom.Rect) {
 		s.measureDraw("word_page_paint", func() {
 			list.Clip(r, geom.Rad(0))
-			painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale, showGrid: s.flags["docGrid"]}
+			painter := wordPainter{list: list, view: v, ink: s.palette().PaperInk, scale: g.scale, showGrid: s.flags["docGrid"], liveSpelling: liveSpelling}
 			painter.pageAppearance(page, r)
 			painter.pageWatermark(page, r)
 			painter.boxes(page.Header, r.X, r.Y)
@@ -113,12 +115,13 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 }
 
 type wordPainter struct {
-	list     *paint.List
-	view     *wordDocument
-	ink      color.NRGBA
-	scale    float32
-	printing bool
-	showGrid bool
+	list         *paint.List
+	view         *wordDocument
+	ink          color.NRGBA
+	scale        float32
+	printing     bool
+	showGrid     bool
+	liveSpelling bool
 }
 
 func (p wordPainter) rect(rect layout.Rect, x, y float32) geom.Rect {
@@ -188,6 +191,10 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 	for i := 1; i < len(b.Runs); i++ {
 		starts[i] = starts[i-1] + utf8.RuneCountInString(b.Runs[i-1].Text)
 	}
+	var mistakes []spelling.Mistake
+	if p.liveSpelling && len(b.Path) != 0 {
+		mistakes = p.view.editor.SpellingAt(b.Path)
+	}
 	for _, line := range b.Lines {
 		top := frame.Y + float32(line.Y)*p.scale
 		p.selection(b, line, frame.X, top)
@@ -232,6 +239,7 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 				}
 			}
 		}
+		p.spellingUnderline(b, line, frame.X, top, mistakes)
 	}
 	if !p.printing && p.view != nil && p.view.wordViewFlags.editMarks && len(b.Path) > 0 && len(b.Lines) > 0 {
 		line := b.Lines[len(b.Lines)-1]
@@ -254,6 +262,26 @@ func (p wordPainter) paintEditMark(mark string, x, y float32, line layout.Line) 
 		glyphs[i].Y -= shaped.Lines[0].Baseline
 	}
 	p.list.Glyphs(geom.Pt(x, y+float32(line.Ascent)*p.scale), glyphs, wordColor("74839A", p.ink))
+}
+
+func (p wordPainter) spellingUnderline(box layout.ParaBox, line layout.Line, x, y float32, mistakes []spelling.Mistake) {
+	for _, issue := range mistakes {
+		start := max(line.Start, p.view.editor.DisplayOffset(box, issue.Start))
+		end := min(line.End, p.view.editor.DisplayOffset(box, issue.End))
+		if end <= start {
+			continue
+		}
+		left := x + float32(linePosition(line, start))*p.scale
+		right := x + float32(linePosition(line, end))*p.scale
+		top := y + float32(line.Ascent+1)*p.scale
+		edge := geom.Pt(left, top)
+		ink := color.NRGBA{R: 220, G: 47, B: 55, A: 255}
+		for next, dip := min(left+2, right), float32(1); edge.X < right; next, dip = min(next+2, right), -dip {
+			point := geom.Pt(next, top+dip)
+			p.list.Line(edge, point, 1, ink)
+			edge = point
+		}
+	}
 }
 
 func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float32) {
