@@ -195,6 +195,9 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.twoPages"), "layout", "d:two-pages", Item{Pressed: "d:two-pages"}),
 			Sep(),
 			B(i18n.T("doc.parity.eyeProtection"), "eye", "d:eye-protection", Item{Pressed: "d:eye-protection"}),
+			Sep(),
+			B(i18n.T("slides.parity.arrangeWindows"), "layout", "d:arrange-windows"),
+			B(i18n.T("slides.parity.newWindow"), "page1", "d:new-window"),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
 			B(i18n.T("policy.macros"), "ppt-macro", "macros"),

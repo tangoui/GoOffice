@@ -38,6 +38,7 @@ type Shell struct {
 	pptDisplays      func() []screen.Display
 	pptSave          pptSaveState
 	pptWindows       pptWindowState
+	wordWindowViews  map[*workspace.Doc]*wordDocument
 	pptLaunch        func(*pptDocument, *pptShowState)
 	pptClipboard     pptClipboardState
 	pptCPU           bool
@@ -459,6 +460,7 @@ func (s *Shell) close(id string) {
 			if s.ws.Close(id) {
 				s.closeDoc, s.closeOpen = d, true
 			} else {
+				s.releaseWordWindow(d)
 				s.releasePDF(d)
 				s.releaseXLS(d)
 				releaseVersionPreview(d)

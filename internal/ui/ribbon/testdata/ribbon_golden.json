@@ -3143,6 +3143,21 @@
           "i": "eye",
           "a": "d:eye-protection",
           "p": "d:eye-protection"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "重排窗口",
+          "i": "layout",
+          "a": "d:arrange-windows"
+        },
+        {
+          "k": "b",
+          "l": "新建窗口",
+          "i": "page1",
+          "a": "d:new-window"
         }
       ],
       "工具": [

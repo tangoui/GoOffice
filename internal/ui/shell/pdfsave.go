@@ -115,6 +115,7 @@ func (s *Shell) finishClose(d *workspace.Doc) {
 	delete(s.backup.recovery, d)
 	delete(s.backup.copies, d.Path)
 	s.ws.ForceClose(d.ID)
+	s.releaseWordWindow(d)
 	s.releasePDF(d)
 	s.releaseXLS(d)
 	releaseWriterResources(d)

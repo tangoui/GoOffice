@@ -37,7 +37,11 @@ func (s *Shell) bindPPTWindows(app *tango.App, surface *tango.Surface) {
 		app.Post(func() {
 			if doc.ViewCount() > 0 {
 				s.openOfficeWindow(app, func(window *Shell) {
-					window.ws.Share(doc)
+					if doc.Kind == kind.DOC {
+						window.shareWordWindow(doc)
+					} else {
+						window.ws.Share(doc)
+					}
 				})
 			}
 		})
@@ -53,6 +57,14 @@ func (s *Shell) bindPPTWindows(app *tango.App, surface *tango.Surface) {
 	surface.OnClosed(func() {
 		state.group.shells = slices.DeleteFunc(state.group.shells, func(candidate *Shell) bool { return candidate == s })
 		for _, doc := range s.ws.Docs() {
+			if _, ok := doc.Payload.(*wordDocument); ok {
+				s.ws.ForceClose(doc.ID)
+				s.releaseWordWindow(doc)
+				if doc.ViewCount() == 0 {
+					delete(s.officePasswords, doc)
+				}
+				continue
+			}
 			if doc.Kind == kind.PPT {
 				s.ws.ForceClose(doc.ID)
 				if doc.ViewCount() == 0 {
@@ -65,7 +77,8 @@ func (s *Shell) bindPPTWindows(app *tango.App, surface *tango.Surface) {
 
 func (s *Shell) allowPPTWindowClose() bool {
 	for _, doc := range s.ws.Docs() {
-		if doc.Kind == kind.PPT && doc.Dirty && doc.ViewCount() == 1 {
+		_, word := doc.Payload.(*wordDocument)
+		if (doc.Kind == kind.PPT || word) && doc.Dirty && doc.ViewCount() == 1 {
 			s.ws.Activate(doc.ID)
 			s.pptWindows.closing = true
 			s.close(doc.ID)

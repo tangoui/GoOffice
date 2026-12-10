@@ -339,6 +339,7 @@ func (s *Shell) wordChanged(v *wordDocument) {
 		v.speech.stop()
 		s.ws.Active().Dirty = v.editor.Dirty()
 		v.blinkStart = time.Now()
+		s.refreshOtherWordWindows(s.ws.Active())
 	}
 }
 

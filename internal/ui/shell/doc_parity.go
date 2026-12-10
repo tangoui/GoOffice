@@ -106,6 +106,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 			return false
 		}, Run: func(string) { s.runWordParity(entry.id) }})
 	}
+	s.registerWordWindows(add)
 }
 
 func (s *Shell) runWordParity(id string) {

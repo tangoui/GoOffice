@@ -121,6 +121,9 @@ func (s *Shell) saveActiveDocument(saveAs bool) {
 }
 
 func (s *Shell) saveWord(doc *workspace.Doc, v *wordDocument, saveAs, overwrite, closeAfter bool) bool {
+	if shared, ok := doc.Payload.(*wordDocument); ok {
+		v = shared
+	}
 	path := doc.Path
 	formatExt := wordTextExtension(v.textFormat)
 	if formatExt != "" && formatExt != extension(path) && !(formatExt == ".html" && extension(path) == ".htm") {
@@ -199,6 +202,7 @@ func (s *Shell) finishWordSave(doc *workspace.Doc, v *wordDocument, path string,
 	v.textFormat, v.textEncoding = textformat.Sniff(path, nil), encoding
 	doc.Path, doc.Title, doc.Dirty = path, filepath.Base(path), false
 	doc.ConvertOnSave = false
+	s.refreshOtherWordWindows(doc)
 	s.addRecent(path)
 	widget.Toast(i18n.T("word.save.allChangesSaved"))
 	s.recordVersion(path)

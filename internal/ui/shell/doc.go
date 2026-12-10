@@ -85,7 +85,11 @@ func newWordDocumentFor(doc *docx.Document) *wordDocument {
 }
 
 func (s *Shell) activeDocument() *wordDocument {
-	view, _ := s.ws.Active().Payload.(*wordDocument)
+	doc := s.ws.Active()
+	if view := s.wordWindowViews[doc]; view != nil {
+		return view
+	}
+	view, _ := doc.Payload.(*wordDocument)
 	return view
 }
 
@@ -463,6 +467,7 @@ func (s *Shell) editDocumentInput(c *ui.Context, tab *workspace.Doc, v *wordDocu
 		}
 		v.speech.stop()
 		tab.Dirty = e.Dirty()
+		s.refreshOtherWordWindows(tab)
 		v.blinkStart = c.Now()
 		v.jump, v.jumpPage = true, -1
 		c.Invalidate()
