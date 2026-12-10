@@ -58,6 +58,7 @@ type xlsDocument struct {
 	painter             *sheet.Style
 	hideFormulaBar      bool
 	pendingFormula      string
+	recentFunctions     []string
 	colorFill, colorInk string
 	size                xlsSizeDialog
 	structure           xlsStructureDialog

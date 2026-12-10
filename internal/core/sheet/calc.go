@@ -13,6 +13,34 @@ import (
 	"onepage-office/internal/core/sheet/formula"
 )
 
+type SetCalculationMode struct{ Manual bool }
+
+func (op SetCalculationMode) Apply(w *Workbook) (Op, error) {
+	if w.ManualCalculation() == op.Manual {
+		return nil, nil
+	}
+	settings, err := w.file.GetCalcProps()
+	if err != nil {
+		return nil, err
+	}
+	mode := "auto"
+	if op.Manual {
+		mode = "manual"
+	}
+	settings.CalcMode = &mode
+	inverse := SetCalculationMode{Manual: !op.Manual}
+	if err := w.file.SetCalcProps(&settings); err != nil {
+		return nil, err
+	}
+	w.changed(Change{})
+	return inverse, nil
+}
+
+func (w *Workbook) ManualCalculation() bool {
+	settings, err := w.file.GetCalcProps()
+	return err == nil && settings.CalcMode != nil && *settings.CalcMode == "manual"
+}
+
 type calculation struct {
 	mu        sync.Mutex
 	graph     *formula.Graph
@@ -75,6 +103,18 @@ func depKey(r Ref, sheet string) Ref { return Ref{Sheet: sheet, Row: r.Row, Col:
 // while reading the sparse model. Do, Undo, Redo, Save and Close must wait for
 // Recalc to return. A canceled calculation leaves the model's values intact.
 func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
+	return w.recalc(ctx, dirty, "")
+}
+
+func (w *Workbook) RecalcSheet(ctx context.Context, name string) error {
+	ws, err := w.requireSheet(name)
+	if err != nil {
+		return err
+	}
+	return w.recalc(ctx, nil, ws.name)
+}
+
+func (w *Workbook) recalc(ctx context.Context, dirty []Ref, scope string) error {
 	w.calc.mu.Lock()
 	defer w.calc.mu.Unlock()
 	w.calc.evaluated = 0
@@ -87,7 +127,7 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 		}
 	}
 	if len(w.calc.dynamic) != 0 {
-		return w.recalcDynamic(ctx)
+		return w.recalcDynamic(ctx, scope)
 	}
 	if dirty != nil {
 		keys := make([]Ref, 0, len(dirty))
@@ -104,6 +144,9 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 	}
 	g := w.calc.graph
 	affected := g.Affected(dirty)
+	if scope != "" {
+		affected = slices.DeleteFunc(affected, func(ref Ref) bool { return ref.Sheet != scope })
+	}
 	recalculate := make(map[Ref]bool, len(affected))
 	for _, cell := range affected {
 		recalculate[cell] = true
@@ -157,8 +200,10 @@ func (w *Workbook) Recalc(ctx context.Context, dirty []Ref) error {
 		s.setCalculatedValue(ref, value)
 	}
 	for _, sheet := range w.sheets {
-		sheet.clearSpill()
-		sheet.invalidateConditions()
+		if scope == "" || sheet.name == scope {
+			sheet.clearSpill()
+			sheet.invalidateConditions()
+		}
 		sheet.guard.Unlock()
 	}
 	return nil

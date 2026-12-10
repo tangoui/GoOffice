@@ -111,7 +111,7 @@ func New(reg *command.Registry, ws *workspace.Workspace, st *store.Store) *Shell
 		tabDragFrom: -1,
 	}
 	s.versions = history.New(st.DataDir())
-	s.SetMacrosDisabled(!s.MacrosAllowed())
+	s.SetMacrosDisabled(s.st.Settings().UserDisableMacros)
 	s.BindPluginRunner(s)
 	s.officePasswords = make(map[*workspace.Doc]string)
 	settings := st.Settings()

@@ -129,6 +129,7 @@ var xls = i18n.ByLocale(func() []Tab {
 		{Name: "ribbon.tab.formulas", Items: []Item{
 			B(i18n.T("ribbon.toolbar.insertFunction"), "fx", "x:insfx"),
 			B(i18n.T("ribbon.toolbar.autosum"), "sum", "x:sum", Item{Dropdown: true, IconColor: "var(--xls)"}),
+			B(i18n.T("sheet.parity.recentFunctions"), "clock", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.commonFunctions"), "fx", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.financial"), "cur", "", Item{Dropdown: true}),
@@ -139,12 +140,15 @@ var xls = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("sheet.edit.math"), "sum", "", Item{Dropdown: true}),
 				I(i18n.T("sheet.edit.statistical"), "chart", "", Item{Dropdown: true}),
+				I(i18n.T("sheet.parity.otherFunctions"), "fx", "", Item{Dropdown: true}),
 			),
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.nameManager"), "toc", "", Item{Dropdown: true}),
 				I(i18n.T("sheet.ribbon.defineName"), "toc", "x:define-name"),
+				I(i18n.T("sheet.parity.createNames"), "toc", "x:create-names"),
 			),
+			B(i18n.T("sheet.parity.pasteName"), "paste", "", Item{Dropdown: true}),
 			Sep(),
 			S(
 				I(i18n.T("sheet.ribbon.precedents"), "xls-precedents", "x:trace:precedents"),
@@ -154,7 +158,13 @@ var xls = i18n.ByLocale(func() []Tab {
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.showFormulas"), "fx", "x:showf", Item{Pressed: "flag:xshowf"}),
+				I(i18n.T("sheet.parity.evaluateFormula"), "fx", "x:evaluate-formula"),
+				I(i18n.T("sheet.parity.errorCheck"), "check", "x:formula-errors"),
+			),
+			S(
+				I(i18n.T("sheet.parity.calcOptions"), "rotate", "", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.calculateNow"), "rotate", "x:recalc"),
+				I(i18n.T("sheet.parity.calcSheet"), "table", "x:recalc-sheet"),
 			),
 		}},
 		{Name: "ribbon.tab.data", Items: []Item{
@@ -239,6 +249,8 @@ var xls = i18n.ByLocale(func() []Tab {
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
 			B(i18n.T("macro.manager"), "play", "macros"),
+			B(i18n.T("sheet.parity.macroSecurity"), "lock", "", Item{Dropdown: true}),
+			B(i18n.T("sheet.parity.addIns"), "box", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("sheet.m6.textImport"), "open", "x:text-import"),
 			B(i18n.T("sheet.m6.removeDuplicates"), "dup", "x:duplicates"),

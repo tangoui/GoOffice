@@ -3,8 +3,11 @@ package shell
 import (
 	"testing"
 
+	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/input"
 
+	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/sheet"
 )
@@ -84,5 +87,72 @@ func TestXLSPageReviewViewParity(t *testing.T) {
 	click(t, d, a11y.RoleMenuItem, "Hidden")
 	if !x.book.SheetVisible("Hidden") {
 		t.Fatal("hidden worksheet was not restored")
+	}
+}
+
+func TestXLSFormulaParity(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1800, Height: 900, Accessibility: true})
+	d.Settle()
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	ws, v := x.current()
+	for i, text := range []string{"Sales", "12", "15"} {
+		if err := x.setCellInput(ws.Name(), sheet.Ref{Row: i}, text); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := v.GoTo(ws, "A1:A3"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "公式")
+	click(t, d, a11y.RoleButton, "根据所选内容创建")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if names := x.book.DefinedNames(); len(names) != 1 || names[0].Name != "Sales" {
+		t.Fatalf("names = %+v", names)
+	}
+	if err := v.GoTo(ws, "B1"); err != nil {
+		t.Fatal(err)
+	}
+	d.Settle()
+	click(t, d, a11y.RoleButton, "粘贴名称")
+	click(t, d, a11y.RoleMenuItem, "Sales")
+	d.Key(input.KeyEnter, 0)
+	d.Settle()
+	if ws.Cell(0, 1).Formula != "Sales" {
+		t.Fatalf("pasted formula = %+v", ws.Cell(0, 1))
+	}
+	click(t, d, a11y.RoleButton, "计算选项")
+	click(t, d, a11y.RoleMenuItem, "手动")
+	if err := x.setCellInput(ws.Name(), sheet.Ref{Row: 1, Col: 1}, "=SUM(A2:A3)"); err != nil {
+		t.Fatal(err)
+	}
+	if !x.book.ManualCalculation() || ws.Cell(1, 1).Value.Kind != sheet.Empty {
+		t.Fatal("manual mode calculated during editing")
+	}
+	click(t, d, a11y.RoleButton, "计算工作表")
+	if ws.Cell(1, 1).Value.Num != 27 {
+		t.Fatal("worksheet did not recalculate")
+	}
+	click(t, d, a11y.RoleButton, "最近使用")
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "SUM"); !ok {
+		t.Fatal("recent functions omitted SUM")
+	}
+}
+
+func TestXLSToolsParity(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	click(t, d, a11y.RoleTab, "工具")
+	click(t, d, a11y.RoleButton, "宏安全性")
+	click(t, d, a11y.RoleMenuItem, "禁用宏")
+	if !s.macros.disabled || !s.st.Settings().UserDisableMacros {
+		t.Fatal("macro security did not disable and persist")
+	}
+	click(t, d, a11y.RoleButton, "加载项")
+	if _, ok := d.A11yFind(a11y.RoleMenuItem, "没有可用的表格加载项"); !ok {
+		t.Fatal("add-ins menu did not show the empty state")
 	}
 }

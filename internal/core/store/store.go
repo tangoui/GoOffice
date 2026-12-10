@@ -38,6 +38,7 @@ type Settings struct {
 	TranslationURL          string `json:",omitempty"`
 	ScreenRecordingMinutes  int    `json:",omitempty"`
 	ScreenRecordingShortcut string `json:",omitempty"`
+	UserDisableMacros       bool   `json:",omitempty"`
 }
 
 func (v Settings) ScreenRecordingLimit() time.Duration {

@@ -46,7 +46,7 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				t.Fatal("could not prepare format to clear")
 			}
 			x.colorFill, x.colorInk = "1F9D55", "E5484D"
-			if action == "x:recalc" {
+			if action == "x:recalc" || action == "x:recalc-sheet" {
 				if err := x.mutate(sheet.SetCells{Sheet: "Sheet1", At: sheet.Ref{Col: 1}, Cells: [][]sheet.Cell{{{Formula: "A1*2"}}}}); err != nil {
 					t.Fatal(err)
 				}
@@ -77,6 +77,11 @@ func TestEveryXlsCommandWired(t *testing.T) {
 			if action == "x:insert-page-break" {
 				ws, view := x.current()
 				if err := view.GoTo(ws, "B2"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if action == "x:evaluate-formula" {
+				if err := x.setCellInput("Sheet1", sheet.Ref{}, "=1+2"); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -128,6 +133,10 @@ func TestEveryXlsCommandWired(t *testing.T) {
 				"x:page-break-view":   view.pageBreakPreview,
 				"x:show-all-notes":    view.showNotes,
 				"x:reading-mode":      view.reading,
+				"x:create-names":      x.advanced.formulaTools.open,
+				"x:evaluate-formula":  x.advanced.formulaTools.evaluation.Cell.Value.Num == 3,
+				"x:formula-errors":    x.advanced.formulaTools.open,
+				"x:recalc-sheet":      ws.Cell(0, 1).Value.Num == 4,
 				"x:print-grid":        ws.PrintSettings().Grid, "x:print-headings": ws.PrintSettings().Headings,
 				"x:define-name":      x.advanced.names.open && x.advanced.names.value.Ref != "",
 				"x:trace:precedents": x.traceDialog.open && x.traceDialog.title == "sheet.ribbon.precedents",

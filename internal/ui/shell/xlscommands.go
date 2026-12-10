@@ -248,8 +248,15 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 	case "x:sort":
 		x.openSort()
 		return nil
-	case "x:recalc":
-		x.recalc(nil)
+	case "x:recalc", "x:recalc-sheet":
+		if x.calculating {
+			return i18n.Error("sheet.recalculatingTryAgainInAMoment")
+		}
+		scope := ""
+		if action == "x:recalc-sheet" {
+			scope = ws.Name()
+		}
+		x.calculate(nil, scope)
 		return nil
 	case "x:showf", "flag:xshowf":
 		v.showFormulas = !v.showFormulas

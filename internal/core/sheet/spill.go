@@ -84,7 +84,7 @@ func (s *Sheet) clearSpill() {
 	s.spill, s.spillAreas = nil, nil
 }
 
-func (w *Workbook) recalcDynamic(ctx context.Context) error {
+func (w *Workbook) recalcDynamic(ctx context.Context, scope string) error {
 	graph := w.calc.graph
 	order := graph.Affected(nil)
 	slices.SortFunc(order, func(a, b Ref) int {
@@ -240,22 +240,30 @@ func (w *Workbook) recalcDynamic(ctx context.Context) error {
 	}
 	for _, ws := range w.sheets {
 		ws.guard.Lock()
-		ws.clearSpill()
+		if scope == "" || ws.name == scope {
+			ws.clearSpill()
+		}
 	}
 	for ref, result := range values {
-		ws := w.Sheet(ref.Sheet)
-		ws.setCalculatedValue(ref, result.scalar())
+		if scope == "" || ref.Sheet == scope {
+			w.Sheet(ref.Sheet).setCalculatedValue(ref, result.scalar())
+		}
 	}
 	for ref, value := range spills {
-		ws := w.Sheet(ref.Sheet)
-		ws.setSpill(ref.Row, ref.Col, value)
+		if scope == "" || ref.Sheet == scope {
+			w.Sheet(ref.Sheet).setSpill(ref.Row, ref.Col, value)
+		}
 	}
 	for ref, area := range areas {
-		ws := w.Sheet(ref.Sheet)
-		setIndex(&ws.spillAreas, depKey(ref, ""), area)
+		if scope == "" || ref.Sheet == scope {
+			ws := w.Sheet(ref.Sheet)
+			setIndex(&ws.spillAreas, depKey(ref, ""), area)
+		}
 	}
 	for _, ws := range w.sheets {
-		ws.invalidateConditions()
+		if scope == "" || ws.name == scope {
+			ws.invalidateConditions()
+		}
 		ws.guard.Unlock()
 	}
 	return nil
