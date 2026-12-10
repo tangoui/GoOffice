@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 )
 
 //go:embed presets.xml
@@ -58,7 +59,7 @@ type commandDef struct {
 	Sweep string `xml:"swAng,attr"`
 }
 
-var presets = func() map[string]definition {
+var presets = sync.OnceValue(func() map[string]definition {
 	var root struct {
 		Shapes []definition `xml:",any"`
 	}
@@ -70,9 +71,10 @@ var presets = func() map[string]definition {
 		out[def.XMLName.Local] = def
 	}
 	return out
-}()
+})
 
 func SupportedPresets() []string {
+	presets := presets()
 	names := make([]string, 0, len(presets)+1)
 	names = append(names, "upArrow")
 	for name := range presets {
@@ -195,6 +197,7 @@ func presetPaths(name string, w, h float64, adjustments map[string]float64) []sh
 		}
 		return out
 	}
+	presets := presets()
 	def, ok := presets[name]
 	if !ok {
 		def = presets["rect"]

@@ -71,6 +71,7 @@ func main() {
 		openFiles(paths)
 	})
 	app.OnReady(func() {
+		firstDraw := startupObserve != nil
 		if startupObserve != nil {
 			startupObserve("native_ready_marker", 0)
 		}
@@ -91,9 +92,17 @@ func main() {
 			Flavor:         shell.NewTangoTheme,
 			OnFirstPresent: startupFirstPresent,
 		}, func(c *ui.Context) {
+			mark := firstDraw
+			firstDraw = false
+			if mark {
+				startupObserve("first_draw_marker", 0)
+			}
 			stop := perftrace.Start(probeCtx, "shell_draw")
 			s.Draw(c)
 			stop()
+			if mark {
+				startupObserve("first_draw_end_marker", 0)
+			}
 		}, ui.RunnerOptions{})
 		openWindow()
 		if err != nil {
@@ -101,7 +110,9 @@ func main() {
 		}
 		s.BindWindow(app, surface)
 		s.BindRunner(runner)
+		bindUpdates := perftrace.Start(probeCtx, "start_updates")
 		s.StartUpdates(ctx, app, runner, update.ManifestURL, update.PublicKey)
+		bindUpdates()
 		configureStartupCapture(surface, runner)
 		openFiles = func(paths []string) {
 			runner.Post(func() {
