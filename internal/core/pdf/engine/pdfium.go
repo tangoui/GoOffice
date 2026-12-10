@@ -63,7 +63,7 @@ func New(opts Options) (Engine, error) {
 	if n == 0 {
 		n = 2
 	}
-	pool, err := webassembly.Init(webassembly.Config{MaxTotal: n, MaxIdle: n, RuntimeConfig: runtimeConfig(opts)})
+	pool, err := initPDFium(webassembly.Config{MaxTotal: n, MaxIdle: n, RuntimeConfig: runtimeConfig(opts)})
 	if err != nil {
 		return nil, err
 	}
@@ -98,7 +98,7 @@ func WarmCompilationCache(dir string) error {
 		return err
 	}
 	defer cache.Close(ctx)
-	pool, err := webassembly.Init(webassembly.Config{
+	pool, err := initPDFium(webassembly.Config{
 		MaxTotal: 1, MaxIdle: 1,
 		RuntimeConfig: runtimeConfig(Options{CompilationCache: cache}),
 	})

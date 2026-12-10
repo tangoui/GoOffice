@@ -45,3 +45,40 @@ fixture hash, per-run P50 and P95, each revision's median across runs, and the
 median of the per-pair differences. Keep compiler and profiler workloads off
 the target during measurement. Collect wall-clock phase probes in a separate
 run because their overhead is part of the timed frame.
+
+## Paired release startup and first use
+
+Build the two ordinary release executables first and record their sizes.
+For timing, add `scripts/perf/testdata/release_probe.go` to each revision's
+root package with a Go build overlay. Use the same probe file and Go toolchain.
+From each source root, with `PROBE_SOURCE` and `OUTPUT_DIR` set to absolute paths:
+
+```sh
+jq -n --arg file "$PWD/zz_release_probe.go" --arg probe "$PROBE_SOURCE" \
+    '{Replace:{($file):$probe}}' > "$OUTPUT_DIR/overlay.json"
+GOFLAGS="-overlay=$OUTPUT_DIR/overlay.json" \
+    tan build -platform windows/amd64 -o "$OUTPUT_DIR"
+```
+
+Stage both executables on the target with equal filenames in separate
+directories. Stage `internal/core/pdf/testdata/simple.pdf` and the verified
+English OCR model as `FIXTURE_DIR/simple.pdf` and
+`FIXTURE_DIR/models/eng.traineddata`. The probe uses the local model.
+Run the following test via `xtest --gui --` on Windows, `xtest --linux --`
+on WSL, or directly with `go test` on macOS:
+
+```sh
+go test . -run '^TestPerfReleasePair$' -count=1 -timeout=12m -v -args \
+    -perf-startup-pairs=5 -perf-startup-baseline=BASELINE_EXE \
+    -perf-startup-candidate=CANDIDATE_EXE -perf-release-fixtures=FIXTURE_DIR \
+    -perf-native-output=RESULT_DIR
+```
+
+Omit the output flag to use `XTEST_ARTIFACT_DIR`. On Linux the test uses
+the CPU renderer in private Xvfb. Use `-perf-release-tcp-display=97` with
+`xauth` installed on WSL if Xvfb cannot create a Unix socket.
+Windows and Linux receive a new user cache
+directory for each arm of each pair. macOS uses the normal user cache.
+The home probe measures submission into a non-activating window. The
+first-use probe checks PDF raster hashes, CJK annotation raster hashes and
+OCR text within each platform. Run one measurement at a time on the target.
