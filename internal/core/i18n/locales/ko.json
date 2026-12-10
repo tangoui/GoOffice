@@ -2641,5 +2641,11 @@
   "pdf.dropdown.noBlank": "빈 페이지가 없습니다",
   "pdf.dropdown.smartLayout": "스마트 페이지 레이아웃",
   "pdf.dropdown.layoutTwo": "한 장에 두 페이지",
-  "pdf.dropdown.layoutFour": "한 장에 네 페이지"
+  "pdf.dropdown.layoutFour": "한 장에 네 페이지",
+  "pdf.dropdown.removeEncryption": "암호화 제거",
+  "pdf.dropdown.encryptionRemoved": "PDF 암호화를 제거했습니다",
+  "pdf.dropdown.addDigitalSignature": "디지털 서명 추가",
+  "pdf.dropdown.seal": "전자 인장 찍기",
+  "pdf.dropdown.redactPage": "페이지 가리기",
+  "pdf.dropdown.redactProperties": "문서 속성 가리기"
 }

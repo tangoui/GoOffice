@@ -46,6 +46,10 @@ func (s *Shell) openPDFContentDropdown(c *ui.Context, r geom.Rect, title string)
 	}
 	var items []widget.MenuItem
 	switch title {
+	case i18n.T("pdf.m6.sign"):
+		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.addDigitalSignature", "sign", "pd:sign-cert")}
+	case i18n.T("pdf.parity.seal"):
+		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.seal", "stamp", "pd:sign-seal")}
 	case i18n.T("ribbon.toolbar.signature"):
 		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.newSignature", "sign", "sign")}
 	case i18n.T("ribbon.toolbar.addPicture"):

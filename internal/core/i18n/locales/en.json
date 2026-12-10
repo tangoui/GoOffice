@@ -2642,5 +2642,11 @@
   "pdf.dropdown.noBlank": "No blank pages found",
   "pdf.dropdown.smartLayout": "Smart Page Layout",
   "pdf.dropdown.layoutTwo": "Two Pages per Sheet",
-  "pdf.dropdown.layoutFour": "Four Pages per Sheet"
+  "pdf.dropdown.layoutFour": "Four Pages per Sheet",
+  "pdf.dropdown.removeEncryption": "Remove Encryption",
+  "pdf.dropdown.encryptionRemoved": "PDF encryption removed",
+  "pdf.dropdown.addDigitalSignature": "Add Digital Signature",
+  "pdf.dropdown.seal": "Apply Electronic Seal",
+  "pdf.dropdown.redactPage": "Redact Page",
+  "pdf.dropdown.redactProperties": "Redact Document Properties"
 }

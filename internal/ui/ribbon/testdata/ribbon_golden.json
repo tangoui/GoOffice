@@ -837,13 +837,24 @@
           "k": "b",
           "l": "证书签署",
           "i": "sign",
-          "a": "pd:sign-cert"
+          "a": "pd:sign-cert",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
           "l": "电子印章",
           "i": "stamp",
-          "a": "pd:sign-seal"
+          "a": "pd:sign-seal",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "水印",
+          "i": "water",
+          "a": "pd:insert-watermark",
+          "dd": 1
         },
         {
           "k": "b",

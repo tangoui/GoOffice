@@ -40,6 +40,18 @@ func (s *Shell) openPDFRedactionMenu(c *ui.Context, r geom.Rect, title string) b
 		return false
 	}
 	widget.OpenMenu(c, title, []widget.MenuItem{
+		{Label: i18n.T("pdf.dropdown.redactPage"), Icon: "crop", Run: func() {
+			page := v.Current
+			w, h := v.Sizes[page][0], v.Sizes[page][1]
+			a := engine.Annot{Type: "redact", Rect: engine.Rect{Max: engine.Point{X: w, Y: h}}, Color: defaultPDFInk}
+			s.addPDFAnnot(v, pdfAnnotation{page, a})
+			s.confirmPDFRedactions(v)
+		}},
+		{Label: i18n.T("pdf.dropdown.redactProperties"), Icon: "trash", Run: func() {
+			v.advanced.privacy = engine.PrivacyOptions{Metadata: true}
+			v.advanced.privacyOpen = true
+		}},
+		{Separator: true},
 		{Label: i18n.T("pdf.redact.markArea"), Icon: "crop", Run: func() { s.setPDFTool(v, "redact") }},
 		{Label: i18n.T("pdf.redact.findAndRedact"), Icon: "find", Run: func() { s.openPDFFindRedaction(v) }},
 		{Separator: true},

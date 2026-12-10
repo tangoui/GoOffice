@@ -64,3 +64,17 @@ func ProtectPDF(ctx context.Context, source, dest, oldUser, oldOwner, user, owne
 		return api.Encrypt(ctx, plain, w, conf)
 	})
 }
+
+// RemovePDFProtection writes a decrypted copy using the current credentials.
+func RemovePDFProtection(ctx context.Context, source, dest, user, owner string) error {
+	in, err := os.Open(source)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+	conf := pageConfig()
+	conf.UserPW, conf.OwnerPW = user, owner
+	return atomicfile.Write(ctx, dest, func(out io.Writer) error {
+		return api.Decrypt(ctx, in, out, conf)
+	})
+}

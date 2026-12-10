@@ -2641,5 +2641,11 @@
   "pdf.dropdown.noBlank": "未找到空白页",
   "pdf.dropdown.smartLayout": "智能排版",
   "pdf.dropdown.layoutTwo": "双页排版",
-  "pdf.dropdown.layoutFour": "四页排版"
+  "pdf.dropdown.layoutFour": "四页排版",
+  "pdf.dropdown.removeEncryption": "移除加密",
+  "pdf.dropdown.encryptionRemoved": "已移除 PDF 加密",
+  "pdf.dropdown.addDigitalSignature": "添加数字签名",
+  "pdf.dropdown.seal": "盖章",
+  "pdf.dropdown.redactPage": "页面密文",
+  "pdf.dropdown.redactProperties": "文档属性密文"
 }

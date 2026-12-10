@@ -47,6 +47,18 @@ func (s *Session) SetProperties(value opc.Properties) error {
 }
 
 func (s *Session) Protect(ctx context.Context, owner, user, newOwner, newUser string, permissions ops.PDFPermissions) error {
+	return s.rewriteProtection(ctx, newUser, func(source, dest string) error {
+		return ops.ProtectPDF(ctx, source, dest, user, owner, newUser, newOwner, permissions)
+	})
+}
+
+func (s *Session) RemoveProtection(ctx context.Context, owner string) error {
+	return s.rewriteProtection(ctx, "", func(source, dest string) error {
+		return ops.RemovePDFProtection(ctx, source, dest, s.password, owner)
+	})
+}
+
+func (s *Session) rewriteProtection(ctx context.Context, newUser string, rewrite func(source, dest string) error) error {
 	return s.WithDoc(func(doc engine.Doc) error {
 		current, err := os.Stat(s.path)
 		if err != nil || s.original == nil || !os.SameFile(current, s.original) ||
@@ -61,7 +73,7 @@ func (s *Session) Protect(ctx context.Context, owner, user, newOwner, newUser st
 		if err := doc.Save(ctx, files[0]); err != nil {
 			return err
 		}
-		if err := ops.ProtectPDF(ctx, files[0], files[1], user, owner, newUser, newOwner, permissions); err != nil {
+		if err := rewrite(files[0], files[1]); err != nil {
 			return err
 		}
 		next, err := s.eng.Open(ctx, files[1], newUser)

@@ -21,7 +21,7 @@ import (
 )
 
 type documentProtection struct {
-	open, permissions                   bool
+	open, permissions, remove           bool
 	openPassword, confirm, previous     string
 	noPrint, noCopy, noAnnotate, noEdit bool
 	doc                                 *workspace.Doc
@@ -199,6 +199,10 @@ func (s *Shell) protectionInput(c *ui.Context, title string, value *string) {
 
 func (s *Shell) drawDocumentProtection(c *ui.Context) {
 	state := &s.protection
+	if state.remove {
+		s.drawPDFRemoveProtection(c, state)
+		return
+	}
 	title := i18n.T("shell.protection.setPasswordToOpen")
 	if state.permissions {
 		title = i18n.T("shell.protection.setEditingAndPrintingPermissions")
@@ -297,9 +301,53 @@ func (s *Shell) saveProtectedOffice(doc *workspace.Doc) bool {
 	return false
 }
 
+func (s *Shell) drawPDFRemoveProtection(c *ui.Context, state *documentProtection) {
+	title := i18n.T("pdf.dropdown.removeEncryption")
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: title, Width: 420, Centered: true, OK: title,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				s.protectionInput(c, i18n.T("shell.protection.currentPermissionsPassword"), &state.previous)
+			}, layout.Pad(16))
+		},
+		OnOK: func() bool {
+			v, ok := state.doc.Payload.(*pdfDocument)
+			if !ok || state.doc != s.ws.Active() {
+				return false
+			}
+			owner := state.previous
+			if owner == "" {
+				owner = v.ownerPassword
+			}
+			if owner == "" {
+				owner = v.Session.Password()
+			}
+			if err := v.Session.RemoveProtection(context.Background(), owner); err != nil {
+				widget.Toast(err.Error())
+				return false
+			}
+			v.ownerPassword = ""
+			s.applyPDFPageOp(v, nil)
+			s.pdfSaved(state.doc, v, state.doc.Path)
+			widget.Toast(i18n.T("pdf.dropdown.encryptionRemoved"))
+			return true
+		},
+	}, &state.open)
+	if !state.open {
+		*state = documentProtection{}
+	}
+}
+
 func (s *Shell) pdfProtectionMenu() []widget.MenuItem {
+	v := s.activePDF()
+	enabled := s.canProtectActive() && v != nil && v.Session != nil && v.Session.Security().Encrypted
 	return []widget.MenuItem{
 		{Label: i18n.T("shell.protection.setPasswordToOpen2"), Icon: "lock", Run: func() { s.openDocumentProtection(false) }},
+		{Separator: true},
+		{Label: i18n.T("pdf.dropdown.removeEncryption"), Icon: "lock", Disabled: !enabled, Run: func() {
+			s.protection = documentProtection{open: true, remove: true, doc: s.ws.Active()}
+		}},
+		{Separator: true},
 		{Label: i18n.T("shell.protection.setEditingAndPrintingPermissions2"), Icon: "valid", Run: func() { s.openDocumentProtection(true) }},
 	}
 }

@@ -2641,5 +2641,11 @@
   "pdf.dropdown.noBlank": "空白ページがありません",
   "pdf.dropdown.smartLayout": "スマートページレイアウト",
   "pdf.dropdown.layoutTwo": "2 ページを 1 枚に配置",
-  "pdf.dropdown.layoutFour": "4 ページを 1 枚に配置"
+  "pdf.dropdown.layoutFour": "4 ページを 1 枚に配置",
+  "pdf.dropdown.removeEncryption": "暗号化を解除",
+  "pdf.dropdown.encryptionRemoved": "PDF の暗号化を解除しました",
+  "pdf.dropdown.addDigitalSignature": "デジタル署名を追加",
+  "pdf.dropdown.seal": "電子印を押す",
+  "pdf.dropdown.redactPage": "ページを墨消し",
+  "pdf.dropdown.redactProperties": "文書プロパティを墨消し"
 }
