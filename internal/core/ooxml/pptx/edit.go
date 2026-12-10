@@ -181,6 +181,7 @@ func (p *Presentation) SetSlideOrder(order []*Slide) {
 	}
 	p.Slides = slices.Clone(order)
 	p.listDirty = true
+	p.refreshSlideNumbers()
 }
 
 func (p *Presentation) packageForSave(ctx context.Context) (*opc.Package, error) {
@@ -260,6 +261,8 @@ func (s *Slide) ImportShapeLinks(source *Slide, shapes []Shape) error {
 		}
 		var id *string
 		switch x := shape.(type) {
+		case *SpShape:
+			id = &x.ClickRelID
 		case *Pic:
 			id = &x.RelID
 		case *GraphicFrame:

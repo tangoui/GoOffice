@@ -16,6 +16,7 @@ import (
 )
 
 func (s *Shell) registerPPTRibbonCommands(add func(command.Command)) {
+	s.registerPPTWPS(add)
 	register := func(id, label string, enabled func(*pptDocument) bool, run func(*pptDocument)) {
 		add(command.Command{ID: id, Label: label, Enabled: func() bool {
 			v := s.activePPT()
@@ -124,6 +125,10 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 	timeLabel := func(ms int) string { return fmt.Sprintf(i18n.T("slides.anim.s"), float64(ms)/1000) }
 	var items []widget.MenuItem
 	switch {
+	case title == i18n.T("slides.parity.transitionSpeed"):
+		items = s.pptTransitionSpeedItems(v)
+	case title == i18n.T("slides.parity.showOn"):
+		items = s.pptDisplayItems(v)
 	case title == i18n.T("ribbon.toolbar.zoom"):
 		for _, value := range []int{25, 50, 75, 100} {
 			items = append(items, widget.MenuItem{Label: fmt.Sprintf("%d%%", value), Run: func() {
