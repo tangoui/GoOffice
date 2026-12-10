@@ -2700,5 +2700,12 @@
   "sheet.dropdown.resetNote": "메모 초기화",
   "sheet.dropdown.resetAllNotes": "모든 메모 초기화",
   "sheet.dropdown.showNotes": "메모 표시",
-  "sheet.dropdown.showActiveNote": "메모 표시/숨기기"
+  "sheet.dropdown.showActiveNote": "메모 표시/숨기기",
+  "sheet.dropdown.moreReadingColors": "다른 색…",
+  "sheet.dropdown.readingColor": "십자 강조 색",
+  "sheet.dropdown.readingColorHex": "색(RGB 16진수)",
+  "sheet.dropdown.invalidReadingColor": "6자리 RGB 16진수 색을 입력하세요.",
+  "sheet.dropdown.arrangeHorizontal": "가로로 배열",
+  "sheet.dropdown.arrangeVertical": "세로로 배열",
+  "sheet.dropdown.arrangeCascade": "계단식 배열"
 }

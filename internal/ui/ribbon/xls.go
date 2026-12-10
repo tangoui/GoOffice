@@ -239,7 +239,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.normal"), "grid", "", Item{Pressed: "always"}),
 			B(i18n.T("ribbon.toolbar.pageBreakPreview"), "page1", ""),
 			B(i18n.T("ribbon.toolbar.eyeComfortMode"), "eye", ""),
-			B(i18n.T("ribbon.toolbar.readMode"), "read", "x:reading-mode", Item{Pressed: "x:reading-mode"}),
+			B(i18n.T("ribbon.toolbar.readMode"), "read", "x:reading-mode", Item{Pressed: "x:reading-mode", Dropdown: true}),
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.formulaBar"), "fx", "flag:xfbar", Item{Pressed: "flag:xfbar"}),
@@ -254,6 +254,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.freezePanes"), "freeze", "flag:xfreeze", Item{Dropdown: true, Pressed: "flag:xfreeze"}),
 			B(i18n.T("sheet.unhide"), "xls-unhide-sheet", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.arrangeWindows"), "layout", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("macro.manager"), "play", "macros"),
 		}},

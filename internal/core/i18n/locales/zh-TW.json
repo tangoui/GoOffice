@@ -2700,5 +2700,12 @@
   "sheet.dropdown.resetNote": "重設註解",
   "sheet.dropdown.resetAllNotes": "重設所有註解",
   "sheet.dropdown.showNotes": "顯示註解",
-  "sheet.dropdown.showActiveNote": "顯示/隱藏註解"
+  "sheet.dropdown.showActiveNote": "顯示/隱藏註解",
+  "sheet.dropdown.moreReadingColors": "更多色彩…",
+  "sheet.dropdown.readingColor": "十字醒目提示色彩",
+  "sheet.dropdown.readingColorHex": "色彩（RGB 十六進位）",
+  "sheet.dropdown.invalidReadingColor": "請輸入六位 RGB 十六進位色彩。",
+  "sheet.dropdown.arrangeHorizontal": "水平並排",
+  "sheet.dropdown.arrangeVertical": "垂直並排",
+  "sheet.dropdown.arrangeCascade": "重疊"
 }

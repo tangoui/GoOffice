@@ -31,6 +31,8 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return true, checked, ""
 	case i18n.T("sheet.parity.chineseConversion"):
 		return true, checked, ""
+	case i18n.T("slides.parity.arrangeWindows"):
+		return s.xlsArrangeWindows != nil && len(s.xlsWorkbookWindows()) > 1, checked, ""
 	case i18n.T("sheet.unhide"):
 		return len(x.book.Sheets()) > len(x.sheetNames()), checked, ""
 	case i18n.T("sheet.parity.textDirection"), i18n.T("sheet.parity.cells"), i18n.T("sheet.parity.rowsAndColumns"), i18n.T("sheet.parity.worksheet"):
@@ -124,6 +126,9 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 }
 
 func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.MenuItem {
+	if items := s.xlsViewDropdown(x, title); len(items) > 0 {
+		return items
+	}
 	if items := s.xlsReviewDropdown(c, x, title); len(items) > 0 {
 		return items
 	}

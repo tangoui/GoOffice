@@ -84,6 +84,7 @@ func TestXLSPageReviewViewParity(t *testing.T) {
 	}
 	click(t, d, a11y.RoleTab, "视图")
 	click(t, d, a11y.RoleButton, "阅读模式")
+	click(t, d, a11y.RoleMenuItem, "阅读模式")
 	if !v.reading {
 		t.Fatal("reading mode did not activate")
 	}

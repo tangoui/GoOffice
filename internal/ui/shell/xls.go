@@ -52,6 +52,7 @@ type xlsDocument struct {
 	series              xlsSeriesDialog
 	format              xlsCellDialog
 	review              xlsReviewState
+	readingColor        xlsReadingColor
 	sort                xlsSortDialog
 	filter              xlsFilterPane
 	conditions          xlsConditions
@@ -90,6 +91,7 @@ type xlsSheetView struct {
 	pageBreakPreview, showNotes, reading bool
 	breakPages                           []sheet.Range
 	precedentTrace, dependentTrace       []sheet.Range
+	readingTint                          string
 	visibleNotes                         map[sheet.Ref]bool
 	invalidCells                         []sheet.Ref
 	resize                               *xlsResizeDrag
@@ -336,6 +338,7 @@ func (s *Shell) drawSheet(c *ui.Context, d *workspace.Doc) {
 			s.drawXLSStructure(c, x)
 			s.drawXLSAdvanced(c, x)
 			s.drawXLSProofingLanguage(c, x)
+			s.drawXLSReadingColor(c, x)
 			s.drawXLSChartDialog(c, x)
 			s.drawXLSObjectDialog(c, x)
 			s.drawXLSShapeGallery(c, x)

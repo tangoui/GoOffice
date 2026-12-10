@@ -2079,7 +2079,8 @@
           "l": "阅读模式",
           "i": "read",
           "a": "x:reading-mode",
-          "p": "x:reading-mode"
+          "p": "x:reading-mode",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -2145,6 +2146,12 @@
           "k": "b",
           "l": "取消隐藏…",
           "i": "xls-unhide-sheet",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "重排窗口",
+          "i": "layout",
           "dd": 1
         },
         {

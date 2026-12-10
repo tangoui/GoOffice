@@ -2701,5 +2701,12 @@
   "sheet.dropdown.resetNote": "Reset Comment",
   "sheet.dropdown.resetAllNotes": "Reset All Comments",
   "sheet.dropdown.showNotes": "Show Comments",
-  "sheet.dropdown.showActiveNote": "Show/Hide Comment"
+  "sheet.dropdown.showActiveNote": "Show/Hide Comment",
+  "sheet.dropdown.moreReadingColors": "More Colors…",
+  "sheet.dropdown.readingColor": "Crosshair Highlight Color",
+  "sheet.dropdown.readingColorHex": "Color (RGB hex)",
+  "sheet.dropdown.invalidReadingColor": "Enter a six-digit RGB hex color.",
+  "sheet.dropdown.arrangeHorizontal": "Horizontal",
+  "sheet.dropdown.arrangeVertical": "Vertical",
+  "sheet.dropdown.arrangeCascade": "Cascade"
 }

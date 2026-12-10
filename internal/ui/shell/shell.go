@@ -83,6 +83,7 @@ type Shell struct {
 	docSave             wordSaveState
 	xlsSystemClipboard  bool
 	xlsPickPictures     func(string) ([]string, error)
+	xlsArrangeWindows   func(xlsWindowLayout)
 	xlsOutput           func(string) (string, error)
 	xlsSaveDoc          *xlsDocument
 	xlsExternal         xlsExternalServices

@@ -2700,5 +2700,12 @@
   "sheet.dropdown.resetNote": "コメントのリセット",
   "sheet.dropdown.resetAllNotes": "すべてのコメントをリセット",
   "sheet.dropdown.showNotes": "コメントの表示",
-  "sheet.dropdown.showActiveNote": "コメントの表示／非表示"
+  "sheet.dropdown.showActiveNote": "コメントの表示／非表示",
+  "sheet.dropdown.moreReadingColors": "その他の色…",
+  "sheet.dropdown.readingColor": "十字ハイライトの色",
+  "sheet.dropdown.readingColorHex": "色（RGB 16 進数）",
+  "sheet.dropdown.invalidReadingColor": "6 桁の RGB 16 進数を入力してください。",
+  "sheet.dropdown.arrangeHorizontal": "水平に並べて表示",
+  "sheet.dropdown.arrangeVertical": "垂直に並べて表示",
+  "sheet.dropdown.arrangeCascade": "重ねて表示"
 }

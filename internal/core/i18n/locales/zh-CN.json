@@ -2700,5 +2700,12 @@
   "sheet.dropdown.resetNote": "重置批注",
   "sheet.dropdown.resetAllNotes": "重置所有批注",
   "sheet.dropdown.showNotes": "显示批注",
-  "sheet.dropdown.showActiveNote": "显示/隐藏批注"
+  "sheet.dropdown.showActiveNote": "显示/隐藏批注",
+  "sheet.dropdown.moreReadingColors": "更多颜色…",
+  "sheet.dropdown.readingColor": "十字高亮颜色",
+  "sheet.dropdown.readingColorHex": "颜色（RGB 十六进制）",
+  "sheet.dropdown.invalidReadingColor": "请输入六位 RGB 十六进制颜色。",
+  "sheet.dropdown.arrangeHorizontal": "水平平铺",
+  "sheet.dropdown.arrangeVertical": "垂直平铺",
+  "sheet.dropdown.arrangeCascade": "层叠"
 }
