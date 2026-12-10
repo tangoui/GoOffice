@@ -337,6 +337,10 @@ func objectBounds(shapes []pptx.Shape, id int, scale float32, p *pptx.Presentati
 
 func visualAnimation(f slideview.AnimationFrame, r geom.Rect, slideHeight float32) slidepaint.ObjectFrame {
 	out := slidepaint.ObjectFrame{Hidden: f.Hidden}
+	if f.Text != nil {
+		out.Text = f.Text
+		return out
+	}
 	if !f.Active || f.Hidden {
 		return out
 	}

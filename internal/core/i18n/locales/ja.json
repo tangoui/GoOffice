@@ -2323,5 +2323,10 @@
   "slides.parity.insertObject": "オブジェクト",
   "slides.parity.attachment": "添付ファイル",
   "slides.parity.openAttachment": "添付ファイルを開く",
-  "slides.parity.attachmentError": "添付ファイルを読み込むか保存できませんでした"
+  "slides.parity.attachmentError": "添付ファイルを読み込むか保存できませんでした",
+  "slides.parity.textAnimation": "テキストの動き",
+  "slides.parity.allText": "一括",
+  "slides.parity.byParagraph": "段落単位",
+  "slides.parity.byWord": "単語単位",
+  "slides.parity.byLetter": "文字単位"
 }

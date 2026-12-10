@@ -2323,5 +2323,10 @@
   "slides.parity.insertObject": "개체",
   "slides.parity.attachment": "첨부 파일",
   "slides.parity.openAttachment": "첨부 파일 열기",
-  "slides.parity.attachmentError": "첨부 파일을 읽거나 저장할 수 없습니다"
+  "slides.parity.attachmentError": "첨부 파일을 읽거나 저장할 수 없습니다",
+  "slides.parity.textAnimation": "텍스트 애니메이션",
+  "slides.parity.allText": "한꺼번에",
+  "slides.parity.byParagraph": "단락 단위",
+  "slides.parity.byWord": "단어 단위",
+  "slides.parity.byLetter": "문자 단위"
 }

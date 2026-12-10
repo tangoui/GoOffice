@@ -158,6 +158,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 				{Label: i18n.T("ribbon.toolbar.wipe"), Value: i18n.T("ribbon.toolbar.wipe"), Preview: "<b>▤</b>"},
 			}, "p:anim"),
 			B(i18n.T("slides.anim.addEffect2"), "anim", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.textAnimation"), "text", "", Item{Dropdown: true}),
 			Sep(),
 			S(
 				I(i18n.T("slides.anim.home"), "play", "", Item{Dropdown: true}),

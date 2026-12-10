@@ -19,6 +19,7 @@ import (
 	"onepage-office/internal/core/ooxml/pptx"
 	"onepage-office/internal/core/ooxml/xmlx"
 	"onepage-office/internal/ui/layout"
+	"onepage-office/internal/ui/slideview"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
@@ -57,6 +58,7 @@ type ObjectFrame struct {
 	Opacity      float32
 	ClipFraction float32
 	Hidden       bool
+	Text         *slideview.TextRange
 }
 
 type Opt struct {
@@ -269,8 +271,10 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 	if w < 0 || h < 0 {
 		return
 	}
+	var textRange *slideview.TextRange
 	if a.opt.Object != nil && !template {
 		f := a.opt.Object(id)
+		textRange = f.Text
 		if f.Hidden {
 			return
 		}
@@ -323,7 +327,7 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 			body = &dml.TextBody{Paras: []dml.Para{{Runs: []dml.Run{{Text: hint, Color: dml.Color{Kind: "srgbClr", Value: "9aa3af"}}}}}}
 			a.c.Stroke(r, geom.Rad(0), 1, hexColor("b6bcc6"))
 		}
-		a.text(body, r)
+		a.textRange(body, r, textRange)
 	case *pptx.Pic:
 		a.picture(s, r)
 	case *pptx.GraphicFrame:
@@ -609,6 +613,10 @@ func decodeSlideImage(data []byte) image.Image {
 }
 
 func (a painter) text(body *dml.TextBody, r geom.Rect) {
+	a.textRange(body, r, nil)
+}
+
+func (a painter) textRange(body *dml.TextBody, r geom.Rect, visible *slideview.TextRange) {
 	if body != nil && (body.Vertical == "vert" || body.Vertical == "vert270") {
 		var at geom.Affine
 		if body.Vertical == "vert" {
@@ -621,8 +629,19 @@ func (a painter) text(body *dml.TextBody, r geom.Rect) {
 		r = geom.R(0, 0, r.H, r.W)
 	}
 	box := layoutText(body, float64(r.W/a.scale), float64(r.H/a.scale), a.theme, a.mapping, a.opt.Shaper)
-	for _, b := range box.Paras {
-		a.paragraph(b, r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale)
+	offset := 0
+	for i, b := range box.Paras {
+		x, y := r.X+float32(box.X)*a.scale, r.Y+float32(box.Y+b.Y)*a.scale
+		switch {
+		case visible == nil || visible.ByParagraph && i >= visible.Start && i < visible.End:
+			a.paragraph(b, x, y)
+		case !visible.ByParagraph:
+			a.paragraphRange(b, x, y, visible.Start-offset, visible.End-offset)
+			for _, run := range b.Runs {
+				offset += len([]rune(run.Text))
+			}
+			offset++
+		}
 	}
 }
 
@@ -655,20 +674,39 @@ func (a painter) equation(shape *pptx.SpShape, r geom.Rect) {
 }
 
 func (a painter) paragraph(p layout.ParaBox, x, y float32) {
+	a.paragraphRange(p, x, y, 0, int(^uint(0)>>1))
+}
+
+func (a painter) paragraphRange(p layout.ParaBox, x, y float32, lo, hi int) {
 	starts := make([]int, len(p.Runs))
 	for i := 1; i < len(starts); i++ {
 		starts[i] = starts[i-1] + len([]rune(p.Runs[i-1].Text))
 	}
 	for _, line := range p.Lines {
+		if line.Start >= hi || line.End < lo {
+			continue
+		}
 		baseline := y + float32(line.Y+line.Ascent)*a.scale
-		if line.Label != nil && len(p.Runs) > 0 {
+		if line.Label != nil && len(p.Runs) > 0 && lo <= 0 {
 			a.drawSpan("•", *line.Label, p.Runs[0], x, baseline)
 		}
 		for _, sp := range line.Spans {
 			r := p.Runs[sp.Run]
 			runes := []rune(r.Text)
-			start, end := sp.Start-starts[sp.Run], sp.End-starts[sp.Run]
+			start, end := max(sp.Start, lo)-starts[sp.Run], min(sp.End, hi)-starts[sp.Run]
 			if start >= 0 && end <= len(runes) && start < end {
+				if start+starts[sp.Run] > sp.Start {
+					hidden := runes[sp.Start-starts[sp.Run] : start]
+					for _, glyph := range (TangoShaper{}).Shape(hidden, r.Font, sp.SizePt) {
+						sp.X += glyph.Advance
+					}
+				}
+				if start+starts[sp.Run] > sp.Start || end+starts[sp.Run] < sp.End {
+					sp.Width = 0
+					for _, glyph := range (TangoShaper{}).Shape(runes[start:end], r.Font, sp.SizePt) {
+						sp.Width += glyph.Advance
+					}
+				}
 				a.drawSpan(string(runes[start:end]), sp, r, x, baseline)
 			}
 		}

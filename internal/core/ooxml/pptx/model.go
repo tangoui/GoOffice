@@ -174,6 +174,7 @@ type Effect struct {
 	Preset         string // PresentationML preset ID.
 	Trigger        string // onClick, withPrev or afterPrev.
 	DurMs, DelayMs int
+	TextBuild      TextBuild
 	source         *xmlx.Node
 }
 

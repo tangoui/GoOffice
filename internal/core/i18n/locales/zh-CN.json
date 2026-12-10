@@ -2323,5 +2323,10 @@
   "slides.parity.insertObject": "对象",
   "slides.parity.attachment": "附件",
   "slides.parity.openAttachment": "打开附件",
-  "slides.parity.attachmentError": "无法读取或保存附件"
+  "slides.parity.attachmentError": "无法读取或保存附件",
+  "slides.parity.textAnimation": "文本播放方式",
+  "slides.parity.allText": "整段文本",
+  "slides.parity.byParagraph": "按段落",
+  "slides.parity.byWord": "按词",
+  "slides.parity.byLetter": "按字"
 }

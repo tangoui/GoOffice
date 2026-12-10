@@ -2324,5 +2324,10 @@
   "slides.parity.insertObject": "Object",
   "slides.parity.attachment": "Attachment",
   "slides.parity.openAttachment": "Open Attachment",
-  "slides.parity.attachmentError": "Could not read or save the attachment"
+  "slides.parity.attachmentError": "Could not read or save the attachment",
+  "slides.parity.textAnimation": "Animate Text",
+  "slides.parity.allText": "All at Once",
+  "slides.parity.byParagraph": "By Paragraph",
+  "slides.parity.byWord": "By Word",
+  "slides.parity.byLetter": "By Letter"
 }
