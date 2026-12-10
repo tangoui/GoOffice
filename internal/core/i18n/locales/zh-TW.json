@@ -2387,5 +2387,15 @@
   "pdf.parity.detectDeskew": "自動偵測",
   "pdf.parity.annotationFiles": "註解檔案 (JSON, FDF, XFDF)",
   "pdf.parity.editTable": "編輯表格",
-  "pdf.parity.tableCell": "儲存格"
+  "pdf.parity.tableCell": "儲存格",
+  "pdf.parity.fieldRadio": "單選按鈕群組",
+  "pdf.parity.fieldCombo": "下拉方塊",
+  "pdf.parity.fieldList": "清單方塊",
+  "pdf.parity.fieldButton": "按鈕",
+  "pdf.parity.fieldSignature": "簽名欄位",
+  "pdf.parity.fieldDate": "日期欄位",
+  "pdf.parity.fieldType": "欄位類型",
+  "pdf.parity.fieldChoices": "選項（以逗號分隔）",
+  "pdf.parity.noPageFields": "目前頁面沒有表單欄位",
+  "pdf.parity.invalidFieldStyle": "請輸入有效的字級、顏色和邊框寬度"
 }

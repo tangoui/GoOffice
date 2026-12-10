@@ -1,8 +1,9 @@
 package shell
 
 import (
-	"crypto/rand"
-	"encoding/hex"
+	"context"
+	"fmt"
+	"image/color"
 	"strconv"
 	"strings"
 
@@ -11,7 +12,6 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/pdf/engine"
-	"onepage-office/internal/core/pdf/ops"
 	"onepage-office/internal/ui/command"
 	"onepage-office/internal/ui/widget"
 )
@@ -24,6 +24,9 @@ type pdfFormEditor struct {
 	area                      engine.Rect
 	page                      int
 	err                       string
+	options                   string
+	target                    string
+	fields                    []engine.PDFFieldWidget
 }
 
 func (v *pdfDocument) pdfFieldEditor() *pdfFormEditor {
@@ -49,7 +52,23 @@ func (s *Shell) registerPDFFormEditing(add func(command.Command)) {
 	} {
 		add(command.Command{ID: "pd:form-style:" + action.mode, Label: i18n.T(action.label), Enabled: s.pdfEditable,
 			Run: func(string) {
-				d := s.activePDF().pdfFieldEditor()
+				v := s.activePDF()
+				d := v.pdfFieldEditor()
+				d.page, d.target, d.err = v.Current, "", ""
+				err := v.Session.WithDoc(func(doc engine.Doc) error {
+					var err error
+					d.fields, err = engine.PDFFields(context.Background(), doc, d.page)
+					return err
+				})
+				if err != nil {
+					widget.Toast(err.Error())
+					return
+				}
+				if len(d.fields) == 0 {
+					widget.Toast(i18n.T("pdf.parity.noPageFields"))
+					return
+				}
+				d.chooseField(d.fields[0])
 				d.mode, d.open = action.mode, true
 			}})
 	}
@@ -71,7 +90,7 @@ func (s *Shell) finishPDFFieldSelection(v *pdfDocument, g *pdfGesture) bool {
 	}
 	d := v.pdfFieldEditor()
 	d.open, d.mode, d.label, d.fieldType = true, "add", "", "text"
-	d.err = ""
+	d.err, d.options = "", ""
 	d.page, d.area = g.page, area
 	return true
 }
@@ -89,25 +108,48 @@ func (s *Shell) drawPDFFormEditor(c *ui.Context, v *pdfDocument) {
 				if d.mode == "add" {
 					name := i18n.T("pdf.parity.fieldName")
 					ui.Input(c, &d.label).A11yLabel(name).Placeholder(name)
-					ui.RadioGroup(c, &d.fieldType, []ui.Option{
+					ui.Select(c, &d.fieldType, []ui.Option{
 						{Label: i18n.T("addons.textField"), Value: "text"},
 						{Label: i18n.T("addons.multiline"), Value: "multiline"},
 						{Label: i18n.T("addons.checkbox"), Value: "checkbox"},
-					})
+						{Label: i18n.T("pdf.parity.fieldRadio"), Value: "radio"},
+						{Label: i18n.T("pdf.parity.fieldCombo"), Value: "combo"},
+						{Label: i18n.T("pdf.parity.fieldList"), Value: "list"},
+						{Label: i18n.T("pdf.parity.fieldButton"), Value: "button"},
+						{Label: i18n.T("pdf.parity.fieldSignature"), Value: "signature"},
+						{Label: i18n.T("pdf.parity.fieldDate"), Value: "date"},
+					}).A11yLabel(i18n.T("pdf.parity.fieldType"))
+					if d.fieldType == "radio" || d.fieldType == "combo" || d.fieldType == "list" {
+						options := i18n.T("pdf.parity.fieldChoices")
+						ui.Input(c, &d.options).A11yLabel(options).Placeholder(options)
+					}
+				} else {
+					options := make([]ui.Option, 0, len(d.fields))
+					for _, field := range d.fields {
+						options = append(options, ui.Option{Value: strconv.Itoa(field.ID), Label: field.Name})
+					}
+					if ui.Select(c, &d.target, options).A11yLabel(i18n.T("pdf.parity.fieldName")).Changed() {
+						for _, field := range d.fields {
+							if d.target == strconv.Itoa(field.ID) {
+								d.chooseField(field)
+								break
+							}
+						}
+					}
 				}
 				if d.mode == "font" || d.mode == "add" && d.fieldType != "checkbox" {
 					s.drawPDFFormChoice(c, "field-font", i18n.T("ribbon.toolbar.font"), &d.font, []string{"Helvetica", "Times-Roman", "Courier"}, false)
-					s.drawPDFFormChoice(c, "field-size", i18n.T("ribbon.toolbar.fontSize"), &d.size, []string{"9", "10", "12", "14", "16", "18"}, false)
+					size := i18n.T("ribbon.toolbar.fontSize")
+					s.pdfFormRow(c, size, func() { ui.Input(c, &d.size).A11yLabel(size).Layout(layout.Grow(1)) })
 				}
 				if d.mode == "color" || d.mode == "add" && d.fieldType != "checkbox" {
 					s.drawPDFFieldColor(c, i18n.T("ribbon.toolbar.fontColor"), &d.textColor)
 				}
 				if d.mode == "border" || d.mode == "add" {
 					s.drawPDFFieldColor(c, i18n.T("pdf.parity.fieldBackground"), &d.background)
-					if d.fieldType != "checkbox" || d.mode == "border" {
-						s.drawPDFFieldColor(c, i18n.T("pdf.parity.fieldBorderColor"), &d.border)
-						s.drawPDFFormChoice(c, "field-width", i18n.T("pdf.parity.fieldBorderWidth"), &d.width, []string{"0", "1", "2", "3"}, false)
-					}
+					s.drawPDFFieldColor(c, i18n.T("pdf.parity.fieldBorderColor"), &d.border)
+					width := i18n.T("pdf.parity.fieldBorderWidth")
+					s.pdfFormRow(c, width, func() { ui.Input(c, &d.width).A11yLabel(width).Layout(layout.Grow(1)) })
 				}
 				if d.err != "" {
 					ui.Paragraph(c, d.err).Size(12).Color(s.palette().Err)
@@ -115,26 +157,33 @@ func (s *Shell) drawPDFFormEditor(c *ui.Context, v *pdfDocument) {
 			}, layout.Pad(16), layout.Gap(8))
 		},
 		OnOK: func() bool {
-			if d.mode != "add" {
-				return true
-			}
 			name := strings.TrimSpace(d.label)
-			if name == "" {
+			if d.mode == "add" && name == "" {
 				return false
 			}
-			size, _ := strconv.ParseFloat(d.size, 64)
-			width, _ := strconv.Atoi(d.width)
-			kind := map[string]ops.FormFieldType{"text": ops.FormText, "multiline": ops.FormMultiline, "checkbox": ops.FormCheckbox}[d.fieldType]
-			var id [12]byte
-			_, _ = rand.Read(id[:])
-			field := ops.FormField{ID: "field_" + hex.EncodeToString(id[:]), Label: name, Type: kind,
-				Style: &ops.FormFieldStyle{Font: d.font, FontSize: size, TextColor: d.textColor, Background: d.background, BorderColor: d.border, BorderWidth: width}}
+			style, valid := d.style()
+			if !valid {
+				d.err = i18n.T("pdf.parity.invalidFieldStyle")
+				return false
+			}
 			area := d.area
-			if kind == ops.FormCheckbox {
+			if d.mode == "add" && d.fieldType == "checkbox" {
 				side := min(area.Max.X-area.Min.X, area.Max.Y-area.Min.Y)
 				area.Max.X, area.Max.Y = area.Min.X+side, area.Min.Y+side
 			}
-			err := v.Session.AddPDFFormField(d.page, area, field)
+			err := v.Session.Rewrite(context.Background(), false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				if d.mode != "add" {
+					id, _ := strconv.Atoi(d.target)
+					return engine.EditPDFFieldStyle(ctx, doc, d.page, id, style)
+				}
+				var options []string
+				for _, choice := range strings.Split(d.options, ",") {
+					if choice = strings.TrimSpace(choice); choice != "" {
+						options = append(options, choice)
+					}
+				}
+				return engine.AddPDFField(ctx, doc, d.page, area, engine.PDFFieldSpec{Name: name, Kind: d.fieldType, Options: options, Style: style})
+			})
 			if err != nil {
 				d.err = err.Error()
 				return false
@@ -147,12 +196,48 @@ func (s *Shell) drawPDFFormEditor(c *ui.Context, v *pdfDocument) {
 
 func (s *Shell) drawPDFFieldColor(c *ui.Context, title string, value *string) {
 	s.pdfFormRow(c, title, func() {
-		ui.Select(c, value, []ui.Option{
-			{Label: i18n.T("pdf.right.black"), Value: "#20242b"},
-			{Label: i18n.T("word.appearance.white"), Value: "#ffffff"},
-			{Label: i18n.T("word.appearance.lightGray"), Value: "#9aa9bd"},
-			{Label: i18n.T("word.appearance.lightBlue"), Value: "#f6f8fb"},
-			{Label: i18n.T("word.appearance.lightYellow"), Value: "#fff7d8"},
-		}).A11yLabel(title).Layout(layout.Grow(1))
+		ui.Input(c, value).A11yLabel(title).Placeholder("#RRGGBB").Layout(layout.Grow(1))
 	})
+}
+
+func (d *pdfFormEditor) chooseField(widget engine.PDFFieldWidget) {
+	st := widget.Style
+	d.target = strconv.Itoa(widget.ID)
+	d.font, d.size = st.Font, strconv.FormatFloat(st.Size, 'f', -1, 64)
+	d.width = strconv.FormatFloat(st.Width, 'f', -1, 64)
+	format := func(c color.NRGBA) string {
+		if c.A == 0 {
+			return ""
+		}
+		return fmt.Sprintf("#%02x%02x%02x", c.R, c.G, c.B)
+	}
+	d.textColor, d.background, d.border = format(st.Text), format(st.Background), format(st.Border)
+}
+
+func (d pdfFormEditor) style() (engine.PDFFieldStyle, bool) {
+	st := engine.PDFFieldStyle{Font: d.font}
+	var err1, err2 error
+	st.Size, err1 = strconv.ParseFloat(d.size, 64)
+	st.Width, err2 = strconv.ParseFloat(d.width, 64)
+	if err1 != nil || err2 != nil {
+		return st, false
+	}
+	for _, field := range []struct {
+		value string
+		dest  *color.NRGBA
+	}{{d.textColor, &st.Text}, {d.background, &st.Background}, {d.border, &st.Border}} {
+		value := strings.TrimSpace(field.value)
+		if value == "" {
+			continue
+		}
+		if len(value) != 7 || value[0] != '#' {
+			return st, false
+		}
+		v, err := strconv.ParseUint(value[1:], 16, 24)
+		if err != nil {
+			return st, false
+		}
+		*field.dest = color.NRGBA{R: uint8(v >> 16), G: uint8(v >> 8), B: uint8(v), A: 255}
+	}
+	return st, true
 }

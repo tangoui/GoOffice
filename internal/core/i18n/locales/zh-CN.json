@@ -2387,5 +2387,15 @@
   "pdf.parity.detectDeskew": "自动检测",
   "pdf.parity.annotationFiles": "批注文件 (JSON, FDF, XFDF)",
   "pdf.parity.editTable": "编辑表格",
-  "pdf.parity.tableCell": "单元格"
+  "pdf.parity.tableCell": "单元格",
+  "pdf.parity.fieldRadio": "单选按钮组",
+  "pdf.parity.fieldCombo": "下拉框",
+  "pdf.parity.fieldList": "列表框",
+  "pdf.parity.fieldButton": "按钮",
+  "pdf.parity.fieldSignature": "签名域",
+  "pdf.parity.fieldDate": "日期域",
+  "pdf.parity.fieldType": "域类型",
+  "pdf.parity.fieldChoices": "选项（逗号分隔）",
+  "pdf.parity.noPageFields": "当前页没有表单域",
+  "pdf.parity.invalidFieldStyle": "请输入有效的字号、颜色和边框宽度"
 }

@@ -2387,5 +2387,15 @@
   "pdf.parity.detectDeskew": "自動検出",
   "pdf.parity.annotationFiles": "注釈ファイル (JSON, FDF, XFDF)",
   "pdf.parity.editTable": "表を編集",
-  "pdf.parity.tableCell": "セル"
+  "pdf.parity.tableCell": "セル",
+  "pdf.parity.fieldRadio": "ラジオボタングループ",
+  "pdf.parity.fieldCombo": "ドロップダウン",
+  "pdf.parity.fieldList": "リストボックス",
+  "pdf.parity.fieldButton": "ボタン",
+  "pdf.parity.fieldSignature": "署名フィールド",
+  "pdf.parity.fieldDate": "日付フィールド",
+  "pdf.parity.fieldType": "フィールドの種類",
+  "pdf.parity.fieldChoices": "選択肢（カンマ区切り）",
+  "pdf.parity.noPageFields": "現在のページにフォームフィールドがありません",
+  "pdf.parity.invalidFieldStyle": "有効な文字サイズ、色、枠線の幅を入力してください"
 }

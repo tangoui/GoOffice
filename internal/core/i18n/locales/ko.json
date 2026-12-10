@@ -2387,5 +2387,15 @@
   "pdf.parity.detectDeskew": "자동 감지",
   "pdf.parity.annotationFiles": "주석 파일 (JSON, FDF, XFDF)",
   "pdf.parity.editTable": "표 편집",
-  "pdf.parity.tableCell": "셀"
+  "pdf.parity.tableCell": "셀",
+  "pdf.parity.fieldRadio": "라디오 버튼 그룹",
+  "pdf.parity.fieldCombo": "드롭다운",
+  "pdf.parity.fieldList": "목록 상자",
+  "pdf.parity.fieldButton": "버튼",
+  "pdf.parity.fieldSignature": "서명 필드",
+  "pdf.parity.fieldDate": "날짜 필드",
+  "pdf.parity.fieldType": "필드 유형",
+  "pdf.parity.fieldChoices": "옵션(쉼표로 구분)",
+  "pdf.parity.noPageFields": "현재 페이지에 양식 필드가 없습니다",
+  "pdf.parity.invalidFieldStyle": "올바른 글꼴 크기, 색상, 테두리 너비를 입력하세요"
 }
