@@ -2663,5 +2663,9 @@
   "pdf.dropdown.flatCap": "평평한 끝",
   "pdf.dropdown.lineStyle": "선 스타일",
   "pdf.dropdown.dashed": "파선",
-  "pdf.dropdown.solid": "실선"
+  "pdf.dropdown.solid": "실선",
+  "pdf.dropdown.generateCatalog": "목차 생성",
+  "pdf.dropdown.updateCatalog": "목차 업데이트",
+  "pdf.dropdown.deleteCatalog": "목차 삭제",
+  "pdf.dropdown.deleteCatalogQuestion": "생성한 목차 페이지를 삭제할까요?"
 }

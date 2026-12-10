@@ -2664,5 +2664,9 @@
   "pdf.dropdown.flatCap": "Flat Cap",
   "pdf.dropdown.lineStyle": "Line Style",
   "pdf.dropdown.dashed": "Dashed",
-  "pdf.dropdown.solid": "Solid"
+  "pdf.dropdown.solid": "Solid",
+  "pdf.dropdown.generateCatalog": "Generate Contents",
+  "pdf.dropdown.updateCatalog": "Update Contents",
+  "pdf.dropdown.deleteCatalog": "Delete Contents",
+  "pdf.dropdown.deleteCatalogQuestion": "Delete the generated contents pages?"
 }

@@ -10,6 +10,7 @@ import (
 	"github.com/tangoui/tango"
 	"github.com/tangoui/tango/sys/dialog"
 	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/layout"
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
@@ -144,4 +145,53 @@ func (s *Shell) pdfSmartLayoutMenu(c *ui.Context) []widget.MenuItem {
 		s.pdfRibbonMenuAction(c, "pdf.dropdown.layoutTwo", "cols", "pd:layout:2"),
 		s.pdfRibbonMenuAction(c, "pdf.dropdown.layoutFour", "cols", "pd:layout:4"),
 	}
+}
+
+type pdfCatalogDialog struct {
+	open                  bool
+	operation, key, title string
+}
+
+func (s *Shell) pdfCatalogMenu(v *pdfDocument) []widget.MenuItem {
+	items := make([]widget.MenuItem, 0, 3)
+	for _, entry := range []struct{ op, key, icon string }{
+		{"generate", "pdf.dropdown.generateCatalog", "list"},
+		{"update", "pdf.dropdown.updateCatalog", "text"},
+		{"delete", "pdf.dropdown.deleteCatalog", "trash"},
+	} {
+		items = append(items, widget.MenuItem{Label: i18n.T(entry.key), Icon: entry.icon, Run: func() {
+			v.catalog = pdfCatalogDialog{open: true, operation: entry.op, key: entry.key, title: i18n.T("ribbon.toolbar.tableOfContents")}
+		}})
+	}
+	return items
+}
+
+func (s *Shell) drawPDFCatalogDialog(c *ui.Context, v *pdfDocument) {
+	d := &v.catalog
+	if !d.open {
+		return
+	}
+	title := i18n.T(d.key)
+	widget.Dialog(c, &widget.DialogSpec{
+		Title: title, Width: 420, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				if d.operation == "delete" {
+					ui.Paragraph(c, i18n.T("pdf.dropdown.deleteCatalogQuestion"))
+				} else {
+					key := i18n.T("ribbon.toolbar.tableOfContents")
+					ui.Input(c, &d.title).A11yLabel(key).Placeholder(key).Layout(layout.Self(layout.AlignStretch))
+				}
+			}, layout.Pad(16))
+		},
+		OnOK: func() bool {
+			ok := s.runPDFRewrite(v, title, false, func(ctx context.Context, doc engine.Doc) ([]byte, error) {
+				return engine.WritePDFCatalog(ctx, doc, d.operation, d.title, i18n.T("pdf.pages.page"))
+			})
+			if ok && d.operation != "delete" {
+				v.Jump(0, 0, false)
+			}
+			return ok
+		},
+	}, &d.open)
 }

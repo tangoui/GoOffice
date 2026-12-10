@@ -2663,5 +2663,9 @@
   "pdf.dropdown.flatCap": "平らな端",
   "pdf.dropdown.lineStyle": "線種",
   "pdf.dropdown.dashed": "破線",
-  "pdf.dropdown.solid": "実線"
+  "pdf.dropdown.solid": "実線",
+  "pdf.dropdown.generateCatalog": "目次を生成",
+  "pdf.dropdown.updateCatalog": "目次を更新",
+  "pdf.dropdown.deleteCatalog": "目次を削除",
+  "pdf.dropdown.deleteCatalogQuestion": "生成した目次ページを削除しますか？"
 }

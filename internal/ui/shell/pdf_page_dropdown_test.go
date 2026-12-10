@@ -61,3 +61,23 @@ func TestPDFImportsTextPagesFromFile(t *testing.T) {
 		t.Fatalf("inserted text = %q (%v)", string(page.Runes), err)
 	}
 }
+
+func TestPDFCatalogDropdown(t *testing.T) {
+	s := openPDFParityFixture(t)
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, "页面")
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.label.options", "label", "导入目录"))
+	assertPDFMenuOrder(t, d, "生成目录", "更新目录", "删除目录")
+	click(t, d, a11y.RoleMenuItem, "生成目录")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	v := s.activePDF()
+	if len(v.Sizes) != 4 {
+		t.Fatalf("catalog insertion left %d pages", len(v.Sizes))
+	}
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.label.options", "label", "导入目录"))
+	click(t, d, a11y.RoleMenuItem, "删除目录")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if len(v.Sizes) != 3 {
+		t.Fatalf("catalog deletion left %d pages", len(v.Sizes))
+	}
+}

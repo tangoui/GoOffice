@@ -92,7 +92,9 @@ func (s *Shell) openPDFContentDropdown(c *ui.Context, r geom.Rect, title string)
 	case i18n.T("ribbon.toolbar.border"):
 		items = s.pdfFormColorMenu(v, "border")
 	case i18n.T("pdf.dropdown.exitFormEditing"):
-		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.exitFormEditing", "cross", "pd:form-exit")}
+		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.exitFormEditing", "close", "pd:form-exit")}
+	case i18n.T("pdf.parity.importOutline"):
+		items = s.pdfCatalogMenu(v)
 	case i18n.T("pdf.parity.importPages"):
 		items = s.pdfPageImportMenu(v)
 	case i18n.T("ribbon.toolbar.deletePages"):

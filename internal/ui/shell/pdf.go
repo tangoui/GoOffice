@@ -159,6 +159,7 @@ type pdfDocument struct {
 	pdfview.View
 	reader                   pdfReader
 	pageAdjust               pdfPageAdjustments
+	catalog                  pdfCatalogDialog
 	contentDialog            pdfContentDialog
 	pictureOCR               pdfPictureOCR
 	ribbonBatch              pdfRibbonBatch
@@ -473,6 +474,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 	s.drawPDFStamp(c, view)
 	s.drawPDFPageDialogs(c, view)
 	s.drawPDFPageAdjustments(c, view)
+	s.drawPDFCatalogDialog(c, view)
 	s.drawPDFPageContent(c, view)
 	s.drawPDFInfoDialog(c, view)
 	s.drawPDFRedactionDialogs(c, view)
@@ -486,7 +488,7 @@ func (s *Shell) drawPDF(c *ui.Context, doc *workspace.Doc, view *pdfDocument) {
 }
 
 func (v *pdfDocument) pdfParityDialogOpen() bool {
-	return v.colorDialog.open || v.deleteLinksOpen || v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
+	return v.catalog.open || v.colorDialog.open || v.deleteLinksOpen || v.pageAdjust.open || v.contentDialog.open || v.pictureOCR.open ||
 		v.ribbonBatch.open || v.formView.open || v.formEditor.open
 }
 

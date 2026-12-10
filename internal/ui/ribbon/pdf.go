@@ -122,7 +122,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 			B(i18n.T("pdf.parity.pageSize"), "fit", "pd:parity:pageSize"),
 			B(i18n.T("pdf.parity.deskew"), "rotate", "pd:parity:deskew"),
 			B(i18n.T("pdf.parity.reversePages"), "sort", "pd:parity:reversePages"),
-			B(i18n.T("pdf.parity.importOutline"), "list", "pd:parity:importOutline"),
+			B(i18n.T("pdf.parity.importOutline"), "list", "pd:parity:importOutline", Item{Dropdown: true, ID: "pdf-split"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.rotate"), "rotate", "pd:pg:rotr", Item{Dropdown: true}),
 			S(
@@ -187,7 +187,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 			B(i18n.T("pdf.parity.fieldBackground"), "fill", "pd:form-style:background", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.border"), "shape", "pd:form-style:border", Item{Dropdown: true, ID: "pdf-split"}),
-			B(i18n.T("pdf.dropdown.exitFormEditing"), "cross", "pd:form-exit", Item{Dropdown: true}),
+			B(i18n.T("pdf.dropdown.exitFormEditing"), "close", "pd:form-exit", Item{Dropdown: true}),
 		}},
 	}
 })

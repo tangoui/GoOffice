@@ -670,7 +670,9 @@
           "k": "b",
           "l": "导入目录",
           "i": "list",
-          "a": "pd:parity:importOutline"
+          "a": "pd:parity:importOutline",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "sep"
@@ -1006,7 +1008,7 @@
         {
           "k": "b",
           "l": "退出编辑",
-          "i": "cross",
+          "i": "close",
           "a": "pd:form-exit",
           "dd": 1
         }

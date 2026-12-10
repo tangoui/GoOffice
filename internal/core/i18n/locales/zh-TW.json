@@ -2663,5 +2663,9 @@
   "pdf.dropdown.flatCap": "平直端點",
   "pdf.dropdown.lineStyle": "線型",
   "pdf.dropdown.dashed": "虛線",
-  "pdf.dropdown.solid": "實線"
+  "pdf.dropdown.solid": "實線",
+  "pdf.dropdown.generateCatalog": "產生目錄",
+  "pdf.dropdown.updateCatalog": "更新目錄",
+  "pdf.dropdown.deleteCatalog": "刪除目錄",
+  "pdf.dropdown.deleteCatalogQuestion": "從檔案中刪除產生的目錄頁？"
 }

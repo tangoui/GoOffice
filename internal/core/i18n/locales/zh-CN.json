@@ -2663,5 +2663,9 @@
   "pdf.dropdown.flatCap": "平直端点",
   "pdf.dropdown.lineStyle": "线型",
   "pdf.dropdown.dashed": "虚线",
-  "pdf.dropdown.solid": "实线"
+  "pdf.dropdown.solid": "实线",
+  "pdf.dropdown.generateCatalog": "生成目录",
+  "pdf.dropdown.updateCatalog": "更新目录",
+  "pdf.dropdown.deleteCatalog": "删除目录",
+  "pdf.dropdown.deleteCatalogQuestion": "从文件中删除生成的目录页？"
 }
