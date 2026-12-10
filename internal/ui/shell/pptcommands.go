@@ -43,6 +43,7 @@ func (s *Shell) registerPPTCommands(add func(command.Command)) {
 	s.registerPPTScreenCapture(add)
 	s.registerPPTRibbonCommands(add)
 	s.registerPPTPaperMasters(add)
+	s.registerPPTWindows(add)
 	add(command.Command{ID: "p:view:master", Label: i18n.T("m6d.slideMaster"),
 		Enabled: func() bool { v := s.activePPT(); return v != nil && len(v.p.Masters) > 0 },
 		Run:     func(string) { s.activePPT().openMaster() },

@@ -2332,5 +2332,8 @@
   "slides.parity.byLetter": "By Letter",
   "slides.parity.handoutMaster": "Handout Master",
   "slides.parity.notesMaster": "Notes Master",
-  "slides.parity.invalidMasterColor": "Enter a six-digit hexadecimal color"
+  "slides.parity.invalidMasterColor": "Enter a six-digit hexadecimal color",
+  "slides.parity.newWindow": "New Window",
+  "slides.parity.arrangeWindows": "Arrange All",
+  "slides.parity.arrangeError": "Could not arrange presentation windows"
 }

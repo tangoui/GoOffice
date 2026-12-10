@@ -119,7 +119,15 @@ func (s *Shell) finishClose(d *workspace.Doc) {
 	s.releaseXLS(d)
 	releaseWriterResources(d)
 	releaseVersionPreview(d)
-	delete(s.officePasswords, d)
+	if d.ViewCount() == 0 {
+		delete(s.officePasswords, d)
+	}
+	if s.pptWindows.closing {
+		s.pptWindows.closing = false
+		if s.allowPPTWindowClose() && s.pptWindows.surface != nil {
+			s.pptWindows.surface.Close()
+		}
+	}
 }
 
 func (s *Shell) closePDFTabGroup(keep string, rightOnly bool) {

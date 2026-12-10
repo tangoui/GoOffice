@@ -2331,5 +2331,8 @@
   "slides.parity.byLetter": "문자 단위",
   "slides.parity.handoutMaster": "유인물 마스터",
   "slides.parity.notesMaster": "슬라이드 노트 마스터",
-  "slides.parity.invalidMasterColor": "6자리 16진수 색상을 입력하세요"
+  "slides.parity.invalidMasterColor": "6자리 16진수 색상을 입력하세요",
+  "slides.parity.newWindow": "새 창",
+  "slides.parity.arrangeWindows": "모두 정렬",
+  "slides.parity.arrangeError": "프레젠테이션 창을 정렬할 수 없습니다"
 }

@@ -3343,6 +3343,21 @@
           "l": "适应窗口",
           "i": "fit",
           "a": "p:view:fit"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "重排窗口",
+          "i": "layout",
+          "a": "p:view:arrange-windows"
+        },
+        {
+          "k": "b",
+          "l": "新建窗口",
+          "i": "dup",
+          "a": "p:view:new-window"
         }
       ],
       "工具": [

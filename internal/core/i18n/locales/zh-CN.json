@@ -2331,5 +2331,8 @@
   "slides.parity.byLetter": "按字",
   "slides.parity.handoutMaster": "讲义母版",
   "slides.parity.notesMaster": "备注母版",
-  "slides.parity.invalidMasterColor": "请输入六位十六进制颜色"
+  "slides.parity.invalidMasterColor": "请输入六位十六进制颜色",
+  "slides.parity.newWindow": "新建窗口",
+  "slides.parity.arrangeWindows": "重排窗口",
+  "slides.parity.arrangeError": "无法重排演示窗口"
 }

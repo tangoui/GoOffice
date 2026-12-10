@@ -34,7 +34,10 @@ type Doc struct {
 	ConvertOnSave  bool
 	PartialContent bool
 	untitledNumber int
+	views          int
 }
+
+func (d *Doc) ViewCount() int { return d.views }
 
 // DisplayTitle renders generated titles in the current interface language.
 func (d *Doc) DisplayTitle() string {
@@ -124,15 +127,42 @@ func (w *Workspace) New(k kind.Kind) *Doc {
 }
 
 func (w *Workspace) append(k kind.Kind, path, title string) *Doc {
-	w.serial++
-	d := &Doc{ID: fmt.Sprintf("doc-%d", w.serial), Kind: k, Path: path, Title: title, Zoom: DefaultZoom, RibbonTab: "ribbon.tab.home"}
+	var id string
+	for {
+		w.serial++
+		id = fmt.Sprintf("doc-%d", w.serial)
+		if w.find(id) == nil {
+			break
+		}
+	}
+	d := &Doc{ID: id, Kind: k, Path: path, Title: title, Zoom: DefaultZoom, RibbonTab: "ribbon.tab.home", views: 1}
 	w.docs = append(w.docs, d)
 	w.active = d.ID
 	return d
 }
 
+// Share attaches the same document to another workspace.
+func (w *Workspace) Share(doc *Doc) bool {
+	if doc == nil || doc.ID == "home" || doc.views == 0 || w.find(doc.ID) != nil ||
+		(doc.Path != "" && w.FindPath(doc.Path) != nil) {
+		return false
+	}
+	doc.views++
+	if doc.Pinned {
+		i := 1
+		for i < len(w.docs) && w.docs[i].Pinned {
+			i++
+		}
+		w.docs = slices.Insert(w.docs, i, doc)
+	} else {
+		w.docs = append(w.docs, doc)
+	}
+	w.active = doc.ID
+	return true
+}
+
 func (w *Workspace) Close(id string) (needConfirm bool) {
-	if d := w.find(id); d != nil && d.ID != "home" && d.Dirty {
+	if d := w.find(id); d != nil && d.ID != "home" && d.Dirty && d.views < 2 {
 		return true
 	}
 	w.ForceClose(id)
@@ -144,6 +174,7 @@ func (w *Workspace) ForceClose(id string) {
 	if i <= 0 {
 		return
 	}
+	w.docs[i].views--
 	w.docs = slices.Delete(w.docs, i, i+1)
 	if id == w.active {
 		w.active = w.docs[min(i, len(w.docs)-1)].ID

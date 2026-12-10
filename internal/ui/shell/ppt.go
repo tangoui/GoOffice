@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -276,6 +277,9 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	}
 	if v == nil {
 		return
+	}
+	if tab.ViewCount() > 1 {
+		c.WakeAt(c.Now().Add(250 * time.Millisecond))
 	}
 	defer s.drawPPTWPSDialog(c, tab, v)
 	defer s.drawPPTPrint(c, v)

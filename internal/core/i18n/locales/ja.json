@@ -2331,5 +2331,8 @@
   "slides.parity.byLetter": "文字単位",
   "slides.parity.handoutMaster": "配布資料マスター",
   "slides.parity.notesMaster": "ノート マスター",
-  "slides.parity.invalidMasterColor": "6 桁の 16 進数の色を入力してください"
+  "slides.parity.invalidMasterColor": "6 桁の 16 進数の色を入力してください",
+  "slides.parity.newWindow": "新しいウィンドウ",
+  "slides.parity.arrangeWindows": "整列",
+  "slides.parity.arrangeError": "プレゼンテーションのウィンドウを整列できませんでした"
 }

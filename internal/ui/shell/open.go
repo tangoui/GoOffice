@@ -26,6 +26,7 @@ import (
 )
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
+	s.bindPPTWindows(app, surface)
 	s.bindPreferenceDialogs(app, surface)
 	s.openWindow = func(path string) {
 		app.Post(func() { s.openFileWindow(app, path) })
@@ -118,8 +119,14 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 }
 
 func (s *Shell) openFileWindow(app *tango.App, path string) {
+	s.openOfficeWindow(app, func(window *Shell) { window.OpenPaths([]string{path}) })
+}
+
+func (s *Shell) openOfficeWindow(app *tango.App, open func(*Shell)) {
 	reg := command.New()
 	window := New(reg, workspace.New(), s.st)
+	window.pptWindows.group = s.pptWindows.group
+	window.officePasswords = s.officePasswords
 	RegisterCommands(reg, window)
 	window.BindPDFCacheWorker(s.pdf.cacheWorker)
 	runner, surface, err := uihost.Open(app, uihost.Options{
@@ -138,7 +145,7 @@ func (s *Shell) openFileWindow(app *tango.App, path string) {
 	window.BindWindow(app, surface)
 	window.BindRunner(runner)
 	surface.OnClosed(window.ClosePDFs)
-	runner.Post(func() { window.OpenPaths([]string{path}) })
+	runner.Post(func() { open(window) })
 }
 
 func (s *Shell) chooseFiles(k kind.Kind) {

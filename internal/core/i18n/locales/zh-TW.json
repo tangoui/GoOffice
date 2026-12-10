@@ -2331,5 +2331,8 @@
   "slides.parity.byLetter": "依字元",
   "slides.parity.handoutMaster": "講義母片",
   "slides.parity.notesMaster": "備忘稿母片",
-  "slides.parity.invalidMasterColor": "請輸入六位十六進位色碼"
+  "slides.parity.invalidMasterColor": "請輸入六位十六進位色碼",
+  "slides.parity.newWindow": "新增視窗",
+  "slides.parity.arrangeWindows": "重排視窗",
+  "slides.parity.arrangeError": "無法重排簡報視窗"
 }
