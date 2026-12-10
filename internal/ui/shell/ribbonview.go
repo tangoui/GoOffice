@@ -56,6 +56,15 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 	}, layout.H(theme.RibbonHeight), layout.Shrink(0)).Bg(p.Panel)
 }
 
+// 大按钮（高 theme.RibbonBigHeight=72）里图标 26、文字行高 16：图标中线在 22，
+// 文字中线在 51，两者整体在功能区里垂直居中。两行小按钮（高 22）按这两条中线摆放。
+const (
+	ribbonBigIconTop     = 9
+	ribbonBigLabelBottom = 13
+	ribbonSmallRowTop    = ribbonBigIconTop + 26/2 - 22/2                                                        // 11
+	ribbonSmallRowGap    = (theme.RibbonBigHeight - ribbonBigLabelBottom - 16/2) - 22/2 - ribbonSmallRowTop - 22 // 7
+)
+
 func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item) {
 	p := s.palette()
 	for i, item := range items {
@@ -74,7 +83,9 @@ func (s *Shell) drawRibbonItems(c *ui.Context, k kind.Kind, items []ribbon.Item)
 						opts = append(opts, layout.H(78), layout.Gap(2))
 					}
 				} else if len(item.Children) == 2 {
-					opts = append(opts, layout.JustifyContent(layout.JustifyStart), layout.Gap(2))
+					// 两行小按钮：第一行对准大按钮图标的中线，第二行对准大按钮文字的中线（同 WPS）。
+					opts = append(opts, layout.JustifyContent(layout.JustifyStart),
+						layout.Padding(geom.Insets{Top: ribbonSmallRowTop}), layout.Gap(ribbonSmallRowGap))
 				}
 				ui.Column(c, func() { s.drawRibbonItems(c, k, item.Children) }, opts...)
 			case ribbon.Gallery:
@@ -159,7 +170,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 					chevron(c, arrowInk)
 				}
 			}, layout.Middle(), layout.Gap(2))
-		}, layout.Size(w, theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: 9, Left: 7, Right: 7, Bottom: 5}),
+		}, layout.Size(w, theme.RibbonBigHeight), layout.Padding(geom.Insets{Top: ribbonBigIconTop, Left: 7, Right: 7, Bottom: ribbonBigLabelBottom}),
 			layout.AlignItems(layout.AlignCenter), layout.Shrink(0))
 	case ribbon.Small:
 		w, available := ribbonSmallWidth(c, it)
