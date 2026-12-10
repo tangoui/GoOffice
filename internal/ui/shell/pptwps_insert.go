@@ -26,6 +26,9 @@ func pptSelectedShape(v *pptDocument) *pptx.SpShape {
 }
 
 func (s *Shell) registerPPTWPSInsert(add func(command.Command)) {
+	add(command.Command{ID: "p:wps:smartart", Label: i18n.T("slides.parity.smartArt"),
+		Enabled: func() bool { v := s.activePPT(); return v != nil && v.current() != nil && !v.poster },
+		Run:     func(string) { v := s.activePPT(); v.wps.mode, v.wps.open = "smartart", true }})
 	for _, item := range []struct{ id, title string }{
 		{"object", "slides.parity.insertObject"},
 		{"attachment", "slides.parity.attachment"},
@@ -70,6 +73,8 @@ func (s *Shell) registerPPTWPSInsert(add func(command.Command)) {
 func (s *Shell) drawPPTWPSInsert(c *ui.Context, tab *workspace.Doc, v *pptDocument) bool {
 	d := &v.wps
 	switch d.mode {
+	case "smartart":
+		s.drawPPTSmartArtGallery(c, tab, v)
 	case "icons":
 		s.drawPPTIconGallery(c, tab, v)
 	case "number":

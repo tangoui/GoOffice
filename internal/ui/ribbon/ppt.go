@@ -83,6 +83,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.shapes"), "shape", "", Item{Dropdown: true}),
 			B(i18n.T("slides.parity.icons"), "image", "p:wps:icons"),
 			B(i18n.T("ribbon.toolbar.chart"), "chart", "p:ins:chart"),
+			B(i18n.T("slides.parity.smartArt"), "group", "p:wps:smartart"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.textBox"), "textbox", "p:ins:text", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.wordart"), "text", "p:ins:art"),

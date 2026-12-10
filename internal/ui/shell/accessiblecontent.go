@@ -69,6 +69,11 @@ func drawAccessibleSlideText(c *ui.Context, shapes []pptx.Shape) {
 			if shape.Attachment != nil {
 				addText(shape.Attachment.Name)
 			}
+			if shape.SmartArt != nil {
+				for _, item := range shape.SmartArt.Text() {
+					addText(item.Value)
+				}
+			}
 			if shape.Table != nil {
 				for _, row := range shape.Table.Rows {
 					for _, cell := range row.Cells {
