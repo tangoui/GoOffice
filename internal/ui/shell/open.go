@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tangoui/tango"
+	"github.com/tangoui/tango/sys/clipboard"
 	"github.com/tangoui/tango/sys/dialog"
 	sysprint "github.com/tangoui/tango/sys/print"
 	systemshell "github.com/tangoui/tango/sys/shell"
@@ -27,6 +28,8 @@ import (
 
 func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.xlsSystemClipboard = true
+	s.xlsReadPicture = func() ([]byte, error) { return clipboard.ReadImage(app) }
+	s.xlsWritePicture = func(data []byte) error { return clipboard.WriteImage(app, data) }
 	s.bindPPTWindows(app, surface)
 	s.bindXLSArrangeWindows(app, surface)
 	s.bindPreferenceDialogs(app, surface)

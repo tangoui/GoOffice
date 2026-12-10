@@ -245,8 +245,13 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 			items = append(items, op(choice.label, "chart", func() error { return x.insertChart(choice.kind) }))
 		}
 		return items
-	case i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.copy"):
-		return []widget.MenuItem{m(title, map[string]string{i18n.T("ribbon.toolbar.cut"): "cut", i18n.T("ribbon.toolbar.copy"): "copy"}[title], func() { s.copyXLS(c, x, title == i18n.T("ribbon.toolbar.cut")) })}
+	case i18n.T("ribbon.toolbar.cut"):
+		return []widget.MenuItem{m(title, "cut", func() { s.copyXLS(c, x, true) })}
+	case i18n.T("ribbon.toolbar.copy"):
+		return []widget.MenuItem{
+			m(title, "copy", func() { s.copyXLS(c, x, false) }),
+			op(i18n.T("sheet.dropdown.copyPicture"), "image", func() error { return s.copyXLSPicture(x) }),
+		}
 	case i18n.T("ribbon.toolbar.paste"):
 		return []widget.MenuItem{
 			m(i18n.T("ribbon.toolbar.paste"), "paste", func() { s.pasteXLS(c, x, false) }),
@@ -256,6 +261,7 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 			m(i18n.T("sheet.clipboard.transpose"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteTranspose) }),
 			sep,
 			m(i18n.T("sheet.dropdown.pasteVisible"), "", func() { s.pasteXLSMode(c, x, false, sheet.PasteValues|sheet.PasteVisible) }),
+			op(i18n.T("sheet.dropdown.pastePicture"), "image", func() error { return s.pasteXLSPicture(x) }),
 			m(i18n.T("sheet.dropdown.pastePlain"), "", func() { s.pasteXLSMode(c, x, false, sheet.PastePlainText) }),
 			sep,
 			m(i18n.T("sheet.menus.pasteSpecial"), "", func() { s.pasteXLS(c, x, true) }),

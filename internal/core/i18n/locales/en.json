@@ -2720,5 +2720,8 @@
   "sheet.dropdown.batchRangeError": "Enter a valid range and worksheet name.",
   "sheet.dropdown.batchSelectSheets": "Select Worksheets",
   "sheet.dropdown.splitSaved": "The split workbooks have been saved.",
-  "sheet.dropdown.batchName": "Merged Data"
+  "sheet.dropdown.batchName": "Merged Data",
+  "sheet.dropdown.copyPicture": "Copy as Picture",
+  "sheet.dropdown.pastePicture": "Paste as Picture",
+  "sheet.dropdown.emptyPictureClipboard": "The clipboard contains no picture."
 }

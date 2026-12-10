@@ -402,8 +402,8 @@ func (s *Shell) drawXLSPrint(c *ui.Context, x *xlsDocument) {
 func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintPage, grid, headers, gray bool) {
 	p := theme.Light()
 	factor := r.W / page.width
-	l.Clip(r, geom.Rad(0))
 	settings := page.ws.PrintSettings()
+	l.Clip(r, geom.Rad(0))
 	headerStyle := c.TextStyle(12*factor, text.Regular)
 	if settings.Header != "" {
 		drawXLSPrintCaption(c, l, r, r.Y+12*factor, settings.Header, headerStyle, p.PaperInk)
@@ -411,6 +411,14 @@ func paintXLSPrintPage(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintP
 	if settings.Footer != "" {
 		drawXLSPrintCaption(c, l, r, r.Bottom()-24*factor, settings.Footer, headerStyle, p.PaperInk)
 	}
+	l.Pop()
+	paintXLSPrintCells(c, l, r, page, grid, headers, gray)
+}
+
+func paintXLSPrintCells(c *ui.Context, l *paint.List, r geom.Rect, page xlsPrintPage, grid, headers, gray bool) {
+	p := theme.Light()
+	factor := r.W / page.width
+	l.Clip(r, geom.Rad(0))
 	l.Transform(geom.Translate(r.X+page.left*factor, r.Y+page.top*factor).Mul(geom.Scale(factor*page.scale, factor*page.scale)))
 	x0, y0 := float32(0), float32(0)
 	if headers {

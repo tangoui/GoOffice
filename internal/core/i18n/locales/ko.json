@@ -2719,5 +2719,8 @@
   "sheet.dropdown.batchRangeError": "유효한 범위와 워크시트 이름을 입력하세요.",
   "sheet.dropdown.batchSelectSheets": "워크시트 선택",
   "sheet.dropdown.splitSaved": "분할된 통합 문서를 저장했습니다.",
-  "sheet.dropdown.batchName": "병합 결과"
+  "sheet.dropdown.batchName": "병합 결과",
+  "sheet.dropdown.copyPicture": "그림으로 복사",
+  "sheet.dropdown.pastePicture": "그림으로 붙여넣기",
+  "sheet.dropdown.emptyPictureClipboard": "클립보드에 붙여넣을 그림이 없습니다."
 }

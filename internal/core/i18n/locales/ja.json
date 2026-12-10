@@ -2719,5 +2719,8 @@
   "sheet.dropdown.batchRangeError": "有効な範囲とシート名を入力してください。",
   "sheet.dropdown.batchSelectSheets": "シートの選択",
   "sheet.dropdown.splitSaved": "分割したブックを保存しました。",
-  "sheet.dropdown.batchName": "結合結果"
+  "sheet.dropdown.batchName": "結合結果",
+  "sheet.dropdown.copyPicture": "図としてコピー",
+  "sheet.dropdown.pastePicture": "図として貼り付け",
+  "sheet.dropdown.emptyPictureClipboard": "クリップボードに画像がありません。"
 }

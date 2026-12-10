@@ -2719,5 +2719,8 @@
   "sheet.dropdown.batchRangeError": "請輸入有效的區域及工作表名稱。",
   "sheet.dropdown.batchSelectSheets": "選取工作表",
   "sheet.dropdown.splitSaved": "拆分後的活頁簿已儲存。",
-  "sheet.dropdown.batchName": "合併結果"
+  "sheet.dropdown.batchName": "合併結果",
+  "sheet.dropdown.copyPicture": "複製為圖片",
+  "sheet.dropdown.pastePicture": "貼上為圖片",
+  "sheet.dropdown.emptyPictureClipboard": "剪貼簿沒有可貼上的圖片。"
 }

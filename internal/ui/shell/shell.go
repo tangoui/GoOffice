@@ -82,6 +82,8 @@ type Shell struct {
 	docOpen             map[string]bool
 	docSave             wordSaveState
 	xlsSystemClipboard  bool
+	xlsReadPicture      func() ([]byte, error)
+	xlsWritePicture     func([]byte) error
 	xlsPickPictures     func(string) ([]string, error)
 	xlsArrangeWindows   func(xlsWindowLayout)
 	xlsOutput           func(string) (string, error)

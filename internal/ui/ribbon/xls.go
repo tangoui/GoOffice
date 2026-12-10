@@ -4,7 +4,11 @@ import "onepage-office/internal/core/i18n"
 
 var xls = i18n.ByLocale(func() []Tab {
 	return []Tab{
-		{Name: "ribbon.tab.home", Items: clip(
+		{Name: "ribbon.tab.home", Items: []Item{
+			B(i18n.T("ribbon.toolbar.paste"), "paste", "", Item{Dropdown: true}),
+			S(I(i18n.T("ribbon.toolbar.cut"), "cut", ""),
+				I(i18n.T("ribbon.toolbar.copy"), "copy", "", Item{Dropdown: true}),
+				I(i18n.T("ribbon.toolbar.formatPainter"), "brush", "brush", Item{Pressed: "brush"})),
 			Sep(),
 			S(
 				R(
@@ -86,7 +90,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			),
 			B(i18n.T("sheet.ribbon.clear"), "clear", "x:clear", Item{Dropdown: true}),
 			B(i18n.T("sheet.dropdown.formatSettings"), "gear", "x:fmtdlg:0", Item{Dropdown: true}),
-		)},
+		}},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("ribbon.toolbar.pivottable"), "pivot", "x:pivot"),
 			B(i18n.T("ribbon.toolbar.table"), "table", "x:table"),
