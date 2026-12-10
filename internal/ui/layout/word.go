@@ -281,6 +281,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 	}
 	m.box = layoutPara(word, width, sh, area)
 	m.box.TOC = m.toc
+	m.box.Shading, m.box.Borders = props.Shading, props.Borders
 	for _, line := range m.box.Lines {
 		for _, span := range line.Spans {
 			if image, ok := inlineImages[span.Run]; ok {
@@ -316,6 +317,9 @@ func headingLevel(props docx.ParaProps) int {
 	if props.OutlineSet || props.OutlineLevel > 0 && props.OutlineLevel < 9 {
 		if props.OutlineLevel >= 0 && props.OutlineLevel < 9 {
 			return props.OutlineLevel + 1
+		}
+		if props.OutlineSet {
+			return 0
 		}
 	}
 	id := strings.ReplaceAll(strings.ToLower(props.StyleID), " ", "")

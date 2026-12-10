@@ -100,6 +100,12 @@ func mergeParagraph(base, next docx.ParaProps) docx.ParaProps {
 	if next.SnapToGrid != nil {
 		base.SnapToGrid = next.SnapToGrid
 	}
+	if next.Shading != "" {
+		base.Shading = next.Shading
+	}
+	if next.Borders != nil {
+		base.Borders = next.Borders
+	}
 	base.KeepNext = base.KeepNext || next.KeepNext
 	base.PageBreakBefore = base.PageBreakBefore || next.PageBreakBefore
 	return base

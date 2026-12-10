@@ -221,7 +221,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 	if s.captureRibbonKey(key) {
 		return true
 	}
-	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape && (v.mode == wordReading || v.print.open) {
+	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape && (v.mode == wordReading || v.print.open || v.wordViewFlags.fullScreen) {
 		if key.Down {
 			s.queuedKeys = append(s.queuedKeys, key)
 		}
@@ -325,6 +325,8 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 	if v := s.activeDocument(); v != nil && key.Key == input.KeyEscape {
 		if v.print.open {
 			v.print.open = false
+		} else if v.wordViewFlags.fullScreen {
+			v.wordViewFlags.fullScreen = false
 		} else if v.mode == wordReading {
 			s.setWordView(v, wordPage)
 		}

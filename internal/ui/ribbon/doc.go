@@ -33,6 +33,7 @@ var doc = i18n.ByLocale(func() []Tab {
 					T("olist", i18n.T("ribbon.toolbar.numbering"), "exec:insertOrderedList", Item{Dropdown: true, Pressed: "exec:insertOrderedList"}),
 					T("outdent", i18n.T("ribbon.toolbar.decreaseIndent"), "exec:outdent"),
 					T("indent", i18n.T("ribbon.toolbar.increaseIndent"), "exec:indent"),
+					T("text", i18n.T("doc.parity.editMarks"), "d:edit-marks", Item{Pressed: "d:edit-marks"}),
 				),
 				R(
 					T("al", i18n.T("ribbon.toolbar.alignLeft"), "exec:justifyLeft", Item{Pressed: "exec:justifyLeft"}),
@@ -40,6 +41,8 @@ var doc = i18n.ByLocale(func() []Tab {
 					T("ar", i18n.T("ribbon.toolbar.alignRight"), "exec:justifyRight", Item{Pressed: "exec:justifyRight"}),
 					T("aj", i18n.T("ribbon.toolbar.justify"), "exec:justifyFull", Item{Pressed: "exec:justifyFull"}),
 					T("spacing", i18n.T("ribbon.toolbar.lineSpacing"), "d:para", Item{Dropdown: true}),
+					T("hilite", i18n.T("ribbon.toolbar.shading"), "d:paragraph-shading", Item{Dropdown: true}),
+					T("border", i18n.T("ribbon.toolbar.border"), "d:paragraph-borders", Item{Dropdown: true}),
 				),
 			),
 			L("d:para", i18n.T("ribbon.toolbar.paragraph")),
@@ -101,6 +104,7 @@ var doc = i18n.ByLocale(func() []Tab {
 		{Name: "ribbon.tab.references", Items: []Item{
 			B(i18n.T("ribbon.toolbar.tableOfContents"), "toc", "d:toc", Item{Dropdown: true}),
 			B(i18n.T("word.insert.updateTable"), "toc", "d:toc:update"),
+			B(i18n.T("doc.parity.tocLevel"), "olist", "d:toc:level", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.insertFootnote"), "foot", "d:fn"),
 			S(
@@ -112,6 +116,7 @@ var doc = i18n.ByLocale(func() []Tab {
 				I(i18n.T("doc.parity.prevEndnote"), "up", "d:note:prev-end"),
 				I(i18n.T("doc.parity.nextEndnote"), "down", "d:note:next-end"),
 			),
+			B(i18n.T("doc.parity.noteSeparator"), "foot", "d:note:separator", Item{Pressed: "d:note:separator"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.caption"), "text", "d:caption"),
 			B(i18n.T("ribbon.toolbar.crossReference"), "link", "d:ref"),
@@ -145,6 +150,7 @@ var doc = i18n.ByLocale(func() []Tab {
 		}},
 		{Name: "ribbon.tab.view", Items: []Item{
 			B(i18n.T("ribbon.toolbar.printLayout"), "page1", "d:view:page", Item{Pressed: "dv:page"}),
+			B(i18n.T("doc.parity.fullScreen"), "fit", "d:fullscreen"),
 			B(i18n.T("ribbon.toolbar.readMode"), "read", "d:view:read"),
 			B(i18n.T("ribbon.toolbar.outline"), "olist", "d:view:outline", Item{Pressed: "dv:outline"}),
 			B(i18n.T("ribbon.toolbar.webLayout"), "layout", "d:view:web", Item{Pressed: "dv:web"}),
@@ -155,11 +161,15 @@ var doc = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.gridlines"), "grid", "flag:docGrid", Item{Pressed: "flag:docGrid"}),
 				I(i18n.T("ribbon.toolbar.comment"), "comment", "flag:docCmt", Item{Pressed: "flag:docCmt"}),
 			),
+			B(i18n.T("doc.parity.tableGridlines"), "grid", "d:table-guides", Item{Pressed: "d:table-guides"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.zoom"), "find", "zoomto:100"),
 			B("100%", "page1", "zoomto:100"),
 			B(i18n.T("ribbon.toolbar.pageWidth"), "fit", "zoomto:fitw"),
 			B(i18n.T("ribbon.toolbar.onePage"), "page1", "zoomto:100"),
+			B(i18n.T("ribbon.toolbar.twoPages"), "layout", "d:two-pages", Item{Pressed: "d:two-pages"}),
+			Sep(),
+			B(i18n.T("doc.parity.eyeProtection"), "eye", "d:eye-protection", Item{Pressed: "d:eye-protection"}),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
 			B(i18n.T("policy.macros"), "ppt-macro", "macros"),

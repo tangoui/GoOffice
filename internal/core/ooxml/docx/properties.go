@@ -28,6 +28,8 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 	p.Raw = slices.Clone(n.Attr)
 	p.StyleID = n.Child(ns, "pStyle").Get(ns, "val")
 	p.Align = Align(n.Child(ns, "jc").Get(ns, "val"))
+	p.Shading = n.Child(ns, "shd").Get(ns, "fill")
+	p.Borders = d.readBorders(n.Child(ns, "pBdr"))
 	if ind := n.Child(ns, "ind"); ind != nil {
 		p.IndentLeftTwips = ind.Int(ns, "left")
 		p.IndentRightTwips = ind.Int(ns, "right")

@@ -47,7 +47,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 				}
 			}
 			painter.boxes(page.Body, r.X, r.Y)
-			if len(page.Footnotes) > 0 {
+			if v.wordViewFlags.noteSeparator && len(page.Footnotes) > 0 {
 				first := painter.rect(page.Footnotes[0].Bounds(), r.X, r.Y)
 				list.Line(geom.Pt(first.X, first.Y-4), geom.Pt(first.X+r.W*.29, first.Y-4), 1, wordColor("9ca3af", painter.ink))
 			}
@@ -163,6 +163,23 @@ func (p wordPainter) boxes(boxes []layout.Box, x, y float32) {
 
 func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 	frame := p.rect(b.Bounds(), x, y)
+	if fill := wordColor(b.Shading, color.NRGBA{}); fill.A != 0 {
+		p.list.Fill(frame, geom.Rad(0), fill)
+	}
+	for _, edge := range []struct {
+		name string
+		a, b geom.Point
+	}{
+		{"top", geom.Pt(frame.X, frame.Y), geom.Pt(frame.Right(), frame.Y)},
+		{"left", geom.Pt(frame.X, frame.Y), geom.Pt(frame.X, frame.Bottom())},
+		{"bottom", geom.Pt(frame.X, frame.Bottom()), geom.Pt(frame.Right(), frame.Bottom())},
+		{"right", geom.Pt(frame.Right(), frame.Y), geom.Pt(frame.Right(), frame.Bottom())},
+	} {
+		rule := b.Borders[edge.name]
+		if rule.Style != "" && rule.Style != "none" && rule.Style != "nil" {
+			p.tableBorder(edge.a, edge.b, max(.5, float32(rule.SizeEighthPt)*p.scale/8), wordColor(rule.Color, p.ink), rule.Style)
+		}
+	}
 	if b.TOC {
 		p.list.Fill(frame, geom.Rad(0), wordColor("f8fafc", p.ink))
 		p.list.Stroke(frame, geom.Rad(0), 1, wordColor("e5e7eb", p.ink))
@@ -200,12 +217,43 @@ func (p wordPainter) paragraph(b layout.ParaBox, x, y float32) {
 					}
 				}
 				p.span(span, run, starts[span.Run], line, frame.X, top)
+				if !p.printing && p.view != nil && p.view.wordViewFlags.editMarks {
+					at := frame.X + float32(span.X)*p.scale
+					for _, glyph := range span.Glyphs {
+						advance := float32(glyph.Advance) * p.scale
+						switch glyph.Rune {
+						case ' ':
+							p.paintEditMark("·", at+advance/3, top, line)
+						case '\t':
+							p.paintEditMark("→", at+advance/3, top, line)
+						}
+						at += advance
+					}
+				}
 			}
 		}
+	}
+	if !p.printing && p.view != nil && p.view.wordViewFlags.editMarks && len(b.Path) > 0 && len(b.Lines) > 0 {
+		line := b.Lines[len(b.Lines)-1]
+		p.paintEditMark("¶", frame.X+float32(line.X+line.Width)*p.scale, frame.Y+float32(line.Y)*p.scale, line)
 	}
 	for _, im := range b.Images {
 		p.image(im, frame.X, frame.Y)
 	}
+}
+
+func (p wordPainter) paintEditMark(mark string, x, y float32, line layout.Line) {
+	font := layout.FontSpec{}
+	style, _ := docTextStyle(font, 10*float64(p.scale), docScript([]rune(mark), font))
+	shaped := text.Shape(mark, style, text.Options{NoWrap: true})
+	if len(shaped.Lines) == 0 {
+		return
+	}
+	glyphs := slices.Clone(shaped.Glyphs)
+	for i := range glyphs {
+		glyphs[i].Y -= shaped.Lines[0].Baseline
+	}
+	p.list.Glyphs(geom.Pt(x, y+float32(line.Ascent)*p.scale), glyphs, wordColor("74839A", p.ink))
 }
 
 func (p wordPainter) selection(box layout.ParaBox, line layout.Line, x, y float32) {
@@ -431,7 +479,7 @@ func (p wordPainter) table(table layout.TableBox, x, y float32) {
 		a := geom.Pt(r.X+float32(edge.X1)*p.scale, r.Y+float32(edge.Y1)*p.scale)
 		b := geom.Pt(r.X+float32(edge.X2)*p.scale, r.Y+float32(edge.Y2)*p.scale)
 		if edge.Guide {
-			if !p.printing {
+			if !p.printing && (p.view == nil || p.view.wordViewFlags.tableGuides) {
 				p.list.Line(a, b, 1, wordColor("c9cdd4", p.ink))
 			}
 			continue

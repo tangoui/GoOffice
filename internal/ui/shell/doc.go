@@ -61,6 +61,7 @@ type wordDocument struct {
 	folded           map[string]bool
 	pageSetup        wordPageSettings
 	parityDialog     string
+	wordViewFlags    wordViewFlags
 	print            pdfPrintView
 }
 
@@ -70,6 +71,8 @@ func newWordDocument() *wordDocument {
 
 func newWordDocumentFor(doc *docx.Document) *wordDocument {
 	view := &wordDocument{review: wordReviewState{mode: layout.Markup}}
+	view.wordViewFlags.tableGuides = true
+	view.wordViewFlags.noteSeparator = true
 	view.editor = docview.New(doc, docShaper{replaced: &view.fontsReplaced}, layout.Options{Revisions: layout.Markup})
 	return view
 }
@@ -189,6 +192,9 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	if !s.collapsed {
 		height -= theme.RibbonHeight
 	}
+	if view.wordViewFlags.fullScreen {
+		left, right, height = 0, 0, c.Size().H-36
+	}
 	if view.speech.open {
 		s.drawWordSpeech(c, view)
 		height -= 44
@@ -244,10 +250,11 @@ type wordPageGeometry struct {
 type wordGeometryCache struct {
 	positions                       []wordPageGeometry
 	width, zoom, contentW, contentH float32
+	twoPages                        bool
 }
 
-func (v *wordGeometryCache) get(pages []layout.Page, width, zoom float32) ([]wordPageGeometry, float32, float32) {
-	if len(v.positions) == len(pages) && v.width == width && v.zoom == zoom {
+func (v *wordGeometryCache) get(pages []layout.Page, width, zoom float32, twoPages bool) ([]wordPageGeometry, float32, float32) {
+	if len(v.positions) == len(pages) && v.width == width && v.zoom == zoom && v.twoPages == twoPages {
 		same := true
 		for i, page := range pages {
 			pos := v.positions[i]
@@ -260,22 +267,41 @@ func (v *wordGeometryCache) get(pages []layout.Page, width, zoom float32) ([]wor
 			return v.positions, v.contentW, v.contentH
 		}
 	}
-	v.positions, v.contentW, v.contentH = wordPagePositions(pages, width, zoom)
-	v.width, v.zoom = width, zoom
+	v.positions, v.contentW, v.contentH = wordPagePositions(pages, width, zoom, twoPages)
+	v.width, v.zoom, v.twoPages = width, zoom, twoPages
 	return v.positions, v.contentW, v.contentH
 }
 
-func wordPagePositions(pages []layout.Page, width, zoom float32) ([]wordPageGeometry, float32, float32) {
-	w := width
-	for _, page := range pages {
-		w = max(w, 40+float32(page.Size.W)*zoom)
+func wordPagePositions(pages []layout.Page, width, zoom float32, twoPages bool) ([]wordPageGeometry, float32, float32) {
+	columns := 1
+	if twoPages {
+		columns = 2
 	}
-	y := float32(24)
 	positions := make([]wordPageGeometry, len(pages))
 	for i, page := range pages {
-		pw, ph := float32(page.Size.W)*zoom, float32(page.Size.H)*zoom
-		positions[i] = wordPageGeometry{(w - pw) / 2, y, pw, ph, zoom}
-		y += ph + 18
+		positions[i] = wordPageGeometry{w: float32(page.Size.W) * zoom, h: float32(page.Size.H) * zoom, scale: zoom}
+	}
+	const gap = 18
+	rowWidth := func(row []wordPageGeometry) float32 {
+		if len(row) == 2 {
+			return row[0].w + gap + row[1].w
+		}
+		return row[0].w
+	}
+	w := width
+	for i := 0; i < len(positions); i += columns {
+		w = max(w, 40+rowWidth(positions[i:min(i+columns, len(positions))]))
+	}
+	y := float32(24)
+	for i := 0; i < len(positions); i += columns {
+		row := positions[i:min(i+columns, len(positions))]
+		x, height := (w-rowWidth(row))/2, float32(0)
+		for j := range row {
+			row[j].x, row[j].y = x, y
+			x += row[j].w + gap
+			height = max(height, row[j].h)
+		}
+		y += height + gap
 	}
 	return positions, w, y + 22
 }
@@ -289,7 +315,8 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 		v.editor.SetWebWidth(float64(min(960, width-40)) * 100 / float64(tab.Zoom))
 	}
 	pages := v.pages()
-	positions, w, h := v.pageGeometry.get(pages, width, float32(tab.Zoom)/100)
+	twoPages := v.wordViewFlags.twoPages && v.mode == wordPage
+	positions, w, h := v.pageGeometry.get(pages, width, float32(tab.Zoom)/100, twoPages)
 	caretPage := -1
 	var visibleCaret layout.Rect
 	if v.editor != nil && v.focus != 0 && c.Focused() == v.focus {
@@ -303,6 +330,9 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 	}
 	lo := sort.Search(len(positions), func(i int) bool {
 		page := positions[i]
+		if other := i ^ 1; twoPages && other < len(positions) {
+			return page.y+max(page.h, positions[other].h) >= v.scrollY
+		}
 		return page.y+page.h >= v.scrollY
 	})
 	hi := sort.Search(len(positions), func(i int) bool { return positions[i].y > v.scrollY+height })
@@ -325,15 +355,19 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 						if c.A11yEnabled() {
 							box.Semantics(a11y.RoleGroup, "")
 						}
-						if v.mode == wordWeb || p.Paper.A != 255 {
-							box.Bg(p.Paper)
+						paper := p.Paper
+						if v.wordViewFlags.eyeProtection {
+							paper = wordColor("DFECD9", paper)
+						}
+						if v.mode == wordWeb || paper.A != 255 {
+							box.Bg(paper)
 							if v.mode != wordWeb {
 								box.Shadow(paperShadow())
 							}
 						} else {
 							box.Paint(func(l *paint.List, r geom.Rect) {
 								paintExposedPaperShadow(l, r, c.Size(), c.PixelScale(), 0, paperShadow())
-								l.Fill(r, geom.Rad(0), p.Paper)
+								l.Fill(r, geom.Rad(0), paper)
 							})
 						}
 						var caret layout.Rect

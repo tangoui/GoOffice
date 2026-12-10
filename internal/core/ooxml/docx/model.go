@@ -95,6 +95,8 @@ type ParaProps struct {
 	WidowControl                                        *bool
 	SnapToGrid                                          *bool
 	TabStopsTwips                                       []int
+	Shading                                             string
+	Borders                                             map[string]Border
 	Raw                                                 []xml.Attr
 }
 

@@ -1735,6 +1735,13 @@
                   "l": "增加缩进",
                   "i": "indent",
                   "a": "exec:indent"
+                },
+                {
+                  "k": "t",
+                  "l": "显示/隐藏编辑标记",
+                  "i": "text",
+                  "a": "d:edit-marks",
+                  "p": "d:edit-marks"
                 }
               ]
             },
@@ -1774,6 +1781,20 @@
                   "l": "行距",
                   "i": "spacing",
                   "a": "d:para",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "l": "底纹",
+                  "i": "hilite",
+                  "a": "d:paragraph-shading",
+                  "dd": 1
+                },
+                {
+                  "k": "t",
+                  "l": "边框",
+                  "i": "border",
+                  "a": "d:paragraph-borders",
                   "dd": 1
                 }
               ]
@@ -2060,6 +2081,13 @@
           "a": "d:toc:update"
         },
         {
+          "k": "b",
+          "l": "目录级别",
+          "i": "olist",
+          "a": "d:toc:level",
+          "dd": 1
+        },
+        {
           "k": "sep"
         },
         {
@@ -2107,6 +2135,13 @@
               "a": "d:note:next-end"
             }
           ]
+        },
+        {
+          "k": "b",
+          "l": "脚注尾注分隔线",
+          "i": "foot",
+          "a": "d:note:separator",
+          "p": "d:note:separator"
         },
         {
           "k": "sep"
@@ -2263,6 +2298,12 @@
         },
         {
           "k": "b",
+          "l": "全屏显示",
+          "i": "fit",
+          "a": "d:fullscreen"
+        },
+        {
+          "k": "b",
           "l": "阅读模式",
           "i": "read",
           "a": "d:view:read"
@@ -2318,6 +2359,13 @@
           ]
         },
         {
+          "k": "b",
+          "l": "表格虚框",
+          "i": "grid",
+          "a": "d:table-guides",
+          "p": "d:table-guides"
+        },
+        {
           "k": "sep"
         },
         {
@@ -2343,6 +2391,23 @@
           "l": "单页",
           "i": "page1",
           "a": "zoomto:100"
+        },
+        {
+          "k": "b",
+          "l": "双页",
+          "i": "layout",
+          "a": "d:two-pages",
+          "p": "d:two-pages"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "护眼模式",
+          "i": "eye",
+          "a": "d:eye-protection",
+          "p": "d:eye-protection"
         }
       ],
       "工具": [

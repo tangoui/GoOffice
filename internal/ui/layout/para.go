@@ -5,6 +5,8 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+
+	"onepage-office/internal/core/ooxml/docx"
 )
 
 type Align string
@@ -81,6 +83,8 @@ type ParaBox struct {
 	Path        []int
 	Images      []ImageBox
 	TOC         bool
+	Shading     string
+	Borders     map[string]docx.Border
 }
 
 func (b ParaBox) Bounds() Rect { return Rect{b.X, b.Y, b.Width, b.Height} }

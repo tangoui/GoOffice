@@ -209,6 +209,15 @@ func (s *Shell) draw(c *ui.Context) {
 				s.drawWordReading(c, v)
 				return
 			}
+			if v := s.activeDocument(); v != nil && v.wordViewFlags.fullScreen {
+				ui.Row(c, func() {
+					if ui.Button(c, i18n.T("doc.parity.exitFullScreen")).Text().Clicked() {
+						v.wordViewFlags.fullScreen = false
+					}
+				}, layout.H(36), layout.PadSE(0, 12, 12), layout.Middle())
+				s.drawWordDocument(c, doc, v)
+				return
+			}
 			if view := s.activePDF(); view != nil && view.Reading {
 				s.drawPDFReading(c, doc, view)
 				return

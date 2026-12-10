@@ -191,6 +191,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 				hit := xlsRibbonHit(c, arrow, i18n.T("ribbon.label.options", "label", it.Label), xls && !enabled, p.Hover, xls)
 				s.controlTip(c, arrow, hit, it.Label, "", stage)
 				if s.ribbonKeyControl(c, arrow, hit, !xls || enabled, false) {
+					if k == kind.DOC && enabled && s.wordParityMenu(c, arrow.Rect(), it) {
+						return
+					}
 					s.openRibbonDropdown(c, arrow.Rect(), it.Label, stage)
 				}
 			}, layout.H(24), layout.Shrink(0)).Radius(5)

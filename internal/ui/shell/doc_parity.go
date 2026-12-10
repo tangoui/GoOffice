@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"fmt"
+	"maps"
 	"strings"
 	"time"
 
@@ -17,6 +19,28 @@ import (
 	"onepage-office/internal/ui/widget"
 )
 
+type wordViewFlags struct {
+	editMarks, eyeProtection, tableGuides, noteSeparator, twoPages, fullScreen bool
+}
+
+func (v *wordDocument) parityFlag(id string) *bool {
+	switch id {
+	case "d:edit-marks":
+		return &v.wordViewFlags.editMarks
+	case "d:eye-protection":
+		return &v.wordViewFlags.eyeProtection
+	case "d:table-guides":
+		return &v.wordViewFlags.tableGuides
+	case "d:note:separator":
+		return &v.wordViewFlags.noteSeparator
+	case "d:two-pages":
+		return &v.wordViewFlags.twoPages
+	case "d:fullscreen":
+		return &v.wordViewFlags.fullScreen
+	}
+	return nil
+}
+
 func (s *Shell) registerWordParity(add func(command.Command)) {
 	for _, entry := range []struct {
 		id, label string
@@ -30,11 +54,27 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:note:prev-end", "doc.parity.prevEndnote", false},
 		{"d:note:next-end", "doc.parity.nextEndnote", false},
 		{"d:review-display", "doc.parity.reviewDisplay", false},
+		{"d:edit-marks", "doc.parity.editMarks", false},
+		{"d:paragraph-shading", "ribbon.toolbar.shading", true},
+		{"d:paragraph-borders", "ribbon.toolbar.border", true},
+		{"d:toc:level", "doc.parity.tocLevel", true},
+		{"d:note:separator", "doc.parity.noteSeparator", false},
+		{"d:table-guides", "doc.parity.tableGridlines", false},
+		{"d:eye-protection", "doc.parity.eyeProtection", false},
+		{"d:two-pages", "ribbon.toolbar.twoPages", false},
+		{"d:fullscreen", "doc.parity.fullScreen", false},
 		{"d:macro-security", "doc.parity.macroSecurity", false},
 		{"d:addins", "doc.parity.addins", false},
 	} {
 		add(command.Command{ID: entry.id, Label: i18n.T(entry.label), Enabled: func() bool {
 			return s.wordReady() && (!entry.edit || !s.activeDocument().editor.Document.Settings.ReadOnly)
+		}, Checked: func() bool {
+			if v := s.activeDocument(); v != nil {
+				if flag := v.parityFlag(entry.id); flag != nil {
+					return *flag
+				}
+			}
+			return false
 		}, Run: func(string) { s.runWordParity(entry.id) }})
 	}
 }
@@ -42,6 +82,14 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 func (s *Shell) runWordParity(id string) {
 	v := s.activeDocument()
 	e := v.editor
+	if flag := v.parityFlag(id); flag != nil {
+		*flag = !*flag
+		if id == "d:two-pages" || id == "d:fullscreen" {
+			s.setWordView(v, wordPage)
+			v.jump, v.jumpPage = true, v.page
+		}
+		return
+	}
 	switch id {
 	case "d:blank-page":
 		e.InsertInline(&docx.Run{Text: "\n\n", Props: e.CurrentFont(), BreakTypes: map[int]string{0: "page", 1: "page"}})
@@ -107,9 +155,66 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		}
 		widget.OpenMenu(c, item.Label, menu, geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
+	case "d:paragraph-shading", "d:paragraph-borders", "d:toc:level":
+		widget.OpenMenu(c, item.Label, s.wordParagraphMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
 	default:
 		return false
 	}
+}
+
+func (s *Shell) wordParagraphMenu(c *ui.Context, action string) []widget.MenuItem {
+	v := s.activeDocument()
+	var menu []widget.MenuItem
+	add := func(label string, edit func(*docx.ParaProps)) {
+		menu = append(menu, widget.MenuItem{Label: label, Run: func() {
+			v.editor.FormatParagraphs(edit)
+			s.wordChanged(v)
+			c.Invalidate()
+		}})
+	}
+	switch action {
+	case "d:paragraph-shading":
+		for _, shade := range []struct{ label, color string }{
+			{"word.insert.noShading", "auto"}, {"word.appearance.lightBlue", "DBEAFE"},
+			{"word.appearance.lightGreen", "DCFCE7"}, {"word.appearance.lightYellow", "FEF3C7"},
+			{"word.appearance.lightGray", "F3F4F6"}, {"word.appearance.lightPink", "FCE7F3"},
+		} {
+			add(i18n.T(shade.label), func(p *docx.ParaProps) { p.Shading = shade.color })
+		}
+	case "d:paragraph-borders":
+		sides := []string{"top", "right", "bottom", "left"}
+		line := docx.Border{Style: "single", SizeEighthPt: 8}
+		for i, label := range []string{"doc.parity.topBorder", "doc.parity.rightBorder", "doc.parity.bottomBorder", "doc.parity.leftBorder"} {
+			side := sides[i]
+			add(i18n.T(label), func(p *docx.ParaProps) {
+				p.Borders = maps.Clone(p.Borders)
+				if p.Borders == nil {
+					p.Borders = make(map[string]docx.Border)
+				}
+				if p.Borders[side].Style == line.Style {
+					p.Borders[side] = docx.Border{Style: "nil"}
+				} else {
+					p.Borders[side] = line
+				}
+			})
+		}
+		add(i18n.T("word.insert.allBorders"), func(p *docx.ParaProps) {
+			p.Borders = map[string]docx.Border{"top": line, "right": line, "bottom": line, "left": line}
+		})
+		add(i18n.T("word.insert.noBorder"), func(p *docx.ParaProps) {
+			off := docx.Border{Style: "nil"}
+			p.Borders = map[string]docx.Border{"top": off, "right": off, "bottom": off, "left": off}
+		})
+	case "d:toc:level":
+		for level := range 9 {
+			add(fmt.Sprintf(i18n.T("doc.parity.level"), level+1), func(p *docx.ParaProps) {
+				p.OutlineSet, p.OutlineLevel = true, level
+			})
+		}
+		add(i18n.T("word.commands.bodyText"), func(p *docx.ParaProps) { p.OutlineSet, p.OutlineLevel = true, 9 })
+	}
+	return menu
 }
 
 func (s *Shell) drawWordParityDialog(c *ui.Context, v *wordDocument) {

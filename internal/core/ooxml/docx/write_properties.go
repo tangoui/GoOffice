@@ -1,6 +1,7 @@
 package docx
 
 import (
+	"maps"
 	"slices"
 	"strconv"
 
@@ -27,6 +28,14 @@ func (d *Document) writeParaProps(parent *xmlx.Node, p ParaProps) xmlx.Node {
 		num := d.node(&n, "numPr")
 		num.Children = []xmlx.Node{d.val(&num, "ilvl", strconv.Itoa(p.NumLevel)), d.val(&num, "numId", strconv.Itoa(p.NumID))}
 		n.Children = append(n.Children, num)
+	}
+	if len(p.Borders) != 0 {
+		n.Children = append(n.Children, d.writeBorders(&n, "pBdr", p.Borders))
+	}
+	if p.Shading != "" {
+		shading := d.val(&n, "shd", "clear")
+		d.attr(&shading, "fill", p.Shading)
+		n.Children = append(n.Children, shading)
 	}
 	if p.SnapToGrid != nil {
 		add("snapToGrid", strconv.FormatBool(*p.SnapToGrid))
@@ -201,6 +210,18 @@ func (d *Document) mergeParagraphXML(old *xmlx.Node, updated xmlx.Node) xmlx.Nod
 			continue
 		}
 		replacement := updated.Child(ns, child.Name.Local)
+		if child.Name.Local == "shd" || child.Name.Local == "pBdr" {
+			unchanged := child.Name.Local == "shd" && replacement.Get(ns, "fill") == child.Get(ns, "fill") ||
+				child.Name.Local == "pBdr" && maps.Equal(d.readBorders(replacement), d.readBorders(&child))
+			if unchanged {
+				if replacement == nil {
+					next = append(next, child)
+				} else {
+					*replacement = child
+				}
+			}
+			continue
+		}
 		if replacement == nil {
 			continue
 		}
@@ -214,5 +235,5 @@ func (d *Document) mergeParagraphXML(old *xmlx.Node, updated xmlx.Node) xmlx.Nod
 	return out
 }
 
-var paraPropNames = []string{"pStyle", "keepNext", "pageBreakBefore", "widowControl", "numPr", "snapToGrid", "tabs", "spacing", "ind", "jc", "outlineLvl"}
+var paraPropNames = []string{"pStyle", "keepNext", "pageBreakBefore", "widowControl", "numPr", "pBdr", "shd", "snapToGrid", "tabs", "spacing", "ind", "jc", "outlineLvl"}
 var paraKnownAttrs = []string{"val", "before", "after", "line", "lineRule", "left", "right", "firstLine", "hanging", "start", "end"}
