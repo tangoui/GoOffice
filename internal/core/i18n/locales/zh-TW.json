@@ -1,4 +1,7 @@
 {
+  "doc.parity.dropCap": "首字放大",
+  "doc.parity.dropCapInText": "下沉",
+  "doc.parity.dropCapMargin": "在邊界",
   "doc.parity.wordArt": "文字藝術師",
   "doc.parity.wordArtOrange": "橙色",
   "doc.parity.wordArtShadow": "陰影",

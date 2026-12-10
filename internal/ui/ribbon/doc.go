@@ -84,6 +84,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.link"), "link", "dlg:link"),
 			B(i18n.T("doc.parity.bookmark"), "toc", "d:bookmark"),
+			B(i18n.T("doc.parity.dropCap"), "text", "d:drop-cap", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.date"), "count", "d:date"),
 			B(i18n.T("doc.parity.attachment"), "box", "d:attachment"),
 			B(i18n.T("doc.parity.object"), "textbox", "d:office-object"),

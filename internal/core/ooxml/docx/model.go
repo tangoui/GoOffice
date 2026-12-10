@@ -98,6 +98,8 @@ type ParaProps struct {
 	TabStopsTwips                                       []int
 	Shading                                             string
 	SuppressLineNumbers                                 bool
+	DropCap                                             string
+	DropCapLines                                        int
 	Borders                                             map[string]Border
 	Raw                                                 []xml.Attr
 }

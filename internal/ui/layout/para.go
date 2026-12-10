@@ -88,6 +88,7 @@ type ParaBox struct {
 	Shading             string
 	Borders             map[string]docx.Border
 	SuppressLineNumbers bool
+	DropCap             bool
 }
 
 func (b ParaBox) Bounds() Rect { return Rect{b.X, b.Y, b.Width, b.Height} }

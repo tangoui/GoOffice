@@ -18,6 +18,16 @@ func (d *Document) writeParaProps(parent *xmlx.Node, p ParaProps) xmlx.Node {
 	if p.KeepNext {
 		n.Children = append(n.Children, d.node(&n, "keepNext"))
 	}
+	if p.DropCap == "drop" || p.DropCap == "margin" {
+		frame := d.node(&n, "framePr")
+		d.attr(&frame, "dropCap", p.DropCap)
+		d.attr(&frame, "lines", strconv.Itoa(max(1, p.DropCapLines)))
+		d.attr(&frame, "wrap", "around")
+		d.attr(&frame, "vAnchor", "text")
+		d.attr(&frame, "hAnchor", "text")
+		d.attr(&frame, "hSpace", "80")
+		n.Children = append(n.Children, frame)
+	}
 	if p.PageBreakBefore {
 		n.Children = append(n.Children, d.node(&n, "pageBreakBefore"))
 	}
@@ -213,6 +223,10 @@ func (d *Document) mergeParagraphXML(old *xmlx.Node, updated xmlx.Node) xmlx.Nod
 			continue
 		}
 		replacement := updated.Child(ns, child.Name.Local)
+		if child.Name.Local == "framePr" && replacement == nil && child.Get(ns, "dropCap") == "" {
+			next = append(next, child)
+			continue
+		}
 		if child.Name.Local == "shd" || child.Name.Local == "pBdr" {
 			unchanged := child.Name.Local == "shd" && replacement.Get(ns, "fill") == child.Get(ns, "fill") ||
 				child.Name.Local == "pBdr" && maps.Equal(d.readBorders(replacement), d.readBorders(&child))
@@ -238,5 +252,5 @@ func (d *Document) mergeParagraphXML(old *xmlx.Node, updated xmlx.Node) xmlx.Nod
 	return out
 }
 
-var paraPropNames = []string{"pStyle", "keepNext", "pageBreakBefore", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd", "snapToGrid", "tabs", "spacing", "ind", "jc", "outlineLvl"}
-var paraKnownAttrs = []string{"val", "before", "after", "line", "lineRule", "left", "right", "firstLine", "hanging", "start", "end"}
+var paraPropNames = []string{"pStyle", "keepNext", "framePr", "pageBreakBefore", "widowControl", "numPr", "suppressLineNumbers", "pBdr", "shd", "snapToGrid", "tabs", "spacing", "ind", "jc", "outlineLvl"}
+var paraKnownAttrs = []string{"val", "before", "after", "line", "lineRule", "left", "right", "firstLine", "hanging", "start", "end", "dropCap", "lines", "wrap", "vAnchor", "hAnchor", "hSpace"}

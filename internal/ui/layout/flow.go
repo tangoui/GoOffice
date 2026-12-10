@@ -8,6 +8,12 @@ import (
 )
 
 func (p *paginator) placeParagraph(para *docx.Paragraph, path []int, tail []docx.Block) {
+	if (para.Props.DropCap == "drop" || para.Props.DropCap == "margin") && len(tail) > 0 {
+		if _, ok := tail[0].(*docx.Paragraph); ok {
+			p.placeDropCap(para, path)
+			return
+		}
+	}
 	x, width := p.columnGeometry()
 	m := p.material(para, width, true)
 	if m.props.PageBreakBefore && p.y > p.page().Margins.Top {

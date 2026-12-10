@@ -58,6 +58,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:attachment", "doc.parity.attachment", false},
 		{"d:office-object", "doc.parity.object", true},
 		{"d:word-art", "doc.parity.wordArt", true},
+		{"d:drop-cap", "doc.parity.dropCap", true},
 		{"d:date", "ribbon.toolbar.date", true},
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
@@ -232,6 +233,20 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:line-numbers":
 		widget.OpenMenu(c, item.Label, s.wordLineNumberMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:drop-cap":
+		v := s.activeDocument()
+		var options []widget.MenuItem
+		for _, choice := range []struct{ mode, key string }{
+			{"", "ribbon.toolbar.none"}, {"drop", "doc.parity.dropCapInText"}, {"margin", "doc.parity.dropCapMargin"},
+		} {
+			options = append(options, widget.MenuItem{Label: i18n.T(choice.key), Run: func() {
+				v.editor.SetDropCap(choice.mode)
+				s.wordChanged(v)
+				c.Invalidate()
+			}})
+		}
+		widget.OpenMenu(c, item.Label, options, geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:figure-table":
 		v := s.activeDocument()

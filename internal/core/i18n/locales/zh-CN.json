@@ -1,4 +1,7 @@
 {
+  "doc.parity.dropCap": "首字下沉",
+  "doc.parity.dropCapInText": "下沉",
+  "doc.parity.dropCapMargin": "悬挂",
   "doc.parity.wordArt": "艺术字",
   "doc.parity.wordArtOrange": "橙色",
   "doc.parity.wordArtShadow": "阴影",

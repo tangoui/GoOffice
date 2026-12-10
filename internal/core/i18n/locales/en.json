@@ -1,4 +1,7 @@
 {
+  "doc.parity.dropCap": "Drop Cap",
+  "doc.parity.dropCapInText": "Dropped",
+  "doc.parity.dropCapMargin": "In Margin",
   "doc.parity.wordArt": "WordArt",
   "doc.parity.wordArtOrange": "Orange",
   "doc.parity.wordArtShadow": "Shadow",

@@ -1,4 +1,7 @@
 {
+  "doc.parity.dropCap": "ドロップキャップ",
+  "doc.parity.dropCapInText": "本文内に表示",
+  "doc.parity.dropCapMargin": "余白に表示",
   "doc.parity.wordArt": "ワードアート",
   "doc.parity.wordArtOrange": "オレンジ",
   "doc.parity.wordArtShadow": "影",

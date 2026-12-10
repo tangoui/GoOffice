@@ -513,6 +513,8 @@ func (p *paginator) restoreFloats() {
 		if image, ok := b.(ImageBox); ok && image.Frame.X >= x && image.Frame.X < x+width {
 			image.Frame.X -= x
 			p.floats = append(p.floats, image)
+		} else if cap, ok := b.(ParaBox); ok && cap.DropCap && cap.X >= x && cap.X < x+width {
+			p.floats = append(p.floats, capExclusion(cap, x))
 		}
 	}
 }

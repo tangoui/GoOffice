@@ -53,6 +53,9 @@ func (d *Document) readParaProps(n *xmlx.Node) ParaProps {
 	p.NumLevel = num.Child(ns, "ilvl").Int(ns, "val")
 	p.KeepNext = on(n.Child(ns, "keepNext"), ns)
 	p.SuppressLineNumbers = on(n.Child(ns, "suppressLineNumbers"), ns)
+	if frame := n.Child(ns, "framePr"); frame != nil {
+		p.DropCap, p.DropCapLines = frame.Get(ns, "dropCap"), frame.Int(ns, "lines")
+	}
 	p.PageBreakBefore = on(n.Child(ns, "pageBreakBefore"), ns)
 	if widow := n.Child(ns, "widowControl"); widow != nil {
 		v := on(widow, ns)
