@@ -79,6 +79,16 @@ func (s *Shell) openPDFContentDropdown(c *ui.Context, r geom.Rect, title string)
 				v.formView.autoExpand = !v.formView.autoExpand
 			}},
 		}
+	case i18n.T("pdf.parity.addField"):
+		items = s.pdfFormFieldMenu(v)
+	case i18n.T("ribbon.toolbar.fontColor"):
+		items = s.pdfFormColorMenu(v, "color")
+	case i18n.T("pdf.parity.fieldBackground"):
+		items = s.pdfFormColorMenu(v, "background")
+	case i18n.T("ribbon.toolbar.border"):
+		items = s.pdfFormColorMenu(v, "border")
+	case i18n.T("pdf.dropdown.exitFormEditing"):
+		items = []widget.MenuItem{s.pdfRibbonMenuAction(c, "pdf.dropdown.exitFormEditing", "cross", "pd:form-exit")}
 	case i18n.T("pdf.parity.importPages"):
 		items = s.pdfPageImportMenu(v)
 	case i18n.T("ribbon.toolbar.deletePages"):

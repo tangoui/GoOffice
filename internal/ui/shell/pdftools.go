@@ -78,6 +78,7 @@ func (s *Shell) setPDFTool(v *pdfDocument, tool string) {
 		return
 	}
 	v.Tool = tool
+	v.colorSample = nil
 	v.SelectedAnnot = ""
 	if tool != "select" && !textMarkup(tool) {
 		v.Selection = pdfview.TextSelection{}

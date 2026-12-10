@@ -56,11 +56,19 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 			}
 		}
 	}
+	if v.colorSample != nil {
+		cursor = input.CursorCopy
+	}
 	box.Interact(cursor)
 	for _, e := range c.PointerEvents() {
 		switch e.Kind {
 		case input.Press:
 			if e.Button != input.ButtonLeft || !r.Contains(e.Pos) || widget.MenuOpen(c) || v.annotOpen || tool == "hand" {
+				continue
+			}
+			if v.colorSample != nil {
+				s.samplePDFColor(v, pb.Index, (e.Pos.X-r.X)/r.W, (e.Pos.Y-r.Y)/r.H)
+				c.Invalidate()
 				continue
 			}
 			start := pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)

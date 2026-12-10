@@ -948,7 +948,9 @@
           "l": "添加域",
           "i": "text",
           "a": "pd:form-add",
-          "p": "pd:form-add"
+          "p": "pd:form-add",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "sep"
@@ -963,7 +965,16 @@
           "k": "b",
           "l": "字体颜色",
           "i": "fill",
-          "a": "pd:form-style:color"
+          "a": "pd:form-style:color",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "域背景色",
+          "i": "fill",
+          "a": "pd:form-style:background",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -972,7 +983,16 @@
           "k": "b",
           "l": "边框",
           "i": "shape",
-          "a": "pd:form-style:border"
+          "a": "pd:form-style:border",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "退出编辑",
+          "i": "cross",
+          "a": "pd:form-exit",
+          "dd": 1
         }
       ]
     },

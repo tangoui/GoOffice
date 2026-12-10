@@ -198,6 +198,7 @@ type pdfDocument struct {
 	deleteLinksOpen          bool
 	toolInk                  color.NRGBA
 	toolWidth                float64
+	colorSample              func(color.NRGBA)
 	panX, panY               float32
 	panOrigin                geom.Point
 	panning                  bool

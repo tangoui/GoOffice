@@ -293,7 +293,7 @@ func (s *Shell) captureKey(event input.Event) bool {
 		return true
 	}
 	if view := s.activePDF(); view != nil && !view.pdfParityDialogOpen() && !view.annotOpen && !view.deleteAllAnnots && view.inlineText == nil {
-		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || pdfTool(view) != "select")
+		stop := key.Key == input.KeyEscape && (view.Reading || view.FindOpen || view.printView.open || view.colorSample != nil || pdfTool(view) != "select")
 		remove := (key.Key == input.KeyDelete || key.Key == input.KeyBackspace) && view.SelectedAnnot != "" && !view.annotationFieldFocused
 		if stop || remove {
 			if key.Down {
@@ -410,6 +410,11 @@ func (s *Shell) handleShortcut(c *ui.Context, key input.KeyEvent) {
 		}
 		switch key.Key {
 		case input.KeyEscape:
+			if view.colorSample != nil {
+				view.colorSample = nil
+				c.Invalidate()
+				return
+			}
 			if view.printView.open {
 				view.printView.open = false
 			} else if view.Reading {

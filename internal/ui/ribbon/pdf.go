@@ -178,12 +178,14 @@ var pdf = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.handTool"), "hand", "tool:hand", Item{Pressed: "tool:hand"}),
 			B(i18n.T("ribbon.toolbar.select"), "select", "tool:select", Item{Pressed: "tool:select"}),
 			Sep(),
-			B(i18n.T("pdf.parity.addField"), "text", "pd:form-add", Item{Pressed: "pd:form-add"}),
+			B(i18n.T("pdf.parity.addField"), "text", "pd:form-add", Item{Pressed: "pd:form-add", Dropdown: true, ID: "pdf-split"}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.font"), "text", "pd:form-style:font"),
-			B(i18n.T("ribbon.toolbar.fontColor"), "fill", "pd:form-style:color"),
+			B(i18n.T("ribbon.toolbar.fontColor"), "fill", "pd:form-style:color", Item{Dropdown: true, ID: "pdf-split"}),
+			B(i18n.T("pdf.parity.fieldBackground"), "fill", "pd:form-style:background", Item{Dropdown: true}),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.border"), "shape", "pd:form-style:border"),
+			B(i18n.T("ribbon.toolbar.border"), "shape", "pd:form-style:border", Item{Dropdown: true, ID: "pdf-split"}),
+			B(i18n.T("pdf.dropdown.exitFormEditing"), "cross", "pd:form-exit", Item{Dropdown: true}),
 		}},
 	}
 })

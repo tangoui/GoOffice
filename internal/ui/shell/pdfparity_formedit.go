@@ -3,6 +3,7 @@ package shell
 import (
 	"context"
 	"fmt"
+	"image"
 	"image/color"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ import (
 type pdfFormEditor struct {
 	open                      bool
 	mode, label, fieldType    string
+	nextType                  string
 	font, size, textColor     string
 	background, border, width string
 	area                      engine.Rect
@@ -41,36 +43,115 @@ func (v *pdfDocument) pdfFieldEditor() *pdfFormEditor {
 func (s *Shell) registerPDFFormEditing(add func(command.Command)) {
 	add(command.Command{ID: "pd:form-add", Label: i18n.T("pdf.parity.addField"), Enabled: s.pdfEditable,
 		Run: func(string) {
-			v := s.activePDF()
-			v.advanced.editing = false
-			s.setPDFTool(v, "addField")
+			s.armPDFFormField(s.activePDF(), "text")
 		}, Checked: func() bool { return s.pdfEditable() && pdfTool(s.activePDF()) == "addField" }})
 	for _, action := range []struct{ mode, label string }{
 		{"font", "ribbon.toolbar.font"},
 		{"color", "ribbon.toolbar.fontColor"},
+		{"background", "pdf.parity.fieldBackground"},
 		{"border", "ribbon.toolbar.border"},
 	} {
 		add(command.Command{ID: "pd:form-style:" + action.mode, Label: i18n.T(action.label), Enabled: s.pdfEditable,
 			Run: func(string) {
-				v := s.activePDF()
-				d := v.pdfFieldEditor()
-				d.page, d.target, d.err = v.Current, "", ""
-				err := v.Session.WithDoc(func(doc engine.Doc) error {
-					var err error
-					d.fields, err = engine.PDFFields(context.Background(), doc, d.page)
-					return err
-				})
-				if err != nil {
-					widget.Toast(err.Error())
-					return
-				}
-				if len(d.fields) == 0 {
-					widget.Toast(i18n.T("pdf.parity.noPageFields"))
-					return
-				}
-				d.chooseField(d.fields[0])
-				d.mode, d.open = action.mode, true
+				s.openPDFFormStyle(s.activePDF(), action.mode)
 			}})
+	}
+	add(command.Command{ID: "pd:form-exit", Label: i18n.T("pdf.dropdown.exitFormEditing"), Enabled: s.pdfEditable, Run: func(string) {
+		v := s.activePDF()
+		s.setPDFTool(v, "select")
+		s.ws.Active().RibbonTab = "ribbon.tab.home"
+	}})
+}
+
+func (s *Shell) armPDFFormField(v *pdfDocument, typ string) {
+	v.pdfFieldEditor().nextType = typ
+	v.advanced.editing = false
+	s.setPDFTool(v, "addField")
+}
+
+func (s *Shell) openPDFFormStyle(v *pdfDocument, mode string) bool {
+	d := v.pdfFieldEditor()
+	d.page, d.target, d.err = v.Current, "", ""
+	err := v.Session.WithDoc(func(doc engine.Doc) error {
+		var err error
+		d.fields, err = engine.PDFFields(context.Background(), doc, d.page)
+		return err
+	})
+	if err != nil {
+		widget.Toast(err.Error())
+		return false
+	}
+	if len(d.fields) == 0 {
+		widget.Toast(i18n.T("pdf.parity.noPageFields"))
+		return false
+	}
+	d.chooseField(d.fields[0])
+	d.mode, d.open = mode, true
+	return true
+}
+
+func (s *Shell) pdfFormFieldMenu(v *pdfDocument) []widget.MenuItem {
+	var items []widget.MenuItem
+	for _, field := range []struct{ key, typ string }{
+		{"addons.textField", "text"}, {"addons.checkbox", "checkbox"},
+		{"pdf.parity.fieldRadio", "radio"}, {"pdf.parity.fieldCombo", "combo"},
+		{"pdf.parity.fieldList", "list"}, {"pdf.parity.fieldButton", "button"},
+		{"addons.multiline", "multiline"}, {"pdf.parity.fieldSignature", "signature"}, {"pdf.parity.fieldDate", "date"},
+	} {
+		items = append(items, widget.MenuItem{Label: i18n.T(field.key), Run: func() {
+			s.armPDFFormField(v, field.typ)
+		}})
+	}
+	return items
+}
+
+func (s *Shell) pdfFormColorMenu(v *pdfDocument, mode string) []widget.MenuItem {
+	return []widget.MenuItem{
+		{Label: i18n.T("pdf.dropdown.moreColors"), Icon: "fill", Run: func() { s.openPDFFormStyle(v, mode) }},
+		{Label: i18n.T("pdf.dropdown.eyedropper"), Run: func() {
+			s.armPDFColorSample(v, func(col color.NRGBA) {
+				if !s.openPDFFormStyle(v, mode) {
+					return
+				}
+				d := &v.formEditor
+				value := fmt.Sprintf("#%02X%02X%02X", col.R, col.G, col.B)
+				switch mode {
+				case "color":
+					d.textColor = value
+				case "background":
+					d.background = value
+				case "border":
+					d.border = value
+				}
+			})
+		}},
+	}
+}
+
+func (s *Shell) armPDFColorSample(v *pdfDocument, apply func(color.NRGBA)) {
+	s.setPDFTool(v, "select")
+	v.colorSample = apply
+	widget.Toast(i18n.T("pdf.dropdown.samplePageColor"))
+}
+
+func (s *Shell) samplePDFColor(v *pdfDocument, page int, x, y float32) {
+	bitmap := s.pdfImage(v, page)
+	if bitmap == nil {
+		if err := v.Session.WithDoc(func(doc engine.Doc) error {
+			var err error
+			bitmap, err = doc.Render(context.Background(), page, 1, engine.RenderOpt{Annotations: !v.HideAnnots})
+			return err
+		}); err != nil {
+			widget.Toast(err.Error())
+			return
+		}
+	}
+	b := bitmap.Bounds()
+	p := image.Pt(b.Min.X+int(x*float32(b.Dx())), b.Min.Y+int(y*float32(b.Dy())))
+	if p.In(b) {
+		apply := v.colorSample
+		v.colorSample = nil
+		apply(color.NRGBAModel.Convert(bitmap.At(p.X, p.Y)).(color.NRGBA))
 	}
 }
 
@@ -89,7 +170,10 @@ func (s *Shell) finishPDFFieldSelection(v *pdfDocument, g *pdfGesture) bool {
 		return true
 	}
 	d := v.pdfFieldEditor()
-	d.open, d.mode, d.label, d.fieldType = true, "add", "", "text"
+	d.open, d.mode, d.label, d.fieldType = true, "add", "", d.nextType
+	if d.fieldType == "" {
+		d.fieldType = "text"
+	}
 	d.err, d.options = "", ""
 	d.page, d.area = g.page, area
 	return true
@@ -101,7 +185,7 @@ func (s *Shell) drawPDFFormEditor(c *ui.Context, v *pdfDocument) {
 		return
 	}
 	title := i18n.T(map[string]string{"add": "pdf.parity.addField", "font": "ribbon.toolbar.font",
-		"color": "ribbon.toolbar.fontColor", "border": "ribbon.toolbar.border"}[d.mode])
+		"color": "ribbon.toolbar.fontColor", "background": "pdf.parity.fieldBackground", "border": "ribbon.toolbar.border"}[d.mode])
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 435, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
@@ -145,8 +229,10 @@ func (s *Shell) drawPDFFormEditor(c *ui.Context, v *pdfDocument) {
 				if d.mode == "color" || d.mode == "add" && d.fieldType != "checkbox" {
 					s.drawPDFFieldColor(c, i18n.T("ribbon.toolbar.fontColor"), &d.textColor)
 				}
-				if d.mode == "border" || d.mode == "add" {
+				if d.mode == "background" || d.mode == "add" {
 					s.drawPDFFieldColor(c, i18n.T("pdf.parity.fieldBackground"), &d.background)
+				}
+				if d.mode == "border" || d.mode == "add" {
 					s.drawPDFFieldColor(c, i18n.T("pdf.parity.fieldBorderColor"), &d.border)
 					width := i18n.T("pdf.parity.fieldBorderWidth")
 					s.pdfFormRow(c, width, func() { ui.Input(c, &d.width).A11yLabel(width).Layout(layout.Grow(1)) })
