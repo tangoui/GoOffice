@@ -35,6 +35,7 @@ type pptDocument struct {
 	smartArt          pptSmartArtEditor
 	review            pptReviewState
 	search            pptSearchState
+	wps               pptWPSState
 	master            pptMasterEditor
 	ink               pptInkReview
 	screenCapture     pptScreenCapture
@@ -275,6 +276,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	if v == nil {
 		return
 	}
+	defer s.drawPPTWPSDialog(c, tab, v)
 	defer s.drawPPTPrint(c, v)
 	defer s.drawPPTInkReview(c, tab, v)
 	defer s.drawPPTScreenCapture(c, tab, v)
@@ -309,6 +311,9 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 		if v.anim.pane {
 			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
 			s.drawPPTAnimation(c, tab, v)
+		} else if v.flags["taskPane"] && c.Size().W >= 720 {
+			ui.Div(c, layout.W(1), layout.Shrink(0)).Bg(p.Line)
+			s.drawPPTTaskPane(c, v)
 		}
 	}, layout.Grow(1), layout.MinH(0)).Bg(p.Panel)
 	s.drawPPTDialogs(c, v, tab)

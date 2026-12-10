@@ -115,6 +115,9 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	ppt := k == kind.PPT && s.activePPT() != nil
 	if ppt {
 		enabled, stage = s.pptRibbonState(it, enabled, stage)
+		if it.Dropdown && s.pptWPSDropdownEnabled(it.Label) {
+			enabled, stage = true, ""
+		}
 	}
 	if word {
 		enabled, stage = true, ""
@@ -350,6 +353,9 @@ func (s *Shell) drawGallery(c *ui.Context, k kind.Kind, it ribbon.Item) {
 			}
 		}
 		button := ui.Row(c, func() { chevron(c, p.Ink3) }, layout.W(16), layout.Center(), layout.Middle())
+		if k == kind.PPT && s.drawPPTGalleryMore(c, button, it) {
+			return
+		}
 		hit := buttonHit(c, button, i18n.T("word.commands.moreStyles"), false, p.Hover)
 		s.controlTip(c, button, hit, i18n.T("word.commands.moreStyles"), "", stageForKind(k))
 		if s.ribbonKeyControl(c, button, hit, true, false) {

@@ -68,8 +68,11 @@ var ppt = i18n.ByLocale(func() []Tab {
 			Sep(),
 			S(
 				I(i18n.T("ribbon.toolbar.find"), "find", "p:find"),
+				I(i18n.T("word.review.replace"), "rotate", "p:wps:replace"),
 				I(i18n.T("slides.ribbon.selectAll"), "select", "p:select:all"),
 			),
+			Sep(),
+			B(i18n.T("slides.parity.unifyFont"), "text", "p:wps:font"),
 		)},
 		{Name: "ribbon.tab.insert", Items: []Item{
 			B(i18n.T("ribbon.toolbar.newSlide"), "newslide", "p:new", Item{Dropdown: true, IconColor: "var(--ppt)"}),
@@ -78,6 +81,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.pictures"), "image", "p:ins:img", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.shapes"), "shape", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.icons"), "image", "p:wps:icons"),
 			B(i18n.T("ribbon.toolbar.chart"), "chart", "p:ins:chart"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.textBox"), "textbox", "p:ins:text", Item{Dropdown: true}),
@@ -91,6 +95,12 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "p:comment"),
 			B(i18n.T("ribbon.toolbar.headerFooter"), "header", ""),
+			I(i18n.T("slides.parity.slideNumber"), "header", "p:wps:number"),
+			Sep(),
+			S(
+				I(i18n.T("slides.parity.actionSettings"), "play", "p:wps:action"),
+				I(i18n.T("slides.parity.hyperlink"), "link", "p:wps:link"),
+			),
 		}},
 		{Name: "ribbon.tab.design", Items: []Item{
 			GAL([]GalleryItem{
@@ -102,6 +112,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.colorScheme"), "fill", "", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.background"), "image", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.unifyFont"), "text", "p:wps:font"),
 			Sep(),
 			B(i18n.T("m6d.slideMaster"), "layout", "p:view:master", Item{Pressed: "p:view:master"}),
 			B(i18n.T("ribbon.toolbar.layout"), "layout", "", Item{Dropdown: true}),
@@ -121,6 +132,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.effectOptions"), "trans", "", Item{Dropdown: true}),
 			Sep(),
 			S(
+				I(i18n.T("slides.parity.transitionSpeed"), "timer", "", Item{Dropdown: true}),
 				I(i18n.T("slides.ribbon.duration"), "timer", "", Item{Dropdown: true}),
 				I(i18n.T("ribbon.toolbar.sound"), "speaker", "p:transsound"),
 			),
@@ -130,6 +142,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.applyToAll"), "check", "p:transall"),
 		}},
 		{Name: "ribbon.tab.animations", Items: []Item{
+			B(i18n.T("slides.parity.animationPainter"), "brush", "p:wps:animation-painter", Item{Pressed: "p:wps:animation-painter"}),
 			B(i18n.T("ribbon.toolbar.previewEffect"), "play", "p:aprev"),
 			Sep(),
 			GAL([]GalleryItem{
@@ -150,6 +163,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.animationPane"), "anim", "p:apane", Item{Pressed: "p:apane"}),
 			B(i18n.T("ribbon.toolbar.removeAnimation"), "trash", "p:adel"),
+			B(i18n.T("slides.parity.smartAnimation"), "anim", "p:wps:smart-animation"),
 		}},
 		{Name: "ribbon.tab.slideShow", Items: []Item{
 			B(i18n.T("ribbon.toolbar.fromBeginning"), "play", "p:play", Item{IconColor: "var(--ppt)"}),
@@ -157,6 +171,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.presenterView"), "speaker", "p:speaker"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.setUpSlideShow"), "gear", "p:showset"),
+			B(i18n.T("slides.parity.customShows"), "list", "p:wps:custom-show"),
 			S(
 				I(i18n.T("ribbon.toolbar.hideSlide"), "eye", "p:hide", Item{Pressed: "p:hide"}),
 				I(i18n.T("ribbon.toolbar.loopSlideShow"), "rotate", "flag:ploop", Item{Pressed: "flag:ploop"}),
@@ -169,12 +184,27 @@ var ppt = i18n.ByLocale(func() []Tab {
 				I(i18n.T("m6d.screenRecord"), "ppt-record-screen", "p:record:screen"),
 				I(i18n.T("slides.media.exportAsVideo"), "video", "p:export:video"),
 			),
+			Sep(),
+			B(i18n.T("slides.parity.showOn"), "read", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.countdown"), "timer", "p:wps:countdown"),
 		}},
 		{Name: "ribbon.tab.review", Items: []Item{
+			B(i18n.T("ribbon.toolbar.spelling"), "check", "p:wps:spelling"),
 			B(i18n.T("ribbon.toolbar.compare"), "compare", "p:compare"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "p:comment"),
 			B(i18n.T("ribbon.toolbar.commentsList"), "sideR", "p:comments"),
+			B(i18n.T("slides.parity.deleteComment"), "trash", "p:wps:comment-delete"),
+			S(
+				I(i18n.T("slides.parity.previousComment"), "prev", "p:wps:comment-prev"),
+				I(i18n.T("slides.parity.nextComment"), "next", "p:wps:comment-next"),
+				I(i18n.T("slides.parity.showMarks"), "eye", "p:wps:comment-marks", Item{Pressed: "p:wps:comment-marks"}),
+			),
+			Sep(),
+			S(
+				I(i18n.T("slides.parity.toSimplified"), "text", "p:wps:simplified"),
+				I(i18n.T("slides.parity.toTraditional"), "text", "p:wps:traditional"),
+			),
 		}},
 		{Name: "ribbon.tab.view", Items: []Item{
 			B(i18n.T("ribbon.toolbar.normal"), "layout", "p:view:normal", Item{Pressed: "p:view:normal"}),
@@ -189,12 +219,19 @@ var ppt = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.gridlines"), "grid", "flag:pgrid", Item{Pressed: "flag:pgrid"}),
 				I(i18n.T("ribbon.toolbar.smartGuides"), "crop", "flag:pguide", Item{Pressed: "flag:pguide"}),
 			),
+			S(
+				I(i18n.T("slides.parity.taskPane"), "sideR", "p:wps:task-pane", Item{Pressed: "p:wps:task-pane"}),
+				I(i18n.T("ribbon.toolbar.ruler"), "fit", "p:wps:ruler", Item{Pressed: "p:wps:ruler"}),
+				I(i18n.T("slides.parity.referenceGuides"), "crop", "p:wps:guides", Item{Pressed: "p:wps:guides"}),
+			),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.zoom"), "find", "", Item{Dropdown: true}),
 			B(i18n.T("slides.ribbon.fitWindow"), "fit", "p:view:fit"),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
 			B(i18n.T("macro.manager"), "ppt-macro", "macros"),
+			B(i18n.T("slides.parity.macroSecurity"), "lock", "p:wps:macro-security"),
+			B(i18n.T("slides.parity.addIns"), "box", "p:wps:add-ins"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.printPreview"), "print", "print"),
 			B(i18n.T("slides.media.exportAsVideo"), "video", "p:export:video"),
