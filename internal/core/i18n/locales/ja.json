@@ -1,4 +1,7 @@
 {
+  "doc.parity.sideBySide": "並べて比較",
+  "doc.parity.syncScrolling": "同時にスクロール",
+  "doc.parity.resetCompare": "位置をリセット",
   "doc.parity.textDirection": "文字列の方向",
   "doc.parity.directionHorizontal": "横書き",
   "doc.parity.directionVertical": "縦書き（右から左）",

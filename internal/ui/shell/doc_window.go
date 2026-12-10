@@ -15,6 +15,7 @@ func (s *Shell) registerWordWindows(add func(command.Command)) {
 	add(command.Command{ID: "d:arrange-windows", Label: i18n.T("slides.parity.arrangeWindows"), Enabled: func() bool {
 		return s.wordReady() && s.pptWindows.arrange != nil && s.ws.Active().ViewCount() > 1
 	}, Run: func(string) { s.pptWindows.arrange(s.ws.Active()) }})
+	s.registerWordSideBySide(add)
 }
 
 func (s *Shell) shareWordWindow(doc *workspace.Doc) bool {

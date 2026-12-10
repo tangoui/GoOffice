@@ -198,6 +198,12 @@ var doc = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("slides.parity.arrangeWindows"), "layout", "d:arrange-windows"),
 			B(i18n.T("slides.parity.newWindow"), "page1", "d:new-window"),
+			Sep(),
+			B(i18n.T("doc.parity.sideBySide"), "compare", "d:side-by-side", Item{Pressed: "d:side-by-side"}),
+			S(
+				I(i18n.T("doc.parity.syncScrolling"), "down", "d:sync-scrolling", Item{Pressed: "d:sync-scrolling"}),
+				I(i18n.T("doc.parity.resetCompare"), "layout", "d:reset-compare"),
+			),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
 			B(i18n.T("policy.macros"), "ppt-macro", "macros"),

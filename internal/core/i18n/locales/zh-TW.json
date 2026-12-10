@@ -1,4 +1,7 @@
 {
+  "doc.parity.sideBySide": "並排比較",
+  "doc.parity.syncScrolling": "同步捲動",
+  "doc.parity.resetCompare": "重設位置",
   "doc.parity.textDirection": "文字方向",
   "doc.parity.directionHorizontal": "橫排",
   "doc.parity.directionVertical": "直排（由右至左）",

@@ -30,46 +30,49 @@ import (
 )
 
 type wordDocument struct {
-	fontsReplaced    atomic.Bool
-	watermark        wordWatermark
-	border           wordBorderDialog
-	editor           *docview.Editor
-	firstPage        *layout.Page
-	pageGeometry     wordGeometryCache
-	focus            ui.ID
-	page, dragPage   int
-	dragging         bool
-	scrollX, scrollY float32
-	jump             bool
-	jumpPage         int
-	jumpOffset       float32
-	blinkStart       time.Time
-	origin           os.FileInfo
-	textFormat       textformat.Format
-	textEncoding     textformat.Encoding
-	imageCache       map[*docx.Image]image.Image
-	format           wordFormatDialog
-	ruler            wordRulerDrag
-	insert           wordInsertState
-	smartArt         wordSmartArtEditor
-	review           wordReviewState
-	chinese          wordChineseState
-	merge            wordMailMerge
-	speech           wordSpeechState
-	translation      wordTranslationState
-	mode             wordViewMode
-	folded           map[string]bool
-	pageSetup        wordPageSettings
-	parityDialog     string
-	wordViewFlags    wordViewFlags
-	styleDialog      wordStyleDialog
-	bookmark         wordBookmarkDialog
-	cover            wordCoverDialog
-	indexEntry       wordIndexDialog
-	attachmentOpen   bool
-	wordArt          wordArtDialog
-	processDiagram   wordProcessDialog
-	print            pdfPrintView
+	fontsReplaced     atomic.Bool
+	watermark         wordWatermark
+	border            wordBorderDialog
+	editor            *docview.Editor
+	firstPage         *layout.Page
+	pageGeometry      wordGeometryCache
+	focus             ui.ID
+	page, dragPage    int
+	dragging          bool
+	scrollX, scrollY  float32
+	jump              bool
+	jumpPage          int
+	jumpOffset        float32
+	blinkStart        time.Time
+	origin            os.FileInfo
+	textFormat        textformat.Format
+	textEncoding      textformat.Encoding
+	imageCache        map[*docx.Image]image.Image
+	format            wordFormatDialog
+	ruler             wordRulerDrag
+	insert            wordInsertState
+	smartArt          wordSmartArtEditor
+	review            wordReviewState
+	chinese           wordChineseState
+	merge             wordMailMerge
+	speech            wordSpeechState
+	translation       wordTranslationState
+	mode              wordViewMode
+	folded            map[string]bool
+	pageSetup         wordPageSettings
+	parityDialog      string
+	wordViewFlags     wordViewFlags
+	styleDialog       wordStyleDialog
+	bookmark          wordBookmarkDialog
+	cover             wordCoverDialog
+	indexEntry        wordIndexDialog
+	attachmentOpen    bool
+	wordArt           wordArtDialog
+	processDiagram    wordProcessDialog
+	sideBySide        *wordSideBySide
+	comparisonPreview bool
+	scrollTarget      *float32
+	print             pdfPrintView
 }
 
 func newWordDocument() *wordDocument {
@@ -213,39 +216,43 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordSpeech(c, view)
 		height -= 44
 	}
-	ui.Row(c, func() {
-		if left > 0 {
-			s.drawWordOutline(c, view, left)
-			ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
-		}
-		// Subtract the 1 px dividers too, or the pages end up a pixel wider
-		// than the viewport and a horizontal scrollbar appears.
-		width := c.Size().W - left - right
-		if left > 0 {
-			width--
-		}
-		if right > 0 {
-			width--
-		}
-		ui.Column(c, func() {
-			if view.mode == wordOutline {
-				s.drawWordOutlineMode(c, view)
-				return
+	if view.sideBySide != nil && !view.wordViewFlags.fullScreen {
+		s.drawWordSideBySide(c, tab, view, height)
+	} else {
+		ui.Row(c, func() {
+			if left > 0 {
+				s.drawWordOutline(c, view, left)
+				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
 			}
-			if s.flags["ruler"] && view.mode == wordPage {
-				s.drawWordRuler(c, view, width, float32(tab.Zoom)/100)
+			// Subtract the 1 px dividers too, or the pages end up a pixel wider
+			// than the viewport and a horizontal scrollbar appears.
+			width := c.Size().W - left - right
+			if left > 0 {
+				width--
 			}
-			s.drawWordPages(c, tab, view, width, height)
-		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Bg(p.Desk)
-		if right > 0 {
-			ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
-			if view.wordViewFlags.taskPane && view.editor != nil {
-				s.drawWordTaskPane(c, view, right)
-			} else {
-				s.drawWordComments(c, view, right)
+			if right > 0 {
+				width--
 			}
-		}
-	}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
+			ui.Column(c, func() {
+				if view.mode == wordOutline {
+					s.drawWordOutlineMode(c, view)
+					return
+				}
+				if s.flags["ruler"] && view.mode == wordPage {
+					s.drawWordRuler(c, view, width, float32(tab.Zoom)/100)
+				}
+				s.drawWordPages(c, tab, view, width, height)
+			}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Bg(p.Desk)
+			if right > 0 {
+				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
+				if view.wordViewFlags.taskPane && view.editor != nil {
+					s.drawWordTaskPane(c, view, right)
+				} else {
+					s.drawWordComments(c, view, right)
+				}
+			}
+		}, uilayout.Grow(1), uilayout.MinH(0)).Bg(p.Panel)
+	}
 	if view.editor != nil {
 		s.drawWordFormatDialogs(c, view)
 		s.drawWordStyleDialog(c, view)
@@ -334,7 +341,7 @@ func wordPagePositions(pages []layout.Page, width, zoom float32, twoPages bool) 
 
 func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument, width, height float32) {
 	p := s.palette()
-	if s.flags["ruler"] && v.mode == wordPage {
+	if s.flags["ruler"] && v.mode == wordPage && v.sideBySide == nil {
 		height -= 22
 	}
 	if v.mode == wordWeb && v.editor != nil {
@@ -401,18 +408,22 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 							caret = visibleCaret
 						}
 						s.drawWordPage(c, v, i, pages[i], g, box, caret)
-						s.drawWordNoteLinks(c, v, pages[i], g, i)
-						s.drawWordInlineHeader(c, v, i, pages[i], g)
+						if !v.comparisonPreview {
+							s.drawWordNoteLinks(c, v, pages[i], g, i)
+							s.drawWordInlineHeader(c, v, i, pages[i], g)
+						}
 					})
 				}
 			}, uilayout.Size(w, h), uilayout.Shrink(0))
-			stack.Semantics(a11y.RoleTextbox, i18n.T("word.documentEditingArea")).A11yState(a11y.Multiline)
-			if stack.Focusable(input.CursorText).FocusVisible {
-				stack.Border(2, popupFocusColor(c))
+			if !v.comparisonPreview {
+				stack.Semantics(a11y.RoleTextbox, i18n.T("word.documentEditingArea")).A11yState(a11y.Multiline)
+				if stack.Focusable(input.CursorText).FocusVisible {
+					stack.Border(2, popupFocusColor(c))
+				}
+				v.focus = stack.ID()
 			}
-			v.focus = stack.ID()
 		}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Both()
-		if v.editor != nil && c.Focused() == v.focus && !v.smartArt.editor.open {
+		if v.editor != nil && !v.comparisonPreview && c.Focused() == v.focus && !v.smartArt.editor.open {
 			s.measureDraw("word_edit", func() { s.editDocumentInput(c, tab, v) })
 			if page, caret, _, ok := v.editor.VisualCaret(v.editor.DisplayCaret()); ok && page < len(positions) {
 				g := positions[page]
@@ -438,8 +449,17 @@ func (s *Shell) drawWordPages(c *ui.Context, tab *workspace.Doc, v *wordDocument
 			v.jump = false
 			v.jumpOffset = 0
 		}
+		following := v.scrollTarget != nil
+		if following {
+			target := max(0, min(*v.scrollTarget, h-scroll.Rect().H))
+			scroll.ScrollTo(float64(v.scrollX), float64(target))
+			v.scrollTarget = nil
+		}
 		x, y := scroll.Offset()
 		if v.scrollX != float32(x) || v.scrollY != float32(y) {
+			if v.sideBySide != nil && !following && v.scrollY != float32(y) {
+				v.sideBySide.follow(v, float32(y))
+			}
 			v.scrollX, v.scrollY = float32(x), float32(y)
 			c.Invalidate()
 		}

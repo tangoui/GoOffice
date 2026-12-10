@@ -3158,6 +3158,34 @@
           "l": "新建窗口",
           "i": "page1",
           "a": "d:new-window"
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "并排比较",
+          "i": "compare",
+          "a": "d:side-by-side",
+          "p": "d:side-by-side"
+        },
+        {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "同步滚动",
+              "i": "down",
+              "a": "d:sync-scrolling",
+              "p": "d:sync-scrolling"
+            },
+            {
+              "k": "i",
+              "l": "重设位置",
+              "i": "layout",
+              "a": "d:reset-compare"
+            }
+          ]
         }
       ],
       "工具": [

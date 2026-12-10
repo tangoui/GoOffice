@@ -1,4 +1,7 @@
 {
+  "doc.parity.sideBySide": "View Side by Side",
+  "doc.parity.syncScrolling": "Synchronous Scrolling",
+  "doc.parity.resetCompare": "Reset Position",
   "doc.parity.textDirection": "Text Direction",
   "doc.parity.directionHorizontal": "Horizontal",
   "doc.parity.directionVertical": "Vertical (Right to Left)",
