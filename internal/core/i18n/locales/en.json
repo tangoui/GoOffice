@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.chartGallery": "Chart Gallery",
+  "doc.dropdown.moreObjects": "More Objects",
+  "doc.dropdown.barcode": "Barcode",
+  "doc.dropdown.qrCode": "QR Code",
+  "doc.dropdown.barcodeContent": "Code Content",
+  "doc.dropdown.invalidCode": "Enter shorter text. Code 128 accepts printable ASCII characters.",
+  "doc.dropdown.chemicalEquation": "Chemical Equation",
   "doc.dropdown.textIdentification": "Text Recognition",
   "doc.dropdown.screenOCR": "Extract Text from Screenshot",
   "doc.dropdown.screenOCRHide": "Extract Text with Office Windows Hidden",

@@ -1,5 +1,6 @@
 filippo.io/edwards25519,https://github.com/FiloSottile/edwards25519/blob/v1.2.0/LICENSE,BSD-3-Clause
 github.com/Microsoft/go-winio,https://github.com/Microsoft/go-winio/blob/v0.6.2/LICENSE,MIT
+github.com/boombuler/barcode,https://github.com/boombuler/barcode/blob/v1.1.0/LICENSE,MIT
 github.com/clipperhouse/uax29/v2/graphemes,https://github.com/clipperhouse/uax29/blob/v2.7.0/LICENSE,MIT
 github.com/dlclark/regexp2/v2,https://github.com/dlclark/regexp2/blob/v2.11.0/LICENSE,MIT
 github.com/dop251/goja,https://github.com/dop251/goja/blob/2444fb574d84/LICENSE,MIT

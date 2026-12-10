@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.chartGallery": "図表ギャラリー",
+  "doc.dropdown.moreObjects": "その他のオブジェクト",
+  "doc.dropdown.barcode": "バーコード",
+  "doc.dropdown.qrCode": "QR コード",
+  "doc.dropdown.barcodeContent": "コードの内容",
+  "doc.dropdown.invalidCode": "短いテキストを入力してください。Code 128 には印刷可能な ASCII 文字を使用します。",
+  "doc.dropdown.chemicalEquation": "化学式",
   "doc.dropdown.textIdentification": "文字認識",
   "doc.dropdown.screenOCR": "スクリーンショットの文字を抽出",
   "doc.dropdown.screenOCRHide": "Office のウィンドウを除外して文字を抽出",

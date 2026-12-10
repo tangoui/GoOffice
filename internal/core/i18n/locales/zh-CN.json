@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.chartGallery": "图表库",
+  "doc.dropdown.moreObjects": "更多对象",
+  "doc.dropdown.barcode": "条形码",
+  "doc.dropdown.qrCode": "二维码",
+  "doc.dropdown.barcodeContent": "编码内容",
+  "doc.dropdown.invalidCode": "无法生成编码。请缩短文字，条形码请使用可打印 ASCII 字符。",
+  "doc.dropdown.chemicalEquation": "化学公式",
   "doc.dropdown.textIdentification": "文字识别",
   "doc.dropdown.screenOCR": "截图取字",
   "doc.dropdown.screenOCRHide": "隐藏当前窗口并截图取字",

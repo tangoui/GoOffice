@@ -55,6 +55,9 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:home-arrange", "doc.dropdown.arrange", false},
 		{"d:home-settings", "shell.commands.settings", false},
 		{"d:screen-ocr", "doc.dropdown.textIdentification", false},
+		{"d:screen-grab", "capture.takeScreenshot", false},
+		{"d:code-gallery", "doc.dropdown.chartGallery", true},
+		{"d:more-objects", "doc.dropdown.moreObjects", true},
 		{"d:home-translate", "m6d.translation", false},
 		{"d:efficiency", "doc.dropdown.efficiencyTools", false},
 		{"d:blank-page", "doc.parity.blankPage", true},
@@ -270,13 +273,16 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		}
 		widget.OpenMenu(c, item.Label, s.wordExtraInsertMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
-	case "d:screen-ocr":
-		widget.OpenMenu(c, item.Label, s.wordCaptureMenu(c, true), geom.Pt(bounds.X, bounds.Bottom()+3))
+	case "d:screen-grab", "d:screen-ocr":
+		widget.OpenMenu(c, item.Label, s.wordCaptureMenu(c, item.Action == "d:screen-ocr"), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:home-translate":
 		if s.TranslationAllowed() {
 			widget.OpenMenu(c, item.Label, s.wordExtraReviewMenu(c, "d:translate"), geom.Pt(bounds.X, bounds.Bottom()+3))
 		}
+		return true
+	case "d:code-gallery", "d:more-objects":
+		widget.OpenMenu(c, item.Label, s.wordCodeMenu(c, item.Action == "d:code-gallery"), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:paragraph-menu", "d:home-arrange", "d:home-settings":
 		widget.OpenMenu(c, item.Label, s.wordHomeMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))

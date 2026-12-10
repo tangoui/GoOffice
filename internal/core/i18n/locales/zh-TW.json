@@ -1,4 +1,11 @@
 {
+  "doc.dropdown.chartGallery": "圖表庫",
+  "doc.dropdown.moreObjects": "其他物件",
+  "doc.dropdown.barcode": "條碼",
+  "doc.dropdown.qrCode": "QR 碼",
+  "doc.dropdown.barcodeContent": "編碼內容",
+  "doc.dropdown.invalidCode": "無法產生編碼。請縮短文字，條碼請使用可列印 ASCII 字元。",
+  "doc.dropdown.chemicalEquation": "化學公式",
   "doc.dropdown.textIdentification": "文字辨識",
   "doc.dropdown.screenOCR": "螢幕截圖擷取文字",
   "doc.dropdown.screenOCRHide": "隱藏目前視窗並擷取文字",

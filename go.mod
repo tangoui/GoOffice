@@ -3,6 +3,7 @@ module onepage-office
 go 1.27
 
 require (
+	github.com/boombuler/barcode v1.1.0
 	github.com/dop251/goja v0.0.0-20261203221755-2444fb574d84
 	github.com/ebitengine/purego v0.11.1
 	github.com/emmansun/gmsm v0.44.0

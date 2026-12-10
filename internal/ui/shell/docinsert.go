@@ -32,6 +32,9 @@ type wordInsertState struct {
 	convertTable                                                               string
 	tableSeparator                                                             string
 	codeOpen                                                                   bool
+	barcodeOpen                                                                bool
+	barcodeQR                                                                  bool
+	barcodeText                                                                string
 	codeText                                                                   string
 	iconGallery                                                                bool
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
@@ -409,6 +412,7 @@ func (s *Shell) drawWordInsertDialogs(c *ui.Context, v *wordDocument) {
 	s.drawWordNoteSettings(c, v)
 	s.drawWordTableConversion(c, v)
 	s.drawWordCodeBlock(c, v)
+	s.drawWordBarcode(c, v)
 	s.drawWordCrop(c, v)
 	s.drawWordEquation(c, v)
 	s.drawWordCaption(c, v)

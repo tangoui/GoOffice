@@ -62,3 +62,36 @@ func TestWordInsertDropdowns(t *testing.T) {
 		t.Fatalf("footer or blank page did not round trip: %q", footer.Text())
 	}
 }
+
+func TestWordInsertBarcode(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1960, Height: 850, Accessibility: true})
+	defer d.Runner().Close()
+	d.Settle()
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
+	for _, key := range []string{"doc.dropdown.barcode", "doc.dropdown.qrCode"} {
+		click(t, d, a11y.RoleButton, i18n.T("doc.dropdown.moreObjects"))
+		click(t, d, a11y.RoleMenuItem, i18n.T(key))
+		click(t, d, a11y.RoleTextbox, i18n.T("doc.dropdown.barcodeContent"))
+		d.Type("ABC-2026")
+		d.Settle()
+		click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	}
+	file := filepath.Join(t.TempDir(), "codes.docx")
+	if err := s.activeDocument().editor.Document.Save(t.Context(), file); err != nil {
+		t.Fatal(err)
+	}
+	opened, err := docx.Open(t.Context(), file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var codes int
+	for _, inline := range opened.Body[0].(*docx.Paragraph).Inlines {
+		if im, ok := inline.(*docx.Image); ok && len(opened.ImageData(im)) > 0 {
+			codes++
+		}
+	}
+	if codes != 2 {
+		t.Fatalf("saved barcode and QR images = %d", codes)
+	}
+}
