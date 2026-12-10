@@ -22,15 +22,17 @@ import (
 type MediaKind string
 
 const (
-	AudioMedia     MediaKind = "audio"
-	VideoMedia     MediaKind = "video"
-	NarrationMedia MediaKind = "narration"
+	AudioMedia      MediaKind = "audio"
+	VideoMedia      MediaKind = "video"
+	NarrationMedia  MediaKind = "narration"
+	BackgroundMedia MediaKind = "background"
 )
 
 const (
-	officeMediaRel = "http://schemas.microsoft.com/office/2007/relationships/media"
-	mediaExtension = "{DAA4B4D4-9D01-445F-83BA-BF1CC251C50A}"
-	narrationName  = "OnePage Office 旁白 · "
+	officeMediaRel      = "http://schemas.microsoft.com/office/2007/relationships/media"
+	mediaExtension      = "{DAA4B4D4-9D01-445F-83BA-BF1CC251C50A}"
+	backgroundMusicName = "OnePage Background Music · "
+	narrationName       = "OnePage Office 旁白 · "
 )
 
 type MediaAsset struct {
@@ -112,13 +114,18 @@ func (s *Slide) Media() []SlideMedia {
 			}
 			name := strings.TrimPrefix(asset.Name, narrationName)
 			isNarration := kind == AudioMedia && strings.HasPrefix(pic.Name, narrationName)
+			isBackground := kind == AudioMedia && strings.HasPrefix(pic.Name, backgroundMusicName)
 			if isNarration {
 				kind, asset.Name = NarrationMedia, name
 			}
-			if asset.part != nil {
-				out = append(out, SlideMedia{Kind: kind, Picture: pic, Asset: asset, Auto: isNarration || automatic[pic.ID]})
-			} else if asset := s.linkedMediaAsset(file.Get(p.r, "link"), pic.Name, kind); asset.FileURL != "" {
-				out = append(out, SlideMedia{Kind: kind, Picture: pic, Asset: asset})
+			if asset.part == nil {
+				asset = s.linkedMediaAsset(file.Get(p.r, "link"), pic.Name, kind)
+			}
+			if isBackground {
+				kind, asset.Name = BackgroundMedia, strings.TrimPrefix(pic.Name, backgroundMusicName)
+			}
+			if asset.part != nil || asset.FileURL != "" {
+				out = append(out, SlideMedia{Kind: kind, Picture: pic, Asset: asset, Auto: asset.part != nil && (isNarration || isBackground || automatic[pic.ID])})
 			}
 			return
 		}
@@ -163,7 +170,7 @@ func (s *Slide) linkMedia(kind MediaKind, name string, data []byte) (string, str
 }
 
 func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml.Xfrm) (*Pic, error) {
-	if kind != AudioMedia && kind != VideoMedia && kind != NarrationMedia {
+	if kind != AudioMedia && kind != VideoMedia && kind != NarrationMedia && kind != BackgroundMedia {
 		return nil, fmt.Errorf("不支持该媒体类型 %q", kind)
 	}
 	if len(poster) == 0 {
@@ -173,7 +180,7 @@ func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml
 		return nil, fmt.Errorf("无法读取媒体封面")
 	}
 	fileKind := kind
-	if kind == NarrationMedia {
+	if kind == NarrationMedia || kind == BackgroundMedia {
 		fileKind = AudioMedia
 	}
 	legacy, embedded, err := s.linkMedia(fileKind, name, data)
@@ -182,6 +189,8 @@ func (s *Slide) AddMedia(kind MediaKind, name string, data, poster []byte, x dml
 	}
 	if kind == NarrationMedia {
 		name = narrationName + name
+	} else if kind == BackgroundMedia {
+		name = backgroundMusicName + name
 	}
 	return s.makeMediaPicture(fileKind, name, legacy, embedded, poster, x)
 }
@@ -257,6 +266,10 @@ func mediaPoster(kind MediaKind) []byte {
 
 // AddLinkedMedia inserts a media player placeholder with an external file relationship.
 func (s *Slide) AddLinkedMedia(kind MediaKind, filename string, x dml.Xfrm) (*Pic, error) {
+	prefix := ""
+	if kind == BackgroundMedia {
+		kind, prefix = AudioMedia, backgroundMusicName
+	}
 	if s.pres == nil || !filepath.IsAbs(filename) || !linkedMediaExtension(kind, filepath.Ext(filename)) {
 		return nil, fmt.Errorf("unsupported local media path")
 	}
@@ -270,7 +283,7 @@ func (s *Slide) AddLinkedMedia(kind MediaKind, filename string, x dml.Xfrm) (*Pi
 	if link == "" {
 		return nil, fmt.Errorf("could not create media relationship")
 	}
-	return s.makeMediaPicture(kind, filepath.Base(filename), link, "", mediaPoster(kind), x)
+	return s.makeMediaPicture(kind, prefix+filepath.Base(filename), link, "", mediaPoster(kind), x)
 }
 
 func (s *Slide) linkedMediaAsset(id, name string, kind MediaKind) MediaAsset {
@@ -297,4 +310,44 @@ func linkedMediaExtension(kind MediaKind, ext string) bool {
 	default:
 		return false
 	}
+}
+
+// SetBackgroundMusic adds or replaces the soundtrack at the start of the deck.
+func (p *Presentation) SetBackgroundMusic(name string, data []byte, linked bool) error {
+	if len(p.Slides) == 0 {
+		return fmt.Errorf("presentation has no slides")
+	}
+	first := p.Slides[0]
+	x := dml.Xfrm{OffX: -457200, ExtCX: 457200, ExtCY: 457200}
+	var pic *Pic
+	var err error
+	if linked {
+		pic, err = first.AddLinkedMedia(BackgroundMedia, name, x)
+	} else {
+		pic, err = first.AddMedia(BackgroundMedia, name, data, nil, x)
+	}
+	if err != nil {
+		return err
+	}
+	for _, slide := range p.Slides {
+		for _, clip := range slide.Media() {
+			if clip.Kind == BackgroundMedia && clip.Picture != pic {
+				slide.RemoveShape(clip.Picture.ID)
+			}
+		}
+	}
+	return nil
+}
+
+// BackgroundMusic returns the embedded or externally linked soundtrack.
+func (p *Presentation) BackgroundMusic() (MediaAsset, bool) {
+	if len(p.Slides) == 0 {
+		return MediaAsset{}, false
+	}
+	for _, clip := range p.Slides[0].Media() {
+		if clip.Kind == BackgroundMedia {
+			return clip.Asset, true
+		}
+	}
+	return MediaAsset{}, false
 }

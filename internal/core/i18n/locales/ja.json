@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.insert.backgroundMusic": "BGM",
+  "slides.dropdown.insert.linkBackgroundMusic": "BGM へのリンク",
   "slides.dropdown.insert.photoPDF": "画像をPDFに変換",
   "slides.dropdown.show.capture": "スライドショーの画面録画",
   "slides.dropdown.show.viewRecording": "録画を表示",

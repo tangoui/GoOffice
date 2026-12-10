@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.insert.backgroundMusic": "背景音乐",
+  "slides.dropdown.insert.linkBackgroundMusic": "链接背景音乐",
   "slides.dropdown.insert.photoPDF": "图片转PDF",
   "slides.dropdown.show.capture": "放映录屏",
   "slides.dropdown.show.viewRecording": "查看录屏",

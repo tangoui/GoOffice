@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.insert.backgroundMusic": "Background Music",
+  "slides.dropdown.insert.linkBackgroundMusic": "Link Background Music",
   "slides.dropdown.insert.photoPDF": "Picture to PDF",
   "slides.dropdown.show.capture": "Presentation Capture",
   "slides.dropdown.show.viewRecording": "View the Recording",

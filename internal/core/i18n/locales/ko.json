@@ -1,4 +1,6 @@
 {
+  "slides.dropdown.insert.backgroundMusic": "배경 음악",
+  "slides.dropdown.insert.linkBackgroundMusic": "배경 음악 링크",
   "slides.dropdown.insert.photoPDF": "이미지를 PDF로 변환",
   "slides.dropdown.show.capture": "슬라이드 쇼 녹화",
   "slides.dropdown.show.viewRecording": "녹화 보기",

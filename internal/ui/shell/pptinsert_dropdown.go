@@ -46,6 +46,8 @@ func (s *Shell) pptInsertDropdown(c *ui.Context, v *pptDocument, title string) [
 		return []widget.MenuItem{
 			command("slides.dropdown.insert.localAudio", "speaker", "p:ins:audio"),
 			{Label: i18n.T("slides.dropdown.insert.linkAudio"), Icon: "link", Disabled: s.pptSave.media.app == nil, Run: func() { s.insertPPTLinkedMedia(v, pptx.AudioMedia) }},
+			{Label: i18n.T("slides.dropdown.insert.backgroundMusic"), Icon: "speaker", Disabled: s.pptSave.media.app == nil, Run: func() { s.insertPPTBackgroundMusic(v, false) }},
+			{Label: i18n.T("slides.dropdown.insert.linkBackgroundMusic"), Icon: "link", Disabled: s.pptSave.media.app == nil, Run: func() { s.insertPPTBackgroundMusic(v, true) }},
 		}
 	case i18n.T("ribbon.toolbar.equation"):
 		return []widget.MenuItem{
@@ -261,4 +263,36 @@ func (s *Shell) insertPPTLinkedMedia(v *pptDocument, kind pptx.MediaKind) {
 	}
 	v.view().Selected = []int{pic.ID}
 	v.changed(s.ws.Active())
+}
+
+func (s *Shell) insertPPTBackgroundMusic(v *pptDocument, linked bool) {
+	window := &s.pptSave.media
+	title := i18n.T("slides.dropdown.insert.backgroundMusic")
+	var name string
+	var data []byte
+	var err error
+	if linked {
+		title = i18n.T("slides.dropdown.insert.linkBackgroundMusic")
+		var files []string
+		files, err = dialog.Open(window.app, dialog.FileOptions{Parent: window.surface, Title: title,
+			Filters: []dialog.FileFilter{{Name: title, Patterns: pptAudioFiles}}})
+		if len(files) > 0 {
+			name = files[0]
+		}
+	} else {
+		name, data, err = window.pick(title, pptAudioFiles)
+	}
+	if err != nil {
+		s.pdfDialogError(err)
+		return
+	}
+	if name == "" {
+		return
+	}
+	restore := v.deckState()
+	if err := v.p.SetBackgroundMusic(name, data, linked); err != nil {
+		widget.Toast(err.Error())
+		return
+	}
+	v.finishPPTDeckEdit(s.ws.Active(), restore)
 }
