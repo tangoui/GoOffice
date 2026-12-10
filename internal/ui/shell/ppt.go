@@ -24,6 +24,7 @@ import (
 )
 
 type pptDocument struct {
+	textboxPreset     pptTextBoxDialog
 	recordedSlide     *pptx.Slide
 	recordedVideo     int
 	insertExtras      pptInsertExtras
@@ -289,6 +290,7 @@ func (s *Shell) drawSlide(c *ui.Context, tab *workspace.Doc) {
 	defer s.drawPPTReviewDropdownDialogs(c, tab, v)
 	defer s.drawPPTHomeDialogs(c, tab, v)
 	defer s.drawPPTInsertExtras(c, tab, v)
+	defer s.drawPPTTextBoxPreset(c, v)
 	defer s.drawPPTPrint(c, v)
 	defer s.drawPPTInkReview(c, tab, v)
 	defer s.drawPPTScreenCapture(c, tab, v)

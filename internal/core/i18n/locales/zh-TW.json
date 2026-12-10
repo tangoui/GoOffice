@@ -1,4 +1,7 @@
 {
+  "slides.dropdown.textbox.custom": "自訂文字方塊",
+  "slides.dropdown.textbox.add": "新增自訂文字方塊",
+  "slides.dropdown.textbox.name": "名稱",
   "slides.dropdown.insert.backgroundMusic": "背景音樂",
   "slides.dropdown.insert.linkBackgroundMusic": "連結背景音樂",
   "slides.dropdown.insert.photoPDF": "圖片轉PDF",

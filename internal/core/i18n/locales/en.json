@@ -1,4 +1,7 @@
 {
+  "slides.dropdown.textbox.custom": "Custom Text Boxes",
+  "slides.dropdown.textbox.add": "Add Custom Text Box",
+  "slides.dropdown.textbox.name": "Name",
   "slides.dropdown.insert.backgroundMusic": "Background Music",
   "slides.dropdown.insert.linkBackgroundMusic": "Link Background Music",
   "slides.dropdown.insert.photoPDF": "Picture to PDF",

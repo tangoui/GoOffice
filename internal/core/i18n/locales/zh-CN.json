@@ -1,4 +1,7 @@
 {
+  "slides.dropdown.textbox.custom": "自定义文本框",
+  "slides.dropdown.textbox.add": "添加自定义文本框",
+  "slides.dropdown.textbox.name": "名称",
   "slides.dropdown.insert.backgroundMusic": "背景音乐",
   "slides.dropdown.insert.linkBackgroundMusic": "链接背景音乐",
   "slides.dropdown.insert.photoPDF": "图片转PDF",

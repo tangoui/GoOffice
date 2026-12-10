@@ -128,6 +128,10 @@ func (s *Shell) openPPTDropdown(c *ui.Context, r geom.Rect, title string) bool {
 				return v.format("vertical", "vert")
 			}),
 		}
+		items = append(items, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("slides.dropdown.textbox.custom"), Icon: "textbox", Sub: func() []widget.MenuItem {
+				return s.pptCustomTextBoxMenu(c, v)
+			}})
 	case i18n.T("ribbon.toolbar.pictures"):
 		items = []widget.MenuItem{
 			act(i18n.T("word.insert.thisDevice"), "image", "ins:img", ""),

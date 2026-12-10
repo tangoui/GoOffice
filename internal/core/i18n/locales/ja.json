@@ -1,4 +1,7 @@
 {
+  "slides.dropdown.textbox.custom": "ユーザー設定のテキスト ボックス",
+  "slides.dropdown.textbox.add": "ユーザー設定のテキスト ボックスを追加",
+  "slides.dropdown.textbox.name": "名前",
   "slides.dropdown.insert.backgroundMusic": "BGM",
   "slides.dropdown.insert.linkBackgroundMusic": "BGM へのリンク",
   "slides.dropdown.insert.photoPDF": "画像をPDFに変換",
