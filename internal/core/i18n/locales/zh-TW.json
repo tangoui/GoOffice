@@ -2385,5 +2385,7 @@
   "pdf.parity.deskew": "校正傾斜",
   "pdf.parity.deskewAngle": "順時針角度（−15° 至 15°）",
   "pdf.parity.detectDeskew": "自動偵測",
-  "pdf.parity.annotationFiles": "註解檔案 (JSON, FDF, XFDF)"
+  "pdf.parity.annotationFiles": "註解檔案 (JSON, FDF, XFDF)",
+  "pdf.parity.editTable": "編輯表格",
+  "pdf.parity.tableCell": "儲存格"
 }

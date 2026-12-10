@@ -6,6 +6,7 @@ import (
 	"math"
 
 	"github.com/klippa-app/go-pdfium/enums"
+	"github.com/klippa-app/go-pdfium/references"
 	"github.com/klippa-app/go-pdfium/requests"
 	"github.com/klippa-app/go-pdfium/structs"
 )
@@ -65,10 +66,24 @@ func AddPageContent(ctx context.Context, doc Doc, index int, content PageContent
 }
 
 func (d *pdfDoc) insertPDFGrid(page requests.Page, geometry pageGeometry, bounds Rect, rows, columns int) error {
-	start := geometry.toPDF(bounds.Min)
+	var rules [][2]Point
+	for i := 0; i <= rows; i++ {
+		y := bounds.Min.Y + float64(i)*(bounds.Max.Y-bounds.Min.Y)/float64(rows)
+		rules = append(rules, [2]Point{{bounds.Min.X, y}, {bounds.Max.X, y}})
+	}
+	for i := 0; i <= columns; i++ {
+		x := bounds.Min.X + float64(i)*(bounds.Max.X-bounds.Min.X)/float64(columns)
+		rules = append(rules, [2]Point{{x, bounds.Min.Y}, {x, bounds.Max.Y}})
+	}
+	_, err := d.insertPDFRules(page, geometry, rules)
+	return err
+}
+
+func (d *pdfDoc) insertPDFRules(page requests.Page, geometry pageGeometry, rules [][2]Point) (references.FPDF_PAGEOBJECT, error) {
+	start := geometry.toPDF(rules[0][0])
 	path, err := d.worker.FPDFPageObj_CreateNewPath(&requests.FPDFPageObj_CreateNewPath{X: float32(start.X), Y: float32(start.Y)})
 	if err != nil {
-		return err
+		return "", err
 	}
 	ref := path.PageObject
 	inserted := false
@@ -85,28 +100,21 @@ func (d *pdfDoc) insertPDFGrid(page requests.Page, geometry pageGeometry, bounds
 		_, err := d.worker.FPDFPath_LineTo(&requests.FPDFPath_LineTo{PageObject: ref, X: float32(b.X), Y: float32(b.Y)})
 		return err
 	}
-	for i := 0; i <= rows; i++ {
-		y := bounds.Min.Y + float64(i)*(bounds.Max.Y-bounds.Min.Y)/float64(rows)
-		if err := line(Point{bounds.Min.X, y}, Point{bounds.Max.X, y}); err != nil {
-			return err
-		}
-	}
-	for i := 0; i <= columns; i++ {
-		x := bounds.Min.X + float64(i)*(bounds.Max.X-bounds.Min.X)/float64(columns)
-		if err := line(Point{x, bounds.Min.Y}, Point{x, bounds.Max.Y}); err != nil {
-			return err
+	for _, rule := range rules {
+		if err := line(rule[0], rule[1]); err != nil {
+			return "", err
 		}
 	}
 	if _, err := d.worker.FPDFPageObj_SetStrokeColor(&requests.FPDFPageObj_SetStrokeColor{PageObject: ref, StrokeColor: structs.FPDF_COLOR{A: 255}}); err != nil {
-		return err
+		return "", err
 	}
 	if _, err := d.worker.FPDFPageObj_SetStrokeWidth(&requests.FPDFPageObj_SetStrokeWidth{PageObject: ref, StrokeWidth: 1}); err != nil {
-		return err
+		return "", err
 	}
 	if _, err := d.worker.FPDFPath_SetDrawMode(&requests.FPDFPath_SetDrawMode{PageObject: ref, Stroke: true}); err != nil {
-		return err
+		return "", err
 	}
 	_, err = d.worker.FPDFPage_InsertObject(&requests.FPDFPage_InsertObject{Page: page, PageObject: ref})
 	inserted = err == nil
-	return err
+	return ref, err
 }

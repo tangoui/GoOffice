@@ -64,6 +64,10 @@ func (s *Shell) interactPDFPage(c *ui.Context, v *pdfDocument, pb pdfview.PageBo
 				continue
 			}
 			start := pb.DisplayPoint(e.Pos.X-r.X, e.Pos.Y-r.Y)
+			if tool == "select" && e.Clicks >= 2 && v.fixed == nil && s.pdfEditable() && s.editPDFTableAt(v, pb.Index, start) {
+				c.Invalidate()
+				continue
+			}
 			if v.advanced.editing {
 				s.openPDFOriginalText(v, pb.Index, start)
 				c.Invalidate()

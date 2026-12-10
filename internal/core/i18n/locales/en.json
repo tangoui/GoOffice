@@ -2386,5 +2386,7 @@
   "pdf.parity.deskew": "Deskew",
   "pdf.parity.deskewAngle": "Clockwise angle (−15° to 15°)",
   "pdf.parity.detectDeskew": "Detect automatically",
-  "pdf.parity.annotationFiles": "Annotation files (JSON, FDF, XFDF)"
+  "pdf.parity.annotationFiles": "Annotation files (JSON, FDF, XFDF)",
+  "pdf.parity.editTable": "Edit table",
+  "pdf.parity.tableCell": "Cell"
 }

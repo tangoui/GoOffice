@@ -2385,5 +2385,7 @@
   "pdf.parity.deskew": "기울기 보정",
   "pdf.parity.deskewAngle": "시계 방향 각도(−15°~15°)",
   "pdf.parity.detectDeskew": "자동 감지",
-  "pdf.parity.annotationFiles": "주석 파일 (JSON, FDF, XFDF)"
+  "pdf.parity.annotationFiles": "주석 파일 (JSON, FDF, XFDF)",
+  "pdf.parity.editTable": "표 편집",
+  "pdf.parity.tableCell": "셀"
 }

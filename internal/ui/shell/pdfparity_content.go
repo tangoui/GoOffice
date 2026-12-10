@@ -2,7 +2,6 @@ package shell
 
 import (
 	"context"
-	"strconv"
 	"strings"
 
 	"github.com/tangoui/tango/ui"
@@ -15,11 +14,12 @@ import (
 )
 
 type pdfContentDialog struct {
-	open                bool
-	tool                string
-	page                int
-	area                engine.Rect
-	text, rows, columns string
+	open  bool
+	tool  string
+	page  int
+	area  engine.Rect
+	text  string
+	table pdfTableEditor
 }
 
 func (s *Shell) registerPDFPageContent(add func(command.Command)) {
@@ -52,8 +52,10 @@ func (s *Shell) finishPDFPageContent(v *pdfDocument, g *pdfGesture) bool {
 	}
 	if g.tool == "correction" {
 		s.insertPDFPageContent(v, g.page, engine.PageContent{Bounds: area, Whiteout: true})
+	} else if g.tool == "insertTable" {
+		s.openPDFTableEditor(v, g.page, engine.PDFTable{Bounds: area, Rows: 3, Columns: 3}, 0, 0)
 	} else {
-		v.contentDialog = pdfContentDialog{open: true, tool: g.tool, page: g.page, area: area, rows: "3", columns: "3"}
+		v.contentDialog = pdfContentDialog{open: true, tool: g.tool, page: g.page, area: area}
 	}
 	return true
 }
@@ -74,30 +76,18 @@ func (s *Shell) drawPDFPageContent(c *ui.Context, v *pdfDocument) {
 	if !d.open {
 		return
 	}
+	if d.tool == "insertTable" {
+		s.drawPDFTableEditor(c, v, d)
+		return
+	}
 	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("pdf.parity." + d.tool), Width: 400, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
-				if d.tool == "addText" {
-					ui.Input(c, &d.text).A11yLabel(i18n.T("word.insert.content")).Placeholder(i18n.T("word.insert.content"))
-					return
-				}
-				s.pdfFormRow(c, i18n.T("pdf.parity.rows"), func() {
-					ui.Input(c, &d.rows).A11yLabel(i18n.T("pdf.parity.rows"))
-				})
-				s.pdfFormRow(c, i18n.T("pdf.parity.columns"), func() {
-					ui.Input(c, &d.columns).A11yLabel(i18n.T("pdf.parity.columns"))
-				})
+				ui.Input(c, &d.text).A11yLabel(i18n.T("word.insert.content")).Placeholder(i18n.T("word.insert.content"))
 			}, layout.Pad(16), layout.Gap(8))
 		}, OnOK: func() bool {
 			content := engine.PageContent{Bounds: d.area, Text: strings.TrimSpace(d.text)}
-			if d.tool == "insertTable" {
-				content.Rows, _ = strconv.Atoi(d.rows)
-				content.Columns, _ = strconv.Atoi(d.columns)
-				if content.Rows < 1 || content.Rows > 50 || content.Columns < 1 || content.Columns > 50 {
-					widget.Toast(i18n.T("pdf.parity.tableDimensions"))
-					return false
-				}
-			} else if content.Text == "" {
+			if content.Text == "" {
 				return false
 			}
 			if !s.insertPDFPageContent(v, d.page, content) {
