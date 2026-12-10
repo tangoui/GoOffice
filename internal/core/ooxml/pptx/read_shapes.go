@@ -61,6 +61,12 @@ func (p *Presentation) readShape(n *xmlx.Node, owner string) Shape {
 		if refs := smartart.References(graphic); refs != nil {
 			frame.SmartArt = smartart.Read(p.pkg, owner, p.r, refs)
 		}
+		if ole := graphic.Child(p.p, "oleObj"); ole.Child(p.p, "embed") != nil {
+			blip := ole.Child(p.p, "pic").Child(p.p, "blipFill").Child(p.a, "blip")
+			frame.RelID = ole.Get(p.r, "id")
+			frame.Attachment = &Attachment{Name: ole.Get("", "name"), IconID: blip.Get(p.r, "embed"),
+				ProgramID: ole.Get("", "progId")}
+		}
 		if tbl := graphic.Child(p.a, "tbl"); tbl != nil {
 			frame.Table = p.readTable(tbl)
 		}

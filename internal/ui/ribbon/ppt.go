@@ -93,6 +93,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("m6d.screenRecord"), "ppt-record-screen", "p:record:screen"),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
+			B(i18n.T("slides.parity.insertObject"), "paper", "p:wps:object"),
 			B(i18n.T("ribbon.toolbar.equation"), "eq", "p:wps:equation"),
 			B(i18n.T("ribbon.toolbar.newComment2"), "comment", "p:comment"),
 			B(i18n.T("ribbon.toolbar.headerFooter"), "header", ""),
@@ -102,6 +103,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 				I(i18n.T("slides.parity.actionSettings"), "play", "p:wps:action"),
 				I(i18n.T("slides.parity.hyperlink"), "link", "p:wps:link"),
 			),
+			Sep(),
+			B(i18n.T("slides.parity.attachment"), "open", "p:wps:attachment"),
 		}},
 		{Name: "ribbon.tab.design", Items: []Item{
 			GAL([]GalleryItem{

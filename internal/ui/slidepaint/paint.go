@@ -327,7 +327,9 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 	case *pptx.Pic:
 		a.picture(s, r)
 	case *pptx.GraphicFrame:
-		if s.SmartArt != nil {
+		if s.Attachment != nil {
+			a.attachment(s.Attachment, r)
+		} else if s.SmartArt != nil {
 			a.smartArt(s.SmartArt, r, xfrm.ExtCX, xfrm.ExtCY)
 		} else if s.Table != nil {
 			a.table(s.Table, r)
@@ -346,6 +348,14 @@ func (a painter) shape(shape pptx.Shape, template bool) {
 		a.shapes(s.Shapes, template)
 		a.c.Pop()
 	}
+}
+
+func (a painter) attachment(item *pptx.Attachment, r geom.Rect) {
+	size := min(r.H*.6, r.W, 48*a.scale)
+	icon := geom.R(r.X+(r.W-size)/2, r.Y, size, size)
+	a.picture(&pptx.Pic{RelID: item.IconID}, icon)
+	a.text(&dml.TextBody{Paras: []dml.Para{{Align: "ctr", Runs: []dml.Run{{Text: item.Name, SizeHundredthPt: 1400}}}}},
+		geom.R(r.X, icon.Bottom(), r.W, max(0, r.H-size)))
 }
 
 func fallbackPlaceholder(p *pptx.Presentation, ph *pptx.PH) dml.Xfrm {
@@ -731,6 +741,13 @@ func ReadMedia(p *pptx.Presentation, s *pptx.Slide) *Media {
 					out.Images[shape.RelID], _ = p.ImageData(s, shape.RelID)
 				}
 			case *pptx.GraphicFrame:
+				if shape.Attachment != nil {
+					id := shape.Attachment.IconID
+					if _, ok := out.Images[id]; !ok {
+						out.Images[id], _ = p.ImageData(s, id)
+					}
+					continue
+				}
 				if _, ok := out.Charts[shape.RelID]; !ok && shape.RelID != "" {
 					out.Charts[shape.RelID], _ = p.ChartData(s, shape.RelID)
 				}

@@ -2319,5 +2319,9 @@
   "slides.parity.iconStar": "星",
   "slides.parity.iconCheck": "チェック マーク",
   "slides.parity.smartAnimation": "スマート アニメーション",
-  "slides.parity.invalidEquation": "数式が無効です"
+  "slides.parity.invalidEquation": "数式が無効です",
+  "slides.parity.insertObject": "オブジェクト",
+  "slides.parity.attachment": "添付ファイル",
+  "slides.parity.openAttachment": "添付ファイルを開く",
+  "slides.parity.attachmentError": "添付ファイルを読み込むか保存できませんでした"
 }

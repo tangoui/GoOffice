@@ -106,10 +106,11 @@ type Pic struct {
 
 type GraphicFrame struct {
 	SmartArt    *smartart.Diagram
+	Attachment  *Attachment
 	ID          int
 	Name        string
 	Xfrm        dml.Xfrm
-	URI, RelID  string // RelID is set for a chart.
+	URI, RelID  string
 	Table       *Table
 	Placeholder *PH
 	source      *xmlx.Node

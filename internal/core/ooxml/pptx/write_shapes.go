@@ -340,6 +340,9 @@ func (p *Presentation) writeGraphic(parent *xmlx.Node, g *GraphicFrame) xmlx.Nod
 	if g.SmartArt != nil {
 		g.SmartArt.UpdateGraphic(&data, p.r)
 	}
+	if g.Attachment != nil {
+		p.writeAttachment(&data, g)
+	}
 	dml.SetString(&data, "uri", data.Get("", "uri"), uri)
 	dml.ReplaceChild(&graphic, oldData, data)
 	dml.ReplaceChild(&n, oldGraphic, graphic)

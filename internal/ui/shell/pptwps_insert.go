@@ -26,6 +26,14 @@ func pptSelectedShape(v *pptDocument) *pptx.SpShape {
 }
 
 func (s *Shell) registerPPTWPSInsert(add func(command.Command)) {
+	for _, item := range []struct{ id, title string }{
+		{"object", "slides.parity.insertObject"},
+		{"attachment", "slides.parity.attachment"},
+	} {
+		add(command.Command{ID: "p:wps:" + item.id, Label: i18n.T(item.title),
+			Enabled: func() bool { v := s.activePPT(); return v != nil && v.current() != nil && !v.poster },
+			Run:     func(string) { s.insertPPTAttachment(s.activePPT(), i18n.T(item.title)) }})
+	}
 	add(command.Command{ID: "p:wps:equation", Label: i18n.T("ribbon.toolbar.equation"),
 		Enabled: func() bool { v := s.activePPT(); return v != nil && v.current() != nil && !v.poster },
 		Run: func(string) {

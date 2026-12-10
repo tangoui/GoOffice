@@ -28,6 +28,7 @@ type pptWPSState struct {
 	linkShape        *pptx.SpShape
 	linkSlide        *pptx.Slide
 	equationID       int
+	attachment       *pptx.GraphicFrame
 	spellingIssues   []pptx.SpellingIssue
 }
 
@@ -175,6 +176,10 @@ func (s *Shell) drawPPTWPSDialog(c *ui.Context, tab *workspace.Doc, v *pptDocume
 	}
 	if d.mode == "equation" {
 		s.drawPPTEquation(c, tab, v)
+		return
+	}
+	if d.mode == "attachment" {
+		s.drawPPTAttachment(c, v)
 		return
 	}
 	if s.drawPPTWPSInsert(c, tab, v) {

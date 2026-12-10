@@ -2320,5 +2320,9 @@
   "slides.parity.iconStar": "Star",
   "slides.parity.iconCheck": "Check Mark",
   "slides.parity.smartAnimation": "Smart Animation",
-  "slides.parity.invalidEquation": "Invalid equation"
+  "slides.parity.invalidEquation": "Invalid equation",
+  "slides.parity.insertObject": "Object",
+  "slides.parity.attachment": "Attachment",
+  "slides.parity.openAttachment": "Open Attachment",
+  "slides.parity.attachmentError": "Could not read or save the attachment"
 }

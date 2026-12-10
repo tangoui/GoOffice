@@ -254,22 +254,9 @@ func (s *Slide) ImportShapeLinks(source *Slide, shapes []Shape) error {
 		}
 		return out, nil
 	}
-	var firstError error
-	walkShapes(shapes, func(shape Shape) {
-		if firstError != nil {
-			return
-		}
-		var id *string
-		switch x := shape.(type) {
-		case *SpShape:
-			id = &x.ClickRelID
-		case *Pic:
-			id = &x.RelID
-		case *GraphicFrame:
-			id = &x.RelID
-		}
+	copyLink := func(id *string) error {
 		if id == nil || *id == "" {
-			return
+			return nil
 		}
 		for _, rel := range source.pres.pkg.Rels(source.part) {
 			if rel.ID != *id {
@@ -278,21 +265,38 @@ func (s *Slide) ImportShapeLinks(source *Slide, shapes []Shape) error {
 			if !rel.External {
 				target, err := copyPart(opc.Resolve(source.part, rel.Target))
 				if err != nil {
-					firstError = err
-					return
+					return err
 				}
 				rel.Target = partTarget(target)
 			}
 			rel.ID = ""
 			newID := s.pres.pkg.AddRelationship(s.part, rel)
 			if newID == "" {
-				firstError = fmt.Errorf("无法复制对象资源")
-				return
+				return fmt.Errorf("无法复制对象资源")
 			}
 			updates = append(updates, linkEdit{id, newID})
+			return nil
+		}
+		return fmt.Errorf("找不到对象资源 %s", *id)
+	}
+	var firstError error
+	walkShapes(shapes, func(shape Shape) {
+		if firstError != nil {
 			return
 		}
-		firstError = fmt.Errorf("找不到对象资源 %s", *id)
+		switch x := shape.(type) {
+		case *SpShape:
+			firstError = copyLink(&x.ClickRelID)
+		case *Pic:
+			firstError = copyLink(&x.RelID)
+		case *GraphicFrame:
+			firstError = copyLink(&x.RelID)
+			if firstError == nil && x.Attachment != nil {
+				copy := *x.Attachment
+				x.Attachment = &copy
+				firstError = copyLink(&copy.IconID)
+			}
+		}
 	})
 	if firstError != nil {
 		return firstError

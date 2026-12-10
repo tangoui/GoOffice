@@ -2319,5 +2319,9 @@
   "slides.parity.iconStar": "별",
   "slides.parity.iconCheck": "확인 표시",
   "slides.parity.smartAnimation": "스마트 애니메이션",
-  "slides.parity.invalidEquation": "수식이 올바르지 않습니다"
+  "slides.parity.invalidEquation": "수식이 올바르지 않습니다",
+  "slides.parity.insertObject": "개체",
+  "slides.parity.attachment": "첨부 파일",
+  "slides.parity.openAttachment": "첨부 파일 열기",
+  "slides.parity.attachmentError": "첨부 파일을 읽거나 저장할 수 없습니다"
 }

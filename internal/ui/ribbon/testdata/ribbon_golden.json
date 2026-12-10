@@ -2697,6 +2697,12 @@
         },
         {
           "k": "b",
+          "l": "对象",
+          "i": "paper",
+          "a": "p:wps:object"
+        },
+        {
+          "k": "b",
           "l": "公式",
           "i": "eq",
           "a": "p:wps:equation"
@@ -2737,6 +2743,15 @@
               "a": "p:wps:link"
             }
           ]
+        },
+        {
+          "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "附件",
+          "i": "open",
+          "a": "p:wps:attachment"
         }
       ],
       "设计": [

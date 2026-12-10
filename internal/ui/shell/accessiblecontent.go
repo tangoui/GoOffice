@@ -60,9 +60,15 @@ func drawAccessibleSlideText(c *ui.Context, shapes []pptx.Shape) {
 		switch shape := shape.(type) {
 		case *pptx.SpShape:
 			addText(shape.Text.PlainText())
+			if shape.Equation != nil {
+				addText(shape.Equation.Text)
+			}
 		case *pptx.Group:
 			drawAccessibleSlideText(c, shape.Shapes)
 		case *pptx.GraphicFrame:
+			if shape.Attachment != nil {
+				addText(shape.Attachment.Name)
+			}
 			if shape.Table != nil {
 				for _, row := range shape.Table.Rows {
 					for _, cell := range row.Cells {

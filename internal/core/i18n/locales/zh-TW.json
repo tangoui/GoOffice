@@ -2319,5 +2319,9 @@
   "slides.parity.iconStar": "星形",
   "slides.parity.iconCheck": "核取記號",
   "slides.parity.smartAnimation": "智慧動畫",
-  "slides.parity.invalidEquation": "公式輸入有誤"
+  "slides.parity.invalidEquation": "公式輸入有誤",
+  "slides.parity.insertObject": "物件",
+  "slides.parity.attachment": "附件",
+  "slides.parity.openAttachment": "開啟附件",
+  "slides.parity.attachmentError": "無法讀取或儲存附件"
 }
