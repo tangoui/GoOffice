@@ -1,4 +1,8 @@
 {
+  "slides.dropdown.window.horizontal": "上下に並べて表示",
+  "slides.dropdown.window.vertical": "左右に並べて表示",
+  "slides.dropdown.window.cascade": "重ねて表示",
+  "slides.dropdown.window.automatic": "自動で並べて表示",
   "doc.parity.sideBySide": "並べて比較",
   "doc.parity.syncScrolling": "同時にスクロール",
   "doc.parity.resetCompare": "位置をリセット",

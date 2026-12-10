@@ -236,7 +236,7 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.zoom"), "find", "", Item{Dropdown: true}),
 			B(i18n.T("slides.ribbon.fitWindow"), "fit", "p:view:fit"),
 			Sep(),
-			B(i18n.T("slides.parity.arrangeWindows"), "layout", "p:view:arrange-windows"),
+			B(i18n.T("slides.parity.arrangeWindows"), "layout", "p:view:arrange-windows", Item{Dropdown: true}),
 			B(i18n.T("slides.parity.newWindow"), "dup", "p:view:new-window"),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{

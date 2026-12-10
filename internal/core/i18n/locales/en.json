@@ -1,4 +1,8 @@
 {
+  "slides.dropdown.window.horizontal": "Tile Horizontally",
+  "slides.dropdown.window.vertical": "Tile Vertically",
+  "slides.dropdown.window.cascade": "Cascade",
+  "slides.dropdown.window.automatic": "Tile Automatically",
   "doc.parity.sideBySide": "View Side by Side",
   "doc.parity.syncScrolling": "Synchronous Scrolling",
   "doc.parity.resetCompare": "Reset Position",

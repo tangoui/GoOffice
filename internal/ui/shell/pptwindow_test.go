@@ -49,6 +49,7 @@ func TestPPTRibbonWindows(t *testing.T) {
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.view"))
 	click(t, d, a11y.RoleButton, i18n.T("slides.parity.newWindow"))
 	click(t, d, a11y.RoleButton, i18n.T("slides.parity.arrangeWindows"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.window.automatic"))
 	if !arranged || second.ws.Active() != doc || second.activePPT() != v || doc.ViewCount() != 2 {
 		t.Fatal("window commands did not use the shared presentation")
 	}
@@ -75,5 +76,43 @@ func TestPPTRibbonWindows(t *testing.T) {
 	}
 	if doc.ViewCount() != 0 || doc.Dirty || deck.Slides[0].Notes != "Text edited in the second window" {
 		t.Fatal("the last view did not save the current presentation")
+	}
+}
+
+func TestPPTArrangeWindowsDropdown(t *testing.T) {
+	s := newTestShell(t, kind.PPT)
+	doc := s.ws.Active()
+	doc.Payload = testPresentation(t)
+	var got []string
+	s.pptWindows.arrangePPT = func(document *workspace.Doc, mode string) {
+		if document != doc {
+			t.Fatal("rearranged the wrong presentation")
+		}
+		got = append(got, mode)
+	}
+	d := driverFor(s)
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.view"))
+	for _, mode := range []string{"horizontal", "vertical", "cascade"} {
+		click(t, d, a11y.RoleButton, i18n.T("slides.parity.arrangeWindows"))
+		click(t, d, a11y.RoleMenuItem, i18n.T("slides.dropdown.window."+mode))
+	}
+	if !slices.Equal(got, []string{"horizontal", "vertical", "cascade"}) {
+		t.Fatalf("window modes = %v", got)
+	}
+}
+
+func TestPPTWindowLayoutModes(t *testing.T) {
+	area := screen.Rect{X: -900, Y: 22, Width: 900, Height: 801}
+	for _, item := range []struct {
+		mode string
+		want []screen.Rect
+	}{
+		{"horizontal", []screen.Rect{{X: -900, Y: 22, Width: 900, Height: 400}, {X: -900, Y: 422, Width: 900, Height: 401}}},
+		{"vertical", []screen.Rect{{X: -900, Y: 22, Width: 450, Height: 801}, {X: -450, Y: 22, Width: 450, Height: 801}}},
+		{"cascade", []screen.Rect{{X: -900, Y: 22, Width: 864, Height: 765}, {X: -864, Y: 58, Width: 864, Height: 765}}},
+	} {
+		if got := pptWindowLayout(area, 2, item.mode); !slices.Equal(got, item.want) {
+			t.Errorf("%s = %+v, want %+v", item.mode, got, item.want)
+		}
 	}
 }

@@ -1,4 +1,8 @@
 {
+  "slides.dropdown.window.horizontal": "가로로 배열",
+  "slides.dropdown.window.vertical": "세로로 배열",
+  "slides.dropdown.window.cascade": "계단식 배열",
+  "slides.dropdown.window.automatic": "자동 배열",
   "doc.parity.sideBySide": "나란히 비교",
   "doc.parity.syncScrolling": "동시 스크롤",
   "doc.parity.resetCompare": "위치 다시 설정",

@@ -4347,7 +4347,8 @@
           "k": "b",
           "l": "重排窗口",
           "i": "layout",
-          "a": "p:view:arrange-windows"
+          "a": "p:view:arrange-windows",
+          "dd": 1
         },
         {
           "k": "b",

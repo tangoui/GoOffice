@@ -129,6 +129,14 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 		items = s.pptTransitionSpeedItems(v)
 	case title == i18n.T("slides.parity.showOn"):
 		items = s.pptDisplayItems(v)
+	case title == i18n.T("slides.parity.arrangeWindows"):
+		for _, mode := range []string{"horizontal", "vertical", "cascade"} {
+			items = append(items, widget.MenuItem{Label: i18n.T("slides.dropdown.window." + mode),
+				Disabled: s.pptWindows.arrangePPT == nil, Run: func() { s.pptWindows.arrangePPT(tab, mode) }})
+		}
+		items = append(items, widget.MenuItem{Separator: true},
+			widget.MenuItem{Label: i18n.T("slides.dropdown.window.automatic"),
+				Disabled: s.pptWindows.arrange == nil, Run: func() { s.pptWindows.arrange(tab) }})
 	case title == i18n.T("ribbon.toolbar.zoom"):
 		for _, value := range []int{25, 50, 75, 100} {
 			items = append(items, widget.MenuItem{Label: fmt.Sprintf("%d%%", value), Run: func() {

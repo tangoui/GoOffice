@@ -1,4 +1,8 @@
 {
+  "slides.dropdown.window.horizontal": "水平平铺",
+  "slides.dropdown.window.vertical": "垂直平铺",
+  "slides.dropdown.window.cascade": "层叠",
+  "slides.dropdown.window.automatic": "自动平铺",
   "doc.parity.sideBySide": "并排比较",
   "doc.parity.syncScrolling": "同步滚动",
   "doc.parity.resetCompare": "重设位置",
