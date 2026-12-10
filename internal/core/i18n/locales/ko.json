@@ -2724,5 +2724,9 @@
   "sheet.dropdown.pastePicture": "그림으로 붙여넣기",
   "sheet.dropdown.emptyPictureClipboard": "클립보드에 붙여넣을 그림이 없습니다.",
   "sheet.dropdown.outlineSettings": "윤곽 설정…",
-  "sheet.dropdown.summaryRight": "요약 열을 세부 정보 오른쪽에 표시"
+  "sheet.dropdown.summaryRight": "요약 열을 세부 정보 오른쪽에 표시",
+  "sheet.dropdown.standardWidth": "표준 열 너비…",
+  "sheet.dropdown.topPercent": "상위 10%…",
+  "sheet.dropdown.bottomPercent": "하위 10%…",
+  "sheet.dropdown.percentRuleRange": "1~100 사이의 백분율을 입력하세요."
 }

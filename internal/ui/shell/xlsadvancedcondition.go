@@ -18,12 +18,21 @@ func (s *Shell) xlsAdvancedConditionMenu(x *xlsDocument, items []widget.MenuItem
 			xlsToast(x.addCondition(x.conditionRegion(), rule))
 		}}
 	}
+	percent := func(key string, kind sheet.CondKind) widget.MenuItem {
+		title := i18n.T(key)
+		return widget.MenuItem{Label: title, Run: func() {
+			x.openCondition(kind, title)
+			x.conditions.percent = true
+		}}
+	}
 	for i, item := range items {
 		switch item.Label {
 		case i18n.T("sheet.advancedcondition.topBottomRules"):
 			items[i].Sub = func() []widget.MenuItem {
 				return append(item.Sub(),
+					percent("sheet.dropdown.topPercent", sheet.CondTop),
 					widget.MenuItem{Label: i18n.T("sheet.advancedcondition.bottom10Items"), Run: func() { x.openCondition(sheet.CondBottom, i18n.T("sheet.advancedcondition.bottom10Items2")) }},
+					percent("sheet.dropdown.bottomPercent", sheet.CondBottom),
 					widget.MenuItem{Separator: true},
 					add(i18n.T("sheet.advancedcondition.aboveAverage"), sheet.CondRule{Kind: sheet.CondAboveAverage, Style: sheet.StylePatch{Fill: xlsPtr("C6EFCE"), FontColor: xlsPtr("006100")}}),
 					add(i18n.T("sheet.advancedcondition.belowAverage"), sheet.CondRule{Kind: sheet.CondBelowAverage, Style: sheet.StylePatch{Fill: xlsPtr("FFC7CE"), FontColor: xlsPtr("9C0006")}}),

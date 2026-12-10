@@ -125,6 +125,13 @@ func (s *Sheet) ColWidth(c int) float64 {
 	if width, ok := s.StoredColWidth(c); ok {
 		return width
 	}
+	return s.DefaultColumnWidth()
+}
+
+func (s *Sheet) DefaultColumnWidth() float64 {
+	if s.defaultColWidth > 0 {
+		return s.defaultColWidth
+	}
 	return 8.43
 }
 

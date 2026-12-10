@@ -2725,5 +2725,9 @@
   "sheet.dropdown.pastePicture": "Paste as Picture",
   "sheet.dropdown.emptyPictureClipboard": "The clipboard contains no picture.",
   "sheet.dropdown.outlineSettings": "Outline Settings…",
-  "sheet.dropdown.summaryRight": "Summary Columns to the Right"
+  "sheet.dropdown.summaryRight": "Summary Columns to the Right",
+  "sheet.dropdown.standardWidth": "Standard Width…",
+  "sheet.dropdown.topPercent": "Top 10%…",
+  "sheet.dropdown.bottomPercent": "Bottom 10%…",
+  "sheet.dropdown.percentRuleRange": "Enter a percentage between 1 and 100."
 }

@@ -2724,5 +2724,9 @@
   "sheet.dropdown.pastePicture": "図として貼り付け",
   "sheet.dropdown.emptyPictureClipboard": "クリップボードに画像がありません。",
   "sheet.dropdown.outlineSettings": "アウトライン設定…",
-  "sheet.dropdown.summaryRight": "集計列を詳細の右側に表示"
+  "sheet.dropdown.summaryRight": "集計列を詳細の右側に表示",
+  "sheet.dropdown.standardWidth": "標準の列幅…",
+  "sheet.dropdown.topPercent": "上位 10%…",
+  "sheet.dropdown.bottomPercent": "下位 10%…",
+  "sheet.dropdown.percentRuleRange": "1～100 の割合を入力してください。"
 }

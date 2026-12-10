@@ -71,13 +71,26 @@ func (s *Shell) xlsHomeParityMenu(c *ui.Context, x *xlsDocument, title string) [
 				_, left, _, right := view.Primary().Limits()
 				s.xlsAutoFit(c, x, false, left, right)
 			}),
+			item("sheet.dropdown.standardWidth", "", x.openStandardWidth),
 			sep,
-			edit("ribbon.toolbar.insertAbove", "insrow", func() error { return x.changeAxis(true, true, false) }),
-			edit("ribbon.toolbar.insertBelow", "", func() error { return x.changeAxis(true, true, true) }),
-			edit("ribbon.toolbar.insertLeft", "", func() error { return x.changeAxis(false, true, false) }),
-			edit("ribbon.toolbar.insertRight", "", func() error { return x.changeAxis(false, true, true) }),
-			edit("word.insert.deleteRows", "delrow", func() error { return x.changeAxis(true, false, false) }),
-			edit("word.insert.deleteColumns", "", func() error { return x.changeAxis(false, false, false) }),
+			{Label: i18n.T("sheet.menus.insertCells"), Icon: "insrow", Sub: func() []widget.MenuItem {
+				return []widget.MenuItem{
+					item("sheet.menus.insertCells", "insrow", func() { x.openStructure(true) }),
+					sep,
+					edit("ribbon.toolbar.insertAbove", "insrow", func() error { return x.changeAxis(true, true, false) }),
+					edit("ribbon.toolbar.insertBelow", "", func() error { return x.changeAxis(true, true, true) }),
+					edit("ribbon.toolbar.insertLeft", "", func() error { return x.changeAxis(false, true, false) }),
+					edit("ribbon.toolbar.insertRight", "", func() error { return x.changeAxis(false, true, true) }),
+				}
+			}},
+			{Label: i18n.T("sheet.menus.deleteCells"), Icon: "delrow", Sub: func() []widget.MenuItem {
+				return []widget.MenuItem{
+					item("sheet.menus.deleteCells", "delrow", func() { x.openStructure(false) }),
+					sep,
+					edit("word.insert.deleteRows", "delrow", func() error { return x.changeAxis(true, false, false) }),
+					edit("word.insert.deleteColumns", "", func() error { return x.changeAxis(false, false, false) }),
+				}
+			}},
 			sep,
 			{Label: i18n.T("sheet.menus.hideUnhide"), Sub: func() []widget.MenuItem {
 				return []widget.MenuItem{

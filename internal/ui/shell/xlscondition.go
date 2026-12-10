@@ -12,6 +12,7 @@ import (
 )
 
 type xlsConditions struct {
+	percent                     bool
 	open, manager               bool
 	kind                        sheet.CondKind
 	title, first, second, style string
@@ -102,6 +103,9 @@ func (s *Shell) drawXLSConditions(c *ui.Context, x *xlsDocument) {
 					field := i18n.T("sheet.advanced.values")
 					if d.kind == sheet.CondTop || d.kind == sheet.CondBottom {
 						field = i18n.T("sheet.condition.numberOfItems")
+						if d.percent {
+							field = i18n.T("ribbon.toolbar.percentage")
+						}
 					}
 					s.xlsField(c, field, &d.first, nil)
 					if d.kind == sheet.CondBetween {
@@ -152,7 +156,7 @@ func (s *Shell) drawXLSConditions(c *ui.Context, x *xlsDocument) {
 
 func (x *xlsDocument) applyConditionDialog() error {
 	d := x.conditions
-	rule := sheet.CondRule{Kind: d.kind}
+	rule := sheet.CondRule{Kind: d.kind, Percent: d.percent}
 	switch d.kind {
 	case sheet.CondTextContains:
 		rule.First = sheet.Value{Kind: sheet.String, Str: d.first}

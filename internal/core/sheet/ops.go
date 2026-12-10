@@ -425,6 +425,20 @@ func (op FillUnmergedCells) Apply(w *Workbook) (Op, error) {
 	return edits.Apply(w)
 }
 
+type SetDefaultColumnWidth struct {
+	Sheet string
+	Width float64
+}
+
+func (op SetDefaultColumnWidth) Apply(w *Workbook) (Op, error) {
+	if math.IsNaN(op.Width) || op.Width <= 0 || op.Width > 255 {
+		return nil, errors.New("standard column width must be between 0 and 255")
+	}
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		return w.file.SetSheetProps(name, &excelize.SheetPropsOptions{DefaultColWidth: &op.Width})
+	})
+}
+
 type SetColWidth struct {
 	Sheet string
 	Col   int
