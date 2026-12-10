@@ -246,6 +246,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordBorder(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)
+		s.drawWordIconGallery(c, view)
 		s.drawWordSmartArtEditor(c, view)
 		s.drawWordReviewDialogs(c, view)
 		s.drawWordParityDialog(c, view)

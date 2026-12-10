@@ -28,6 +28,7 @@ import (
 )
 
 type wordInsertState struct {
+	iconGallery                                                                bool
 	tablePicker, tableDialog, headerDialog, noteDialog, linkDialog, textDialog bool
 	reference                                                                  wordCaption
 	caption                                                                    wordCaption

@@ -76,6 +76,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.pictures"), "image", "d:img", Item{Dropdown: true}),
 			B(i18n.T("doc.parity.insertDocument"), "text", "d:insert-document"),
 			B(i18n.T("ribbon.toolbar.shapes"), "shape", "", Item{Dropdown: true}),
+			B(i18n.T("doc.parity.icons"), "star", "d:icon"),
 			B(i18n.T("ribbon.toolbar.chart"), "chart", ""),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.textBox"), "textbox", "d:tb", Item{Dropdown: true}),
