@@ -93,6 +93,11 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 		return paths[0], nil
 	}
 	s.pdf.openURL = func(url string) error { return systemshell.OpenURL(app, url) }
+	s.xlsPickPictures = func(title string) ([]string, error) {
+		return dialog.Open(app, dialog.FileOptions{Parent: surface, Title: title, Multiple: true,
+			Filters: []dialog.FileFilter{{Name: i18n.T("ribbon.toolbar.pictures"), Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}},
+		})
+	}
 	s.pdf.pickImage = func() ([]byte, error) {
 		files, err := dialog.Open(app, dialog.FileOptions{Parent: surface, Title: i18n.T("ribbon.toolbar.addPicture"), Filters: []dialog.FileFilter{{Name: i18n.T("ribbon.toolbar.pictures"), Patterns: []string{"*.png", "*.jpg", "*.jpeg"}}}})
 		if err != nil {

@@ -2686,5 +2686,8 @@
   "sheet.dropdown.accountingUnderline": "雙會計底線",
   "sheet.dropdown.formatSettings": "設定",
   "sheet.dropdown.centerAcross": "跨欄置中",
-  "sheet.dropdown.unmergeAndFill": "取消合併並填滿"
+  "sheet.dropdown.unmergeAndFill": "取消合併並填滿",
+  "sheet.dropdown.batchPictures": "批次插入圖片…",
+  "sheet.dropdown.picturesToPDF": "圖片轉 PDF…",
+  "sheet.dropdown.moreSymbols": "更多符號…"
 }

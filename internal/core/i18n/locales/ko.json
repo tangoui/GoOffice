@@ -2686,5 +2686,8 @@
   "sheet.dropdown.accountingUnderline": "이중 회계 밑줄",
   "sheet.dropdown.formatSettings": "설정",
   "sheet.dropdown.centerAcross": "선택 영역 가운데 맞춤",
-  "sheet.dropdown.unmergeAndFill": "병합 해제 후 채우기"
+  "sheet.dropdown.unmergeAndFill": "병합 해제 후 채우기",
+  "sheet.dropdown.batchPictures": "그림 일괄 삽입…",
+  "sheet.dropdown.picturesToPDF": "이미지를 PDF로 변환…",
+  "sheet.dropdown.moreSymbols": "다른 기호…"
 }

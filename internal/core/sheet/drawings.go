@@ -13,21 +13,21 @@ import (
 )
 
 type WorksheetDrawing struct {
-	Anchor, End      Ref
-	X, Y, EndX, EndY float64
-	Width, Height    float64
-	Preset, Text     string
-	Picture          []byte
-	Fill             string
-	TextBox          bool
+	Anchor, End       Ref
+	X, Y, EndX, EndY  float64
+	Width, Height     float64
+	Preset, Text      string
+	Picture           []byte
+	Fill              string
+	TextBox, Vertical bool
 }
 
 type InsertSheetShape struct {
-	Sheet         string
-	At            Ref
-	Preset, Text  string
-	TextBox       bool
-	Width, Height uint
+	Sheet             string
+	At                Ref
+	Preset, Text      string
+	TextBox, Vertical bool
+	Width, Height     uint
 }
 
 func (op InsertSheetShape) Apply(w *Workbook) (Op, error) {
@@ -41,6 +41,9 @@ func (op InsertSheetShape) Apply(w *Workbook) (Op, error) {
 	}
 	if op.TextBox {
 		shape.Width, shape.Height = 216, 74
+		if op.Vertical {
+			shape.Width, shape.Height = 74, 216
+		}
 		shape.Fill.Color = []string{"FFFFFF"}
 	}
 	if op.Width > 0 && op.Height > 0 {
@@ -49,7 +52,42 @@ func (op InsertSheetShape) Apply(w *Workbook) (Op, error) {
 	if op.Text != "" {
 		shape.Paragraph = []excelize.RichTextRun{{Text: op.Text, Font: &excelize.Font{Color: "1D2129", Size: 13}}}
 	}
-	return w.sheetLayout(op.Sheet, func(name string) error { return w.file.AddShape(name, &shape) })
+	return w.sheetLayout(op.Sheet, func(name string) error {
+		if err := w.file.AddShape(name, &shape); err != nil || !op.Vertical {
+			return err
+		}
+		return w.setLastShapeVertical(name)
+	})
+}
+
+func (w *Workbook) setLastShapeVertical(name string) error {
+	if _, err := w.file.WriteToBuffer(); err != nil {
+		return err
+	}
+	for _, part := range w.relatedDrawingParts(w.Sheet(name).part, "drawing") {
+		root, err := xmlx.Parse(w.partBytes(part))
+		if err != nil {
+			return err
+		}
+		xdr := root.Namespace()
+		anchors := root.Elements(xdr, "twoCellAnchor")
+		if len(anchors) == 0 {
+			continue
+		}
+		body := anchors[len(anchors)-1].Child(xdr, "sp").Child(xdr, "txBody").Child(drawingNamespace, "bodyPr")
+		if body == nil {
+			continue
+		}
+		body.SetAttr("", "", "vert", "eaVert")
+		var out bytes.Buffer
+		if err := root.Encode(&out); err != nil {
+			return err
+		}
+		w.file.Drawings.Delete(part)
+		w.file.Pkg.Store(part, out.Bytes())
+		return nil
+	}
+	return errors.New("missing worksheet drawing for vertical text box")
 }
 
 type InsertSheetPicture struct {
@@ -59,17 +97,48 @@ type InsertSheetPicture struct {
 }
 
 func (op InsertSheetPicture) Apply(w *Workbook) (Op, error) {
+	return InsertSheetPictures{Pictures: []InsertSheetPicture{op}}.Apply(w)
+}
+
+type InsertSheetPictures struct {
+	Pictures []InsertSheetPicture
+}
+
+func (op InsertSheetPictures) Apply(w *Workbook) (Op, error) {
+	if len(op.Pictures) == 0 {
+		return nil, nil
+	}
+	name := op.Pictures[0].Sheet
+	pictures := make([]*excelize.Picture, len(op.Pictures))
+	for i, item := range op.Pictures {
+		if item.Sheet != name || !item.At.Valid() {
+			return nil, errors.New("invalid worksheet picture position")
+		}
+		picture, err := item.picture()
+		if err != nil {
+			return nil, err
+		}
+		pictures[i] = picture
+	}
+	return w.sheetLayout(name, func(name string) error {
+		for i, picture := range pictures {
+			if err := w.file.AddPictureFromBytes(name, FormatRef(op.Pictures[i].At), picture); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+func (op InsertSheetPicture) picture() (*excelize.Picture, error) {
 	cfg, format, err := image.DecodeConfig(bytes.NewReader(op.Data))
 	if err != nil || cfg.Width <= 0 || cfg.Height <= 0 || cfg.Width > 16000 || cfg.Height > 16000 {
 		return nil, errors.New("无法读取图片或图片尺寸过大")
 	}
 	ratio := min(1, 320/float64(cfg.Width), 240/float64(cfg.Height))
-	picture := &excelize.Picture{Extension: "." + format, File: op.Data, Format: &excelize.GraphicOptions{
+	return &excelize.Picture{Extension: "." + format, File: op.Data, Format: &excelize.GraphicOptions{
 		ScaleX: ratio, ScaleY: ratio, AltText: "图片",
-	}}
-	return w.sheetLayout(op.Sheet, func(name string) error {
-		return w.file.AddPictureFromBytes(name, FormatRef(op.At), picture)
-	})
+	}}, nil
 }
 
 type SetSheetLink struct {
@@ -187,7 +256,10 @@ func (w *Workbook) DrawingObjects(sheet string) []WorksheetDrawing {
 				item.Preset = metadata.Child(drawingNamespace, "prstGeom").Get("", "prst")
 				item.Fill = metadata.Child(drawingNamespace, "solidFill").Child(drawingNamespace, "srgbClr").Get("", "val")
 				item.TextBox = sp.Child(xdr, "nvSpPr").Child(xdr, "cNvSpPr").Get("", "txBox") == "1"
-				item.Text = shapeText(sp.Child(xdr, "txBody"))
+				body := sp.Child(xdr, "txBody")
+				orientation := body.Child(drawingNamespace, "bodyPr").Get("", "vert")
+				item.Vertical = orientation == "eaVert" || orientation == "wordArtVert"
+				item.Text = shapeText(body)
 			} else {
 				id := pic.Child(xdr, "blipFill").Child(drawingNamespace, "blip").Get(officeRelationships, "embed")
 				item.Picture = w.partBytes(links[id])

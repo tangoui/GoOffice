@@ -2686,5 +2686,8 @@
   "sheet.dropdown.accountingUnderline": "会計用二重下線",
   "sheet.dropdown.formatSettings": "設定",
   "sheet.dropdown.centerAcross": "選択範囲内で中央",
-  "sheet.dropdown.unmergeAndFill": "結合を解除して入力"
+  "sheet.dropdown.unmergeAndFill": "結合を解除して入力",
+  "sheet.dropdown.batchPictures": "画像を一括挿入…",
+  "sheet.dropdown.picturesToPDF": "画像を PDF に変換…",
+  "sheet.dropdown.moreSymbols": "その他の記号…"
 }

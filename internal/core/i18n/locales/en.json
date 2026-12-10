@@ -2687,5 +2687,8 @@
   "sheet.dropdown.accountingUnderline": "Double Accounting Underline",
   "sheet.dropdown.formatSettings": "Settings",
   "sheet.dropdown.centerAcross": "Center Across Selection",
-  "sheet.dropdown.unmergeAndFill": "Unmerge and Fill"
+  "sheet.dropdown.unmergeAndFill": "Unmerge and Fill",
+  "sheet.dropdown.batchPictures": "Batch Insert Pictures…",
+  "sheet.dropdown.picturesToPDF": "Pictures to PDF…",
+  "sheet.dropdown.moreSymbols": "More Symbols…"
 }

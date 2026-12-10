@@ -1415,7 +1415,8 @@
           "k": "b",
           "l": "迷你图",
           "i": "xls-sparkline",
-          "a": "x:sparkline"
+          "a": "x:sparkline",
+          "dd": 1
         },
         {
           "k": "b",
@@ -1429,7 +1430,14 @@
         {
           "k": "b",
           "l": "文本框",
-          "i": "textbox"
+          "i": "textbox",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "水印",
+          "i": "water",
+          "dd": 1
         },
         {
           "k": "b",
