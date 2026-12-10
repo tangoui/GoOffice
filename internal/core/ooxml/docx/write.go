@@ -48,6 +48,22 @@ func (d *Document) SaveWithPassword(ctx context.Context, path, password string) 
 	return opc.SaveFileContext(ctx, path, d.pkg)
 }
 
+// Snapshot makes an independent, in-memory copy with the current edits.
+func (d *Document) Snapshot(ctx context.Context) (*Document, error) {
+	if err := d.prepareSave(ctx); err != nil {
+		return nil, err
+	}
+	var data bytes.Buffer
+	if err := d.pkg.SaveContext(ctx, &data); err != nil {
+		return nil, err
+	}
+	pkg, err := opc.OpenContext(ctx, bytes.NewReader(data.Bytes()), int64(data.Len()))
+	if err != nil {
+		return nil, err
+	}
+	return readDocumentPackage(ctx, pkg)
+}
+
 func (d *Document) prepareSave(ctx context.Context) error {
 	if err := ctx.Err(); err != nil {
 		return err

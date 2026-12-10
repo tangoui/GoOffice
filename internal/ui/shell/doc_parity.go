@@ -51,7 +51,18 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		id, label string
 		edit      bool
 	}{
+		{"d:paragraph-menu", "doc.dropdown.paragraphLayout", true},
+		{"d:home-arrange", "doc.dropdown.arrange", false},
+		{"d:home-settings", "shell.commands.settings", false},
+		{"d:screen-ocr", "doc.dropdown.textIdentification", false},
+		{"d:screen-grab", "capture.takeScreenshot", false},
+		{"d:code-gallery", "doc.dropdown.chartGallery", true},
+		{"d:more-objects", "doc.dropdown.moreObjects", true},
+		{"d:home-translate", "m6d.translation", false},
+		{"d:efficiency", "doc.dropdown.efficiencyTools", false},
 		{"d:blank-page", "doc.parity.blankPage", true},
+		{"d:quick-parts", "doc.dropdown.quickParts", true},
+		{"d:page-settings-menu", "shell.commands.settings", true},
 		{"d:cover-page", "doc.parity.coverPage", true},
 		{"d:bookmark", "doc.parity.bookmark", false},
 		{"d:icon", "doc.parity.icons", true},
@@ -243,6 +254,59 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 		return true
 	case "d:line-numbers":
 		widget.OpenMenu(c, item.Label, s.wordLineNumberMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "flag:docSide":
+		widget.OpenMenu(c, item.Label, s.wordNavigationMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:arrange-windows":
+		widget.OpenMenu(c, item.Label, s.wordArrangeWindowMenu(), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:note-settings":
+		if !item.Dropdown {
+			return false
+		}
+		widget.OpenMenu(c, item.Label, []widget.MenuItem{
+			{Label: i18n.T("doc.dropdown.noteSettings"), Run: func() { s.run(c, "d:note-settings") }},
+		}, geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:document-view", "d:compare", "d:readAloud", "d:translate", "d:spell", "d:comment":
+		if !item.Dropdown {
+			return false
+		}
+		widget.OpenMenu(c, item.Label, s.wordExtraReviewMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:table":
+		widget.OpenMenu(c, item.Label, s.wordTableMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:blank-page", "d:hdr", "d:attachment", "d:quick-parts":
+		if !item.Dropdown {
+			return false
+		}
+		widget.OpenMenu(c, item.Label, s.wordExtraInsertMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:screen-grab", "d:screen-ocr":
+		widget.OpenMenu(c, item.Label, s.wordCaptureMenu(c, item.Action == "d:screen-ocr"), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:home-translate":
+		if s.TranslationAllowed() {
+			widget.OpenMenu(c, item.Label, s.wordExtraReviewMenu(c, "d:translate"), geom.Pt(bounds.X, bounds.Bottom()+3))
+		}
+		return true
+	case "d:code-gallery", "d:more-objects":
+		widget.OpenMenu(c, item.Label, s.wordCodeMenu(c, item.Action == "d:code-gallery"), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:paragraph-menu", "d:home-arrange", "d:home-settings":
+		widget.OpenMenu(c, item.Label, s.wordHomeMenu(c, item.Action), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:page-settings-menu":
+		v := s.activeDocument()
+		widget.OpenMenu(c, item.Label, []widget.MenuItem{
+			{Label: i18n.T("word.view.pageSetup"), Run: func() { s.openWordPageSettings(v, 0); c.Invalidate() }},
+			{Label: i18n.T("ribbon.toolbar.paragraph"), Run: func() { s.wordFormatCommand("d:para", ""); c.Invalidate() }},
+		}, geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:efficiency":
+		widget.OpenMenu(c, item.Label, s.wordEfficiencyMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))

@@ -25,6 +25,9 @@ func (s *Shell) drawWordTaskPane(c *ui.Context, v *wordDocument, width float32) 
 		}
 		ui.Scroll(c, func() {
 			for i, item := range s.wordStyleMenu(c, v) {
+				if item.Separator || item.Label == i18n.T("word.commands.moreStyles") {
+					continue
+				}
 				ui.Key(c, i, func() {
 					if ui.Button(c, item.Label).Text().Disabled(item.Disabled).Clicked() {
 						item.Run()

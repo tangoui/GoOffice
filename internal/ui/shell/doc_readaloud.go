@@ -53,8 +53,8 @@ func wordSpeechTabs(tabs []ribbon.Tab) []ribbon.Tab {
 		if tabs[i].Name == "ribbon.tab.review" {
 			tabs = slices.Clone(tabs)
 			tabs[i].Items = append(slices.Clone(tabs[i].Items), ribbon.Sep(),
-				ribbon.B(i18n.T("m6d.readAloud"), "speaker", "d:readAloud"),
-				ribbon.B(i18n.T("m6d.translation"), "conv", "d:translate"))
+				ribbon.B(i18n.T("m6d.readAloud"), "speaker", "d:readAloud", ribbon.Item{Dropdown: true}),
+				ribbon.B(i18n.T("m6d.translation"), "conv", "d:translate", ribbon.Item{Dropdown: true}))
 			break
 		}
 	}
@@ -118,11 +118,15 @@ func speechRate(rate string) int32 {
 }
 
 func (d *wordSpeechState) start(e *docview.Editor, synth speech.Synthesizer) {
-	ranges := e.SpeechSentences()
+	d.startSentences(e.SpeechSentences(), synth)
+}
+
+func (d *wordSpeechState) startSentences(ranges []docview.SpeechSentence, synth speech.Synthesizer) {
 	if len(ranges) == 0 {
 		widget.Toast(i18n.T("m6d.noSpeechText"))
 		return
 	}
+	d.stop()
 	ctx, cancel := context.WithCancel(context.Background())
 	run := &wordSpeechRun{cancel: cancel, done: make(chan error, 1), sentences: ranges, shown: -1}
 	run.current.Store(-1)

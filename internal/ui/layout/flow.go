@@ -256,7 +256,7 @@ func (l *DocLayout) noteStack(key noteKey, width float64, fields fieldContext) (
 	}
 	if first, ok := body[0].(*docx.Paragraph); ok {
 		copy := *first
-		run := &docx.Run{Text: noteLabel(l.notes[key], key.endnote) + " "}
+		run := &docx.Run{Text: noteLabel(l.doc, l.notes[key], key.endnote) + " "}
 		copy.Inlines = append([]docx.Inline{run}, copy.Inlines...)
 		body = slices.Clone(body)
 		body[0] = &copy

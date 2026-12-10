@@ -253,6 +253,7 @@ func TestWordParityBlankPageAndNotes(t *testing.T) {
 	d.Settle()
 	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.insert"))
 	click(t, d, a11y.RoleButton, i18n.T("doc.parity.blankPage"))
+	click(t, d, a11y.RoleMenuItem, i18n.T("word.view.portrait"))
 	if len(v.pages()) != 3 {
 		t.Fatalf("expected a blank page between the two text sections, got %d pages", len(v.pages()))
 	}

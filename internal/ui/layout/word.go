@@ -215,7 +215,9 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				run.Attachment, run.Object = v, &InlineObject{Width: min(136, width), Height: 18}
 			case *docx.Run:
 				for at, kind := range v.BreakTypes {
-					m.breaks = append(m.breaks, pageBreak{offset + at, kind})
+					if kind == "page" || kind == "column" {
+						m.breaks = append(m.breaks, pageBreak{offset + at, kind})
+					}
 				}
 				style := w.runStyle(base, v.Props)
 				s := v.Text
@@ -287,7 +289,7 @@ func (w wordContext) paragraph(p *docx.Paragraph, width float64, sh Shaper, fiel
 				m.notes = append(m.notes, noteMarker{key, offset})
 				style := base
 				style.VertAlign = "superscript"
-				addText(noteLabel(w.notes[key], v.Endnote), style)
+				addText(noteLabel(w.doc, w.notes[key], v.Endnote), style)
 			}
 		}
 	}
@@ -352,12 +354,13 @@ func headingLevel(props docx.ParaProps) int {
 	return 0
 }
 
-func noteLabel(n int, endnote bool) string {
-	n = max(n, 1)
-	if endnote {
-		return formatNumber(n, "lowerRoman")
+func noteLabel(d *docx.Document, n int, endnote bool) string {
+	options := d.NoteNumbering(endnote)
+	n = max(n, 1) + max(options.Start, 1) - 1
+	if options.Format == "" && endnote {
+		options.Format = "lowerRoman"
 	}
-	return strconv.Itoa(n)
+	return formatNumber(n, options.Format)
 }
 
 func fieldWords(instruction string) []string {

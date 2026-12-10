@@ -184,6 +184,9 @@ func mergeRun(base, next docx.RunProps) docx.RunProps {
 	if next.Highlight != "" {
 		base.Highlight = next.Highlight
 	}
+	if next.Language != "" {
+		base.Language = next.Language
+	}
 	if next.VertAlign != "" {
 		base.VertAlign = next.VertAlign
 	}

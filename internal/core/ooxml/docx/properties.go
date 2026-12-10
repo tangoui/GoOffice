@@ -89,6 +89,7 @@ func (d *Document) readRunProps(n *xmlx.Node) RunProps {
 		CombineBrackets: n.Child(ns, "eastAsianLayout").Get(ns, "combineBrackets"),
 		StyleID:         n.Child(ns, "rStyle").Get(ns, "val"), FontASCII: fonts.Get(ns, "ascii"), FontEastAsia: fonts.Get(ns, "eastAsia"),
 		FontASCIITheme: fonts.Get(ns, "asciiTheme"), FontEastAsiaTheme: fonts.Get(ns, "eastAsiaTheme"),
+		Language:   n.Child(ns, "lang").Get(ns, "val"),
 		ColorTheme: n.Child(ns, "color").Get(ns, "themeColor"),
 		SizeHalfPt: n.Child(ns, "sz").Int(ns, "val"), Bold: on(n.Child(ns, "b"), ns), Italic: on(n.Child(ns, "i"), ns),
 		SpacingTwips: n.Child(ns, "spacing").Int(ns, "val"),

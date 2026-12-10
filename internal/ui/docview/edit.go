@@ -90,6 +90,13 @@ func (e *Editor) Paste(text string) {
 	e.replaceText(text, timeZero)
 }
 
+// PasteWithFont replaces the selection using the supplied character properties.
+func (e *Editor) PasteWithFont(text string, font docx.RunProps) {
+	e.pendingStyle = &font
+	e.Paste(text)
+	e.pendingStyle = nil
+}
+
 func (e *Editor) replaceText(text string, t time.Time) {
 	a, b := e.Selection.Ordered()
 	if strings.ContainsRune(text, '\n') && !t.IsZero() {

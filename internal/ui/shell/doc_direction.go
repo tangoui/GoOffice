@@ -34,5 +34,8 @@ func (s *Shell) wordDirectionMenu(c *ui.Context) []widget.MenuItem {
 			c.Invalidate()
 		}})
 	}
-	return items
+	return append(items, widget.MenuItem{Label: i18n.T("doc.dropdown.directionOptions"), Run: func() {
+		s.openWordPageExtras(v, "direction")
+		c.Invalidate()
+	}})
 }

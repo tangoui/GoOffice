@@ -15,6 +15,7 @@ import (
 	"github.com/tangoui/tango/ui/paint"
 
 	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/ui/command"
 	"onepage-office/internal/ui/docview"
 	"onepage-office/internal/ui/layout"
@@ -25,6 +26,7 @@ import (
 type wordReviewState struct {
 	compare                    wordCompare
 	spelling                   wordSpelling
+	sources                    wordComparisonSources
 	findFocus                  bool
 	commentOpen, findOpen      bool
 	commentEdit, commentReply  bool
@@ -37,13 +39,18 @@ type wordReviewState struct {
 	findTab, matchIndex        int
 	matches                    []docview.Selection
 	mode                       layout.RevisionView
+	proofingOpen               bool
+	proofingLanguage           string
+	authorOpen                 bool
+	authorName                 string
 }
 
 var wordReviewCommands = i18n.ByLocale(func() map[string]string {
 	return map[string]string{
-		"d:compare": i18n.T("ribbon.toolbar.compare"),
-		"d:spell":   i18n.T("ribbon.toolbar.spelling"),
-		"fr:find":   i18n.T("ribbon.toolbar.findAndReplace"), "fr:replace": i18n.T("word.review.replace"), "fr:goto": i18n.T("word.review.goTo"),
+		"d:compare":       i18n.T("ribbon.toolbar.compare"),
+		"d:document-view": i18n.T("doc.dropdown.documentView"),
+		"d:spell":         i18n.T("ribbon.toolbar.spelling"),
+		"fr:find":         i18n.T("ribbon.toolbar.findAndReplace"), "fr:replace": i18n.T("word.review.replace"), "fr:goto": i18n.T("word.review.goTo"),
 		"d:restrict": i18n.T("ribbon.toolbar.restrictEditing"),
 		"d:comment":  i18n.T("ribbon.toolbar.newComment"), "d:cmt:prev": i18n.T("ribbon.toolbar.previous"), "d:cmt:next": i18n.T("ribbon.toolbar.next"), "d:cmt:del": i18n.T("ribbon.toolbar.deleteComment"),
 		"flag:dtrack": i18n.T("ribbon.toolbar.trackChanges"), "d:trk:acc": i18n.T("ribbon.toolbar.accept"), "d:trk:rej": i18n.T("ribbon.toolbar.reject"),
@@ -190,6 +197,10 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 			toggle = i18n.T("word.review.turnOffTrackChanges")
 		}
 		add(toggle, func() { s.wordReviewCommand("flag:dtrack") })
+		add(i18n.T("doc.dropdown.changeAuthor"), func() {
+			r.authorOpen, r.authorName = true, e.Document.RevisionAuthor()
+		})
+		items = append(items, widget.MenuItem{Separator: true})
 		fallthrough
 	case i18n.T("doc.parity.reviewDisplay"):
 		for _, option := range []struct {
@@ -213,6 +224,12 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 			key = "d:trk:acc"
 		}
 		add(title+i18n.T("word.review.thisChange"), func() { s.wordReviewCommand(key) })
+		add(title+" "+i18n.T("doc.dropdown.formatChanges"), func() {
+			e.ResolveMatchingRevisions(accept, func(change docx.Revision) bool { return change.Kind == docx.RevisionFormat })
+			r.hasRevision = false
+		})
+		items = append(items, widget.MenuItem{Label: title + " " + i18n.T("doc.dropdown.shownChanges"), Disabled: r.mode != layout.Markup,
+			Run: func() { e.ResolveRevision(0, true, accept); r.hasRevision = false; s.wordChanged(v); c.Invalidate() }})
 		add(title+i18n.T("word.review.allChanges"), func() { e.ResolveRevision(0, true, accept); r.hasRevision = false })
 	case i18n.T("ribbon.toolbar.deleteComment"):
 		add(i18n.T("word.review.deleteCurrentComment"), func() { s.wordReviewCommand("d:cmt:del") })
@@ -230,9 +247,11 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 }
 
 func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
+	s.drawWordRevisionAuthor(c, v)
 	e, r := v.editor, &v.review
 	s.drawWordRestriction(c, v)
 	s.drawWordSpelling(c, v)
+	s.drawWordProofingLanguage(c, v)
 	s.drawWordCompare(c, v)
 	p := s.palette()
 	title := i18n.T("ribbon.toolbar.newComment2")

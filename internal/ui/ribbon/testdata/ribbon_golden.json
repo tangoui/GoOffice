@@ -2518,6 +2518,13 @@
           "a": "d:para"
         },
         {
+          "k": "b",
+          "l": "段落布局",
+          "i": "layout",
+          "a": "d:paragraph-menu",
+          "dd": 1
+        },
+        {
           "k": "sep"
         },
         {
@@ -2568,7 +2575,8 @@
             {
               "k": "i",
               "l": "选择",
-              "i": "select"
+              "i": "select",
+              "dd": 1
             }
           ]
         },
@@ -2593,6 +2601,34 @@
               "i": "layout"
             }
           ]
+        },
+        {
+          "k": "b",
+          "l": "文字识别",
+          "i": "crop",
+          "a": "d:screen-ocr",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "翻译",
+          "i": "conv",
+          "a": "d:home-translate",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "排列",
+          "i": "layout",
+          "a": "d:home-arrange",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "a": "d:home-settings",
+          "dd": 1
         }
       ],
       "插入": [
@@ -2600,7 +2636,8 @@
           "k": "b",
           "l": "空白页",
           "i": "page1",
-          "a": "d:blank-page"
+          "a": "d:blank-page",
+          "dd": 1
         },
         {
           "k": "b",
@@ -2619,7 +2656,8 @@
           "k": "b",
           "l": "页眉页脚",
           "i": "header",
-          "a": "d:hdr"
+          "a": "d:hdr",
+          "dd": 1
         },
         {
           "k": "b",
@@ -2646,6 +2684,25 @@
           "dd": 1
         },
         {
+          "k": "s",
+          "x": [
+            {
+              "k": "i",
+              "l": "截图",
+              "i": "crop",
+              "a": "d:screen-grab",
+              "dd": 1
+            },
+            {
+              "k": "i",
+              "l": "截图取字",
+              "i": "crop",
+              "a": "d:screen-ocr",
+              "dd": 1
+            }
+          ]
+        },
+        {
           "k": "b",
           "l": "插入文档",
           "i": "text",
@@ -2665,8 +2722,10 @@
         },
         {
           "k": "b",
-          "l": "图表",
-          "i": "chart"
+          "l": "图表库",
+          "i": "chart",
+          "a": "d:code-gallery",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -2716,13 +2775,21 @@
           "k": "b",
           "l": "附件",
           "i": "box",
-          "a": "d:attachment"
+          "a": "d:attachment",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "对象",
           "i": "textbox",
           "a": "d:office-object"
+        },
+        {
+          "k": "b",
+          "l": "更多对象",
+          "i": "box",
+          "a": "d:more-objects",
+          "dd": 1
         },
         {
           "k": "b",
@@ -2735,6 +2802,13 @@
           "k": "b",
           "l": "符号",
           "i": "symbol",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "文档部件",
+          "i": "text",
+          "a": "d:quick-parts",
           "dd": 1
         },
         {
@@ -2849,6 +2923,20 @@
         },
         {
           "k": "b",
+          "l": "空白页",
+          "i": "page1",
+          "a": "d:blank-page",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "目录",
+          "i": "toc",
+          "a": "d:toc",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "分隔符",
           "i": "pagebreak",
           "a": "d:pagebreak",
@@ -2874,6 +2962,13 @@
           "l": "页码",
           "i": "pagenum",
           "a": "d:num",
+          "dd": 1
+        },
+        {
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "a": "d:page-settings-menu",
           "dd": 1
         }
       ],
@@ -3005,6 +3100,13 @@
           "l": "邮件合并",
           "i": "link",
           "a": "d:merge"
+        },
+        {
+          "k": "b",
+          "l": "设置",
+          "i": "gear",
+          "a": "d:note-settings",
+          "dd": 1
         }
       ],
       "审阅": [
@@ -3012,7 +3114,8 @@
           "k": "b",
           "l": "比较",
           "i": "compare",
-          "a": "d:compare"
+          "a": "d:compare",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3024,7 +3127,8 @@
           "k": "b",
           "l": "拼写检查",
           "i": "check",
-          "a": "d:spell"
+          "a": "d:spell",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -3033,7 +3137,8 @@
           "k": "b",
           "l": "插入批注",
           "i": "comment",
-          "a": "d:comment"
+          "a": "d:comment",
+          "dd": 1
         },
         {
           "k": "s",
@@ -3118,6 +3223,13 @@
           "dd": 1
         },
         {
+          "k": "b",
+          "l": "文档视图",
+          "i": "layout",
+          "a": "d:document-view",
+          "dd": 1
+        },
+        {
           "k": "sep"
         },
         {
@@ -3172,7 +3284,8 @@
               "l": "导航窗格",
               "i": "side",
               "a": "flag:docSide",
-              "p": "flag:docSide"
+              "p": "flag:docSide",
+              "dd": 1
             },
             {
               "k": "i",
@@ -3267,7 +3380,8 @@
           "k": "b",
           "l": "重排窗口",
           "i": "layout",
-          "a": "d:arrange-windows"
+          "a": "d:arrange-windows",
+          "dd": 1
         },
         {
           "k": "b",
@@ -3305,6 +3419,13 @@
         }
       ],
       "工具": [
+        {
+          "k": "b",
+          "l": "效率工具",
+          "i": "gear",
+          "a": "d:efficiency",
+          "dd": 1
+        },
         {
           "k": "b",
           "l": "宏",

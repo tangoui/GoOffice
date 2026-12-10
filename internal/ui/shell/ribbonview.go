@@ -29,7 +29,16 @@ func (s *Shell) drawRibbon(c *ui.Context, d *workspace.Doc) {
 		}
 	}
 	if extra := s.pluginRibbonItems(d); len(extra) > 0 {
-		items = append(slices.Clone(items), extra...)
+		at := len(items)
+		if d.Kind == kind.DOC && d.RibbonTab == "ribbon.tab.home" {
+			if optional := slices.IndexFunc(items, func(item ribbon.Item) bool {
+				return item.Action == "d:paragraph-menu"
+			}); optional >= 0 {
+				// Keep installed Word actions visible when the Home tab needs overflow.
+				at = optional
+			}
+		}
+		items = slices.Insert(slices.Clone(items), at, extra...)
 	}
 	ui.Column(c, func() {
 		ui.Div(c, layout.H(1)).Bg(p.Hair)
@@ -277,10 +286,6 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	s.ribbonKeys.nextBox = it.Kind == ribbon.Select
 	if s.ribbonKeyControl(c, box, hit, enabled || it.Dropdown && !xls, false) {
 		if k == kind.DOC && enabled && s.wordParityMenu(c, box.Rect(), it) {
-			return
-		}
-		if k == kind.DOC && enabled && it.Action == "d:table" {
-			s.run(c, it.Action)
 			return
 		}
 		if word && s.handleWordButton(c, it, hit, box.Rect()) {

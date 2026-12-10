@@ -7,6 +7,7 @@ import (
 	"github.com/tangoui/tango/ui/layout"
 
 	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/ui/docview"
 	"onepage-office/internal/ui/widget"
 )
@@ -55,4 +56,35 @@ func (s *Shell) drawWordSpelling(c *ui.Context, v *wordDocument) {
 			}, layout.Pad(16), layout.Gap(8))
 		},
 	}, &check.open)
+}
+
+func (s *Shell) drawWordProofingLanguage(c *ui.Context, v *wordDocument) {
+	r := &v.review
+	if !r.proofingOpen {
+		return
+	}
+	title := i18n.T("doc.dropdown.proofingLanguage")
+	options := wordOptions([]string{"en-US", "zh-CN", "zh-TW", "ja-JP", "ko-KR"}, []string{
+		i18n.T("doc.dropdown.proofingEnglish"), i18n.T("doc.dropdown.proofingChinese"),
+		i18n.T("doc.dropdown.proofingTraditional"), i18n.T("doc.dropdown.proofingJapanese"), i18n.T("doc.dropdown.proofingKorean"),
+	})
+	found := false
+	for _, option := range options {
+		found = found || option.Value == r.proofingLanguage
+	}
+	if !found {
+		options = append(options, ui.Option{Value: r.proofingLanguage, Label: r.proofingLanguage})
+	}
+	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 435, Centered: true,
+		Body: func(c *ui.Context, _ int) {
+			ui.Column(c, func() {
+				ui.RadioGroup(c, &r.proofingLanguage, options).Vertical()
+			}, layout.Pad(16))
+		},
+		OnOK: func() bool {
+			v.editor.FormatText(func(props *docx.RunProps) { props.Language = r.proofingLanguage })
+			s.wordChanged(v)
+			return true
+		},
+	}, &r.proofingOpen)
 }

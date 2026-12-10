@@ -64,7 +64,7 @@ func (e *Editor) DeleteImage(old *docx.Image) {
 
 func (e *Editor) InsertBreak(kind string) {
 	item := &docx.Run{Text: "\n", Props: e.CurrentFont()}
-	if kind == "page" || kind == "column" {
+	if kind == "page" || kind == "column" || kind == "textWrapping" {
 		item.BreakTypes = map[int]string{0: kind}
 	}
 	e.InsertInline(item)
@@ -192,6 +192,20 @@ func (e *Editor) InsertNote(endnote bool, text string) int {
 	}}
 	e.apply([]action{note, edit}, Selection{caret, caret}, timeZero)
 	return id
+}
+
+func (e *Editor) SetNoteNumbering(endnote bool, options docx.NoteNumbering) {
+	before := e.Document.NoteNumbering(endnote)
+	if before == options {
+		return
+	}
+	e.apply([]action{{changed: []int{0}, apply: func(undo bool) {
+		value := options
+		if undo {
+			value = before
+		}
+		e.Document.SetNoteNumbering(endnote, value)
+	}}}, e.Selection, timeZero)
 }
 
 func (e *Editor) NoteLocation(id int, endnote bool) (page int, anchor Pos, found bool) {

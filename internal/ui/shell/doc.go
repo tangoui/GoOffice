@@ -60,8 +60,11 @@ type wordDocument struct {
 	mode              wordViewMode
 	folded            map[string]bool
 	pageSetup         wordPageSettings
+	pageExtras        wordPageExtras
+	selectionOpen     bool
 	parityDialog      string
 	wordViewFlags     wordViewFlags
+	outlineOnRight    bool
 	styleDialog       wordStyleDialog
 	bookmark          wordBookmarkDialog
 	cover             wordCoverDialog
@@ -218,9 +221,11 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	}
 	if view.sideBySide != nil && !view.wordViewFlags.fullScreen {
 		s.drawWordSideBySide(c, tab, view, height)
+	} else if view.review.sources.mode != 0 && !view.wordViewFlags.fullScreen {
+		s.drawWordComparisonSources(c, tab, view, height)
 	} else {
 		ui.Row(c, func() {
-			if left > 0 {
+			if left > 0 && !view.outlineOnRight {
 				s.drawWordOutline(c, view, left)
 				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
 			}
@@ -243,6 +248,10 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 				}
 				s.drawWordPages(c, tab, view, width, height)
 			}, uilayout.Grow(1), uilayout.MinW(0), uilayout.MinH(0)).Bg(p.Desk)
+			if left > 0 && view.outlineOnRight {
+				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
+				s.drawWordOutline(c, view, left)
+			}
 			if right > 0 {
 				ui.Div(c, uilayout.W(1), uilayout.Shrink(0)).Bg(p.Line)
 				if view.wordViewFlags.taskPane && view.editor != nil {
@@ -263,6 +272,8 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordArtDialog(c, view)
 		s.drawWordProcessDialog(c, view)
 		s.drawWordBorder(c, view)
+		s.drawWordPageExtras(c, view)
+		s.drawWordSelectionPane(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)
 		s.drawWordIconGallery(c, view)

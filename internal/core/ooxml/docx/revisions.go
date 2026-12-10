@@ -49,6 +49,8 @@ func (d *Document) readFormatChange(n *xmlx.Node) *formatChange {
 // SetRevisionAuthor supplies the author for future changes.
 func (d *Document) SetRevisionAuthor(author string) { d.revisionAuthor = author }
 
+func (d *Document) RevisionAuthor() string { return d.revisionAuthor }
+
 func (d *Document) nextChange(kind RevisionKind) Revision {
 	if d.nextRevision == 0 {
 		for _, r := range d.Revisions() {
@@ -134,6 +136,8 @@ func (d *Document) initSettingsWriter(part *partState) {
 			d.attr(&n, "enforcement", "1")
 			root.Children = append(slices.Clone(root.Children), n)
 		}
+		d.writeNoteNumbering(&root, "footnotePr", d.Settings.FootnoteNumbering)
+		d.writeNoteNumbering(&root, "endnotePr", d.Settings.EndnoteNumbering)
 		return root
 	}
 }
