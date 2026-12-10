@@ -170,7 +170,7 @@ var xls = i18n.ByLocale(func() []Tab {
 		{Name: "ribbon.tab.data", Items: []Item{
 			B(i18n.T("ribbon.toolbar.pivottable"), "pivot", "x:pivot"),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter"}),
+			B(i18n.T("ribbon.toolbar.filter"), "filter", "x:filter", Item{Pressed: "x:filter", Dropdown: true}),
 			S(
 				I(i18n.T("sheet.parity.showAll"), "xls-filter-clear", "x:show-all"),
 				I(i18n.T("sheet.parity.reapply"), "xls-filter-reapply", "x:reapply-filter"),
@@ -179,7 +179,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			Sep(),
 			B(i18n.T("ribbon.toolbar.duplicates"), "dup", "x:duplicates", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.dataCompare"), "compare", "x:data-compare", Item{Dropdown: true}),
-			B(i18n.T("ribbon.toolbar.textToColumns"), "cols", "x:split-text"),
+			B(i18n.T("ribbon.toolbar.textToColumns"), "cols", "x:split-text", Item{Dropdown: true}),
 			B(i18n.T("sheet.parity.validity"), "xls-data-validity", "x:validation", Item{Dropdown: true}),
 			S(
 				I(i18n.T("sheet.parity.record"), "xls-record-form", "x:data-record"),
@@ -199,7 +199,7 @@ var xls = i18n.ByLocale(func() []Tab {
 			B(i18n.T("sheet.parity.getData"), "open", "x:text-import", Item{Dropdown: true}),
 			S(
 				I(i18n.T("sheet.parity.dataManager"), "table", "x:data-manager"),
-				I(i18n.T("sheet.parity.refreshAll"), "rotate", ""),
+				I(i18n.T("sheet.parity.refreshAll"), "rotate", "", Item{Dropdown: true}),
 			),
 			Sep(),
 			B(i18n.T("sheet.m6.whatIf"), "xls-what-if", "x:goal-seek", Item{Dropdown: true}),

@@ -143,6 +143,8 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return items
 	}
 	switch title {
+	case i18n.T("ribbon.toolbar.filter"):
+		return x.xlsFilterMenu(x.doc.RibbonTab == "ribbon.tab.home")
 	case i18n.T("sheet.parity.calcOptions"):
 		manual := x.book.ManualCalculation()
 		return []widget.MenuItem{
@@ -171,6 +173,17 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 		return s.xlsOutlineMenu(x, title == i18n.T("sheet.parity.group"))
 	case i18n.T("sheet.parity.dataCompare"):
 		return s.xlsDataCompareMenu(x)
+	case i18n.T("ribbon.toolbar.textToColumns"):
+		return []widget.MenuItem{
+			m(title, "cols", x.openTextColumns),
+			op(i18n.T("sheet.dropdown.smartSplit"), "cols", func() error {
+				return x.splitTextColumns(v.Primary(), 0, false)
+			}),
+			m(i18n.T("sheet.dropdown.advancedSplit"), "cols", func() {
+				x.openTextColumns()
+				x.textColumns.fixed = true
+			}),
+		}
 	case i18n.T("sheet.parity.validity"):
 		return []widget.MenuItem{
 			op(title, "valid", x.openXLSValidation),
@@ -182,6 +195,21 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 				return err
 			}),
 			m(i18n.T("sheet.parity.clearCircles"), "clear", func() { v.invalidCells = nil }),
+		}
+	case i18n.T("sheet.parity.refreshAll"):
+		selected := x.book.Queries(ws.Name())
+		return []widget.MenuItem{
+			{Label: i18n.T("sheet.dropdown.refreshData"), Icon: "rotate", Disabled: len(selected) == 0, Run: func() {
+				if len(selected) == 1 {
+					xlsToast(s.refreshXLSQueries(x, selected))
+				} else {
+					_, err := x.runXLSExternalData("x:query-refresh")
+					xlsToast(err)
+				}
+			}},
+			op(i18n.T("sheet.parity.refreshAll"), "rotate", func() error {
+				return s.refreshXLSQueries(x, x.book.Queries(""))
+			}),
 		}
 	case i18n.T("sheet.parity.getData"):
 		return s.xlsExternalMenu(x)
@@ -204,9 +232,7 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 	case i18n.T("sheet.m6.whatIf"):
 		return s.xlsWhatIfMenu(x)
 	case i18n.T("ribbon.toolbar.duplicates"):
-		return []widget.MenuItem{op(i18n.T("sheet.m6.removeDuplicates"), "trash", func() error {
-			return x.runCommand("x:duplicates", "")
-		})}
+		return x.xlsDuplicateMenu()
 	case i18n.T("ribbon.toolbar.moreCharts"):
 		items := make([]widget.MenuItem, 0, len(xlsChartNames()))
 		for _, choice := range xlsChartNames() {
@@ -269,11 +295,7 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 			sep, op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) }),
 		}
 	case i18n.T("ribbon.toolbar.fill"):
-		return []widget.MenuItem{
-			op(i18n.T("sheet.menus.fillDown"), "filld", func() error { return x.fillSelected(true) }),
-			op(i18n.T("sheet.menus.fillRight"), "", func() error { return x.fillSelected(false) }), sep,
-			m(i18n.T("sheet.menus.series"), "", x.openSeries),
-		}
+		return x.xlsFillMenu()
 	case i18n.T("ribbon.toolbar.sum"), i18n.T("ribbon.toolbar.autosum"):
 		var items []widget.MenuItem
 		for _, pair := range [][2]string{{"SUM", i18n.T("ribbon.toolbar.sum")}, {"AVERAGE", i18n.T("sheet.advanced.average")}, {"COUNT", i18n.T("sheet.advanced.count")}, {"MAX", i18n.T("sheet.advancedvalidation.maximum")}, {"MIN", i18n.T("word.commands.atLeast")}} {
@@ -435,31 +457,37 @@ func (x *xlsDocument) tableStyle(dark, light string) error {
 	return x.mutate(ops...)
 }
 
-func (x *xlsDocument) fillSelected(down bool) error {
-	_, v := x.current()
-	rng := v.Primary()
-	a, b, c, d := rng.Limits()
-	var src sheet.Range
-	if down {
-		y, n := a, c-a
-		if n == 0 && a > 0 {
-			y, n = a-1, 1
+func (x *xlsDocument) fillSelected(direction sheet.Dir) error {
+	_, view := x.current()
+	top, left, bottom, right := view.Primary().Limits()
+	var source sheet.Range
+	var count int
+	switch direction {
+	case sheet.Down:
+		if top == bottom && top > 0 {
+			top--
 		}
-		src = xlsRange(y, b, y, d)
-		if n > 0 {
-			return x.applyFill(src, sheet.Down, n)
+		source, count = xlsRange(top, left, top, right), bottom-top
+	case sheet.Right:
+		if left == right && left > 0 {
+			left--
 		}
-	} else {
-		z, n := b, d-b
-		if n == 0 && b > 0 {
-			z, n = b-1, 1
+		source, count = xlsRange(top, left, bottom, left), right-left
+	case sheet.Up:
+		if top == bottom && bottom+1 < sheet.MaxRows {
+			bottom++
 		}
-		src = xlsRange(a, z, c, z)
-		if n > 0 {
-			return x.applyFill(src, sheet.Right, n)
+		source, count = xlsRange(bottom, left, bottom, right), bottom-top
+	case sheet.Left:
+		if left == right && right+1 < sheet.MaxCols {
+			right++
 		}
+		source, count = xlsRange(top, right, bottom, right), right-left
 	}
-	return i18n.Error("sheet.menus.selectARangeToFill")
+	if count <= 0 {
+		return i18n.Error("sheet.menus.selectARangeToFill")
+	}
+	return x.applyFill(source, direction, count)
 }
 
 func (s *Shell) xlsGridMenu(c *ui.Context, x *xlsDocument, at geom.Point) {

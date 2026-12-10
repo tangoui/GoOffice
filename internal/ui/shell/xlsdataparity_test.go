@@ -236,6 +236,7 @@ func TestXLSDataRibbonRefreshAllQueries(t *testing.T) {
 	}
 	click(t, d, a11y.RoleButton, i18n.T("pdf.print.cancel"))
 	click(t, d, a11y.RoleButton, "全部刷新")
+	click(t, d, a11y.RoleMenuItem, "全部刷新")
 	if got := x.book.Sheet("Results").Cell(1, 0).Value.Num; got != 11 {
 		t.Fatalf("query on another sheet was not refreshed: %v", got)
 	}

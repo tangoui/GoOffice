@@ -1744,7 +1744,8 @@
           "l": "筛选",
           "i": "filter",
           "a": "x:filter",
-          "p": "x:filter"
+          "p": "x:filter",
+          "dd": 1
         },
         {
           "k": "s",
@@ -1791,7 +1792,8 @@
           "k": "b",
           "l": "分列",
           "i": "cols",
-          "a": "x:split-text"
+          "a": "x:split-text",
+          "dd": 1
         },
         {
           "k": "b",
@@ -1887,7 +1889,8 @@
             {
               "k": "i",
               "l": "全部刷新",
-              "i": "rotate"
+              "i": "rotate",
+              "dd": 1
             }
           ]
         },

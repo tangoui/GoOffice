@@ -153,6 +153,26 @@ func decodeImportText(data []byte, name string) ([]byte, error) {
 	return bytes.TrimPrefix(data, []byte{0xef, 0xbb, 0xbf}), nil
 }
 
+// SplitTextFields splits one cell without interpreting the resulting field types.
+func SplitTextFields(text string, delimiter rune, widths []int) ([]string, error) {
+	if len(widths) != 0 {
+		for _, width := range widths {
+			if width < 1 {
+				return nil, i18n.Error("sheet.m6.invalidWidths")
+			}
+		}
+		return splitFixedWidth(text, widths), nil
+	}
+	if delimiter == 0 {
+		delimiter = detectDelimiter([]byte(text))
+	}
+	records, err := csvReader(strings.NewReader(text), delimiter).ReadAll()
+	if err != nil || len(records) != 1 {
+		return nil, i18n.Error("sheet.m6.invalidText")
+	}
+	return records[0], nil
+}
+
 func splitFixedWidth(text string, widths []int) []string {
 	runes := []rune(text)
 	out := make([]string, 0, len(widths)+1)

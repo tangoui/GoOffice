@@ -1,0 +1,222 @@
+package shell
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/tangoui/tango/ui"
+	"github.com/tangoui/tango/ui/a11y"
+
+	"onepage-office/internal/core/i18n"
+	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
+	"onepage-office/internal/ui/ribbon"
+)
+
+func TestXLSDropdownInventory(t *testing.T) {
+	dir := os.Getenv("ONEPAGE_XLS_DROPDOWN_DIR")
+	if dir == "" {
+		t.Skip("capture directory is unset")
+	}
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	var report strings.Builder
+	for _, tab := range ribbon.For(kind.XLS) {
+		fmt.Fprintf(&report, "## %s\n", i18n.T(tab.Name))
+		var items []ribbon.Item
+		var collect func([]ribbon.Item)
+		collect = func(nodes []ribbon.Item) {
+			for _, node := range nodes {
+				if node.Dropdown || node.Kind == ribbon.Select {
+					items = append(items, node)
+				}
+				collect(node.Children)
+			}
+		}
+		collect(tab.Items)
+		for index, item := range items {
+			fmt.Fprintf(&report, "### %s\n", item.Label)
+			s := newTestShell(t, kind.XLS)
+			d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 2100, Height: 960, Accessibility: true})
+			d.Settle()
+			click(t, d, a11y.RoleTab, i18n.T(tab.Name))
+			opener := item.Label
+			if item.Kind == ribbon.Tiny && item.Dropdown {
+				opener = i18n.T("ribbon.label.options", "label", item.Label)
+			}
+			n, found := d.A11yFind(a11y.RoleButton, opener)
+			switch {
+			case !found:
+				report.WriteString("  [入口不可见]\n")
+			case n.States.Has(a11y.Disabled):
+				report.WriteString("  [入口置灰]\n")
+			default:
+				d.Click(center(n.Bounds))
+				d.Settle()
+				if rows := xlsVisibleMenuRows(d); len(rows) > 0 {
+					xlsWriteMenuRows(d, &report, rows, 1)
+				} else {
+					report.WriteString("  [无菜单项，可能为专用面板]\n")
+				}
+				d.Move(center(n.Bounds))
+				d.Settle()
+				filename := fmt.Sprintf("%s-%02d.png", filepath.Ext(tab.Name)[1:], index+1)
+				if err := d.SavePNG(filepath.Join(dir, filename)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := s.activeXLS().book.Close(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		report.WriteByte('\n')
+	}
+	if err := os.WriteFile(filepath.Join(dir, "onepage-dropdowns.txt"), []byte(report.String()), 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func xlsVisibleMenuRows(d *ui.Driver) []*a11y.Node {
+	tree := d.AccessibilityTree()
+	var entries []*a11y.Node
+	tree.Walk(func(node *a11y.Node, _ int) bool {
+		if tree.Ancestor(node.ID, a11y.RoleMenu) == nil {
+			return true
+		}
+		switch node.Role {
+		case a11y.RoleMenuItem, a11y.RoleMenuItemRadio, a11y.RoleSeparator:
+			entries = append(entries, node)
+		}
+		return true
+	})
+	return entries
+}
+
+func xlsWriteMenuRows(d *ui.Driver, report *strings.Builder, rows []*a11y.Node, depth int) {
+	for _, row := range rows {
+		prefix := strings.Repeat("  ", depth)
+		if row.Role == a11y.RoleSeparator {
+			fmt.Fprintln(report, prefix+"---")
+			continue
+		}
+		suffix := ""
+		if row.States.Has(a11y.Disabled) {
+			suffix = " [置灰]"
+		}
+		fmt.Fprintf(report, "%s- %s%s\n", prefix, row.Name, suffix)
+		if !row.States.Has(a11y.HasPopup) {
+			continue
+		}
+		owner := d.AccessibilityTree().Ancestor(row.ID, a11y.RoleMenu)
+		d.Move(center(row.Bounds))
+		d.Settle()
+		var children []*a11y.Node
+		menus := d.A11yFindAll(a11y.RoleMenu, "")
+		for i, menu := range menus {
+			if owner == nil || menu.ID != owner.ID || i+1 == len(menus) {
+				continue
+			}
+			for _, current := range xlsVisibleMenuRows(d) {
+				parent := d.AccessibilityTree().Ancestor(current.ID, a11y.RoleMenu)
+				if parent != nil && parent.ID == menus[i+1].ID {
+					children = append(children, current)
+				}
+			}
+			break
+		}
+		if len(children) > 0 && depth < 6 {
+			xlsWriteMenuRows(d, report, children, depth+1)
+		}
+	}
+}
+
+func TestXLSDataDuplicateDropdown(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	ws, view := x.current()
+	for i, input := range []string{"Pear", "pear", "Apple"} {
+		if err := x.setCellInput(ws.Name(), sheet.Ref{Row: i}, input); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := view.GoTo(ws, "A1:A4"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "重复项")
+	var got []string
+	for _, row := range xlsVisibleMenuRows(d) {
+		if row.Role != a11y.RoleSeparator {
+			got = append(got, row.Name)
+		}
+	}
+	want := []string{"设置高亮重复项", "清除高亮重复项", "统计重复次数", "拒绝录入重复项", "清除拒绝录入限制", "删除重复项"}
+	if !slices.Equal(got, want) {
+		t.Fatalf("menu = %q, want %q", got, want)
+	}
+	click(t, d, a11y.RoleMenuItem, want[0])
+	if _, _, marked := ws.CondStyle(0, 0); !marked {
+		t.Fatal("duplicate did not get a conditional style")
+	}
+	click(t, d, a11y.RoleButton, "重复项")
+	click(t, d, a11y.RoleMenuItem, want[1])
+	if _, _, marked := ws.CondStyle(0, 0); marked {
+		t.Fatal("duplicate highlight remained")
+	}
+	click(t, d, a11y.RoleButton, "重复项")
+	click(t, d, a11y.RoleMenuItem, want[2])
+	if counts := x.advanced.duplicateCounts.counts; len(counts) != 1 || counts[0].Count != 2 {
+		t.Fatalf("counts = %+v", counts)
+	}
+	click(t, d, a11y.RoleButton, i18n.T("shell.commands.close"))
+	click(t, d, a11y.RoleButton, "重复项")
+	click(t, d, a11y.RoleMenuItem, want[3])
+	if err := x.setCellInput(ws.Name(), sheet.Ref{Row: 3}, "PEAR"); err == nil {
+		rule, found, readErr := x.book.ValidationAt(ws.Name(), sheet.Ref{Row: 3})
+		t.Fatalf("restriction accepted a duplicate, range %v, rule %+v, found %v, err %v, calculation %v", view.Primary(), rule, found, readErr, x.calculating)
+	}
+	click(t, d, a11y.RoleButton, "重复项")
+	click(t, d, a11y.RoleMenuItem, want[4])
+	if err := x.setCellInput(ws.Name(), sheet.Ref{Row: 3}, "PEAR"); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestXLSAdvancedFilterDropdown(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	ws, view := x.current()
+	for address, value := range map[string]string{"A1": "Region", "A2": "North", "A3": "South", "C1": "Region", "C2": "North"} {
+		at, err := sheet.ParseRef(address)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := x.setCellInput(ws.Name(), at, value); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := view.GoTo(ws, "A1:A3"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, "数据")
+	click(t, d, a11y.RoleButton, "筛选")
+	click(t, d, a11y.RoleMenuItem, "高级筛选")
+	setXLSDataText(t, d, "条件区域", "C1:C2")
+	click(t, d, a11y.RoleButton, i18n.T("sheet.advanced.ok"))
+	if !ws.RowVisible(1) || ws.RowVisible(2) {
+		t.Fatal("criteria did not filter the worksheet")
+	}
+	click(t, d, a11y.RoleButton, "全部显示")
+	if !ws.RowVisible(2) {
+		t.Fatal("show all did not restore the filtered row")
+	}
+}

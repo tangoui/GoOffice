@@ -253,6 +253,8 @@ func (w *Workbook) validationMatches(name string, at Ref, value Value, found val
 		return true
 	}
 	switch dv.Type {
+	case "custom":
+		return w.matchesDuplicateEntryRule(w.Sheet(name), at, value, found)
 	case "list":
 		for _, option := range w.validationChoices(name, at, found) {
 			if strings.EqualFold(valueText(value), option) {

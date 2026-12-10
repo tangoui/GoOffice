@@ -119,7 +119,8 @@ func (s *Shell) drawXLSGridBody(c *ui.Context, x *xlsDocument) {
 		!x.format.open && !x.sort.open && !x.conditions.open && !x.conditions.manager && !x.filter.numberOpen &&
 		!x.size.open && !x.structure.open && !x.namesOpen && !x.chartDialog.open &&
 		!x.advanced.pivot.open && !x.advanced.validation.open && !x.advanced.dataTools.open && !x.advanced.record.open &&
-		!x.advanced.subtotal.open && !x.advanced.formulaTools.open && !x.objectDialog.open && !x.shapeInsert.open {
+		!x.advanced.subtotal.open && !x.advanced.formulaTools.open &&
+		!x.advanced.duplicateCounts.open && !x.advanced.filterTools.open && !x.advanced.fillMenu.open && !x.objectDialog.open && !x.shapeInsert.open {
 		s.xlsGridPointerWithCharts(c, x, r, charts)
 		s.xlsGridKeys(c, x)
 	}
