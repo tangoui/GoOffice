@@ -18,3 +18,19 @@ func (e *Editor) SpellingIssues() []SpellingIssue {
 	}
 	return out
 }
+
+func (e *Editor) SpellingAt(path []int) []spelling.Mistake {
+	content := string(visible(e.Paragraph(Pos{Path: path})))
+	if result, ok := e.spellingCache[content]; ok {
+		return result
+	}
+	if len(e.spellingCache) >= 256 {
+		clear(e.spellingCache)
+	}
+	if e.spellingCache == nil {
+		e.spellingCache = make(map[string][]spelling.Mistake)
+	}
+	result := spelling.Check(content)
+	e.spellingCache[content] = result
+	return result
+}

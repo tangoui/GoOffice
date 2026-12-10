@@ -210,6 +210,11 @@ func (e *Editor) ApplyPainter() bool {
 }
 
 func (e *Editor) SetList(format, pattern string) {
+	id := e.listNumbering(format, pattern)
+	e.FormatParagraphs(func(p *docx.ParaProps) { p.NumID, p.NumLevel = id, 0 })
+}
+
+func (e *Editor) listNumbering(format, pattern string) int {
 	id := 0
 	if format != "" {
 		levels := make([]docx.NumberLevel, 9)
@@ -220,7 +225,7 @@ func (e *Editor) SetList(format, pattern string) {
 		}
 		id = e.Document.AddNumbering(levels)
 	}
-	e.FormatParagraphs(func(p *docx.ParaProps) { p.NumID, p.NumLevel = id, 0 })
+	return id
 }
 
 type WordStats struct {

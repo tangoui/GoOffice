@@ -336,7 +336,7 @@ func (s *Shell) recentContext(c *ui.Context, r store.Recent) []widget.MenuItem {
 	}
 	return []widget.MenuItem{
 		{Label: i18n.T("shell.protection.open"), Icon: "open", Run: func() { s.openRecent(r.Path, r.Missing) }},
-		{Label: i18n.T("home.openInNewWindow"), Stage: stageForKind(r.Kind)},
+		{Label: i18n.T("home.openInNewWindow"), Disabled: r.Missing || s.openWindow == nil, Run: func() { s.openWindow(r.Path) }},
 		{Separator: true},
 		{Label: star, Icon: icon, Run: func() { s.starRecent(r) }},
 		{Label: i18n.T("home.copyFilePath"), Icon: "copy", Run: func() { c.Window().WriteClipboard(r.Path) }},
@@ -396,7 +396,7 @@ var homeTools = i18n.ByLocale(func() []struct {
 		{i18n.T("home.mergePdf"), i18n.T("home.combineMultipleFilesIntoOne"), "merge", "", kind.PDF},
 		{i18n.T("home.splitPdf"), i18n.T("home.splitAPdfByPageNumber"), "split", "", kind.PDF},
 		{i18n.T("home.compressPdf"), i18n.T("home.canCutImageHeavyFilesToLessThan"), "zip", "", kind.PDF},
-		{i18n.T("home.pdfToWord"), i18n.T("home.keepTheLayoutAndContinueEditing"), "conv", "M5", kind.DOC},
+		{i18n.T("home.pdfToWord"), i18n.T("home.keepTheLayoutAndContinueEditing"), "conv", "", kind.DOC},
 		{i18n.T("ribbon.toolbar.recognizeScans"), i18n.T("home.makeScannedPagesSearchableAndCopyable"), "ocr", "", kind.XLS},
 		{i18n.T("ribbon.toolbar.signature"), i18n.T("home.placeAHandwrittenSignatureOnAnyPage"), "sign", "", kind.Home},
 		{i18n.T("ribbon.toolbar.markdownForAi"), i18n.T("home.convertAnyDocumentToMarkdown"), "ai", "", kind.AI},

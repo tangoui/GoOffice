@@ -50,6 +50,9 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader, useInflated b
 	}
 
 	var book struct {
+		Protection struct {
+			LockStructure bool `xml:"lockStructure,attr"`
+		} `xml:"workbookProtection"`
 		Sheets []struct {
 			Name string `xml:"name,attr"`
 			ID   string `xml:"id,attr"`
@@ -63,6 +66,7 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader, useInflated b
 	if err := decodePart(ctx, z, bookPart, &book); err != nil {
 		return err
 	}
+	w.structureLocked = book.Protection.LockStructure
 	var bookRels struct {
 		Rels []relationship `xml:"Relationship"`
 	}
@@ -85,9 +89,15 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader, useInflated b
 		}
 	}
 	printAreas := make(map[int][]string)
+	printTitles := make(map[int][]string)
 	for _, name := range book.Names {
-		if strings.EqualFold(name.Name, "_xlnm.Print_Area") && name.Sheet != nil {
+		if name.Sheet == nil {
+			continue
+		}
+		if strings.EqualFold(name.Name, "_xlnm.Print_Area") {
 			printAreas[*name.Sheet] = append(printAreas[*name.Sheet], name.Formula)
+		} else if strings.EqualFold(name.Name, "_xlnm.Print_Titles") {
+			printTitles[*name.Sheet] = append(printTitles[*name.Sheet], name.Formula)
 		}
 	}
 	active := w.file.GetActiveSheetIndex()
@@ -106,6 +116,9 @@ func (w *Workbook) readPackage(ctx context.Context, z *zip.Reader, useInflated b
 		}
 		for _, formula := range printAreas[i] {
 			s.addPrintAreas(formula)
+		}
+		for _, formula := range printTitles[i] {
+			s.addPrintTitles(formula)
 		}
 		if i == active {
 			w.active = len(w.sheets)
@@ -358,7 +371,7 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 					return err
 				}
 			}
-		case "pageMargins", "pageSetup", "pageSetUpPr", "printOptions":
+		case "pageMargins", "pageSetup", "pageSetUpPr", "printOptions", "headerFooter":
 			var destination any
 			switch start.Name.Local {
 			case "pageMargins":
@@ -369,6 +382,8 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 				destination = &printXML.properties
 			case "printOptions":
 				destination = &printXML.options
+			case "headerFooter":
+				destination = &printXML.headerFooter
 			}
 			// Optional printer metadata must not prevent the workbook opening.
 			if err := d.DecodeElement(destination, &start); err != nil {

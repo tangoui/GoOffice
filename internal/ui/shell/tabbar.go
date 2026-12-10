@@ -110,6 +110,10 @@ func (s *Shell) drawTab(c *ui.Context, i int, doc *workspace.Doc, width float32)
 		}
 		s.drawDocumentBadge(c, doc.Kind, doc.Path, 21, 18, 8.96)
 		titleWidth := width - 12 - 21 - 21 - 6 - 7*2
+		if doc.Pinned {
+			titleWidth -= 19
+			s.symbol(c, "starf", 12, p.Accent)
+		}
 		if doc.Dirty {
 			titleWidth -= 13
 		}
@@ -179,7 +183,7 @@ func (s *Shell) drawDocumentBadge(c *ui.Context, k kind.Kind, path string, w, h,
 	if k == kind.PDF && extension(path) == ".ofd" {
 		badge = "OFD"
 	}
-	style, options := c.TextStyle(size, text.Weight(700)), c.TextOpts(text.Options{NoWrap: true})
+	style, options := c.TextStyle(interfaceTextSize(c, size), text.Weight(700)), c.TextOpts(text.Options{NoWrap: true})
 	if need := float32(math.Ceil(float64(text.Measure(badge, style, options).W))) + 4; need > w {
 		w = need
 	}
@@ -191,7 +195,10 @@ func (s *Shell) drawDocumentBadge(c *ui.Context, k kind.Kind, path string, w, h,
 
 func (s *Shell) tabMenu(c *ui.Context, i int, d *workspace.Doc) []widget.MenuItem {
 	n := len(s.ws.Docs())
-	k := stageForKind(d.Kind)
+	pin := i18n.T("tabbar.pinTab")
+	if d.Pinned {
+		pin = i18n.T("tabbar.unpinTab")
+	}
 	return []widget.MenuItem{
 		{Label: i18n.T("shell.commands.close"), Icon: "close", Shortcut: "⌘W", Run: func() { s.close(d.ID) }},
 		{Label: i18n.T("tabbar.closeOtherTabs"), Disabled: n <= 2, Run: func() { s.closePDFTabGroup(d.ID, false) }},
@@ -200,8 +207,8 @@ func (s *Shell) tabMenu(c *ui.Context, i int, d *workspace.Doc) []widget.MenuIte
 		{Label: i18n.T("home.copyFilePath"), Icon: "copy", Disabled: d.Path == "", Run: func() { c.Window().WriteClipboard(d.Path) }},
 		{Label: s.finderLabel(), Icon: "folder", Disabled: d.Path == "" || s.revealPath == nil, Run: func() { s.reveal(d.Path) }},
 		{Separator: true},
-		{Label: i18n.T("home.openInNewWindow"), Stage: k},
-		{Label: i18n.T("tabbar.pinTab"), Icon: "star", Stage: "M5"},
+		{Label: i18n.T("home.openInNewWindow"), Disabled: d.Path == "" || s.openWindow == nil, Run: func() { s.openWindow(d.Path) }},
+		{Label: pin, Icon: "star", Checked: d.Pinned, Run: func() { s.ws.Pin(d.ID); c.Invalidate() }},
 	}
 }
 

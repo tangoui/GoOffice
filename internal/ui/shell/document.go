@@ -134,7 +134,7 @@ func (s *Shell) drawRuler(c *ui.Context, w float32) {
 }
 
 func (s *Shell) documentPlaceholder(c *ui.Context, k kind.Kind) {
-	label(c, k.Label()+i18n.T("word.document.viewingAndEditingWillBeAvailableInThe")+stageForKind(k)+i18n.T("word.document.release"), 14, s.palette().Ink3)
+	label(c, i18n.T("shell.document.unavailable", "type", k.DisplayLabel()), 14, s.palette().Ink3)
 }
 
 func paperShadow() []paint.Shadow {

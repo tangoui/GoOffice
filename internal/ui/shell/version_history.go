@@ -39,6 +39,9 @@ func (s *Shell) historyLimit() int64 {
 }
 
 func (s *Shell) recordVersion(path string) {
+	if doc := s.ws.FindPath(path); doc != nil {
+		s.removeRecoveryCopy(doc)
+	}
 	if err := s.versions.Record(path, path, history.Saved, time.Now(), s.historyLimit()); err != nil {
 		widget.Toast(i18n.T("shell.version_history.couldnTKeepVersionHistory") + err.Error())
 	}
@@ -232,23 +235,20 @@ func (s *Shell) restoreVersion(doc *workspace.Doc, v history.Version, overwrite 
 	switch payload := doc.Payload.(type) {
 	case *wordDocument:
 		origin = payload.origin
-		err = payload.editor.Document.SaveWithPassword(ctx, current, s.officePasswords[doc])
 	case *xlsDocument:
 		if !payload.commitBeforeSave() || payload.calculating {
 			widget.Toast(i18n.T("shell.version_history.waitForTheWorkbookToFinishCalculating"))
 			return false
 		}
 		origin = payload.source.info
-		err = payload.book.WriteCopyWithPassword(ctx, current, s.officePasswords[doc])
 	case *pptDocument:
 		origin = payload.origin
-		err = payload.p.SaveWithPassword(ctx, current, s.officePasswords[doc])
 	case *pdfDocument:
 		origin = payload.Session.SourceInfo()
-		err = payload.Session.WriteCopy(ctx, current)
 	default:
 		return false
 	}
+	err = s.writeBackupCopy(ctx, doc, current)
 	if overwrite {
 		origin = nil
 	}

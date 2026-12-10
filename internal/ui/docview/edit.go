@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"onepage-office/internal/core/ooxml/docx"
+	"onepage-office/internal/core/spelling"
 	"onepage-office/internal/ui/layout"
 )
 
@@ -30,6 +31,7 @@ type Editor struct {
 	webWidth                    float64
 	statusWords                 int
 	statusWordsValid            bool
+	spellingCache               map[string][]spelling.Mistake
 }
 
 func New(d *docx.Document, sh layout.Shaper, opt layout.Options) *Editor {

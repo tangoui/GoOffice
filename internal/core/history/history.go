@@ -44,7 +44,14 @@ type Store struct {
 	mu   sync.Mutex
 }
 
-func New(dataDir string) *Store { return &Store{root: dataDir} }
+func New(dataDir string) *Store {
+	if dataDir == "" {
+		return NewDirectory("")
+	}
+	return NewDirectory(filepath.Join(dataDir, "versions"))
+}
+
+func NewDirectory(dir string) *Store { return &Store{root: dir} }
 
 func (s *Store) directory(path string) (string, error) {
 	if s.root == "" || path == "" {
@@ -57,7 +64,7 @@ func (s *Store) directory(path string) (string, error) {
 	if runtime.GOOS == "windows" {
 		path = strings.ToLower(path)
 	}
-	return filepath.Join(s.root, "versions", fmt.Sprintf("%x", sha256.Sum256([]byte(path)))), nil
+	return filepath.Join(s.root, fmt.Sprintf("%x", sha256.Sum256([]byte(path)))), nil
 }
 
 func (s *Store) List(path string) ([]Version, error) {

@@ -139,10 +139,11 @@ func (w *Workbook) publish(changes []Change) {
 // (for example, defined names and relationships). Their inverse restores the
 // complete package as well as the model.
 type workbookState struct {
-	data   []byte
-	sheets []*Sheet
-	model  []Sheet
-	active int
+	structureLocked bool
+	data            []byte
+	sheets          []*Sheet
+	model           []Sheet
+	active          int
 }
 
 func (w *Workbook) checkpoint() (workbookState, error) {
@@ -150,7 +151,7 @@ func (w *Workbook) checkpoint() (workbookState, error) {
 	if err != nil {
 		return workbookState{}, err
 	}
-	state := workbookState{data: data.Bytes(), sheets: slices.Clone(w.sheets), active: w.active}
+	state := workbookState{data: data.Bytes(), sheets: slices.Clone(w.sheets), active: w.active, structureLocked: w.structureLocked}
 	state.model = make([]Sheet, len(w.sheets))
 	for i, s := range w.sheets {
 		state.model[i] = cloneSheet(s)
@@ -190,6 +191,7 @@ func (w *Workbook) restore(state workbookState) error {
 	}
 	_ = w.file.Close()
 	w.file, w.active, w.styles = file, state.active, nil
+	w.structureLocked = state.structureLocked
 	w.sheets = slices.Clone(state.sheets)
 	w.calc.graph = nil
 	for i, sheet := range w.sheets {
@@ -254,6 +256,7 @@ func (w *Workbook) refreshSheets(rename [2]string) error {
 		}
 	}
 	w.sheets, w.active = model.sheets, model.active
+	w.structureLocked = model.structureLocked
 	w.calc.graph = nil
 	return nil
 }
