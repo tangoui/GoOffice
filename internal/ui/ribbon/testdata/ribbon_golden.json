@@ -4060,7 +4060,8 @@
           "k": "b",
           "l": "放映设置",
           "i": "gear",
-          "a": "p:showset"
+          "a": "p:showset",
+          "dd": 1
         },
         {
           "k": "b",
@@ -4090,6 +4091,12 @@
               "l": "备注页",
               "i": "note",
               "a": "p:view:notes"
+            },
+            {
+              "k": "i",
+              "l": "演讲者备注",
+              "i": "note",
+              "dd": 1
             }
           ]
         },
@@ -4100,7 +4107,8 @@
           "k": "b",
           "l": "排练计时",
           "i": "timer",
-          "a": "p:rehearse:start"
+          "a": "p:rehearse:start",
+          "dd": 1
         },
         {
           "k": "s",

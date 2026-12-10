@@ -28,7 +28,7 @@ func (s *Shell) pptRibbonState(it ribbon.Item, enabled bool, stage string) (bool
 		i18n.T("ribbon.toolbar.textAlignment"), i18n.T("ribbon.toolbar.textDirection"), i18n.T("ribbon.toolbar.wordartStyles"), i18n.T("ribbon.toolbar.table"), i18n.T("ribbon.toolbar.shading"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.headerFooter"):
 		return true, ""
 	case i18n.T("ribbon.toolbar.effectOptions"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.autoAdvance"),
-		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"):
+		i18n.T("slides.anim.addEffect2"), i18n.T("slides.anim.home"), i18n.T("slides.ribbon.animationDelay"), i18n.T("ribbon.toolbar.zoom"), i18n.T("slides.parity.textAnimation"), i18n.T("slides.dropdown.show.speakerNotes"):
 		return true, ""
 	}
 	return enabled, stage

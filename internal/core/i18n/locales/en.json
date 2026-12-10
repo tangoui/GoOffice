@@ -1,4 +1,9 @@
 {
+  "slides.dropdown.show.manual": "Manual",
+  "slides.dropdown.show.auto": "Automatic",
+  "slides.dropdown.show.rehearseAll": "Rehearse All",
+  "slides.dropdown.show.rehearseCurrent": "Rehearse This Slide",
+  "slides.dropdown.show.speakerNotes": "Speaker Notes",
   "slides.dropdown.animation.durationMs": "Duration (ms)",
   "slides.dropdown.animation.delayMs": "Delay (ms)",
   "slides.dropdown.animation.object": "Delete All Animations from Selected Object",

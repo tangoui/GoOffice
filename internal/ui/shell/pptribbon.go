@@ -141,6 +141,41 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 		items = s.pptDeleteAnimationMenu(c, v)
 	case title == i18n.T("slides.parity.transitionSpeed"):
 		items = s.pptTransitionSpeedItems(v)
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("ribbon.toolbar.setUpSlideShow"):
+		timings := v.p.UseShowTimings()
+		setTimings := func(use bool) func() {
+			return func() {
+				if timings == use {
+					return
+				}
+				if err := v.p.SetUseShowTimings(use); err != nil {
+					widget.Toast(err.Error())
+					return
+				}
+				tab.Dirty = true
+			}
+		}
+		items = []widget.MenuItem{
+			{Label: i18n.T("slides.dropdown.show.manual"), Checked: !timings, Run: setTimings(false)},
+			{Label: i18n.T("slides.dropdown.show.auto"), Checked: timings, Run: setTimings(true)},
+			{Separator: true},
+			s.pptMenuCommand(c, "ribbon.toolbar.setUpSlideShow", "gear", "p:showset"),
+		}
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("ribbon.toolbar.rehearseTimings"):
+		items = []widget.MenuItem{
+			s.pptMenuCommand(c, "slides.dropdown.show.rehearseAll", "timer", "p:rehearse:start"),
+			{Label: i18n.T("slides.dropdown.show.rehearseCurrent"), Icon: "timer", Run: func() {
+				s.startPPTShowSequence(v, []*pptx.Slide{v.current()}, 0, true, pptShowRehearsal)
+			}},
+		}
+	case tab.RibbonTab == "ribbon.tab.slideShow" && title == i18n.T("slides.dropdown.show.speakerNotes"):
+		items = []widget.MenuItem{{Label: title, Checked: !v.hideNotes && v.viewMode == 0, Run: func() {
+			if v.viewMode != 0 {
+				v.viewMode, v.hideNotes = 0, false
+			} else {
+				v.hideNotes = !v.hideNotes
+			}
+		}}}
 	case title == i18n.T("slides.parity.showOn"):
 		items = s.pptDisplayItems(v)
 	case title == i18n.T("slides.parity.arrangeWindows"):

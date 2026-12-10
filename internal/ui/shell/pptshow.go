@@ -31,13 +31,14 @@ var showBlack = color.NRGBA{A: 255}
 var showButton = color.NRGBA{R: 42, G: 46, B: 54, A: 255}
 
 type pptShowState struct {
-	state     *slideview.Show
-	presenter bool
-	kiosk     time.Duration
-	countdown time.Time
-	close     func()
-	media     pptShowMedia
-	ink       pptShowInk
+	state      *slideview.Show
+	presenter  bool
+	useTimings bool
+	kiosk      time.Duration
+	countdown  time.Time
+	close      func()
+	media      pptShowMedia
+	ink        pptShowInk
 }
 
 func (s *Shell) bindPPTShow(app *tango.App) {
@@ -109,7 +110,7 @@ func (s *Shell) startPPTShowSequence(v *pptDocument, slides []*pptx.Slide, index
 		return
 	}
 	state.Loop = mode == pptShowStandard && (v.flags["ploop"] || v.anim.showMode == "kiosk")
-	v.show = &pptShowState{state: state, presenter: presenter || v.anim.showPresenter, media: pptShowMedia{mode: mode, tab: s.ws.Active()}}
+	v.show = &pptShowState{state: state, presenter: presenter || v.anim.showPresenter, useTimings: v.p.UseShowTimings(), media: pptShowMedia{mode: mode, tab: s.ws.Active()}}
 	if mode == pptShowStandard && v.wps.countdownSeconds > 0 {
 		v.show.countdown = time.Now().Add(time.Duration(v.wps.countdownSeconds) * time.Second)
 	}
@@ -126,7 +127,7 @@ func (s *Shell) startPPTShowSequence(v *pptDocument, slides []*pptx.Slide, index
 
 func (s *Shell) drawPPTShow(c *ui.Context, v *pptDocument, show *pptShowState) {
 	state := show.state
-	if deadline, ok := state.AdvanceDeadline(show.kiosk); ok && show.media.mode == pptShowStandard {
+	if deadline, ok := state.AdvanceDeadline(show.kiosk); ok && show.useTimings && show.media.mode == pptShowStandard {
 		now := time.Now()
 		if !now.Before(deadline) {
 			state.Next()

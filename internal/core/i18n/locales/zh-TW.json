@@ -1,4 +1,9 @@
 {
+  "slides.dropdown.show.manual": "手動放映",
+  "slides.dropdown.show.auto": "自動放映",
+  "slides.dropdown.show.rehearseAll": "排練全部投影片",
+  "slides.dropdown.show.rehearseCurrent": "排練目前投影片",
+  "slides.dropdown.show.speakerNotes": "簡報者備忘稿",
   "slides.dropdown.animation.durationMs": "持續時間（毫秒）",
   "slides.dropdown.animation.delayMs": "延遲（毫秒）",
   "slides.dropdown.animation.object": "刪除選取物件的所有動畫",

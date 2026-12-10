@@ -1,4 +1,9 @@
 {
+  "slides.dropdown.show.manual": "수동",
+  "slides.dropdown.show.auto": "자동",
+  "slides.dropdown.show.rehearseAll": "모두 예행 연습",
+  "slides.dropdown.show.rehearseCurrent": "현재 슬라이드 예행 연습",
+  "slides.dropdown.show.speakerNotes": "발표자 노트",
   "slides.dropdown.animation.durationMs": "지속 시간(ms)",
   "slides.dropdown.animation.delayMs": "지연(ms)",
   "slides.dropdown.animation.object": "선택한 개체의 애니메이션 모두 삭제",

@@ -176,15 +176,16 @@ var ppt = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.fromCurrentSlide"), "play", "p:playcur"),
 			B(i18n.T("ribbon.toolbar.presenterView"), "speaker", "p:speaker"),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.setUpSlideShow"), "gear", "p:showset"),
+			B(i18n.T("ribbon.toolbar.setUpSlideShow"), "gear", "p:showset", Item{Dropdown: true}),
 			B(i18n.T("slides.parity.customShows"), "list", "p:wps:custom-show"),
 			S(
 				I(i18n.T("ribbon.toolbar.hideSlide"), "eye", "p:hide", Item{Pressed: "p:hide"}),
 				I(i18n.T("ribbon.toolbar.loopSlideShow"), "rotate", "flag:ploop", Item{Pressed: "flag:ploop"}),
 				I(i18n.T("slides.commands.notesPage"), "note", "p:view:notes"),
+				I(i18n.T("slides.dropdown.show.speakerNotes"), "note", "", Item{Dropdown: true}),
 			),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.rehearseTimings"), "timer", "p:rehearse:start"),
+			B(i18n.T("ribbon.toolbar.rehearseTimings"), "timer", "p:rehearse:start", Item{Dropdown: true}),
 			S(
 				I(i18n.T("ribbon.toolbar.recordNarration"), "speaker", "p:record"),
 				I(i18n.T("m6d.screenRecord"), "ppt-record-screen", "p:record:screen"),

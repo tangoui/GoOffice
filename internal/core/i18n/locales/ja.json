@@ -1,4 +1,9 @@
 {
+  "slides.dropdown.show.manual": "手動",
+  "slides.dropdown.show.auto": "自動",
+  "slides.dropdown.show.rehearseAll": "すべてリハーサル",
+  "slides.dropdown.show.rehearseCurrent": "このスライドをリハーサル",
+  "slides.dropdown.show.speakerNotes": "発表者ノート",
   "slides.dropdown.animation.durationMs": "継続時間（ミリ秒）",
   "slides.dropdown.animation.delayMs": "遅延（ミリ秒）",
   "slides.dropdown.animation.object": "選択したオブジェクトのアニメーションをすべて削除",
