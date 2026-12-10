@@ -1,6 +1,8 @@
 package shell
 
 import (
+	"fmt"
+
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/sheet"
 	"onepage-office/internal/ui/widget"
@@ -48,13 +50,21 @@ func (x *xlsDocument) printLayoutMenu(title string) []widget.MenuItem {
 			entry("sheet.dropdown.addPrintArea", "plus2", sheet.SetPrintArea{Sheet: name, Range: xlsPtr(view.Primary()), Append: true}),
 		}
 	case i18n.T("sheet.ribbon.printScale"):
-		return []widget.MenuItem{
+		items := []widget.MenuItem{
 			settings(xlsNoFit, "xls-paper-scale", sheet.SetPrintLayout{Scale: xlsPtr(uint(100)), FitWidth: xlsPtr(0), FitHeight: xlsPtr(0)}),
 			settings(xlsFitPage, "xls-paper-scale", sheet.SetPrintLayout{FitWidth: xlsPtr(1), FitHeight: xlsPtr(1)}),
 			settings(xlsFitWidth, "xls-paper-scale", sheet.SetPrintLayout{FitWidth: xlsPtr(1), FitHeight: xlsPtr(0)}),
 			settings(xlsFitHeight, "xls-paper-scale", sheet.SetPrintLayout{FitWidth: xlsPtr(0), FitHeight: xlsPtr(1)}),
-			{Separator: true}, open("sheet.dropdown.customPrintScale", "xls-paper-scale"),
+			{Separator: true},
 		}
+		current := ws.PrintSettings()
+		for _, scale := range []uint{50, 75, 100, 125, 150, 200} {
+			item := entry(fmt.Sprintf("%d%%", scale), "", sheet.SetPrintLayout{Sheet: name,
+				Scale: &scale, FitWidth: xlsPtr(0), FitHeight: xlsPtr(0)})
+			item.Checked = !current.Fit && current.Scale == int(scale)
+			items = append(items, item)
+		}
+		return append(items, widget.MenuItem{Separator: true}, open("sheet.dropdown.customPrintScale", "xls-paper-scale"))
 	case i18n.T("ribbon.toolbar.pageBreak"):
 		return []widget.MenuItem{
 			entry("sheet.ribbon.insertBreak", "pagebreak", sheet.ChangePageBreak{Sheet: name, At: view.Active()}),

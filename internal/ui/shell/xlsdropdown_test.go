@@ -358,3 +358,34 @@ func TestXLSFormulaDropdowns(t *testing.T) {
 		t.Fatal("incorrect calculation mode")
 	}
 }
+
+func TestXLSPrintScalePresetDropdown(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	x := s.activeXLS()
+	t.Cleanup(func() { _ = x.book.Close() })
+	click(t, d, a11y.RoleTab, "页面")
+	click(t, d, a11y.RoleButton, "打印缩放")
+	node, ok := d.A11yFind(a11y.RoleMenuItem, "75%")
+	if !ok {
+		t.Fatal("75% print scale missing")
+	}
+	d.Click(center(node.Bounds))
+	d.Settle()
+	settings := x.book.ActiveSheet().PrintSettings()
+	if settings.Scale != 75 || settings.Fit {
+		t.Fatalf("print scale = %d, fit = %v", settings.Scale, settings.Fit)
+	}
+	path := filepath.Join(t.TempDir(), "scale.xlsx")
+	if err := x.book.WriteCopy(t.Context(), path); err != nil {
+		t.Fatal(err)
+	}
+	reopened, err := sheet.Open(t.Context(), path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer reopened.Close()
+	if reopened.ActiveSheet().PrintSettings().Scale != 75 {
+		t.Fatal("print scale did not survive reopening")
+	}
+}
