@@ -217,6 +217,7 @@ var doc = i18n.ByLocale(func() []Tab {
 			),
 		}},
 		{Name: "ribbon.tab.tools", Items: []Item{
+			B(i18n.T("doc.dropdown.efficiencyTools"), "gear", "d:efficiency", Item{Dropdown: true}),
 			B(i18n.T("policy.macros"), "ppt-macro", "macros"),
 			B(i18n.T("doc.parity.macroSecurity"), "lock", "d:macro-security"),
 			B(i18n.T("doc.parity.addins"), "box", "d:addins"),

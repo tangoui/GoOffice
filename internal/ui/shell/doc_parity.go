@@ -56,6 +56,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:home-settings", "shell.commands.settings", false},
 		{"d:screen-ocr", "doc.dropdown.textIdentification", false},
 		{"d:home-translate", "m6d.translation", false},
+		{"d:efficiency", "doc.dropdown.efficiencyTools", false},
 		{"d:blank-page", "doc.parity.blankPage", true},
 		{"d:quick-parts", "doc.dropdown.quickParts", true},
 		{"d:page-settings-menu", "shell.commands.settings", true},
@@ -286,6 +287,9 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 			{Label: i18n.T("word.view.pageSetup"), Run: func() { s.openWordPageSettings(v, 0); c.Invalidate() }},
 			{Label: i18n.T("ribbon.toolbar.paragraph"), Run: func() { s.wordFormatCommand("d:para", ""); c.Invalidate() }},
 		}, geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
+	case "d:efficiency":
+		widget.OpenMenu(c, item.Label, s.wordEfficiencyMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
 	case "d:themes":
 		widget.OpenMenu(c, item.Label, s.wordThemeMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))

@@ -3273,6 +3273,13 @@
       "工具": [
         {
           "k": "b",
+          "l": "效率工具",
+          "i": "gear",
+          "a": "d:efficiency",
+          "dd": 1
+        },
+        {
+          "k": "b",
           "l": "宏",
           "i": "ppt-macro",
           "a": "macros"
