@@ -69,6 +69,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("ribbon.toolbar.find"), "find", "p:find", Item{Dropdown: true}),
 				I(i18n.T("word.review.replace"), "rotate", "p:wps:replace"),
+			),
+			S(
 				I(i18n.T("slides.ribbon.selectAll"), "select", "p:select:all"),
 				I(i18n.T("slides.dropdown.home.selection"), "select", "", Item{Dropdown: true}),
 			),
@@ -186,6 +188,8 @@ var ppt = i18n.ByLocale(func() []Tab {
 			S(
 				I(i18n.T("ribbon.toolbar.hideSlide"), "eye", "p:hide", Item{Pressed: "p:hide"}),
 				I(i18n.T("ribbon.toolbar.loopSlideShow"), "rotate", "flag:ploop", Item{Pressed: "flag:ploop"}),
+			),
+			S(
 				I(i18n.T("slides.commands.notesPage"), "note", "p:view:notes"),
 				I(i18n.T("slides.dropdown.show.speakerNotes"), "note", "", Item{Dropdown: true}),
 			),

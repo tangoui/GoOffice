@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -40,6 +41,10 @@ func TestPPTDropdownInventory(t *testing.T) {
 	v.view().SelectAll()
 	v.current().Transition = &pptx.Transition{Kind: "wipe", DurMs: 500}
 	v.current().Timing = &pptx.Timing{Effects: []pptx.Effect{{Shape: v.view().Selected[0], Kind: "entr", Preset: "1"}}}
+	s.pptClipboard = pptClipboardState{slide: v.current(), shapes: v.view().Copy()}
+	if err := v.current().AddComment("Editor", "Check this slide", 100, 100, time.Unix(0, 0)); err != nil {
+		t.Fatal(err)
+	}
 	scale := float32(.5)
 	if dir != "" {
 		scale = .75
@@ -58,8 +63,14 @@ func TestPPTDropdownInventory(t *testing.T) {
 			fmt.Fprintf(&inventory, "### %s ▾\n", name)
 			before := d.AccessibilityTree()
 			click(t, d, a11y.RoleButton, name)
+			file := fmt.Sprintf("%s-%02d", tabName, i+1)
+			savePPTDropdownScreenshot(t, d, dir, file+".png")
 			if menus := d.A11yFindAll(a11y.RoleMenu, ""); len(menus) != 0 {
-				readPPTDropdown(t, d, &inventory, menus[0], 1)
+				child := 0
+				readPPTDropdown(d, &inventory, menus[0], 1, func() {
+					child++
+					savePPTDropdownScreenshot(t, d, dir, fmt.Sprintf("%s-sub-%02d.png", file, child))
+				})
 			} else if v.dialog.gallery != "" {
 				for _, node := range d.A11yFindAll(a11y.RoleButton, "") {
 					if before.Node(node.ID) == nil {
@@ -70,7 +81,6 @@ func TestPPTDropdownInventory(t *testing.T) {
 				t.Errorf("%s / %s did not open a dropdown", tabName, name)
 				fmt.Fprintln(&inventory, "  (未打开下拉)")
 			}
-			savePPTDropdownScreenshot(t, d, dir, fmt.Sprintf("%s-%02d.png", tabName, i+1))
 			d.Key(input.KeyEscape, 0)
 			d.Settle()
 			// A gallery closes when a point outside its anchor is pressed.
@@ -155,8 +165,7 @@ func pptDropdownControlNames(items []ribbon.Item) []string {
 	return names
 }
 
-func readPPTDropdown(t *testing.T, d *ui.Driver, out *strings.Builder, menu *a11y.Node, depth int) {
-	t.Helper()
+func readPPTDropdown(d *ui.Driver, out *strings.Builder, menu *a11y.Node, depth int, capture func()) {
 	tree := d.AccessibilityTree()
 	for _, id := range menu.Children {
 		node := tree.Node(id)
@@ -170,14 +179,15 @@ func readPPTDropdown(t *testing.T, d *ui.Driver, out *strings.Builder, menu *a11
 		case a11y.RoleMenuItem, a11y.RoleMenuItemRadio, a11y.RoleGroup:
 			fmt.Fprintf(out, "%s- %s\n", indent, node.Name)
 			if node.Role == a11y.RoleGroup {
-				readPPTDropdown(t, d, out, node, depth+1)
+				readPPTDropdown(d, out, node, depth+1, capture)
 			} else if node.States.Has(a11y.HasPopup) {
 				d.Move(center(node.Bounds))
 				d.Settle()
 				for _, candidate := range d.A11yFindAll(a11y.RoleMenu, "") {
 					if candidate.ID != menu.ID && candidate.Bounds.Y >= node.Bounds.Y-8 &&
 						(candidate.Bounds.X >= node.Bounds.X+node.Bounds.W-8 || candidate.Bounds.X+candidate.Bounds.W <= node.Bounds.X+8) {
-						readPPTDropdown(t, d, out, candidate, depth+1)
+						capture()
+						readPPTDropdown(d, out, candidate, depth+1, capture)
 						break
 					}
 				}
