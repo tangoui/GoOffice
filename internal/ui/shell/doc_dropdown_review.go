@@ -41,7 +41,32 @@ func (s *Shell) wordExtraReviewMenu(c *ui.Context, action string) []widget.MenuI
 		}})
 	case "d:compare":
 		command("ribbon.toolbar.compare", "d:compare")
+		sources := &v.review.sources
+		items = append(items, widget.MenuItem{
+			Label: i18n.T("doc.dropdown.compareSources"), Disabled: sources.original == nil,
+			Sub: func() []widget.MenuItem {
+				var modes []widget.MenuItem
+				for mode, key := range []string{"compareHide", "compareOriginal", "compareRevised", "compareShowBoth"} {
+					modes = append(modes, widget.MenuItem{Label: i18n.T("doc.dropdown." + key), Checked: sources.mode == mode,
+						Run: func() { sources.mode = mode; c.Invalidate() }})
+				}
+				return modes
+			},
+		})
 		items = append(items, widget.MenuItem{Label: i18n.T("doc.dropdown.compareOther"), Disabled: s.opener == nil, Run: func() { s.run(c, "d:side-by-side") }})
+	case "d:comment":
+		command("ribbon.toolbar.newComment2", "d:comment")
+	case "d:spell":
+		command("ribbon.toolbar.spelling", "d:spell")
+		items = append(items, widget.MenuItem{Label: i18n.T("doc.dropdown.proofingLanguage"),
+			Disabled: v.editor.Document.Settings.ReadOnly, Run: func() {
+				lang := v.editor.CurrentFont().Language
+				if lang == "" {
+					lang = "en-US"
+				}
+				v.review.proofingOpen, v.review.proofingLanguage = true, lang
+				c.Invalidate()
+			}})
 	case "d:translate":
 		command("doc.dropdown.translateDocument", "d:translate")
 	case "d:readAloud":

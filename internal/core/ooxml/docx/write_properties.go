@@ -218,6 +218,9 @@ func (d *Document) writeRunProps(parent, original *xmlx.Node, before, props RunP
 	if before.VertAlign != props.VertAlign {
 		patch("vertAlign", "val", props.VertAlign)
 	}
+	if before.Language != props.Language {
+		patch("lang", "val", props.Language)
+	}
 	return n
 }
 

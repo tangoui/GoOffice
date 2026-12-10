@@ -221,6 +221,8 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 	}
 	if view.sideBySide != nil && !view.wordViewFlags.fullScreen {
 		s.drawWordSideBySide(c, tab, view, height)
+	} else if view.review.sources.mode != 0 && !view.wordViewFlags.fullScreen {
+		s.drawWordComparisonSources(c, tab, view, height)
 	} else {
 		ui.Row(c, func() {
 			if left > 0 && !view.outlineOnRight {

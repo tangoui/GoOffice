@@ -163,9 +163,9 @@ var doc = i18n.ByLocale(func() []Tab {
 		{Name: "ribbon.tab.review", Items: []Item{
 			B(i18n.T("ribbon.toolbar.compare"), "compare", "d:compare", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.wordCount"), "count", "d:count"),
-			B(i18n.T("ribbon.toolbar.spelling"), "check", "d:spell"),
+			B(i18n.T("ribbon.toolbar.spelling"), "check", "d:spell", Item{Dropdown: true}),
 			Sep(),
-			B(i18n.T("ribbon.toolbar.newComment"), "comment", "d:comment"),
+			B(i18n.T("ribbon.toolbar.newComment"), "comment", "d:comment", Item{Dropdown: true}),
 			S(
 				I(i18n.T("ribbon.toolbar.previous"), "up", "d:cmt:prev"),
 				I(i18n.T("ribbon.toolbar.next"), "down", "d:cmt:next"),

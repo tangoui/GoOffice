@@ -3009,7 +3009,8 @@
           "k": "b",
           "l": "拼写检查",
           "i": "check",
-          "a": "d:spell"
+          "a": "d:spell",
+          "dd": 1
         },
         {
           "k": "sep"
@@ -3018,7 +3019,8 @@
           "k": "b",
           "l": "插入批注",
           "i": "comment",
-          "a": "d:comment"
+          "a": "d:comment",
+          "dd": 1
         },
         {
           "k": "s",

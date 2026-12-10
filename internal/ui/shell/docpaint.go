@@ -63,7 +63,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 		return
 	}
 	if v.insert.convertTable != "" || v.insert.noteSettings.open || v.insert.codeOpen || v.insert.barcodeOpen ||
-		v.pageExtras.action != "" || v.selectionOpen || v.review.authorOpen {
+		v.pageExtras.action != "" || v.selectionOpen || v.review.authorOpen || v.review.proofingOpen {
 		return
 	}
 	box.Interact(input.CursorText)

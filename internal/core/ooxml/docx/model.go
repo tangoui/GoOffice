@@ -123,6 +123,7 @@ type RunProps struct {
 	CombineBrackets                            string
 	StyleID, FontASCII, FontEastAsia           string
 	FontASCIITheme, FontEastAsiaTheme          string
+	Language                                   string
 	ColorTheme                                 string
 	SizeHalfPt                                 int
 	SpacingTwips                               int

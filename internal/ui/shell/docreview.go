@@ -26,6 +26,7 @@ import (
 type wordReviewState struct {
 	compare                    wordCompare
 	spelling                   wordSpelling
+	sources                    wordComparisonSources
 	findFocus                  bool
 	commentOpen, findOpen      bool
 	commentEdit, commentReply  bool
@@ -38,6 +39,8 @@ type wordReviewState struct {
 	findTab, matchIndex        int
 	matches                    []docview.Selection
 	mode                       layout.RevisionView
+	proofingOpen               bool
+	proofingLanguage           string
 	authorOpen                 bool
 	authorName                 string
 }
@@ -248,6 +251,7 @@ func (s *Shell) drawWordReviewDialogs(c *ui.Context, v *wordDocument) {
 	e, r := v.editor, &v.review
 	s.drawWordRestriction(c, v)
 	s.drawWordSpelling(c, v)
+	s.drawWordProofingLanguage(c, v)
 	s.drawWordCompare(c, v)
 	p := s.palette()
 	title := i18n.T("ribbon.toolbar.newComment2")
