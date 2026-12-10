@@ -1,4 +1,6 @@
 {
+  "doc.parity.smartArt": "SmartArt",
+  "doc.parity.processStep": "步驟 %d",
   "doc.parity.dropCap": "首字放大",
   "doc.parity.dropCapInText": "下沉",
   "doc.parity.dropCapMargin": "在邊界",

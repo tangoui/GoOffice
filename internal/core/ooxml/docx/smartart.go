@@ -10,6 +10,27 @@ import (
 	"onepage-office/internal/core/ooxml/xmlx"
 )
 
+func (d *Document) NewProcessDiagram(labels [3]string) (*Image, error) {
+	namespace := smartart.Namespace
+	if d.words == strict {
+		namespace = smartart.StrictNamespace
+	}
+	diagram, err := smartart.CreateProcess(d.pkg, d.main.name, d.words.rel, namespace, d.words.draw, labels)
+	if err != nil {
+		return nil, err
+	}
+	d.nextDrawing++
+	const width, height = 4090000, 660000
+	source := fmt.Sprintf(`<w:r xmlns:w="%s" xmlns:wp="%s" xmlns:a="%s" xmlns:dgm="%s" xmlns:r="%s"><w:drawing><wp:inline><wp:extent cx="%d" cy="%d"/><wp:docPr id="%d" name="SmartArt"/><a:graphic><a:graphicData uri="%s"><dgm:relIds r:dm="%s"/></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`,
+		d.words.word, d.words.placement, d.words.draw, namespace, d.words.rel, width, height, d.nextDrawing, namespace, diagram.RelID)
+	root, err := xmlx.Parse([]byte(source))
+	if err != nil {
+		return nil, err
+	}
+	return &Image{WidthEMU: width, HeightEMU: height, SmartArt: diagram,
+		state: nodeState{source: root, part: d.main}}, nil
+}
+
 // EditSmartArt returns a replacement inline that can participate in undo history.
 func (d *Document) EditSmartArt(old *Image, values []string) (*Image, error) {
 	if old == nil || old.SmartArt == nil || old.state.part == nil || old.state.source == nil {

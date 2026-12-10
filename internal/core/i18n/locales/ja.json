@@ -1,4 +1,6 @@
 {
+  "doc.parity.smartArt": "SmartArt",
+  "doc.parity.processStep": "手順 %d",
   "doc.parity.dropCap": "ドロップキャップ",
   "doc.parity.dropCapInText": "本文内に表示",
   "doc.parity.dropCapMargin": "余白に表示",

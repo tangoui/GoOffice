@@ -1,4 +1,6 @@
 {
+  "doc.parity.smartArt": "SmartArt",
+  "doc.parity.processStep": "단계 %d",
   "doc.parity.dropCap": "단락 첫 문자 장식",
   "doc.parity.dropCapInText": "본문에 배치",
   "doc.parity.dropCapMargin": "여백에 배치",

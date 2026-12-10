@@ -92,6 +92,8 @@ var doc = i18n.ByLocale(func() []Tab {
 			B(i18n.T("ribbon.toolbar.symbol"), "symbol", "", Item{Dropdown: true}),
 			Sep(),
 			B(i18n.T("ribbon.toolbar.comment"), "comment", "d:comment"),
+			Sep(),
+			B(i18n.T("doc.parity.smartArt"), "layout", "d:smart-art"),
 		}},
 		{Name: "ribbon.tab.page", Items: []Item{
 			B(i18n.T("ribbon.toolbar.margins"), "margin", "", Item{Dropdown: true}),

@@ -1,4 +1,6 @@
 {
+  "doc.parity.smartArt": "智能图形",
+  "doc.parity.processStep": "步骤 %d",
   "doc.parity.dropCap": "首字下沉",
   "doc.parity.dropCapInText": "下沉",
   "doc.parity.dropCapMargin": "悬挂",

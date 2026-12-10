@@ -59,6 +59,7 @@ func (s *Shell) registerWordParity(add func(command.Command)) {
 		{"d:office-object", "doc.parity.object", true},
 		{"d:word-art", "doc.parity.wordArt", true},
 		{"d:drop-cap", "doc.parity.dropCap", true},
+		{"d:smart-art", "doc.parity.smartArt", true},
 		{"d:date", "ribbon.toolbar.date", true},
 		{"d:insert-document", "doc.parity.insertDocument", true},
 		{"d:delete-section", "doc.parity.deleteSection", true},
@@ -133,6 +134,8 @@ func (s *Shell) runWordParity(id string) {
 		if art := v.wordArt.prior; art != nil {
 			v.wordArt.value, v.wordArt.color, v.wordArt.shadow = art.Text, art.Color, art.Shadow
 		}
+	case "d:smart-art":
+		v.processDiagram = wordProcessDialog{open: true}
 	case "d:date":
 		e.Paste(time.Now().Format(i18n.T("format.date")))
 		s.wordChanged(v)

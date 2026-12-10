@@ -1,4 +1,6 @@
 {
+  "doc.parity.smartArt": "SmartArt",
+  "doc.parity.processStep": "Step %d",
   "doc.parity.dropCap": "Drop Cap",
   "doc.parity.dropCapInText": "Dropped",
   "doc.parity.dropCapMargin": "In Margin",

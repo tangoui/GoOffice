@@ -68,6 +68,7 @@ type wordDocument struct {
 	indexEntry       wordIndexDialog
 	attachmentOpen   bool
 	wordArt          wordArtDialog
+	processDiagram   wordProcessDialog
 	print            pdfPrintView
 }
 
@@ -249,6 +250,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordIndexDialog(c, view)
 		s.drawWordAttachments(c, view)
 		s.drawWordArtDialog(c, view)
+		s.drawWordProcessDialog(c, view)
 		s.drawWordBorder(c, view)
 		s.drawWordWatermark(c, view)
 		s.drawWordInsertDialogs(c, view)
