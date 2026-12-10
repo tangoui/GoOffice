@@ -70,6 +70,9 @@ var prototypeIcons = map[string][]layer{
 	"text": {
 		{path: "M3 4V2.8h10V4M8 2.8V13M6 13h4", stroke: 1.3},
 	},
+	"pdf-add-text": {
+		{path: "M2 4V2.8h8V4M6 2.8V13M4 13h4M12 8v5M9.5 10.5h5", stroke: 1.3},
+	},
 	"pen": {
 		{path: "M2.5 13.5c2-1 3-4 5-4s1 3 3 3 2.5-2 3-3", stroke: 1.3},
 	},
@@ -435,6 +438,10 @@ var prototypeIcons = map[string][]layer{
 	"crop": {
 		{path: "M4.5 4.5H11.5V11.5H4.5z", tint: true},
 		{path: "M4.5 1.5v10h10M1.5 4.5h10v10", stroke: 1.3},
+	},
+	"pdf-correction-fluid": {
+		{path: "M2.4 8.9l6.4-6.4a1.3 1.3 0 0 1 1.8 0l3 3a1.3 1.3 0 0 1 0 1.8L7.4 13.5H5l-2.6-2.8a1.3 1.3 0 0 1 0-1.8z", tint: true},
+		{path: "M2.4 8.9l6.4-6.4a1.3 1.3 0 0 1 1.8 0l3 3a1.3 1.3 0 0 1 0 1.8L7.4 13.5H5l-2.6-2.8a1.3 1.3 0 0 1 0-1.8zM5.4 5.9l4.7 4.9M7.4 13.5h6.8", stroke: 1.3},
 	},
 	"extract": {
 		{path: "M3.5 2H8.5A1 1 0 0 1 9.5 3V10A1 1 0 0 1 8.5 11H3.5A1 1 0 0 1 2.5 10V3A1 1 0 0 1 3.5 2z", tint: true},

@@ -70,10 +70,10 @@ var pdf = i18n.ByLocale(func() []Tab {
 		}},
 		{Name: "ribbon.tab.edit", Items: []Item{
 			B(i18n.T("ribbon.toolbar.editText"), "text", "pd:et", Item{Pressed: "pd:et"}),
-			B(i18n.T("pdf.parity.addText"), "text", "pd:parity:addText", Item{Pressed: "pd:parity:addText"}),
+			B(i18n.T("pdf.parity.addText"), "pdf-add-text", "pd:parity:addText", Item{Pressed: "pd:parity:addText"}),
 			B(i18n.T("ribbon.toolbar.addPicture"), "image", "tool:img", Item{Pressed: "tool:img"}),
 			B(i18n.T("pdf.parity.insertTable"), "table", "pd:parity:insertTable", Item{Pressed: "pd:parity:insertTable"}),
-			B(i18n.T("pdf.parity.correction"), "crop", "pd:parity:correction", Item{Pressed: "pd:parity:correction"}),
+			B(i18n.T("pdf.parity.correction"), "pdf-correction-fluid", "pd:parity:correction", Item{Pressed: "pd:parity:correction"}),
 			B(i18n.T("ribbon.toolbar.stamp"), "stamp", "stamp", Item{Dropdown: true, IconColor: "#e5484d"}),
 			B(i18n.T("ribbon.toolbar.addLink"), "link", "tool:link", Item{Pressed: "tool:link"}),
 			B(i18n.T("pdf.parity.outline"), "list", "pd:parity:outline"),

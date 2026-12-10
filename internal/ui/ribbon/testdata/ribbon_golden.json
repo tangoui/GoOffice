@@ -340,7 +340,7 @@
         {
           "k": "b",
           "l": "添加文字",
-          "i": "text",
+          "i": "pdf-add-text",
           "a": "pd:parity:addText",
           "p": "pd:parity:addText"
         },
@@ -361,7 +361,7 @@
         {
           "k": "b",
           "l": "修正液",
-          "i": "crop",
+          "i": "pdf-correction-fluid",
           "a": "pd:parity:correction",
           "p": "pd:parity:correction"
         },
