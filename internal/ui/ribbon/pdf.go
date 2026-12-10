@@ -110,8 +110,9 @@ var pdf = i18n.ByLocale(func() []Tab {
 		}},
 		{Name: "ribbon.tab.page", Items: []Item{
 			B(i18n.T("ribbon.toolbar.insertPages"), "inspage", "pd:pg:blank", Item{Dropdown: true}),
-			B(i18n.T("pdf.parity.importPages"), "open", "pd:parity:importPages"),
-			B(i18n.T("ribbon.toolbar.deletePages"), "delpage", "pd:pg:del"),
+			B(i18n.T("pdf.parity.importPages"), "open", "pd:parity:importPages", Item{Dropdown: true, ID: "pdf-split"}),
+			B(i18n.T("pdf.dropdown.smartLayout"), "cols", "pd:layout:2", Item{Dropdown: true}),
+			B(i18n.T("ribbon.toolbar.deletePages"), "delpage", "pd:pg:del", Item{Dropdown: true, ID: "pdf-split"}),
 			B(i18n.T("ribbon.toolbar.extractPages"), "extract", "pd:pg:extract"),
 			B(i18n.T("pdf.parity.replacePages"), "dup", "pd:parity:replacePages"),
 			B(i18n.T("ribbon.toolbar.crop"), "crop", "pd:crop"),
@@ -128,6 +129,7 @@ var pdf = i18n.ByLocale(func() []Tab {
 				I(i18n.T("ribbon.toolbar.moveDown"), "down", "pd:pg:down"),
 			),
 			Sep(),
+			B(i18n.T("pdf.dropdown.processing"), "merge", "pd:processing", Item{Dropdown: true}),
 			B(i18n.T("ribbon.toolbar.split"), "split", "tools:split"),
 		}},
 		{Name: "ribbon.tab.convert", Items: []Item{

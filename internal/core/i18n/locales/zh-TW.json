@@ -2629,5 +2629,17 @@
   "pdf.dropdown.deletePageNumber": "刪除頁碼",
   "pdf.dropdown.addHeaderFooter": "新增頁首及頁尾",
   "pdf.dropdown.updateHeaderFooter": "更新頁首及頁尾",
-  "pdf.dropdown.newSignature": "新增簽名"
+  "pdf.dropdown.newSignature": "新增簽名",
+  "pdf.dropdown.importDocument": "從文件匯入",
+  "pdf.dropdown.importPDF": "從 PDF 匯入",
+  "pdf.dropdown.importWord": "從 Word 匯入",
+  "pdf.dropdown.importExcel": "從 Excel 匯入",
+  "pdf.dropdown.importPPT": "從 PPT 匯入",
+  "pdf.dropdown.importImage": "從圖片匯入",
+  "pdf.dropdown.importTXT": "從 TXT 匯入",
+  "pdf.dropdown.deleteBlank": "刪除空白頁",
+  "pdf.dropdown.noBlank": "找不到空白頁",
+  "pdf.dropdown.smartLayout": "智慧排版",
+  "pdf.dropdown.layoutTwo": "雙頁排版",
+  "pdf.dropdown.layoutFour": "四頁排版"
 }

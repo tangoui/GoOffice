@@ -136,6 +136,7 @@ type pdfShell struct {
 	sessions                                     sync.Map
 	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
+	pickPageImport                               func(pdfImportSource) ([]string, error)
 	pickAnnotations                              func() ([]string, error)
 	ocrRecognizer                                func(context.Context, string) (ocr.Recognizer, error)
 	openURL                                      func(string) error

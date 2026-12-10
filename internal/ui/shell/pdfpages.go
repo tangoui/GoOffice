@@ -75,6 +75,15 @@ func (s *Shell) registerPDFPages(add func(command.Command)) {
 	} {
 		add(command.Command{ID: "pd:pg:" + entry.id, Label: entry.title, Enabled: s.pdfEditable, Run: func(string) { entry.run(s.activePDF()) }})
 	}
+	for _, entry := range []struct {
+		count int
+		key   string
+	}{{2, "pdf.dropdown.layoutTwo"}, {4, "pdf.dropdown.layoutFour"}} {
+		add(command.Command{ID: fmt.Sprintf("pd:layout:%d", entry.count), Label: i18n.T(entry.key), Enabled: s.pdfEditable, Run: func(string) {
+			v := s.activePDF()
+			s.applyPDFPageOp(v, v.Session.LayoutPages(entry.count))
+		}})
+	}
 }
 
 func (s *Shell) travelPDF(v *pdfDocument, redo bool) {

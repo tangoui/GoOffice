@@ -590,13 +590,24 @@
           "k": "b",
           "l": "导入页面",
           "i": "open",
-          "a": "pd:parity:importPages"
+          "a": "pd:parity:importPages",
+          "dd": 1,
+          "id": "pdf-split"
+        },
+        {
+          "k": "b",
+          "l": "智能排版",
+          "i": "cols",
+          "a": "pd:layout:2",
+          "dd": 1
         },
         {
           "k": "b",
           "l": "删除页面",
           "i": "delpage",
-          "a": "pd:pg:del"
+          "a": "pd:pg:del",
+          "dd": 1,
+          "id": "pdf-split"
         },
         {
           "k": "b",
@@ -681,6 +692,13 @@
         },
         {
           "k": "sep"
+        },
+        {
+          "k": "b",
+          "l": "文档处理",
+          "i": "merge",
+          "a": "pd:processing",
+          "dd": 1
         },
         {
           "k": "b",

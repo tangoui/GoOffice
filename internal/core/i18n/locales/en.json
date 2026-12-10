@@ -2630,5 +2630,17 @@
   "pdf.dropdown.deletePageNumber": "Remove Page Numbers",
   "pdf.dropdown.addHeaderFooter": "Add Header and Footer",
   "pdf.dropdown.updateHeaderFooter": "Update Header and Footer",
-  "pdf.dropdown.newSignature": "New Signature"
+  "pdf.dropdown.newSignature": "New Signature",
+  "pdf.dropdown.importDocument": "Import from Document",
+  "pdf.dropdown.importPDF": "Import from PDF",
+  "pdf.dropdown.importWord": "Import from Word",
+  "pdf.dropdown.importExcel": "Import from Excel",
+  "pdf.dropdown.importPPT": "Import from PPT",
+  "pdf.dropdown.importImage": "Import from Images",
+  "pdf.dropdown.importTXT": "Import from TXT",
+  "pdf.dropdown.deleteBlank": "Delete Blank Pages",
+  "pdf.dropdown.noBlank": "No blank pages found",
+  "pdf.dropdown.smartLayout": "Smart Page Layout",
+  "pdf.dropdown.layoutTwo": "Two Pages per Sheet",
+  "pdf.dropdown.layoutFour": "Four Pages per Sheet"
 }

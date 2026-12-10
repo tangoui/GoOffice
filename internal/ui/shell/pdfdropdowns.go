@@ -75,6 +75,15 @@ func (s *Shell) openPDFContentDropdown(c *ui.Context, r geom.Rect, title string)
 				v.formView.autoExpand = !v.formView.autoExpand
 			}},
 		}
+	case i18n.T("pdf.parity.importPages"):
+		items = s.pdfPageImportMenu(v)
+	case i18n.T("ribbon.toolbar.deletePages"):
+		items = []widget.MenuItem{
+			s.pdfRibbonMenuAction(c, "ribbon.toolbar.deletePages", "delpage", "pd:pg:del"),
+			{Label: i18n.T("pdf.dropdown.deleteBlank"), Icon: "trash", Run: func() { s.confirmPDFDeleteBlank(v) }},
+		}
+	case i18n.T("pdf.dropdown.smartLayout"):
+		items = s.pdfSmartLayoutMenu(c)
 	case i18n.T("pdf.dropdown.processing"):
 		items = []widget.MenuItem{
 			s.pdfRibbonMenuAction(c, "pdf.dropdown.merge", "merge", "tools:merge"),

@@ -40,6 +40,7 @@ func (s *Shell) BindWindow(app *tango.App, surface *tango.Surface) {
 	s.bindXLSExternalData(app, surface)
 	s.bindPDFCertificatePicker(app, surface)
 	s.bindPDFAnnotationTransfer(app, surface)
+	s.bindPDFPageImport(app, surface)
 	s.bindCapture(app)
 	s.bindShare(app)
 	s.bindPPTScreen(app, surface)

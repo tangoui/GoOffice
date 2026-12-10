@@ -2629,5 +2629,17 @@
   "pdf.dropdown.deletePageNumber": "페이지 번호 삭제",
   "pdf.dropdown.addHeaderFooter": "머리글 및 바닥글 추가",
   "pdf.dropdown.updateHeaderFooter": "머리글 및 바닥글 업데이트",
-  "pdf.dropdown.newSignature": "새 서명"
+  "pdf.dropdown.newSignature": "새 서명",
+  "pdf.dropdown.importDocument": "문서에서 가져오기",
+  "pdf.dropdown.importPDF": "PDF에서 가져오기",
+  "pdf.dropdown.importWord": "Word에서 가져오기",
+  "pdf.dropdown.importExcel": "Excel에서 가져오기",
+  "pdf.dropdown.importPPT": "PPT에서 가져오기",
+  "pdf.dropdown.importImage": "이미지에서 가져오기",
+  "pdf.dropdown.importTXT": "TXT에서 가져오기",
+  "pdf.dropdown.deleteBlank": "빈 페이지 삭제",
+  "pdf.dropdown.noBlank": "빈 페이지가 없습니다",
+  "pdf.dropdown.smartLayout": "스마트 페이지 레이아웃",
+  "pdf.dropdown.layoutTwo": "한 장에 두 페이지",
+  "pdf.dropdown.layoutFour": "한 장에 네 페이지"
 }

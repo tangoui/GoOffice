@@ -2629,5 +2629,17 @@
   "pdf.dropdown.deletePageNumber": "删除页码",
   "pdf.dropdown.addHeaderFooter": "添加页眉页脚",
   "pdf.dropdown.updateHeaderFooter": "更新页眉页脚",
-  "pdf.dropdown.newSignature": "新建签名"
+  "pdf.dropdown.newSignature": "新建签名",
+  "pdf.dropdown.importDocument": "从文档导入",
+  "pdf.dropdown.importPDF": "从 PDF 导入",
+  "pdf.dropdown.importWord": "从 Word 导入",
+  "pdf.dropdown.importExcel": "从 Excel 导入",
+  "pdf.dropdown.importPPT": "从 PPT 导入",
+  "pdf.dropdown.importImage": "从图片导入",
+  "pdf.dropdown.importTXT": "从 TXT 导入",
+  "pdf.dropdown.deleteBlank": "删除空白页",
+  "pdf.dropdown.noBlank": "未找到空白页",
+  "pdf.dropdown.smartLayout": "智能排版",
+  "pdf.dropdown.layoutTwo": "双页排版",
+  "pdf.dropdown.layoutFour": "四页排版"
 }

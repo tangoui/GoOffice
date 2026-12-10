@@ -572,6 +572,12 @@ func (s *Session) Duplicate(pages []int) error {
 	})
 }
 
+func (s *Session) LayoutPages(count int) error {
+	return s.editPages(func(ctx context.Context, in, out string) error {
+		return ops.LayoutPages(ctx, in, out, count)
+	})
+}
+
 func (s *Session) InsertFiles(after int, paths []string) error {
 	return s.editPages(func(ctx context.Context, in, out string) error {
 		n := s.doc.PageCount()

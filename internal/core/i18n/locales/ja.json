@@ -2629,5 +2629,17 @@
   "pdf.dropdown.deletePageNumber": "ページ番号を削除",
   "pdf.dropdown.addHeaderFooter": "ヘッダーとフッターを追加",
   "pdf.dropdown.updateHeaderFooter": "ヘッダーとフッターを更新",
-  "pdf.dropdown.newSignature": "署名を作成"
+  "pdf.dropdown.newSignature": "署名を作成",
+  "pdf.dropdown.importDocument": "文書から読み込む",
+  "pdf.dropdown.importPDF": "PDF から読み込む",
+  "pdf.dropdown.importWord": "Word から読み込む",
+  "pdf.dropdown.importExcel": "Excel から読み込む",
+  "pdf.dropdown.importPPT": "PPT から読み込む",
+  "pdf.dropdown.importImage": "画像から読み込む",
+  "pdf.dropdown.importTXT": "TXT から読み込む",
+  "pdf.dropdown.deleteBlank": "空白ページを削除",
+  "pdf.dropdown.noBlank": "空白ページがありません",
+  "pdf.dropdown.smartLayout": "スマートページレイアウト",
+  "pdf.dropdown.layoutTwo": "2 ページを 1 枚に配置",
+  "pdf.dropdown.layoutFour": "4 ページを 1 枚に配置"
 }
