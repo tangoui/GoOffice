@@ -2409,5 +2409,7 @@
   "pdf.parity.sealImage": "Choose seal image",
   "pdf.parity.applySeal": "Apply and sign",
   "pdf.parity.sealVerified": "Seal signature integrity verified",
-  "pdf.parity.sealUnverified": "Seal signature needs verification"
+  "pdf.parity.sealUnverified": "Seal signature needs verification",
+  "pdf.parity.ocrSelectRegion": "Select an area on the page",
+  "pdf.parity.ocrDocumentChanged": "The PDF changed. Start recognition again."
 }

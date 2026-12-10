@@ -29,6 +29,7 @@ import (
 	"onepage-office/internal/core/ofd"
 	"onepage-office/internal/core/pdf/cache"
 	"onepage-office/internal/core/pdf/engine"
+	"onepage-office/internal/core/pdf/ocr"
 	"onepage-office/internal/core/pdf/perftrace"
 	"onepage-office/internal/core/workspace"
 	"onepage-office/internal/ui/pdfview"
@@ -136,6 +137,7 @@ type pdfShell struct {
 	pickCertificate                              func() ([]string, error)
 	pickImage                                    func() ([]byte, error)
 	pickAnnotations                              func() ([]string, error)
+	ocrRecognizer                                func(context.Context, string) (ocr.Recognizer, error)
 	openURL                                      func(string) error
 	signAfterOpen                                bool
 	convertWordPath                              string

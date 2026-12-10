@@ -2408,5 +2408,7 @@
   "pdf.parity.sealImage": "인장 이미지 선택",
   "pdf.parity.applySeal": "날인 및 서명",
   "pdf.parity.sealVerified": "인장 서명 무결성 확인됨",
-  "pdf.parity.sealUnverified": "인장 서명 확인 필요"
+  "pdf.parity.sealUnverified": "인장 서명 확인 필요",
+  "pdf.parity.ocrSelectRegion": "페이지 영역 선택",
+  "pdf.parity.ocrDocumentChanged": "PDF가 변경되었습니다. 인식을 다시 시작하세요"
 }

@@ -154,7 +154,7 @@ func (s *Shell) finishPDFGesture(v *pdfDocument, g *pdfGesture) {
 		}
 		return
 	}
-	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) {
+	if s.finishPDFPageContent(v, g) || s.finishPDFFieldSelection(v, g) || s.finishPDFOCRSelection(v, g) {
 		return
 	}
 	if g.tool == "crop" {
@@ -230,7 +230,7 @@ func (s *Shell) paintPDFAnnots(l *paint.List, v *pdfDocument, pb pdfview.PageBox
 		if g.preview != nil {
 			selected = g.preview
 		} else if g.before == nil && g.end != g.start && g.tool != "select" && !textMarkup(g.tool) {
-			if g.tool == "crop" {
+			if g.tool == "crop" || g.tool == "ocrRegion" {
 				l.Stroke(pb.DisplayRect(r, pdfRect(g.start, g.end)), geom.Rad(2), 2, accent)
 			} else if a, ok := buildPDFAnnot(g.tool, g.start, g.end, g.path, v.Selection, v.toolInk, v.toolWidth); ok {
 				if a.Type == "ink" || a.Type == "line" || a.Type == "arrow" {

@@ -2,7 +2,10 @@ package ocr
 
 import (
 	"context"
+	"errors"
 	"image"
+	"image/draw"
+	"math"
 	"strings"
 
 	"onepage-office/internal/core/pdf/engine"
@@ -17,6 +20,50 @@ type Options struct {
 	Pages    []int
 	SkipText bool
 	Progress func(page, total int)
+}
+
+func RenderRegion(ctx context.Context, doc engine.Doc, page int, region engine.Rect) (image.Image, error) {
+	if page < 0 || page >= doc.PageCount() {
+		return nil, engine.ErrPage
+	}
+	w, h := doc.PageSize(page)
+	if !(region.Min.X >= 0 && region.Min.Y >= 0 && region.Max.X <= w && region.Max.Y <= h &&
+		region.Max.X > region.Min.X && region.Max.Y > region.Min.Y) {
+		return nil, errors.New("pdf: invalid OCR region")
+	}
+	im, err := doc.Render(ctx, page, 200.0/72, engine.RenderOpt{MaxPixels: 20_000_000, SkipCache: true})
+	if err != nil {
+		return nil, err
+	}
+	b := im.Bounds()
+	sx, sy := float64(b.Dx())/w, float64(b.Dy())/h
+	crop := image.Rect(
+		b.Min.X+int(math.Floor(region.Min.X*sx)), b.Min.Y+int(math.Floor(region.Min.Y*sy)),
+		b.Min.X+int(math.Ceil(region.Max.X*sx)), b.Min.Y+int(math.Ceil(region.Max.Y*sy)),
+	).Intersect(b)
+	out := image.NewRGBA(image.Rect(0, 0, crop.Dx(), crop.Dy()))
+	draw.Draw(out, out.Bounds(), im, crop.Min, draw.Src)
+	return out, nil
+}
+
+func RecognizePicture(ctx context.Context, im image.Image, recognizer Recognizer, language string) (string, error) {
+	lines, err := recognizer.Recognize(ctx, im, language)
+	if err != nil {
+		return "", err
+	}
+	text := make([]string, len(lines))
+	for i, line := range lines {
+		text[i] = line.Text
+	}
+	return strings.Join(text, "\n"), nil
+}
+
+func RecognizeRegion(ctx context.Context, doc engine.Doc, page int, region engine.Rect, recognizer Recognizer, language string) (string, error) {
+	im, err := RenderRegion(ctx, doc, page, region)
+	if err != nil {
+		return "", err
+	}
+	return RecognizePicture(ctx, im, recognizer, language)
 }
 
 // RecognizePDF returns a copy with invisible text and leaves the input available.

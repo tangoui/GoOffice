@@ -2408,5 +2408,7 @@
   "pdf.parity.sealImage": "選擇印章圖片",
   "pdf.parity.applySeal": "蓋章並簽署",
   "pdf.parity.sealVerified": "印章簽名完整性已驗證",
-  "pdf.parity.sealUnverified": "印章簽名待驗證"
+  "pdf.parity.sealUnverified": "印章簽名待驗證",
+  "pdf.parity.ocrSelectRegion": "框選頁面區域",
+  "pdf.parity.ocrDocumentChanged": "PDF 已變更，請重新開始辨識"
 }
