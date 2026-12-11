@@ -2190,7 +2190,9 @@
         {
           "k": "b",
           "l": "分页预览",
-          "i": "page1"
+          "i": "page1",
+          "a": "x:page-break-view",
+          "p": "x:page-break-view"
         },
         {
           "k": "b",

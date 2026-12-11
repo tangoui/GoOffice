@@ -242,7 +242,7 @@ var xls = i18n.ByLocale(func() []Tab {
 		}},
 		{Name: "ribbon.tab.view", Items: []Item{
 			B(i18n.T("ribbon.toolbar.normal"), "grid", "", Item{Pressed: "always"}),
-			B(i18n.T("ribbon.toolbar.pageBreakPreview"), "page1", ""),
+			B(i18n.T("ribbon.toolbar.pageBreakPreview"), "page1", "x:page-break-view", Item{Pressed: "x:page-break-view"}),
 			B(i18n.T("ribbon.toolbar.eyeComfortMode"), "eye", ""),
 			B(i18n.T("ribbon.toolbar.readMode"), "read", "x:reading-mode", Item{Pressed: "x:reading-mode", Dropdown: true}),
 			Sep(),

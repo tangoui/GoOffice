@@ -30,6 +30,9 @@ func TestRibbonSemantic_XLS(t *testing.T) {
 	cases = append(cases, xlsSemanticAnalysisCases()...)
 	cases = append(cases, xlsSemanticReportCases()...)
 	cases = append(cases, xlsSemanticWorkflowCases()...)
+	cases = append(cases, xlsSemanticBatchCases()...)
+	cases = append(cases, xlsSemanticImportCases()...)
+	cases = append(cases, xlsSemanticToolsCases()...)
 	runRibbonSemantic(t, kind.XLS, append(cases, semanticMacroCase("view", "宏管理器"), semanticMacroCase("tools", "宏管理器")))
 }
 
