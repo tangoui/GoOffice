@@ -37,6 +37,7 @@ type ribbonSemanticCase struct {
 	cancel      string
 	submit      func(*testing.T, *ui.Driver, bool)
 	check       func(*testing.T, ribbonSemanticModel)
+	checkUI     func(*testing.T, *Shell, *ui.Driver)
 }
 
 func semanticCase(tab, button string, path ...string) ribbonSemanticCase {
@@ -50,6 +51,9 @@ func runRibbonSemantic(t *testing.T, k kind.Kind, cases []ribbonSemanticCase) {
 	t.Cleanup(func() { i18n.SetLocale(locale) })
 	names := make(map[string]bool)
 	for _, tc := range cases {
+		if tc.check == nil && tc.checkUI == nil {
+			t.Fatalf("semantic assertion missing for %q", tc.button)
+		}
 		group := "B"
 		if tc.fill != nil {
 			group = "A"
@@ -145,6 +149,20 @@ func exerciseRibbonSemantic(t *testing.T, k kind.Kind, tc ribbonSemanticCase, ap
 			}
 			return
 		}
+	}
+
+	if tc.checkUI != nil {
+		tc.checkUI(t, s, d)
+	}
+	if tc.check == nil {
+		after, err := a.snapshot(s)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !maps.Equal(before, after) {
+			t.Fatal("view command changed the saved document")
+		}
+		return
 	}
 
 	var live ribbonSemanticModel
