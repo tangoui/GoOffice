@@ -88,7 +88,8 @@ func (op PasteSpecial) Apply(w *Workbook) (Op, error) {
 			}
 			dstRow, dstCol := rowTargets[r], colTargets[c]
 			dst := s.Cell(dstRow, dstCol)
-			if src.Formula != "" && op.Src.Origin != nil && (content == PasteAll || content == PasteFormulas) && arithmetic == 0 {
+			if src.Formula != "" && op.Src.Origin != nil && (content == PasteAll || content == PasteFormulas) &&
+				op.Mode&PastePlainText == 0 && arithmetic == 0 {
 				src.Formula = formula.Translate(src.Formula, dstRow-op.Src.Origin.Row-srcRow, dstCol-op.Src.Origin.Col-srcCol)
 				src.Value = Value{}
 			}

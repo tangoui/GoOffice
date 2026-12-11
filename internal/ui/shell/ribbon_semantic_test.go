@@ -32,6 +32,7 @@ type ribbonSemanticCase struct {
 	path        []string
 	occurrence  int
 	setup       func(*testing.T, *Shell)
+	clipboard   func(*Shell) string
 	fill        func(*testing.T, *ui.Driver)
 	confirm     string
 	cancel      string
@@ -104,7 +105,11 @@ func exerciseRibbonSemantic(t *testing.T, k kind.Kind, tc ribbonSemanticCase, ap
 	}
 	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1920, Height: 1000, Scale: .5, Accessibility: true})
 	defer d.Runner().Close()
-	d.SetClipboard("Audit clipboard")
+	clipboard := "Audit clipboard"
+	if tc.clipboard != nil {
+		clipboard = tc.clipboard(s)
+	}
+	d.SetClipboard(clipboard)
 	d.Settle()
 	tab, ok := d.A11yFind(a11y.RoleTab, i18n.T(tc.tab))
 	if !ok {
