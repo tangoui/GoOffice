@@ -428,8 +428,7 @@ func (s *Shell) drawWordParityDialog(c *ui.Context, v *wordDocument) {
 						return
 					}
 					disabled := s.macros.disabled
-					ui.Checkbox(c, i18n.T("doc.parity.disableMacros"), &disabled)
-					if disabled != s.macros.disabled {
+					if ui.Checkbox(c, i18n.T("doc.parity.disableMacros"), &disabled).Changed() {
 						s.SetMacrosDisabled(disabled)
 					}
 					return

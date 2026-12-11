@@ -26,7 +26,8 @@ func TestRibbonSemantic_DOC(t *testing.T) {
 	cases = append(cases, wordSemanticMiscCases()...)
 	cases = append(cases, wordSemanticSupplementalDialogs()...)
 	cases = append(cases, wordSemanticReportCases()...)
-	runRibbonSemantic(t, kind.DOC, append(cases, wordSemanticWorkflowCases()...))
+	cases = append(cases, wordSemanticWorkflowCases()...)
+	runRibbonSemantic(t, kind.DOC, append(cases, semanticMacroCase("tools", "宏"), semanticMacroSecurityCase("宏安全性", "doc.parity.disableMacros")))
 }
 
 func wordSemanticParagraph(t *testing.T, m ribbonSemanticModel) *docx.Paragraph {
