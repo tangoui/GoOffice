@@ -116,6 +116,24 @@ func (v *pptDocument) animation() []pptx.Effect {
 	return nil
 }
 
+func (v *pptDocument) selectedAnimation(textOnly bool) int {
+	effects := v.animation()
+	selected := func(e pptx.Effect) bool {
+		if !slices.Contains(v.view().Selected, e.Shape) {
+			return false
+		}
+		if !textOnly {
+			return true
+		}
+		shape, _ := v.view().Shape(e.Shape).(*pptx.SpShape)
+		return shape != nil && shape.Text != nil && len(shape.Text.Paras) > 0 && (e.Kind == "entr" || e.Kind == "exit")
+	}
+	if i := v.anim.at; i >= 0 && i < len(effects) && selected(effects[i]) {
+		return i
+	}
+	return slices.IndexFunc(effects, selected)
+}
+
 func (v *pptDocument) setAnimation(item slideview.Effect) bool {
 	view := v.view()
 	if len(view.Selected) == 0 {

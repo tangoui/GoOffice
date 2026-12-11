@@ -1,6 +1,7 @@
 package shell
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/tangoui/tango/ui"
@@ -11,6 +12,7 @@ import (
 	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/sheet"
 	"onepage-office/internal/core/workspace"
+	"onepage-office/internal/ui/slideview"
 )
 
 func TestWordRibbonViewCommands(t *testing.T) {
@@ -166,5 +168,28 @@ func TestWordRibbonDeleteCurrentCommentNeedsSelectedComment(t *testing.T) {
 	click(t, d, a11y.RoleMenuItem, label)
 	if comments := v.editor.Document.Comments; len(comments) != 0 {
 		t.Fatalf("comment remains after deletion: %v", comments)
+	}
+}
+
+func TestPPTAnimationTimingRequiresSelectedEffect(t *testing.T) {
+	s := newTestShell(t, kind.PPT)
+	d := driverFor(s)
+	defer d.Runner().Close()
+	v := s.activePPT()
+	if !v.insertText("Animated text", false) {
+		t.Fatal("could not insert text")
+	}
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.animations"))
+	label := i18n.T("slides.ribbon.animationDelay")
+	n, ok := d.A11yFind(a11y.RoleButton, label)
+	if !ok || !n.States.Has(a11y.Disabled) {
+		t.Fatal("delay should be disabled until the selected shape has an effect")
+	}
+	v.setAnimation(slideview.Effect{Kind: "entr", Preset: "1"})
+	d.Settle()
+	click(t, d, a11y.RoleButton, label)
+	click(t, d, a11y.RoleMenuItem, fmt.Sprintf(i18n.T("slides.anim.s"), 1.0))
+	if got := v.animation()[0].DelayMs; got != 1000 {
+		t.Fatalf("delay = %d ms, want 1000", got)
 	}
 }

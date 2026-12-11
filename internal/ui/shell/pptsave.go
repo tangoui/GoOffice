@@ -28,7 +28,11 @@ type pptSaveState struct {
 }
 
 func (s *Shell) bindPPTSave(app *tango.App, surface *tango.Surface) {
-	s.pptSave.media.app, s.pptSave.media.surface = app, surface
+	media := &s.pptSave.media
+	media.app, media.surface = app, surface
+	media.openFile = func(options dialog.FileOptions) ([]string, error) { return dialog.Open(app, options) }
+	media.saveFile = func(options dialog.FileOptions) (string, error) { return dialog.Save(app, options) }
+	media.message = func(options dialog.MessageOptions) (int, error) { return dialog.Message(app, options) }
 	s.bindPPTAttachments(app, surface)
 	s.pptSave.pick = func(name string) (string, error) {
 		return dialog.Save(app, dialog.FileOptions{Parent: surface, Title: i18n.T("word.save.saveAs"), Filename: name, CanCreateDirs: true,

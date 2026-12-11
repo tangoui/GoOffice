@@ -2,7 +2,6 @@ package shell
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 	"time"
 
@@ -231,29 +230,9 @@ func (s *Shell) openPPTRibbonMenu(c *ui.Context, r geom.Rect, title string) bool
 			return s.openPPTAnimationMenu(c, r, title)
 		}
 		effects := v.animation()
-		i := v.anim.at
-		selected := func(e pptx.Effect) bool {
-			if !slices.Contains(v.view().Selected, e.Shape) {
-				return false
-			}
-			if title == i18n.T("slides.parity.textAnimation") {
-				shape, _ := v.view().Shape(e.Shape).(*pptx.SpShape)
-				return shape != nil && shape.Text != nil && len(shape.Text.Paras) > 0 && (e.Kind == "entr" || e.Kind == "exit")
-			}
-			return true
-		}
-		if i < 0 || i >= len(effects) || !selected(effects[i]) {
-			i = -1
-			for at, effect := range effects {
-				if selected(effect) {
-					i = at
-					break
-				}
-			}
-		}
+		i := v.selectedAnimation(title == i18n.T("slides.parity.textAnimation"))
 		if i < 0 {
-			widget.Toast(i18n.T("slides.ribbon.selectAnimation"))
-			return true
+			return false
 		}
 		edit := func(change func(*pptx.Effect)) func() {
 			return func() {

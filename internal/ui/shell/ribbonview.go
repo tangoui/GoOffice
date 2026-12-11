@@ -171,6 +171,15 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 			enabled, stage = s.pdfEditable(), ""
 		}
 	}
+	allowInactiveDropdown := it.Dropdown && !xls
+	if ppt && s.ws.Active().RibbonTab == "ribbon.tab.animations" {
+		switch it.Label {
+		case i18n.T("slides.anim.home"), i18n.T("slides.ribbon.duration"), i18n.T("slides.ribbon.animationDelay"), i18n.T("slides.parity.textAnimation"):
+			enabled = s.activePPT().selectedAnimation(it.Label == i18n.T("slides.parity.textAnimation")) >= 0
+			allowInactiveDropdown = false
+			stage = ""
+		}
+	}
 	if it.Pressed == "always" {
 		checked = true
 	}
@@ -272,8 +281,8 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 	if checked {
 		box.Bg(p.KindSoft(k))
 	}
-	hit := xlsRibbonHit(c, box, it.Label, !enabled && (!it.Dropdown || xls), p.Hover, xls)
-	if it.Dropdown && !enabled && !xls {
+	hit := xlsRibbonHit(c, box, it.Label, !enabled && !allowInactiveDropdown, p.Hover, xls)
+	if allowInactiveDropdown && !enabled {
 		box.Opacity(.45)
 	}
 	if xls && !enabled && (it.Label == i18n.T("sheet.parity.dataQuery") || it.Label == i18n.T("sheet.parity.refreshAll")) {
@@ -288,7 +297,7 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 		s.controlTip(c, box, hit, it.Label, "", stage)
 	}
 	s.ribbonKeys.nextBox = it.Kind == ribbon.Select
-	if s.ribbonKeyControl(c, box, hit, enabled || it.Dropdown && !xls, false) {
+	if s.ribbonKeyControl(c, box, hit, enabled || allowInactiveDropdown, false) {
 		if k == kind.DOC && enabled && s.wordParityMenu(c, box.Rect(), it) {
 			return
 		}

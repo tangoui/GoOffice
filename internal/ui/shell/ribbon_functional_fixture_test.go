@@ -3,12 +3,14 @@ package shell
 import (
 	"archive/zip"
 	"context"
+	"encoding/binary"
 	"fmt"
 	"image"
 	"image/color"
 	"image/png"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -19,6 +21,7 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/ooxml/dml"
 	"onepage-office/internal/core/ooxml/docx"
 	"onepage-office/internal/core/ooxml/pptx"
 	"onepage-office/internal/core/sheet"
@@ -47,6 +50,34 @@ func (a *ribbonAudit) preparePicture() {
 	if err := f.Close(); err != nil {
 		a.t.Fatal(err)
 	}
+	if a.kind == kind.PPT {
+		// Mono 8-bit PCM at 8 kHz, with a short square wave.
+		audio := make([]byte, 44+800)
+		copy(audio, "RIFF")
+		binary.LittleEndian.PutUint32(audio[4:], uint32(len(audio)-8))
+		copy(audio[8:], "WAVEfmt ")
+		binary.LittleEndian.PutUint32(audio[16:], 16)
+		binary.LittleEndian.PutUint16(audio[20:], 1)
+		binary.LittleEndian.PutUint16(audio[22:], 1)
+		binary.LittleEndian.PutUint32(audio[24:], 8000)
+		binary.LittleEndian.PutUint32(audio[28:], 8000)
+		binary.LittleEndian.PutUint16(audio[32:], 1)
+		binary.LittleEndian.PutUint16(audio[34:], 8)
+		copy(audio[36:], "data")
+		binary.LittleEndian.PutUint32(audio[40:], 800)
+		for i := range audio[44:] {
+			audio[44+i] = uint8(120 + (i/8)%2*16)
+		}
+		if err := os.WriteFile(filepath.Join(a.dir, "audit.wav"), audio, 0600); err != nil {
+			a.t.Fatal(err)
+		}
+		// The video insertion command embeds container bytes. Playback is outside
+		// this check. Use an ISO base media file-type box as an opaque payload.
+		video := []byte("\x00\x00\x00\x18ftypisom\x00\x00\x02\x00isommp41")
+		if err := os.WriteFile(filepath.Join(a.dir, "audit.mp4"), video, 0600); err != nil {
+			a.t.Fatal(err)
+		}
+	}
 	if a.kind == kind.DOC {
 		model := docx.New()
 		model.InsertParagraph(0, &docx.Paragraph{Inlines: []docx.Inline{&docx.Run{Text: "Generated import source"}}})
@@ -72,6 +103,18 @@ func (a *ribbonAudit) fixture(tab string) *Shell {
 		return filepath.Join(a.dir, "pictures.pdf"), nil
 	}
 	s.pptSave.attachments.pick = func(string) (string, error) { return a.picture, nil }
+	s.pptSave.media.openFile = func(opts dialog.FileOptions) ([]string, error) {
+		name := "audit.wav"
+		if len(opts.Filters) > 0 && slices.Contains(opts.Filters[0].Patterns, "*.mp4") {
+			name = "audit.mp4"
+		}
+		return []string{filepath.Join(a.dir, name)}, nil
+	}
+	s.pptSave.media.message = func(dialog.MessageOptions) (int, error) { return 0, nil }
+	s.pptSave.media.saveFile = func(dialog.FileOptions) (string, error) {
+		record("save video")
+		return "", dialog.ErrCanceled
+	}
 	s.xlsPickPictures = func(string) ([]string, error) { return []string{a.picture}, nil }
 	s.xlsReadPicture = func() ([]byte, error) { return picture, nil }
 	s.xlsWritePicture = func([]byte) error { record("copy image"); return nil }
@@ -146,7 +189,7 @@ func (a *ribbonAudit) fixture(tab string) *Shell {
 		v := newPPTDocument(p)
 		doc.Payload = v
 		p.AddSlide(nil, len(p.Slides))
-		if !v.insertText("Alpha 中文 audit slide", false) {
+		if !v.insertText("Alpha 中文審閱 audit slide", false) {
 			a.t.Fatal("could not seed a presentation text box")
 		}
 		v.edit = nil
@@ -230,6 +273,7 @@ func ribbonAuditView(s *Shell, d *ui.Driver) string {
 			v.editor.Selection, v.editor.CurrentFont(), v.page, v.scrollX, v.scrollY, v.selectionOpen)
 		state += fmt.Sprintf("|%t|%v|%d|%d|%d", v.editor.PainterActive(), v.review.mode,
 			v.review.commentID, v.review.revisionID, v.review.sources.mode)
+		state += fmt.Sprintf("|%t|%t|%t", v.review.hasComment, v.review.hasRevision, v.outlineOnRight)
 	}
 	if x := s.activeXLS(); x != nil {
 		ws, v := x.current()
@@ -243,21 +287,67 @@ func ribbonAuditView(s *Shell, d *ui.Driver) string {
 			v.hideNotes, v.fitWidth, v.flags, v.show != nil, v.brush != nil, v.edit != nil, v.home.mode)
 		state += fmt.Sprintf("|%s|%t|%t|%t|%d|%v", v.home.align, v.home.intersect,
 			!v.anim.transition.IsZero(), v.anim.preview.Active(d.Now()), v.anim.at, s.pptClipboard.shapes)
+		state += fmt.Sprintf("|%d|%t|%t", len(v.wps.animationBrush), v.anim.noAnimationPreview, v.anim.noTransitionPreview)
 	}
 	return state
 }
 
-func ribbonAuditDisabledReason(_ *Shell, control ribbonAuditControl, path []ribbonAuditStep) string {
-	switch control.label {
-	case i18n.T("sheet.parity.refreshAll"), i18n.T("sheet.parity.dataQuery"):
-		return "样例工作簿没有外部查询"
-	case i18n.T("sheet.unhide"):
-		return "样例工作簿没有隐藏工作表"
-	}
+func ribbonAuditDisabledReason(s *Shell, control ribbonAuditControl, path []ribbonAuditStep) string {
+	label := control.label
 	if len(path) > 0 {
-		return "当前样例与选区下菜单项标为禁用，需核对具体前置条件"
+		label = path[len(path)-1].label
 	}
-	return "当前样例与选区下按钮标为禁用，需核对具体前置条件"
+	if control.action == "d:arrange-windows" {
+		return "当前文档只有一个窗口"
+	}
+	if control.action == "p:record:screen" || strings.Contains(label, "录屏") {
+		return "需要桌面录制服务与屏幕权限，样例中也没有录屏"
+	}
+	switch label {
+	case "全部刷新", "数据查询":
+		return "样例工作簿没有外部查询"
+	case "取消隐藏…":
+		return "样例工作簿没有隐藏工作表"
+	case "删除工作表", "移动工作表", "隐藏工作表", "选定全部工作表", "跨工作表填充":
+		return "样例工作簿只有一张工作表"
+	case "取消冻结窗格":
+		return "样例工作表尚未冻结窗格"
+	case "删除背景图片":
+		return "样例工作表没有背景图片"
+	case "删除水印":
+		return "样例工作表没有已设置的水印"
+	case "此工作簿没有定义的名称":
+		return "菜单说明，样例工作簿没有定义名称"
+	case "没有可用的表格加载项":
+		return "菜单说明，测试配置没有安装表格加载项"
+	case "预设水印":
+		return "分组标题，下方各个水印预设独立可点"
+	case "删除节":
+		if s.activePPT() != nil {
+			return "当前演示没有节"
+		}
+		return "当前文档只有一节"
+	case "重命名节", "删除所有节", "全部折叠", "全部展开":
+		return "当前演示没有节"
+	case "选择表格虚框", "将表格转换成文字":
+		return "光标未位于表格内"
+	case "显示源文档":
+		return "尚未生成比较结果"
+	case "同步滚动", "重设位置":
+		return "当前文档未处于并排比较模式"
+	case "等高", "等宽", "等大小":
+		return "等尺寸至少需要选中两个对象"
+	case "图片转PDF", "分页插入图片", "链接音频", "背景音乐", "链接背景音乐",
+		"链接视频", "本地文件", "另存背景图片":
+		return "该项依赖真实桌面文件对话框，headless 未绑定"
+	case "截图时隐藏当前窗口":
+		return "该项需要可被排除的真实桌面窗口"
+	case "删除批注", "删除当前幻灯片中的所有批注", "删除演示文稿中的所有批注", "上一条批注", "下一条批注",
+		"重置批注", "重置所有批注", "显示/隐藏批注", "显示所有批注":
+		return "当前样例或选区没有可操作的批注"
+	default:
+		return "该项在当前样例状态下由应用标为禁用"
+	}
 }
 
 func (a *ribbonAudit) prepareContext(s *Shell, tab string, control ribbonAuditControl, path []ribbonAuditStep) {
@@ -275,16 +365,131 @@ func (a *ribbonAudit) prepareContext(s *Shell, tab string, control ribbonAuditCo
 		if control.action == "d:view:page" {
 			v.mode = wordWeb
 		}
+		e := v.editor
+		switch label {
+		case "清除样式":
+			e.ApplyStyle("Heading1")
+		case "嵌入型":
+			s.setWordImageWrap(v, "left")
+		case "删除页码":
+			if err := e.SetHeaderFooter(0, "default", true, "", true); err != nil {
+				a.t.Fatal(err)
+			}
+		case "纵向", "Letter", "一栏":
+			e.EditSections(func(sections []docx.Section) []docx.Section {
+				sections[0].Landscape = true
+				sections[0].PageWTwips, sections[0].PageHTwips = 16838, 11906
+				sections[0].Cols = 2
+				return sections
+			})
+		case "删除目录":
+			e.InsertTOC(3)
+		case "更新目录":
+			e.InsertFigureTable("Figure")
+			e.InsertCaption("Figure", "Updated caption")
+		case "更新索引":
+			e.InsertIndex()
+			e.MarkIndexEntry("Audit entry")
+		case "删除水印":
+			if err := e.SetWatermark(0, docx.Watermark{Text: "Audit watermark"}); err != nil {
+				a.t.Fatal(err)
+			}
+		case "上一条脚注", "下一条脚注":
+			e.InsertNote(false, "Footnote text")
+			e.SetCaret(docview.Pos{Path: []int{0}}, false)
+		case "上一条尾注", "下一条尾注":
+			e.InsertNote(true, "Endnote text")
+			e.SetCaret(docview.Pos{Path: []int{0}}, false)
+		case "无":
+			switch control.label {
+			case "项目符号选项", "编号选项":
+				e.SetList("decimal", "%1.")
+			case "首字下沉":
+				e.SetDropCap("drop")
+			}
+		}
 		if tab == "ribbon.tab.review" {
-			v.editor.AddComment("Audit", "Review example")
-			v.editor.SetTrackChanges(true)
-			v.editor.FormatText(func(p *docx.RunProps) { p.Bold = !p.Bold })
-			v.editor.SetTrackChanges(false)
+			comment := e.AddComment("Audit", "Review example")
+			e.SetTrackChanges(true)
+			e.FormatText(func(p *docx.RunProps) { p.Bold = !p.Bold })
+			e.SetTrackChanges(false)
+			if label == "删除当前批注" {
+				s.selectWordComment(v, comment)
+			}
 		}
 	case kind.XLS:
 		x := s.activeXLS()
 		ws, view := x.current()
 		position := ""
+		var ops []sheet.Op
+		area, name := view.Primary(), ws.Name()
+		switch label {
+		case "取消合并单元格":
+			ops = append(ops, sheet.Merge{Sheet: name, Rng: xlsRange(1, 0, 1, 1)})
+		case "取消隐藏行":
+			ops = append(ops, sheet.SetHidden{Sheet: name, IsRow: true, Index: 2, Hidden: true})
+		case "重新应用":
+			criteria := xlsRange(0, 4, 1, 4)
+			header := sheet.Cell{Value: sheet.Value{Kind: sheet.String, Str: "Product"}}
+			pear := sheet.Cell{Value: sheet.Value{Kind: sheet.String, Str: "Pear"}}
+			apple := sheet.Cell{Value: sheet.Value{Kind: sheet.String, Str: "Apple 中文"}}
+			ops = append(ops,
+				sheet.SetCells{Sheet: name, At: criteria.Start, Cells: [][]sheet.Cell{{header}, {pear}}},
+				sheet.AdvancedFilter{Sheet: name, Source: area, Criteria: criteria},
+				sheet.SetCells{Sheet: name, At: criteria.End, Cells: [][]sheet.Cell{{apple}}},
+			)
+		case "全部显示":
+			ops = append(ops, sheet.SetFilter{Sheet: name, Rng: area, Col: 0, Allowed: []string{"Pear"}})
+		case "清除高亮重复项":
+			if err := x.addCondition(area, sheet.CondRule{Kind: sheet.CondDuplicate, Style: sheet.StylePatch{Fill: xlsPtr("FF0000")}}); err != nil {
+				a.t.Fatal(err)
+			}
+		case "清除拒绝录入限制":
+			ops = append(ops, sheet.SetDuplicateEntryRule{Sheet: name, Range: area})
+		case "清除所选单元格的规则", "清除整个工作表的规则":
+			if err := x.addCondition(area, sheet.CondRule{Kind: sheet.CondGreater, First: sheet.Value{Kind: sheet.Number, Num: 5}, Style: sheet.StylePatch{Fill: xlsPtr("FF0000")}}); err != nil {
+				a.t.Fatal(err)
+			}
+		case "取消打印区域":
+			ops = append(ops, sheet.SetPrintArea{Sheet: name, Range: &area})
+		case "删除分页符", "重置所有分页符":
+			ops = append(ops, sheet.ChangePageBreak{Sheet: name, At: sheet.Ref{Row: 2, Col: 1}})
+		case "清除追踪", "移去引用箭头", "移去从属箭头":
+			view.precedentTrace = []sheet.Range{xlsRange(1, 2, 2, 2)}
+			view.dependentTrace = []sheet.Range{xlsRange(3, 2, 3, 2)}
+		case "智能分列":
+			position = "E2"
+			ops = append(ops, sheet.SetCells{Sheet: name, At: sheet.Ref{Row: 1, Col: 4}, Cells: [][]sheet.Cell{
+				{{Value: sheet.Value{Kind: sheet.String, Str: "red,blue,green"}}},
+			}})
+		case "圈释无效数据":
+			ops = append(ops, sheet.SetValidation{Sheet: name, Range: xlsRange(1, 1, 1, 1),
+				Rule: &sheet.ValidationRule{Type: "whole", Operator: "lessThan", First: "8"}})
+		case "清除验证标识圈":
+			view.invalidCells = []sheet.Ref{{Row: 1, Col: 1}}
+		case "删除批注", "上一条", "下一条":
+			if tab == "ribbon.tab.review" {
+				ops = append(ops, sheet.SetSheetNote{Sheet: name, At: sheet.Ref{Row: 1, Col: 1}, Text: "Audit note"})
+				if label == "删除批注" {
+					position = "B2"
+				}
+			}
+		case "折叠", "展开", "清除分级显示", "行", "列":
+			if tab == "ribbon.tab.data" && (control.label == "取消组合" || label == "折叠" || label == "展开") {
+				row := label != "列"
+				ops = append(ops, sheet.ModifyOutline{Sheet: name, Mode: "group", Rows: row, First: 1, Last: 2})
+				if label == "展开" {
+					ops = append(ops, sheet.ModifyOutline{Sheet: name, Mode: "collapse", Rows: true, First: 1, Last: 2})
+				}
+			}
+		case "普通":
+			view.eye = true
+		}
+		if len(ops) > 0 {
+			if err := x.mutate(ops...); err != nil {
+				a.t.Fatal(err)
+			}
+		}
 		switch {
 		case control.action == "x:slicer":
 			if err := x.mutate(sheet.InsertTable{Sheet: ws.Name(), Range: view.Primary()}); err != nil {
@@ -311,10 +516,24 @@ func (a *ribbonAudit) prepareContext(s *Shell, tab string, control ribbonAuditCo
 			v.view().SelectAll()
 			v.view().Group()
 		case "置于底层", "下移一层":
-			objects := v.view().Shapes()
-			v.view().Selected = []int{slideview.ShapeID(objects[len(objects)-1])}
+			v.insertText("Topmost shape", false)
+			v.edit = nil
+		case "重置":
+			v.current().Layout = v.p.Layouts[1]
+		case "减少缩进":
+			shape := v.view().Shape(v.view().Selected[0]).(*pptx.SpShape)
+			shape.Text.Paras[0].Level = 1
+		case "水平居中":
+			v.view().Move(slideview.Point{X: 1000000})
+		case "无效果":
+			v.setPPTShadow(true)
+		case "跟随主题":
+			v.current().Background = dml.Paint{Kind: "solidFill", Color: pptRGB("21A3CE")}
+		case "宽屏（16:9）":
+			v.resizeSlides(9144000, 6858000)
 		}
-		if tab == "ribbon.tab.animations" {
+		v.current().Touch()
+		if tab == "ribbon.tab.animations" && control.action != "p:wps:smart-animation" {
 			v.setAnimation(slideview.Effect{Kind: "entr", Preset: "1"})
 		}
 		if control.action == "p:view:normal" {

@@ -102,6 +102,15 @@ func runRibbonFunctionalAudit(t *testing.T, k kind.Kind) {
 		counts[row.Outcome]++
 	}
 	t.Logf("%d controls and options: %v", len(a.results), counts)
+	if os.Getenv("ONEPAGE_RIBBON_AUDIT_BASELINE") == "" {
+		if counts[ribbonAuditError]+counts[ribbonAuditNoEffect] != 0 {
+			t.Errorf("detected %d wrong results and %d unresponsive controls", counts[ribbonAuditError], counts[ribbonAuditNoEffect])
+		}
+		minimum := map[kind.Kind]int{kind.DOC: 590, kind.XLS: 675, kind.PPT: 740}[k]
+		if len(a.results) < minimum {
+			t.Errorf("only %d controls or options exposed, want at least %d", len(a.results), minimum)
+		}
+	}
 }
 
 func ribbonAuditControls(k kind.Kind, items []ribbon.Item) []ribbonAuditControl {
@@ -223,6 +232,7 @@ func (a *ribbonAudit) exercise(tab ribbon.Tab, control ribbonAuditControl, path 
 			return
 		}
 		d.Click(center(target.Bounds))
+		d.Frame()
 		afterFile, err := a.snapshot(s)
 		if err != nil {
 			result.Outcome, result.Evidence = ribbonAuditError, err.Error()
@@ -244,6 +254,20 @@ func (a *ribbonAudit) exercise(tab ribbon.Tab, control ribbonAuditControl, path 
 			options = ribbonAuditSteps(ribbonAuditMenuOptions(d, beforeNodes, 0))
 		}
 		result.Outcome, result.Evidence = ribbonAuditOutcome(s, d, beforeFile, afterFile, beforeView, beforeNodes, options, target)
+		switch {
+		case a.kind == kind.DOC && control.label == i18n.T("ribbon.toolbar.onePage") && len(path) == 0:
+			if v := s.activeDocument(); v.wordViewFlags.twoPages || v.mode != wordPage {
+				result.Outcome, result.Evidence = ribbonAuditError, "单页按钮未退出双页模式"
+			}
+		case a.kind == kind.DOC && result.Tab == i18n.T("ribbon.tab.view") && control.label == i18n.T("ribbon.toolbar.zoom") && len(path) == 0:
+			if len(options) == 0 {
+				result.Outcome, result.Evidence = ribbonAuditError, "显示比例未提供可选比例"
+			}
+		case a.kind == kind.PPT && control.label == i18n.T("ribbon.toolbar.zoom") && len(path) == 1 && path[0].label == "25%":
+			if actual := s.ws.Active().Zoom; actual != 25 {
+				result.Outcome, result.Evidence = ribbonAuditError, fmt.Sprintf("选择 25%% 后实际为 %d%%", actual)
+			}
+		}
 		if control.dropdown && len(path) == 0 && len(options) == 1 {
 			for _, n := range ribbonAuditOptions(d, beforeNodes, 0) {
 				if stage := ribbonAuditStageHint(nil, n.Description); stage != "" && n.Name == control.label {

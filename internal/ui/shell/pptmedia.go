@@ -29,6 +29,9 @@ type pptMediaWindow struct {
 	exportCancel  context.CancelFunc
 	recordDesktop recordDesktop
 	activeCapture *pptScreenCapture
+	openFile      func(dialog.FileOptions) ([]string, error)
+	saveFile      func(dialog.FileOptions) (string, error)
+	message       func(dialog.MessageOptions) (int, error)
 }
 
 func (s *Shell) pptVideoMenu() widget.MenuItem {
@@ -57,10 +60,10 @@ var pptAudioFiles = []string{"*.wav", "*.mp3", "*.m4a", "*.aac", "*.aiff", "*.ai
 var pptVideoFiles = []string{"*.mp4", "*.mov", "*.m4v", "*.avi", "*.mkv", "*.webm", "*.mpg", "*.mpeg", "*.wmv"}
 
 func (w *pptMediaWindow) pick(title string, patterns []string) (string, []byte, error) {
-	if w.app == nil {
+	if w.openFile == nil {
 		return "", nil, dialog.ErrCanceled
 	}
-	paths, err := dialog.Open(w.app, dialog.FileOptions{Parent: w.surface, Title: title,
+	paths, err := w.openFile(dialog.FileOptions{Parent: w.surface, Title: title,
 		Filters: []dialog.FileFilter{{Name: title, Patterns: patterns}}})
 	if err != nil {
 		return "", nil, err
@@ -106,10 +109,10 @@ func (s *Shell) insertPPTMedia(v *pptDocument, kind pptx.MediaKind) {
 
 func (s *Shell) pptTransitionSound(v *pptDocument) {
 	w := &s.pptSave.media
-	if w.app == nil {
+	if w.message == nil {
 		return
 	}
-	button, err := dialog.Message(w.app, dialog.MessageOptions{Parent: w.surface, Title: i18n.T("slides.media.transitionSound"),
+	button, err := w.message(dialog.MessageOptions{Parent: w.surface, Title: i18n.T("slides.media.transitionSound"),
 		Message: i18n.T("slides.media.chooseASoundToPlayWhenThisSlide"), Buttons: []string{i18n.T("slides.media.chooseAudio"), i18n.T("slides.media.removeSound"), i18n.T("pdf.print.cancel")}})
 	if err != nil || button < 0 || button > 1 {
 		s.pdfDialogError(err)
@@ -134,15 +137,18 @@ func (s *Shell) pptTransitionSound(v *pptDocument) {
 
 func (s *Shell) exportPPTVideo(v *pptDocument) {
 	w := &s.pptSave.media
-	if w.app == nil || w.exportCancel != nil {
+	if w.saveFile == nil || w.exportCancel != nil {
 		return
 	}
 	tab := s.ws.Active()
 	name := strings.TrimSuffix(tab.Title, filepath.Ext(tab.Title)) + ".mp4"
-	path, err := dialog.Save(w.app, dialog.FileOptions{Parent: w.surface, Title: i18n.T("slides.media.exportAsVideo"),
+	path, err := w.saveFile(dialog.FileOptions{Parent: w.surface, Title: i18n.T("slides.media.exportAsVideo"),
 		Filename: name, CanCreateDirs: true, Filters: []dialog.FileFilter{{Name: "MP4", Patterns: []string{"*.mp4"}}}})
 	if err != nil {
 		s.pdfDialogError(err)
+		return
+	}
+	if w.app == nil {
 		return
 	}
 	if !strings.EqualFold(filepath.Ext(path), ".mp4") {
