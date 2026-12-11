@@ -544,7 +544,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							paintPDFPaperEdge(l, r)
 							if img != nil {
-								drawPDFBitmap(l, view.reader.viewBitmap(img), r, pixelScale)
+								s.drawPDFPageBitmap(l, view, i, img, r, pixelScale)
 							}
 							view.reader.paintTint(l, r)
 							s.paintPDFText(l, view, pb, r)

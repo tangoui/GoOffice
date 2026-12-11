@@ -361,6 +361,7 @@ func (s *Shell) applyPDFPageOp(v *pdfDocument, err error) {
 	v.renderer.lastKeys = nil
 	v.thumbs.lastKeys = nil
 	clear(v.renderer.previous)
+	clear(v.renderer.bitmaps)
 	clear(v.thumbs.previous)
 	clear(v.pageTexts)
 	v.Revision = v.Session.Rev()

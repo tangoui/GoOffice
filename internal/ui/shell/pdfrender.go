@@ -80,6 +80,7 @@ type pdfRenderer struct {
 	queue    pdfRenderQueue
 	lastKeys []cache.Key
 	previous map[int]cache.Key
+	bitmaps  map[int]pdfPageBitmap
 	zoom     int
 }
 
@@ -109,6 +110,11 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 	}
 	d.renderer.lastKeys = keys
 	d.renderer.zoom = d.Zoom
+	for page := range d.renderer.bitmaps {
+		if !slices.Contains(pages, page) {
+			delete(d.renderer.bitmaps, page)
+		}
+	}
 	visible := d.Layout.Visible(d.ScrollY, d.ViewportH, 0)
 	var missing, prefetch []int
 	for i, key := range keys {
