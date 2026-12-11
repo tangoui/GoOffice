@@ -8,6 +8,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/xuri/efp"
 	"github.com/xuri/excelize/v2"
 
 	"onepage-office/internal/core/sheet/formula"
@@ -205,9 +206,14 @@ func (w *Workbook) recalc(ctx context.Context, dirty []Ref, scope string) error 
 			values[cell] = Value{Kind: Error, Str: "#REF!"}
 			return nil
 		}
-		axis := FormatRef(depKey(cell, ""))
-		result, err := w.file.CalcCellValue(cell.Sheet, axis, excelize.Options{RawCellValue: true})
-		values[cell] = calcValue(result, err, w.Sheet(cell.Sheet).Cell(cell.Row, cell.Col).Formula)
+		expression := w.Sheet(cell.Sheet).Cell(cell.Row, cell.Col).Formula
+		value, exact := w.calcExactIRR(cell, expression, values)
+		if !exact {
+			axis := FormatRef(depKey(cell, ""))
+			result, err := w.file.CalcCellValue(cell.Sheet, axis, excelize.Options{RawCellValue: true})
+			value = calcValue(result, err, expression)
+		}
+		values[cell] = value
 		w.calc.evaluated++
 		return nil
 	}
@@ -247,6 +253,20 @@ func calcValue(text string, err error, expression string) Value {
 	}
 	// A literal or concatenated string can look like a number.
 	expression = strings.TrimSpace(expression)
+	name, _, _ := strings.Cut(expression, "(")
+	name = strings.ToUpper(strings.TrimSpace(name))
+	switch name {
+	case "TRIM", "DEC2BIN", "DEC2HEX", "DEC2OCT", "BIN2HEX", "BIN2OCT", "HEX2BIN", "HEX2OCT", "OCT2BIN", "OCT2HEX":
+		root := parseArrayFormula(expression)
+		if root != nil && root.token.TType == efp.TokenTypeFunction && arrayName(root.token.TValue) == name {
+			if name == "TRIM" {
+				// Excelize removes outer whitespace but leaves repeated ASCII
+				// spaces inside the result.
+				text = strings.Join(strings.FieldsFunc(text, func(r rune) bool { return r == ' ' }), " ")
+			}
+			return Value{Kind: String, Str: text}
+		}
+	}
 	if !strings.HasPrefix(expression, "\"") && !strings.Contains(expression, "&") {
 		switch text {
 		case "TRUE", "FALSE":
