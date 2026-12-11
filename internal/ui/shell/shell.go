@@ -378,7 +378,12 @@ func NewTangoTheme(dark bool, _ *uitheme.Color) *uitheme.Theme {
 
 func (s *Shell) symbol(c *ui.Context, name string, size float32, ink color.NRGBA) {
 	accent := s.accent()
+	xls := s.activeXLS()
 	ui.Div(c, layout.Size(size, size), layout.Shrink(0)).Paint(func(list *paint.List, bounds geom.Rect) {
+		if xls != nil {
+			xls.paintSymbol(list, xlsSymbolKey{name, bounds, ink, accent, size == 26})
+			return
+		}
 		icons.Draw(list, name, bounds, ink, accent, color.NRGBA{}, size == 26)
 	})
 }
