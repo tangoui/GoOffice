@@ -315,10 +315,14 @@ func readXMLChildren(d *xml.Decoder, handle func(xml.StartElement) error) error 
 
 func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, shared []string, useInflated bool) error {
 	var reader io.Reader
+	var contents []byte
+	var inflated *bytes.Reader
 	if useInflated {
 		if data, ok := w.file.Pkg.Load(s.part); ok {
-			if contents, ok := data.([]byte); ok {
-				reader = bytes.NewReader(contents)
+			if payload, ok := data.([]byte); ok {
+				contents = payload
+				inflated = bytes.NewReader(contents)
+				reader = inflated
 			}
 		}
 	}
@@ -328,9 +332,9 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			return err
 		}
 		defer f.Close()
-		reader = f
+		reader = contextReader{ctx, f}
 	}
-	d := xml.NewDecoder(contextReader{ctx, reader})
+	d := xml.NewDecoder(reader)
 	observe := perftrace.Reporter(ctx)
 	var modelWall time.Duration
 	if observe != nil {
@@ -369,6 +373,15 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			continue
 		}
 		switch start.Name.Local {
+		case "sheetData":
+			if inflated != nil && len(contents) >= 1<<20 {
+				stop := perftrace.Start(ctx, "xlsx_row_index")
+				row, err = s.indexPlainRows(ctx, contents, inflated, row)
+				stop()
+				if err != nil {
+					return err
+				}
+			}
 		case "sparklineGroup":
 			if start.Name.Space == spreadsheetX14 {
 				if err := s.readSparklines(d, start); err != nil {
@@ -405,6 +418,8 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			}
 		case "picture":
 			backgroundID = attribute(start.Attr, "id")
+		case "tablePart":
+			s.hasTableParts = true
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
 		case "outlinePr":

@@ -42,6 +42,7 @@ type Sheet struct {
 	part                              string
 	tabColor                          string
 	protected                         bool
+	hasTableParts                     bool
 	filter                            *sheetFilter
 	conditions                        []condition
 	guard                             *sync.RWMutex

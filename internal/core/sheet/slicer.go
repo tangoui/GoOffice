@@ -57,17 +57,29 @@ type slicerSource struct {
 	totalsRow bool
 }
 
+func (w *Workbook) slicerTables(s *Sheet) []excelize.Table {
+	// Excelize otherwise loads all worksheet cells just to look up table parts.
+	if !s.hasTableParts {
+		return nil
+	}
+	tables, _ := w.file.GetTables(s.name)
+	return tables
+}
+
 func (w *Workbook) slicerSources(name string) map[string]slicerSource {
 	sources := make(map[string]slicerSource)
-	tables, _ := w.file.GetTables(name)
-	for _, table := range tables {
+	ws := w.Sheet(name)
+	if ws == nil {
+		return sources
+	}
+	for _, table := range w.slicerTables(ws) {
 		region, err := ParseRange(table.Range)
 		if err != nil {
 			continue
 		}
 		if fields, err := w.PivotHeaders(name, region); err == nil {
 			_, node := w.findSlicerPart("xl/tables/", "table", table.Name)
-			sources[table.Name] = slicerSource{ws: w.Sheet(name), region: region, fields: fields, table: true,
+			sources[table.Name] = slicerSource{ws: ws, region: region, fields: fields, table: true,
 				totalsRow: node != nil && (node.Int("", "totalsRowCount") > 0 || xmlTrue(node.Get("", "totalsRowShown")))}
 		}
 	}
@@ -76,8 +88,7 @@ func (w *Workbook) slicerSources(name string) map[string]slicerSource {
 		region, err := ParseRange(pivot.DataRange)
 		if err != nil {
 			for _, s := range w.sheets {
-				tables, _ := w.file.GetTables(s.name)
-				for _, table := range tables {
+				for _, table := range w.slicerTables(s) {
 					if table.Name == pivot.DataRange {
 						region, err = ParseRange(table.Range)
 						region.Start.Sheet = s.name
