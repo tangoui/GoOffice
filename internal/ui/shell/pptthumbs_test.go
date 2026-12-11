@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
@@ -14,6 +15,29 @@ import (
 	"onepage-office/internal/core/kind"
 	"onepage-office/internal/core/ooxml/pptx"
 )
+
+func TestPPTThumbnailWorkerPublishesOnNextDraw(t *testing.T) {
+	s := newTestShell(t, kind.PPT)
+	v := newPPTDocument(pptx.New())
+	posted := make(chan struct{}, 1)
+	s.pdf.post = func(fn func()) {
+		fn()
+		posted <- struct{}{}
+	}
+	s.queuePPTThumbnails(v)
+	select {
+	case <-posted:
+	case <-time.After(5 * time.Second):
+		t.Fatal("thumbnail worker did not finish")
+	}
+	if v.thumbs[v.current()] != nil {
+		t.Fatal("thumbnail worker wrote the display cache")
+	}
+	s.queuePPTThumbnails(v)
+	if v.thumbs[v.current()] == nil {
+		t.Fatal("next draw did not receive the completed thumbnail")
+	}
+}
 
 func TestPPTThumbnailContextMenu(t *testing.T) {
 	for _, tc := range []struct {

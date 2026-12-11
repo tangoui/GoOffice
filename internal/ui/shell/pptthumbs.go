@@ -28,6 +28,14 @@ type pptThumbDrag struct {
 	active, moving bool
 }
 
+const pptThumbBatchSize = 12
+
+type pptThumbResult struct {
+	slide      *pptx.Slide
+	generation int
+	image      *image.RGBA
+}
+
 func (s *Shell) drawPPTThumbnails(c *ui.Context, tab *workspace.Doc, v *pptDocument, width float32) {
 	p := s.palette()
 	var rects []geom.Rect
@@ -265,6 +273,13 @@ func pptThumbWindow(offset, height, stride float64, count int) (first, end int) 
 }
 
 func (s *Shell) queuePPTThumbnailsIn(v *pptDocument, first, end int) {
+	for range len(v.thumbResults) {
+		result := <-v.thumbResults
+		delete(v.pending, result.slide)
+		if v.versions[result.slide] == result.generation && slices.Contains(v.p.Slides, result.slide) {
+			v.thumbs[result.slide] = result.image
+		}
+	}
 	if len(v.pending) > 0 {
 		return
 	}
@@ -296,23 +311,24 @@ func (s *Shell) queuePPTThumbnailsIn(v *pptDocument, first, end int) {
 		assets     *slidepaint.Media
 	}
 	var jobs []job
-	for _, i := range indices[:min(12, len(indices))] {
+	for _, i := range indices[:min(pptThumbBatchSize, len(indices))] {
 		slide := v.p.Slides[i]
 		copySlide := *slide
 		copySlide.Shapes = slideview.CloneShapes(slide.Shapes)
 		v.pending[slide] = true
 		jobs = append(jobs, job{slide, copySlide, v.versions[slide], slidepaint.ReadMedia(v.p, slide)})
 	}
+	if v.thumbResults == nil {
+		v.thumbResults = make(chan pptThumbResult, pptThumbBatchSize)
+	}
+	results := v.thumbResults
 	go func() {
 		var thumbnails slidepaint.ThumbnailRenderer
 		for _, job := range jobs {
 			img := thumbnails.Draw(&job.slide, &presentation, 176, 99, slidepaint.Opt{Media: job.assets})
-			post(func() {
-				delete(v.pending, job.target)
-				if v.versions[job.target] == job.generation && slices.Contains(v.p.Slides, job.target) {
-					v.thumbs[job.target] = image.Image(img)
-				}
-			})
+			// The offscreen runner executes posted callbacks on the caller.
+			results <- pptThumbResult{job.target, job.generation, img}
+			post(func() {})
 		}
 	}()
 }
