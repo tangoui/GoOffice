@@ -66,7 +66,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 		v.pageExtras.action != "" || v.selectionOpen || v.review.authorOpen || v.review.proofingOpen ||
 		v.insert.noteDialog || v.insert.reference.open || v.insert.caption.open || v.insert.linkDialog ||
 		v.insert.cropOpen || v.insert.textDialog || v.insert.equationOpen || v.insert.tableDialog ||
-		v.insert.tablePicker || v.insert.headerDialog || v.format.fontOpen || v.format.paraOpen {
+		v.insert.tablePicker || v.insert.headerDialog || v.format.fontOpen || v.format.paraOpen || v.chinese.open {
 		return
 	}
 	box.Interact(input.CursorText)

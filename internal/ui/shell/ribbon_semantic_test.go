@@ -39,6 +39,7 @@ type ribbonSemanticCase struct {
 	submit      func(*testing.T, *ui.Driver, bool)
 	check       func(*testing.T, ribbonSemanticModel)
 	checkUI     func(*testing.T, *Shell, *ui.Driver)
+	checkCancel func(*testing.T, *Shell)
 }
 
 func semanticCase(tab, button string, path ...string) ribbonSemanticCase {
@@ -103,7 +104,7 @@ func exerciseRibbonSemantic(t *testing.T, k kind.Kind, tc ribbonSemanticCase, ap
 	if tc.setup != nil {
 		tc.setup(t, s)
 	}
-	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1920, Height: 1000, Scale: .5, Accessibility: true})
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1920, Height: 1000, Scale: .25, Accessibility: true})
 	defer d.Runner().Close()
 	clipboard := "Audit clipboard"
 	if tc.clipboard != nil {
@@ -145,6 +146,9 @@ func exerciseRibbonSemantic(t *testing.T, k kind.Kind, tc ribbonSemanticCase, ap
 		}
 		d.Frame()
 		if !apply {
+			if tc.checkCancel != nil {
+				tc.checkCancel(t, s)
+			}
 			after, err := a.snapshot(s)
 			if err != nil {
 				t.Fatal(err)

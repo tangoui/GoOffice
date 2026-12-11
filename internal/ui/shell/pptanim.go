@@ -34,13 +34,19 @@ type pptAnimationState struct {
 	noAnimationPreview  bool
 	options             pptAnimationOptions
 	showMode, display   string
-	pane, settings      bool
+	pane                bool
+	settings            pptShowSettingsDialog
 	at                  int
 	preview             slideview.Preview
 	transition          time.Time
 	dragFrom            int
 	dragStart           float32
 	dragging            bool
+}
+
+type pptShowSettingsDialog struct {
+	open, loop, presenter bool
+	mode, display         string
 }
 
 func (s *Shell) registerPPTAnimation(add func(command.Command)) {
@@ -77,7 +83,14 @@ func (s *Shell) registerPPTAnimation(add func(command.Command)) {
 	register("play", i18n.T("ribbon.toolbar.fromBeginning"), func(v *pptDocument) { s.startPPTShow(v, 0, false) })
 	register("playcur", i18n.T("ribbon.toolbar.fromCurrentSlide"), func(v *pptDocument) { s.startPPTShow(v, v.index, false) })
 	register("speaker", i18n.T("ribbon.toolbar.presenterView"), func(v *pptDocument) { s.startPPTShow(v, v.index, true) })
-	register("showset", i18n.T("ribbon.toolbar.setUpSlideShow"), func(v *pptDocument) { v.anim.settings = true })
+	register("showset", i18n.T("ribbon.toolbar.setUpSlideShow"), func(v *pptDocument) {
+		mode := v.anim.showMode
+		if mode == "" {
+			mode = "speaker"
+		}
+		v.anim.settings = pptShowSettingsDialog{open: true, mode: mode, display: v.anim.display,
+			loop: v.flags["ploop"], presenter: v.anim.showPresenter}
+	})
 	s.registerPPTMedia(register)
 	for title, value := range pptTransitions() {
 		register("trans:"+title, title, func(v *pptDocument) {
@@ -416,24 +429,19 @@ func (s *Shell) openPPTAnimationMenu(c *ui.Context, r geom.Rect, title string) b
 }
 
 func (s *Shell) drawPPTShowSettings(c *ui.Context, v *pptDocument) {
-	if !v.anim.settings {
+	d := &v.anim.settings
+	if !d.open {
 		return
 	}
 	widget.Dialog(c, &widget.DialogSpec{Title: i18n.T("slides.anim.setUpSlideShow"), Width: 440, Body: func(c *ui.Context, _ int) {
 		p := s.palette()
 		label(c, i18n.T("slides.anim.showType"), 13, p.Ink)
-		if v.anim.showMode == "" {
-			v.anim.showMode = "speaker"
-		}
-		ui.RadioGroup(c, &v.anim.showMode, []ui.Option{
+		ui.RadioGroup(c, &d.mode, []ui.Option{
 			{Label: i18n.T("slides.anim.presentedByASpeakerFullScreen"), Value: "speaker"},
 			{Label: i18n.T("slides.anim.browsedAtAKioskLoopContinuously"), Value: "kiosk"},
 		})
 		label(c, i18n.T("slides.anim.showOptions"), 13, p.Ink)
-		loop := v.flags["ploop"]
-		if ui.Checkbox(c, i18n.T("slides.anim.loopContinuouslyUntilEsc"), &loop).Changed() {
-			v.flags["ploop"] = loop
-		}
+		ui.Checkbox(c, i18n.T("slides.anim.loopContinuouslyUntilEsc"), &d.loop)
 		label(c, i18n.T("slides.anim.multipleMonitors"), 13, p.Ink)
 		options := []ui.Option{{Label: i18n.T("slides.anim.primaryMonitor"), Value: ""}}
 		if s.pptDisplays != nil {
@@ -447,9 +455,13 @@ func (s *Shell) drawPPTShowSettings(c *ui.Context, v *pptDocument) {
 				}
 			}
 		}
-		ui.Select(c, &v.anim.display, options).A11yLabel(i18n.T("slides.anim.monitorSelection"))
-		ui.Checkbox(c, i18n.T("slides.anim.usePresenterView"), &v.anim.showPresenter)
-	}, OnOK: func() bool { return true }}, &v.anim.settings)
+		ui.Select(c, &d.display, options).A11yLabel(i18n.T("slides.anim.monitorSelection"))
+		ui.Checkbox(c, i18n.T("slides.anim.usePresenterView"), &d.presenter)
+	}, OnOK: func() bool {
+		v.anim.showMode, v.anim.display, v.anim.showPresenter = d.mode, d.display, d.presenter
+		v.flags["ploop"] = d.loop
+		return true
+	}}, &d.open)
 }
 
 func drawAnimationBadges(l *paint.List, r geom.Rect, scale float32, v *pptDocument) {

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"image/png"
+	"slices"
 	"strings"
 	"testing"
 
@@ -117,5 +118,47 @@ func pptSemanticDialogs() []ribbonSemanticCase {
 		}
 	}
 	cases = append(cases, background)
+	setupShow := semanticCase("slideShow", "放映设置", "放映设置")
+	setupShow.setup = func(_ *testing.T, s *Shell) { s.activePPT().anim.showMode = "speaker" }
+	setupShow.fill = func(t *testing.T, d *ui.Driver) {
+		click(t, d, a11y.RoleRadio, i18n.T("slides.anim.browsedAtAKioskLoopContinuously"))
+		click(t, d, a11y.RoleCheckbox, i18n.T("slides.anim.loopContinuouslyUntilEsc"))
+	}
+	setupShow.checkCancel = func(t *testing.T, s *Shell) {
+		v := s.activePPT()
+		semanticEqual(t, "cancel preserved show mode", v.anim.showMode, "speaker")
+		semanticEqual(t, "cancel preserved loop", v.flags["ploop"], false)
+	}
+	setupShow.checkUI = func(t *testing.T, s *Shell, _ *ui.Driver) {
+		v := s.activePPT()
+		semanticEqual(t, "show mode", v.anim.showMode, "kiosk")
+		semanticEqual(t, "loop enabled", v.flags["ploop"], true)
+	}
+	cases = append(cases, setupShow)
+	custom := semanticCase("slideShow", "自定义放映")
+	custom.fill = func(t *testing.T, d *ui.Driver) {
+		semanticType(t, d, i18n.T("slides.parity.showName"), "Audit sequence")
+		semanticType(t, d, i18n.T("slides.parity.showSlideOrder"), "2, 1")
+	}
+	custom.check = func(t *testing.T, m ribbonSemanticModel) {
+		shows := m.deck.CustomShows()
+		if len(shows) != 1 {
+			t.Fatalf("shows = %v", shows)
+		}
+		semanticEqual(t, "custom show name", shows[0].Name, "Audit sequence")
+		semanticEqual(t, "recorded order", slices.Equal(shows[0].Slides, []*pptx.Slide{m.deck.Slides[1], m.deck.Slides[0]}), true)
+	}
+	cases = append(cases, custom)
+	countdown := semanticCase("slideShow", "倒计时")
+	countdown.fill = func(t *testing.T, d *ui.Driver) {
+		semanticType(t, d, i18n.T("slides.parity.countdownSeconds"), "35")
+	}
+	countdown.checkUI = func(t *testing.T, s *Shell, _ *ui.Driver) {
+		semanticEqual(t, "countdown", s.activePPT().wps.countdownSeconds, 35)
+	}
+	countdown.checkCancel = func(t *testing.T, s *Shell) {
+		semanticEqual(t, "cancel preserved countdown", s.activePPT().wps.countdownSeconds, 0)
+	}
+	cases = append(cases, countdown)
 	return cases
 }

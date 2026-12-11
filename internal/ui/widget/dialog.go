@@ -146,7 +146,7 @@ func DialogWithTab(c *ui.Context, spec *DialogSpec, open *bool, initialTab int) 
 		c.SetFocus(panel.ID())
 		state.open = true
 	}
-	if c.EscapeAt(mask.ID()) || panel.Rect().W != 0 && c.PointerDownOutside(panel.Rect()) {
+	if c.EscapeAt(mask.ID()) || panel.Rect().W != 0 && c.PressedOutside(panel.ID()) {
 		closeDialog()
 		return
 	}
