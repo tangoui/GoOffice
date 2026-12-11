@@ -3,6 +3,7 @@ package shell
 import (
 	"math"
 	"sort"
+	"strings"
 	"sync/atomic"
 	"unicode"
 
@@ -16,6 +17,10 @@ import (
 const docEastAsiaFonts = "Songti SC, STSong, SimSun, Noto Serif CJK SC, Noto Serif SC"
 
 type docShaper struct{ replaced *atomic.Bool }
+
+// Keep short Word runs separate from the interface text cache. The line
+// cache expires with the font registry or default language.
+var wordRunLayouts = text.NewLineCache(2560)
 
 func docTextStyle(font layout.FontSpec, sizePt float64, script fontfallback.Script) (text.Style, bool) {
 	family := font.Family
@@ -63,7 +68,13 @@ func (d docShaper) shape(runes []rune, font layout.FontSpec, sizePt float64, mea
 		if replaced && d.replaced != nil {
 			d.replaced.Store(true)
 		}
-		shaped := text.Shape(string(chunk), style, text.Options{NoWrap: true})
+		value := string(chunk)
+		var shaped *text.Layout
+		if len(value) <= 160 && !strings.ContainsAny(value, "\t\r\n\v\f\u0085\u2028\u2029") {
+			shaped = wordRunLayouts.Shape(value, []text.Run{{End: len(chunk), Style: style}}, text.LineOptions{Ligatures: true})
+		} else {
+			shaped = text.Shape(value, style, text.Options{NoWrap: true})
+		}
 		var ink [][2]float64
 		if measureInk && len(shaped.Lines) != 0 {
 			ink = make([][2]float64, len(chunk))
