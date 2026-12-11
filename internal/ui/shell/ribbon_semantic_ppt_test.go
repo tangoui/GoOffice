@@ -18,7 +18,8 @@ func TestRibbonSemantic_PPT(t *testing.T) {
 	cases := append(pptSemanticObjectCases(), pptSemanticTimingCases()...)
 	cases = append(cases, pptSemanticEditCases()...)
 	cases = append(cases, pptSemanticDeckCases()...)
-	runRibbonSemantic(t, kind.PPT, append(cases, pptSemanticViews()...))
+	cases = append(cases, pptSemanticViews()...)
+	runRibbonSemantic(t, kind.PPT, append(cases, pptSemanticDialogs()...))
 }
 
 func pptSemanticText(t *testing.T, m ribbonSemanticModel) *pptx.SpShape {
