@@ -60,7 +60,7 @@ func main() {
 	app := tango.New(tango.Options{Name: appinfo.Name, ID: appinfo.ID, QuitOnLastClose: &quitOnClose})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	s.BindPDFCacheWorker(func(dir string) error { return cacheworker.Start(ctx, dir) })
+	s.BindPDFCacheWorker(cacheworker.Start)
 	var openFiles func([]string)
 	var launchFiles []string
 	app.OnOpenFiles(func(paths []string) {

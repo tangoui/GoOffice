@@ -4,11 +4,14 @@ package cacheworker
 
 import (
 	"os/exec"
+	"syscall"
 
 	"golang.org/x/sys/unix"
 )
 
-func configure(*exec.Cmd) {}
+func configure(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+}
 
 func lowerPriority() {
 	_ = unix.Setpriority(unix.PRIO_PROCESS, 0, 10)
