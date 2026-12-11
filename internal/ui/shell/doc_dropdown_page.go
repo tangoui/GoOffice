@@ -18,11 +18,12 @@ type wordPageExtras struct {
 	start, mode string
 	value       string
 	applyAll    bool
+	open        bool
 }
 
 func (s *Shell) openWordPageExtras(v *wordDocument, action string) {
 	section := v.editor.Document.Sections[v.editor.SectionIndex()]
-	state := wordPageExtras{action: action}
+	state := wordPageExtras{action: action, open: true}
 	switch action {
 	case "columns":
 		state.count = strconv.Itoa(max(1, section.Cols))
@@ -52,7 +53,6 @@ func (s *Shell) drawWordPageExtras(c *ui.Context, v *wordDocument) {
 	}
 	title := i18n.T(map[string]string{"columns": "doc.dropdown.moreColumns", "direction": "doc.dropdown.directionOptions",
 		"lines": "doc.dropdown.lineOptions", "color": "doc.dropdown.moreBackgroundColors"}[p.action])
-	open := true
 	widget.Dialog(c, &widget.DialogSpec{Title: title, Width: 435, Centered: true,
 		Body: func(c *ui.Context, _ int) {
 			ui.Column(c, func() {
@@ -85,8 +85,8 @@ func (s *Shell) drawWordPageExtras(c *ui.Context, v *wordDocument) {
 				return false
 			}
 			return true
-		}}, &open)
-	if !open {
+		}}, &p.open)
+	if !p.open {
 		p.action = ""
 	}
 }

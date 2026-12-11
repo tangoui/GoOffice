@@ -294,6 +294,9 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 					p.SizeHalfPt = size
 				}
 			case "d:fcolor":
+				if arg == "none" {
+					arg = "auto"
+				}
 				p.Color, p.ColorTheme = arg, ""
 			case "d:hilite":
 				p.Highlight = arg

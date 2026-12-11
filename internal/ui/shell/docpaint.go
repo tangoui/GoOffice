@@ -64,7 +64,7 @@ func (s *Shell) drawWordPage(c *ui.Context, v *wordDocument, i int, page layout.
 	}
 	if v.insert.convertTable != "" || v.insert.noteSettings.open || v.insert.codeOpen || v.insert.barcodeOpen ||
 		v.pageExtras.action != "" || v.selectionOpen || v.review.authorOpen || v.review.proofingOpen ||
-		v.insert.noteDialog || v.insert.reference.open || v.insert.caption.open {
+		v.insert.noteDialog || v.insert.reference.open || v.insert.caption.open || v.format.fontOpen || v.format.paraOpen {
 		return
 	}
 	box.Interact(input.CursorText)
