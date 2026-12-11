@@ -6,6 +6,7 @@ import (
 
 	"github.com/tangoui/tango/ui"
 	"github.com/tangoui/tango/ui/a11y"
+	"github.com/tangoui/tango/ui/geom"
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/ooxml/pptx"
@@ -81,5 +82,52 @@ func pptSemanticWorkflowCases() []ribbonSemanticCase {
 		}
 		cases = append(cases, tc)
 	}
+	for _, tab := range []string{"home", "insert"} {
+		layout := semanticCase(tab, "新建幻灯片", "按版式新建幻灯片")
+		layout.fill = func(*testing.T, *ui.Driver) {}
+		layout.submit = func(t *testing.T, d *ui.Driver, apply bool) {
+			if apply {
+				click(t, d, a11y.RoleButton, i18n.T("slides.commands.twoContent"))
+			} else {
+				d.Click(geom.Pt(1800, 900))
+			}
+		}
+		layout.check = func(t *testing.T, m ribbonSemanticModel) {
+			if len(m.deck.Slides) != 3 {
+				t.Fatalf("slide count = %d, want 3", len(m.deck.Slides))
+			}
+			newSlide := m.deck.Slides[1]
+			if newSlide.Layout == nil {
+				t.Fatal("new slide has no layout")
+			}
+			semanticEqual(t, "selected layout", newSlide.Layout.Kind, "twoObj")
+		}
+		cases = append(cases, layout)
+		preset := semanticCase(tab, "文本框", "自定义文本框", "添加自定义文本框")
+		preset.fill = func(t *testing.T, d *ui.Driver) {
+			semanticType(t, d, i18n.T("slides.dropdown.textbox.name"), "Audit box")
+			semanticType(t, d, i18n.T("ribbon.toolbar.text"), "Reusable audit content")
+			click(t, d, a11y.RoleCheckbox, i18n.T("word.insert.verticalTextBox"))
+		}
+		preset.checkUI = func(t *testing.T, s *Shell, _ *ui.Driver) {
+			presets, err := s.st.PPTTextBoxPresets()
+			if err != nil || len(presets) != 1 {
+				t.Fatalf("stored presets = %v, error %v", presets, err)
+			}
+			value := presets[0]
+			semanticEqual(t, "preset name", value.Name, "Audit box")
+			semanticEqual(t, "preset text", value.Text, "Reusable audit content")
+			semanticEqual(t, "preset orientation", value.Vertical, true)
+		}
+		preset.checkCancel = func(t *testing.T, s *Shell) {
+			presets, err := s.st.PPTTextBoxPresets()
+			if err != nil {
+				t.Fatal(err)
+			}
+			semanticEqual(t, "cancel did not store preset", len(presets), 0)
+		}
+		cases = append(cases, preset)
+	}
+
 	return cases
 }
