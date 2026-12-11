@@ -81,6 +81,10 @@ func (x *xlsDocument) fillDoubleClick() error {
 }
 
 func (x *xlsDocument) applyFill(src sheet.Range, dir sheet.Dir, n int) error {
+	return x.fillWith(src, dir, n, x.book.FillSeries)
+}
+
+func (x *xlsDocument) fillWith(src sheet.Range, dir sheet.Dir, n int, fill func([][]sheet.Cell, sheet.Dir, int) [][]sheet.Cell) error {
 	if n <= 0 {
 		return nil
 	}
@@ -97,7 +101,7 @@ func (x *xlsDocument) applyFill(src sheet.Range, dir sheet.Dir, n int) error {
 			return i18n.Error("sheet.data.thisOperationRequiresMergedCellsOfTheSame")
 		}
 	}
-	filled := x.book.FillSeries(xlsMatrix(ws, src), dir, n)
+	filled := fill(xlsMatrix(ws, src), dir, n)
 	if err := x.mutate(sheet.SetCells{Sheet: ws.Name(), At: dst.Start, Cells: filled}); err != nil {
 		return err
 	}

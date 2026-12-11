@@ -524,7 +524,7 @@ func (x *xlsDocument) fillSelected(direction sheet.Dir) error {
 	if count <= 0 {
 		return i18n.Error("sheet.menus.selectARangeToFill")
 	}
-	return x.applyFill(source, direction, count)
+	return x.fillWith(source, direction, count, sheet.FillCopies)
 }
 
 func (s *Shell) xlsGridMenu(c *ui.Context, x *xlsDocument, at geom.Point) {

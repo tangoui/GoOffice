@@ -21,6 +21,11 @@ const (
 	Left
 )
 
+// FillCopies extends a range by repeating cells and translating relative formulas.
+func FillCopies(src [][]Cell, dir Dir, n int) [][]Cell {
+	return fillSeries(src, dir, n, func([]Cell) func(int) Value { return nil })
+}
+
 // FillSeries returns n new rows or columns in spreadsheet order. The result
 // excludes the source rectangle. Date strings accept YYYY-MM-DD or YYYY/M/D.
 func FillSeries(src [][]Cell, dir Dir, n int) [][]Cell {
