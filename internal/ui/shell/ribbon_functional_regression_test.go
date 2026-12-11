@@ -9,6 +9,7 @@ import (
 
 	"onepage-office/internal/core/i18n"
 	"onepage-office/internal/core/kind"
+	"onepage-office/internal/core/sheet"
 	"onepage-office/internal/core/workspace"
 )
 
@@ -94,5 +95,76 @@ func TestXLSRibbonContextualCommandsAreDisabled(t *testing.T) {
 		if !ok || !n.States.Has(a11y.Disabled) {
 			t.Errorf("%s should be visible but disabled", label)
 		}
+	}
+}
+
+func TestXLSRibbonFreezeRequiresRowsOrColumnsAboveSelection(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := driverFor(s)
+	defer d.Runner().Close()
+	defer s.closeRibbonAuditFixture()
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.view"))
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.freezePanes"))
+	for _, key := range []string{"ribbon.toolbar.freezePanes", "sheet.dropdown.freezeRow", "sheet.dropdown.freezeColumn"} {
+		label := i18n.T(key)
+		n, ok := d.A11yFind(a11y.RoleMenuItem, label)
+		if !ok || !n.States.Has(a11y.Disabled) {
+			t.Errorf("%s should be disabled at A1", label)
+		}
+	}
+	click(t, d, a11y.RoleMenuItem, i18n.T("sheet.menus.freezeTopRow"))
+	if rows, cols := s.activeXLS().book.ActiveSheet().Freeze(); rows != 1 || cols != 0 {
+		t.Fatalf("freeze top row = %d,%d", rows, cols)
+	}
+}
+
+func TestXLSRibbonOutlineCollapseUsesSelectedAxis(t *testing.T) {
+	s := newTestShell(t, kind.XLS)
+	d := ui.NewDriver(s.Draw, ui.DriverOptions{Width: 1920, Height: 900, Scale: .5, Accessibility: true})
+	defer d.Runner().Close()
+	defer s.closeRibbonAuditFixture()
+	d.Settle()
+	x := s.activeXLS()
+	ws, view := x.current()
+	if err := x.mutate(
+		sheet.ModifyOutline{Sheet: ws.Name(), Mode: "group", Rows: true, First: 5, Last: 7},
+		sheet.ModifyOutline{Sheet: ws.Name(), Mode: "group", First: 1, Last: 2},
+	); err != nil {
+		t.Fatal(err)
+	}
+	if err := view.GoTo(ws, "B1:C1"); err != nil {
+		t.Fatal(err)
+	}
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.data"))
+	click(t, d, a11y.RoleButton, i18n.T("sheet.parity.collapse"))
+	if ws.OutlineGroups(true)[0].Collapsed || !ws.OutlineGroups(false)[0].Collapsed {
+		t.Fatal("collapse did not target the selected column group")
+	}
+}
+
+func TestWordRibbonDeleteCurrentCommentNeedsSelectedComment(t *testing.T) {
+	s := newTestShell(t, kind.DOC)
+	d := driverFor(s)
+	defer d.Runner().Close()
+	v := s.activeDocument()
+	v.editor.Paste("Commented text")
+	v.editor.SelectAll()
+	id := v.editor.AddComment("Audit", "Test comment")
+	if id < 0 {
+		t.Fatal("could not add comment")
+	}
+	click(t, d, a11y.RoleTab, i18n.T("ribbon.tab.review"))
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.deleteComment"))
+	label := i18n.T("word.review.deleteCurrentComment")
+	n, ok := d.A11yFind(a11y.RoleMenuItem, label)
+	if !ok || !n.States.Has(a11y.Disabled) {
+		t.Fatal("delete current comment should require a current comment")
+	}
+	d.Key(input.KeyEscape, 0)
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.next"))
+	click(t, d, a11y.RoleButton, i18n.T("ribbon.toolbar.deleteComment"))
+	click(t, d, a11y.RoleMenuItem, label)
+	if comments := v.editor.Document.Comments; len(comments) != 0 {
+		t.Fatalf("comment remains after deletion: %v", comments)
 	}
 }

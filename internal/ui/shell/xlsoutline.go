@@ -17,6 +17,23 @@ import (
 	"onepage-office/internal/ui/widget"
 )
 
+func xlsOutlineSelection(ws *sheet.Sheet, selection sheet.Range, expand bool) (rows, available bool) {
+	top, left, bottom, right := selection.Limits()
+	matches := func(groups []sheet.OutlineGroup, first, last int) bool {
+		for _, group := range groups {
+			if group.Collapsed == expand && (group.First <= last && group.Last >= first ||
+				group.Summary >= first && group.Summary <= last) {
+				return true
+			}
+		}
+		return false
+	}
+	if matches(ws.OutlineGroups(true), top, bottom) {
+		return true, true
+	}
+	return false, matches(ws.OutlineGroups(false), left, right)
+}
+
 func (x *xlsDocument) changeOutline(mode string, row bool) error {
 	ws, v := x.current()
 	top, left, bottom, right := v.Primary().Limits()

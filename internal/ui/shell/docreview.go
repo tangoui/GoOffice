@@ -3,6 +3,7 @@ package shell
 import (
 	"fmt"
 	"image/color"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -60,7 +61,21 @@ var wordReviewCommands = i18n.ByLocale(func() map[string]string {
 
 func (s *Shell) registerWordReview(add func(command.Command)) {
 	for _, key := range sortedWordKeys(wordReviewCommands()) {
-		add(command.Command{ID: key, Label: wordReviewCommands()[key], Enabled: s.wordReady,
+		add(command.Command{ID: key, Label: wordReviewCommands()[key], Enabled: func() bool {
+			if !s.wordReady() {
+				return false
+			}
+			v := s.activeDocument()
+			switch key {
+			case "d:cmt:prev", "d:cmt:next":
+				return len(v.editor.Document.Comments) > 0
+			case "d:cmt:del":
+				return v.review.hasComment && !v.editor.Document.Settings.ReadOnly
+			case "d:trk:prev", "d:trk:next":
+				return len(v.editor.Document.Revisions()) > 0
+			}
+			return true
+		},
 			Checked: func() bool {
 				return key == "flag:dtrack" && s.wordReady() && s.activeDocument().editor.Document.Settings.TrackChanges
 			},
@@ -232,12 +247,21 @@ func (s *Shell) wordReviewMenu(c *ui.Context, bounds geom.Rect, title string) bo
 			Run: func() { e.ResolveRevision(0, true, accept); r.hasRevision = false; s.wordChanged(v); c.Invalidate() }})
 		add(title+i18n.T("word.review.allChanges"), func() { e.ResolveRevision(0, true, accept); r.hasRevision = false })
 	case i18n.T("ribbon.toolbar.deleteComment"):
-		add(i18n.T("word.review.deleteCurrentComment"), func() { s.wordReviewCommand("d:cmt:del") })
-		add(i18n.T("word.review.deleteAllComments"), func() {
-			for _, c := range e.Document.Comments {
-				e.DeleteComment(c.ID)
-			}
-			r.hasComment = false
+		items = append(items, widget.MenuItem{
+			Label:    i18n.T("word.review.deleteCurrentComment"),
+			Disabled: !r.hasComment || e.Document.Settings.ReadOnly,
+			Run:      func() { s.run(c, "d:cmt:del") },
+		}, widget.MenuItem{
+			Label:    i18n.T("word.review.deleteAllComments"),
+			Disabled: len(e.Document.Comments) == 0 || e.Document.Settings.ReadOnly,
+			Run: func() {
+				for _, comment := range slices.Clone(e.Document.Comments) {
+					e.DeleteComment(comment.ID)
+				}
+				r.hasComment = false
+				s.wordChanged(v)
+				c.Invalidate()
+			},
 		})
 	default:
 		return false

@@ -46,9 +46,9 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 	case i18n.T("sheet.parity.aiAnalysis"):
 		return true, checked, ""
 	case i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
-		ws, _ := x.current()
-		hasGroups := len(ws.OutlineGroups(true)) != 0 || len(ws.OutlineGroups(false)) != 0
-		return !x.calculating && hasGroups, checked, ""
+		ws, view := x.current()
+		_, available := xlsOutlineSelection(ws, view.Primary(), it.Label == i18n.T("sheet.parity.expand"))
+		return !x.calculating && available, checked, ""
 	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"):
 		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
@@ -101,10 +101,8 @@ func (s *Shell) runXLSRibbon(c *ui.Context, label string) {
 		if label == i18n.T("sheet.parity.collapse") {
 			mode = "collapse"
 		}
-		if len(ws.OutlineGroups(true)) > 0 {
-			xlsToast(x.changeOutline(mode, true))
-		} else if len(ws.OutlineGroups(false)) > 0 {
-			xlsToast(x.changeOutline(mode, false))
+		if rows, ok := xlsOutlineSelection(ws, view.Primary(), mode == "expand"); ok {
+			xlsToast(x.changeOutline(mode, rows))
 		}
 	case i18n.T("ribbon.toolbar.normal"):
 		view.eye = false
@@ -318,16 +316,20 @@ func (s *Shell) xlsMenu(c *ui.Context, x *xlsDocument, title string) []widget.Me
 	case i18n.T("ribbon.toolbar.freezePanes"):
 		at := v.Active()
 		rows, cols := ws.Freeze()
-		unfreeze := op(i18n.T("sheet.menus.unfreezePanes"), "", func() error { return x.setFreeze(0, 0) })
-		unfreeze.Disabled = rows == 0 && cols == 0
+		freeze := func(key, icon string, targetRows, targetCols int, disabled bool) widget.MenuItem {
+			item := op(i18n.T(key), icon, func() error { return x.setFreeze(targetRows, targetCols) })
+			item.Disabled = disabled
+			item.Checked = !disabled && rows == targetRows && cols == targetCols
+			return item
+		}
 		return []widget.MenuItem{
-			unfreeze, sep,
-			op(i18n.T("ribbon.toolbar.freezePanes"), "freeze", func() error { return x.setFreeze(at.Row, at.Col) }),
-			op(i18n.T("sheet.dropdown.freezeRow"), "", func() error { return x.setFreeze(at.Row, 0) }),
-			op(i18n.T("sheet.dropdown.freezeColumn"), "", func() error { return x.setFreeze(0, at.Col) }),
-			op(i18n.T("sheet.dropdown.freezeHeader"), "", func() error { return x.setFreeze(x.dataRegion().Start.Row+1, 0) }),
-			op(i18n.T("sheet.menus.freezeTopRow"), "", func() error { return x.setFreeze(1, 0) }),
-			op(i18n.T("sheet.menus.freezeFirstColumn"), "", func() error { return x.setFreeze(0, 1) }),
+			freeze("sheet.menus.unfreezePanes", "", 0, 0, rows == 0 && cols == 0), sep,
+			freeze("ribbon.toolbar.freezePanes", "freeze", at.Row, at.Col, at.Row == 0 && at.Col == 0),
+			freeze("sheet.dropdown.freezeRow", "", at.Row, 0, at.Row == 0),
+			freeze("sheet.dropdown.freezeColumn", "", 0, at.Col, at.Col == 0),
+			freeze("sheet.dropdown.freezeHeader", "", x.dataRegion().Start.Row+1, 0, false),
+			freeze("sheet.menus.freezeTopRow", "", 1, 0, false),
+			freeze("sheet.menus.freezeFirstColumn", "", 0, 1, false),
 		}
 	case i18n.T("ribbon.toolbar.fill"):
 		return x.xlsFillMenu()
