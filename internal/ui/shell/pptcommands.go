@@ -188,7 +188,7 @@ func (s *Shell) pptCommand(action, arg string) {
 				did = v.format(action, value)
 			}
 		} else {
-			if arg == "" {
+			if arg == "" || action == "color" && arg == "color" {
 				arg = map[string]string{"color": "334155", "font": "微软雅黑", "size": "24", "fill": "theme", "line": "theme"}[action]
 			}
 			did = v.format(action, arg)
