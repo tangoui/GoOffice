@@ -116,7 +116,7 @@ func (op PasteSpecial) Apply(w *Workbook) (Op, error) {
 						return nil, err
 					}
 					style.Border = nil
-					id, err = w.file.NewStyle(style)
+					id, err = w.newCellStyle(style)
 					if err != nil {
 						return nil, err
 					}

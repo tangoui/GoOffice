@@ -102,6 +102,7 @@ type StylePatch struct {
 	FontColor             *string
 	Fill                  *string
 	Border                *[4]BorderSide
+	RangeBorder           *RangeBorder
 	HAlign                *string
 	VAlign                *string
 	Wrap                  *bool
@@ -127,28 +128,74 @@ func (op SetStyle) Apply(w *Workbook) (Op, error) {
 		return nil, err
 	}
 	edits := cellEdits{sheet: s.name}
-	ids := make(map[int]int)
+	type styleKey struct {
+		id    int
+		edges [4]bool
+	}
+	ids := make(map[styleKey]int)
 	for r := rng.Start.Row; r <= rng.End.Row; r++ {
 		for c := rng.Start.Col; c <= rng.End.Col; c++ {
 			cell := s.Cell(r, c)
-			id, ok := ids[cell.StyleID]
+			key := styleKey{id: cell.StyleID}
+			if op.Patch.RangeBorder != nil {
+				key.edges = op.Patch.RangeBorder.edges(rng, r, c)
+				if key.edges == ([4]bool{}) && op.Patch == (StylePatch{RangeBorder: op.Patch.RangeBorder}) {
+					continue
+				}
+			}
+			id, ok := ids[key]
 			if !ok {
 				style, err := w.file.GetStyle(cell.StyleID)
 				if err != nil {
 					return nil, err
 				}
 				op.Patch.apply(style)
-				id, err = w.file.NewStyle(style)
+				if border := op.Patch.RangeBorder; border != nil {
+					style.Border = applyRangeBorder(style.Border, key.edges, border.Line)
+				}
+				id, err = w.newCellStyle(style)
 				if err != nil {
 					return nil, err
 				}
-				ids[cell.StyleID] = id
+				ids[key] = id
 			}
 			cell.StyleID = id
 			edits.edits = append(edits.edits, cellEdit{r, c, cell})
 		}
 	}
 	return edits.Apply(w)
+}
+
+// RangeBorder applies a line to the specified edges of a selection.
+type RangeBorder struct {
+	Line      BorderSide
+	Perimeter [4]bool // Left, right, top, bottom.
+	Inside    bool
+}
+
+func (b RangeBorder) edges(rng Range, row, col int) [4]bool {
+	outside := [4]bool{
+		col == rng.Start.Col, col == rng.End.Col,
+		row == rng.Start.Row, row == rng.End.Row,
+	}
+	for i, edge := range outside {
+		outside[i] = edge && b.Perimeter[i] || !edge && b.Inside
+	}
+	return outside
+}
+
+func applyRangeBorder(borders []excelize.Border, edges [4]bool, line BorderSide) []excelize.Border {
+	borders = slices.Clone(borders)
+	for i, name := range borderNames {
+		if !edges[i] {
+			continue
+		}
+		borders = slices.DeleteFunc(borders, func(b excelize.Border) bool { return b.Type == name })
+		if line.Style != 0 {
+			borders = append(borders, excelize.Border{Type: name, Color: line.Color, Style: line.Style})
+		}
+	}
+	return borders
 }
 
 func (patch StylePatch) apply(s *excelize.Style) {

@@ -120,7 +120,7 @@ func (f *biffFormats) register(book *Workbook) error {
 				style.Fill = excelize.Fill{Type: "pattern", Pattern: pattern, Color: []string{color}}
 			}
 		}
-		id, err := book.file.NewStyle(style)
+		id, err := book.newCellStyle(style)
 		if err != nil {
 			continue
 		}

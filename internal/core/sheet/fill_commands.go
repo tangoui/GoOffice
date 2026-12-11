@@ -142,7 +142,7 @@ func (w *Workbook) fillTransform(name string, area Range, numberFormat *string, 
 						return nil, err
 					}
 					StylePatch{NumFmt: numberFormat}.apply(style)
-					id, err = w.file.NewStyle(style)
+					id, err = w.newCellStyle(style)
 					if err != nil {
 						return nil, err
 					}

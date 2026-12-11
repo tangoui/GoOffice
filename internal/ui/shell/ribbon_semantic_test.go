@@ -3,6 +3,7 @@ package shell
 import (
 	"fmt"
 	"maps"
+	"math"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -257,5 +258,12 @@ func semanticEqual[T comparable](t *testing.T, name string, got, want T) {
 	t.Helper()
 	if got != want {
 		t.Errorf("%s = %v, want %v", name, got, want)
+	}
+}
+
+func semanticNear(t *testing.T, name string, got, want float64) {
+	t.Helper()
+	if math.IsNaN(got) || math.Abs(got-want) > 1e-8 {
+		t.Errorf("%s = %g, want %g", name, got, want)
 	}
 }

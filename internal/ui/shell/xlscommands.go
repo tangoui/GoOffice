@@ -314,23 +314,26 @@ func (x *xlsDocument) runCommand(action, arg string) error {
 }
 
 func (x *xlsDocument) applyBorder(mode string) error {
-	border := x.activeStyle().Border
-	b := sheet.BorderSide{Style: 1, Color: "1F2328"}
+	border := sheet.RangeBorder{Line: sheet.BorderSide{Style: 1, Color: "1F2328"}}
 	switch mode {
 	case "none":
-		border = [4]sheet.BorderSide{}
-	case "all", "outer", "inner":
-		border = [4]sheet.BorderSide{b, b, b, b}
-	case "thick":
-		b.Style = 2
-		border = [4]sheet.BorderSide{b, b, b, b}
-	case "b", "t", "l", "r":
-		border[map[string]int{"l": 0, "r": 1, "t": 2, "b": 3}[mode]] = b
-	case "bb":
-		b.Style = 2
-		border[3] = b
+		empty := [4]sheet.BorderSide{}
+		return x.applyStyle(sheet.StylePatch{Border: &empty})
+	case "all", "outer", "thick":
+		border.Perimeter = [4]bool{true, true, true, true}
+		border.Inside = mode == "all"
+		if mode == "thick" {
+			border.Line.Style = 2
+		}
+	case "inner":
+		border.Inside = true
+	case "b", "bb", "t", "l", "r":
+		border.Perimeter[map[string]int{"l": 0, "r": 1, "t": 2, "b": 3, "bb": 3}[mode]] = true
+		if mode == "bb" {
+			border.Line.Style = 2
+		}
 	}
-	return x.applyStyle(sheet.StylePatch{Border: &border})
+	return x.applyStyle(sheet.StylePatch{RangeBorder: &border})
 }
 
 func (x *xlsDocument) mergeSelection(mode string) error {

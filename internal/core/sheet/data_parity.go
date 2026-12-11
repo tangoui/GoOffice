@@ -71,7 +71,7 @@ func (op CompareData) Apply(w *Workbook) (Op, error) {
 				return nil, err
 			}
 			StylePatch{Fill: &fill}.apply(style)
-			id, err = w.file.NewStyle(style)
+			id, err = w.newCellStyle(style)
 			if err != nil {
 				return nil, err
 			}

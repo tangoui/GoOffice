@@ -51,7 +51,7 @@ func (w *Workbook) ImportStyle(s Style) (int, error) {
 	if s.NumFmt != "" {
 		style.CustomNumFmt = &s.NumFmt
 	}
-	return w.file.NewStyle(&style)
+	return w.newCellStyle(&style)
 }
 
 // MarkSaved records that another format adapter has saved the current revision.
