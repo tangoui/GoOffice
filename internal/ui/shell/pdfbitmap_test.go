@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"image/draw"
+	"runtime"
 	"testing"
 
 	"github.com/tangoui/tango/ui/geom"
@@ -24,11 +25,15 @@ func TestPDFBitmapStripsMatchOriginalPixels(t *testing.T) {
 			out.Clip(geom.R(15, 20, 127, 90), geom.Rad(0))
 			return out
 		}
-		for _, height := range []float32{212 / scale, 225 / scale} {
-			r := geom.R(11.23, -49.7, 160/scale, height)
+		for _, height := range []float32{212 / scale, 225 / scale, 171.3 / scale} {
+			r := geom.R(11.23, 30.7, 133.1/scale, height)
 			a, b := list(), list()
 			drawPDFBitmap(a, img, r, scale)
 			drawPDFBitmapStrips(b, img, newPDFBitmapStrips(img), r, scale)
+			wantClips := runtime.GOOS != "windows" && (scale == 1 || scale == 2)
+			if clipped := len(b.Ops) > len(a.Ops); clipped != wantClips {
+				t.Fatalf("clipped drawing at scale %v: got %t, want %t", scale, clipped, wantClips)
+			}
 			size := geom.Size{W: 200, H: 200}
 			old, next := paint.NewCPU(), paint.NewCPU()
 			if err := old.Render(a, size, scale); err != nil {

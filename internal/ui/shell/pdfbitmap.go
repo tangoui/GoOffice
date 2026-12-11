@@ -4,6 +4,8 @@ import (
 	"encoding/binary"
 	"image"
 	"image/color"
+	"math"
+	"runtime"
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
@@ -59,11 +61,17 @@ func newPDFBitmapStrips(img *image.RGBA) []pdfBitmapStrip {
 }
 
 func drawPDFBitmapStrips(l *paint.List, img *image.RGBA, strips []pdfBitmapStrip, r geom.Rect, scale float32) {
-	// At 1× and 2× all integer device edges have exact logical coordinates.
-	// Fractional sampling requires the entire image to preserve filter taps.
-	if strips == nil || scale != 1 && scale != 2 ||
-		img.Rect.Dx() != pdfPixel(r.W, scale) || img.Rect.Dy() != pdfPixel(r.H, scale) {
+	if strips == nil || scale != 1 && scale != 2 {
 		drawPDFBitmap(l, img, r, scale)
+		return
+	}
+	if img.Rect.Dx() != pdfPixel(r.W, scale) || img.Rect.Dy() != pdfPixel(r.H, scale) {
+		// The clipped transition regressed Ctrl+wheel P95 on Windows.
+		if runtime.GOOS == "windows" {
+			drawPDFBitmap(l, img, r, scale)
+			return
+		}
+		drawScaledPDFBitmapStrips(l, img, strips, r, scale)
 		return
 	}
 	r = geom.R(float32(pdfPixel(r.X, scale))/scale, float32(pdfPixel(r.Y, scale))/scale,
@@ -72,6 +80,48 @@ func drawPDFBitmapStrips(l *paint.List, img *image.RGBA, strips []pdfBitmapStrip
 	for _, strip := range strips {
 		l.DrawImage(strip.image, geom.R(r.X+float32(strip.offset.X)/scale, r.Y+float32(strip.offset.Y)/scale,
 			float32(strip.image.Rect.Dx())/scale, float32(strip.image.Rect.Dy())/scale), geom.Rad(0))
+	}
+}
+
+func drawScaledPDFBitmapStrips(l *paint.List, img *image.RGBA, strips []pdfBitmapStrip, r geom.Rect, scale float32) {
+	// Keep the full source and destination rectangles so each painted pixel
+	// uses exactly the same filter taps as the original full image.
+	x, y, w, h := r.X*scale, r.Y*scale, r.W*scale, r.H*scale
+	width, height := img.Bounds().Dx(), img.Bounds().Dy()
+	floor := func(v float32) int { return int(math.Floor(float64(v))) }
+	ceil := func(v float32) int { return int(math.Ceil(float64(v))) }
+	if w < 2 || h < 2 || width > 2*ceil(w) || height > 2*ceil(h) {
+		l.DrawImage(img, r, geom.Rad(0))
+		return
+	}
+	outer := image.Rect(floor(x), floor(y), ceil(x+w), ceil(y+h))
+	inner := image.Rect(ceil(x), ceil(y), floor(x+w), floor(y+h))
+	logical := func(b image.Rectangle) geom.Rect {
+		return geom.R(float32(b.Min.X)/scale, float32(b.Min.Y)/scale, float32(b.Dx())/scale, float32(b.Dy())/scale)
+	}
+	drawClipped := func(b image.Rectangle) {
+		if b.Empty() {
+			return
+		}
+		l.Clip(logical(b), geom.Rad(0))
+		l.DrawImage(img, r, geom.Rad(0))
+		l.Pop()
+	}
+	// The fractional outer edges still use the original coverage and blend.
+	drawClipped(image.Rect(outer.Min.X, outer.Min.Y, outer.Max.X, inner.Min.Y))
+	drawClipped(image.Rect(outer.Min.X, inner.Max.Y, outer.Max.X, outer.Max.Y))
+	drawClipped(image.Rect(outer.Min.X, inner.Min.Y, inner.Min.X, inner.Max.Y))
+	drawClipped(image.Rect(inner.Max.X, inner.Min.Y, outer.Max.X, inner.Max.Y))
+	l.Fill(logical(inner), geom.Rad(0), color.NRGBA{R: 255, G: 255, B: 255, A: 255})
+	sx, sy := w/float32(width), h/float32(height)
+	for _, strip := range strips {
+		// Bicubic sampling reaches two source pixels outside the ink.
+		drawClipped(image.Rect(
+			floor(x+float32(strip.offset.X-2)*sx),
+			floor(y+float32(strip.offset.Y-2)*sy),
+			ceil(x+float32(strip.offset.X+strip.image.Rect.Dx()+2)*sx),
+			ceil(y+float32(strip.offset.Y+strip.image.Rect.Dy()+2)*sy),
+		).Intersect(inner))
 	}
 }
 
