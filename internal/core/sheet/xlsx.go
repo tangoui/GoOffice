@@ -405,6 +405,8 @@ func (w *Workbook) readSheet(ctx context.Context, z *zip.Reader, s *Sheet, share
 			}
 		case "picture":
 			backgroundID = attribute(start.Attr, "id")
+		case "tablePart":
+			s.hasTableParts = true
 		case "tabColor":
 			s.tabColor = attribute(start.Attr, "rgb")
 		case "outlinePr":

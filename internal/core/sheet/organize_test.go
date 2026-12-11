@@ -94,6 +94,22 @@ func TestSlicerFiltersPivot(t *testing.T) {
 	}
 }
 
+func TestSlicerTargetsWithoutTablesKeepsWorksheetUnloaded(t *testing.T) {
+	blank := NewWorkbook()
+	defer blank.Close()
+	book := reopenAdvancedWorkbook(t, blank)
+	part := book.ActiveSheet().part
+	if _, loaded := book.file.Sheet.Load(part); loaded {
+		t.Fatal("worksheet already loaded")
+	}
+	if got := book.SlicerTargets(); len(got) != 0 {
+		t.Fatalf("slicer targets = %+v", got)
+	}
+	if _, loaded := book.file.Sheet.Load(part); loaded {
+		t.Fatal("slicer lookup decoded a worksheet with no tables")
+	}
+}
+
 func TestSlicerFiltersTable(t *testing.T) {
 	book := NewWorkbook()
 	t.Cleanup(func() { book.Close() })
