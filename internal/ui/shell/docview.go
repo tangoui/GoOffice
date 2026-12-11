@@ -242,7 +242,12 @@ func wordTwips(cm string) int { return int(math.Round(twipsPerCM * parseWordNumb
 
 func (s *Shell) changeWordPage(v *wordDocument, apply func(*docx.Section)) {
 	v.editor.EditSections(func(sections []docx.Section) []docx.Section {
-		apply(&sections[v.editor.SectionIndex()])
+		sec := &sections[v.editor.SectionIndex()]
+		apply(sec)
+		if (sec.Landscape && sec.PageWTwips < sec.PageHTwips) ||
+			(!sec.Landscape && sec.PageWTwips > sec.PageHTwips) {
+			sec.PageWTwips, sec.PageHTwips = sec.PageHTwips, sec.PageWTwips
+		}
 		return sections
 	})
 	s.wordChanged(v)
@@ -324,7 +329,7 @@ func (s *Shell) drawWordPageSettings(c *ui.Context, v *wordDocument) {
 			}
 			landscape := p.orientation == i18n.T("word.view.landscape")
 			pw, ph := w, h
-			if landscape && pw < ph {
+			if (landscape && pw < ph) || (!landscape && pw > ph) {
 				pw, ph = ph, pw
 			}
 			if pw-m[1]-m[3] < 400 || ph-m[0]-m[2] < 400 || w > 100000 || h > 100000 {

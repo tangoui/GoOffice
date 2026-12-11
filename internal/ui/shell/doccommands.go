@@ -98,7 +98,13 @@ func (s *Shell) registerWordFormat(add func(command.Command)) {
 		add(command.Command{
 			ID: key, Label: wordFormatCommands()[key], Enabled: s.wordReady,
 			Checked: func() bool { return s.wordChecked(key) },
-			Run:     func(arg string) { s.wordFormatCommand(key, arg) },
+			Run: func(arg string) {
+				// Registry arguments begin after the first colon.
+				if key == "exec:underline" && arg == "underline" {
+					arg = ""
+				}
+				s.wordFormatCommand(key, arg)
+			},
 		})
 	}
 	for _, option := range wordStyleOptions() {
