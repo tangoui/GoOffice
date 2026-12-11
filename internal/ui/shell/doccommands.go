@@ -294,11 +294,14 @@ func (s *Shell) wordFormatCommand(key, arg string) {
 					p.SizeHalfPt = size
 				}
 			case "d:fcolor":
-				if arg == "none" {
+				if arg == "none" || arg == "fcolor" || arg == "" {
 					arg = "auto"
 				}
 				p.Color, p.ColorTheme = arg, ""
 			case "d:hilite":
+				if arg == "hilite" || arg == "" {
+					arg = "yellow"
+				}
 				p.Highlight = arg
 			case "exec:increaseFontSize", "exec:decreaseFontSize":
 				size := active.SizeHalfPt
