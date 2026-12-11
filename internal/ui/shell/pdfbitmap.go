@@ -130,6 +130,13 @@ type pdfPageBitmap struct {
 	strips []pdfBitmapStrip
 }
 
+func (r *pdfRenderer) rememberBitmap(page int, bitmap pdfPageBitmap) {
+	if r.bitmaps == nil {
+		r.bitmaps = make(map[int]pdfPageBitmap)
+	}
+	r.bitmaps[page] = bitmap
+}
+
 func (s *Shell) drawPDFPageBitmap(l *paint.List, view *pdfDocument, page int, img *image.RGBA, r geom.Rect, scale float32) {
 	if !s.pptCPU || view.reader.night || scale != 1 && scale != 2 {
 		drawPDFBitmap(l, view.reader.viewBitmap(img), r, scale)
@@ -138,10 +145,7 @@ func (s *Shell) drawPDFPageBitmap(l *paint.List, view *pdfDocument, page int, im
 	bitmap := view.renderer.bitmaps[page]
 	if bitmap.source != img {
 		bitmap = pdfPageBitmap{source: img, strips: newPDFBitmapStrips(img)}
-		if view.renderer.bitmaps == nil {
-			view.renderer.bitmaps = make(map[int]pdfPageBitmap)
-		}
-		view.renderer.bitmaps[page] = bitmap
+		view.renderer.rememberBitmap(page, bitmap)
 	}
 	drawPDFBitmapStrips(l, img, bitmap.strips, r, scale)
 }

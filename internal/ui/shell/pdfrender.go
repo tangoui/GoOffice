@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"math"
+	"runtime"
 	"slices"
 	"sync"
 	"time"
@@ -169,6 +170,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 		return
 	}
 	post, images, observe := s.pdf.post, s.pdf.images, s.pdf.observe
+	prepareBitmap := runtime.GOOS != "windows" && s.pptCPU && (pixelScale == 1 || pixelScale == 2)
 	dequeued := sync.OnceFunc(perftrace.Start(perftrace.WithObserver(context.Background(), observe), "pdf.queue_wait"))
 	d.renderer.queue.requestWithPrefetch(delay, missing, n, func(ctx context.Context, i int) {
 		key := keys[i]
@@ -189,6 +191,15 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 			post(func() { d.renderError = fmt.Sprintf(i18n.T("pdf.render.couldnTLoadPage"), key.Page+1, err) })
 			return
 		}
+		var bitmap pdfPageBitmap
+		if prepareBitmap {
+			prepare := perftrace.Start(ctx, "pdf.prepare_bitmap")
+			bitmap = pdfPageBitmap{source: img, strips: newPDFBitmapStrips(img)}
+			prepare()
+			if ctx.Err() != nil {
+				return
+			}
+		}
 		posted := perftrace.Start(ctx, "pdf.post_wait")
 		post(func() {
 			posted()
@@ -196,6 +207,9 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 				return
 			}
 			images.Put(key, img)
+			if prepareBitmap {
+				d.renderer.rememberBitmap(key.Page, bitmap)
+			}
 			d.renderer.previous[key.Page] = key
 			d.renderError = ""
 			s.readPDFGeometry(d)
