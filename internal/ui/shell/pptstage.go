@@ -114,8 +114,10 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		c.Invalidate()
 	}
 	area, scale := v.stageRect(box.Rect(), tab.Zoom)
+	modal := v.dialog.open || v.dialog.cropOpen || v.dialog.fieldOpen || v.chartEdit.open ||
+		v.smartArt.editor.open || v.review.modal() || v.wps.open
 	for _, ev := range c.PointerEvents() {
-		if widget.MenuOpen(c) || v.chartEdit.open || v.smartArt.editor.open || v.review.modal() || v.wps.open {
+		if widget.MenuOpen(c) || modal {
 			break
 		}
 		pt := func(p geom.Point) slideview.Point {
@@ -163,7 +165,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		}
 	}
 
-	if c.Focused() == v.focus && !v.chartEdit.open && !v.smartArt.editor.open && !v.review.modal() && !v.wps.open {
+	if c.Focused() == v.focus && !modal {
 		s.pptInput(c, tab, v, scale)
 	}
 	var boxText slidepaint.TextBox
