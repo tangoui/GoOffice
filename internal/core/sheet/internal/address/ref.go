@@ -48,6 +48,9 @@ func ReadRef(s string) (Ref, int) {
 	return readCell(s, ref)
 }
 
+// ReadCellRef consumes an A1 cell reference without a sheet qualifier.
+func ReadCellRef(s string) (Ref, int) { return readCell(s, Ref{}) }
+
 // ReadSheet consumes an optional sheet qualifier, including its exclamation mark.
 func ReadSheet(s string) (string, int) {
 	if strings.HasPrefix(s, "'") {
