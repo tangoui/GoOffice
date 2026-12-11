@@ -25,7 +25,8 @@ func TestRibbonSemantic_DOC(t *testing.T) {
 	cases = append(cases, wordSemanticReviewCases()...)
 	cases = append(cases, wordSemanticMiscCases()...)
 	cases = append(cases, wordSemanticSupplementalDialogs()...)
-	runRibbonSemantic(t, kind.DOC, append(cases, wordSemanticReportCases()...))
+	cases = append(cases, wordSemanticReportCases()...)
+	runRibbonSemantic(t, kind.DOC, append(cases, wordSemanticWorkflowCases()...))
 }
 
 func wordSemanticParagraph(t *testing.T, m ribbonSemanticModel) *docx.Paragraph {

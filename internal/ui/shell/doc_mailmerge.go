@@ -163,11 +163,10 @@ func (s *Shell) drawWordMergeFields(c *ui.Context, v *wordDocument) {
 	}, layout.Gap(8))
 	ui.Row(c, func() {
 		opts := append([]ui.Option{{Value: "", Label: i18n.T("m6d.allFields")}}, fields...)
-		beforeField, beforeQuery := d.filter, d.query
-		ui.Select(c, &d.filter, opts).A11yLabel(i18n.T("m6d.filterField")).Layout(layout.W(178))
-		ui.Input(c, &d.query).Placeholder(i18n.T("m6d.filterRecipients")).A11yLabel(i18n.T("m6d.filterRecipients")).
-			Layout(layout.Grow(1), layout.MinW(0))
-		if beforeField != d.filter || beforeQuery != d.query {
+		fieldChanged := ui.Select(c, &d.filter, opts).A11yLabel(i18n.T("m6d.filterField")).Layout(layout.W(178)).Changed()
+		queryChanged := ui.Input(c, &d.query).Placeholder(i18n.T("m6d.filterRecipients")).A11yLabel(i18n.T("m6d.filterRecipients")).
+			Layout(layout.Grow(1), layout.MinW(0)).Changed()
+		if fieldChanged || queryChanged {
 			d.refilter()
 			d.updatePreview(v.editor.Document)
 			c.Invalidate()

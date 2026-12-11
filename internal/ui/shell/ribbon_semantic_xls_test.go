@@ -28,7 +28,8 @@ func TestRibbonSemantic_XLS(t *testing.T) {
 	cases = append(cases, xlsSemanticFormatDialogCases()...)
 	cases = append(cases, xlsSemanticRemainingCases()...)
 	cases = append(cases, xlsSemanticAnalysisCases()...)
-	runRibbonSemantic(t, kind.XLS, append(cases, xlsSemanticReportCases()...))
+	cases = append(cases, xlsSemanticReportCases()...)
+	runRibbonSemantic(t, kind.XLS, append(cases, xlsSemanticWorkflowCases()...))
 }
 
 func xlsSemanticSelect(t *testing.T, s *Shell, address string, ops ...sheet.Op) {
