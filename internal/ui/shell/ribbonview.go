@@ -146,6 +146,10 @@ func (s *Shell) drawRibbonButtonPart(c *ui.Context, k kind.Kind, it ribbon.Item)
 			if s.ws.Active().RibbonTab == "ribbon.tab.tableTools" {
 				enabled, stage = true, ""
 			}
+		case i18n.T("slides.parity.arrangeWindows"):
+			if it.Action == "d:arrange-windows" {
+				enabled, stage = true, ""
+			}
 		case i18n.T("ribbon.toolbar.chart"):
 			stage = "M5"
 		}

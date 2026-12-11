@@ -130,7 +130,7 @@ func (s *Shell) drawStatus(c *ui.Context, d *workspace.Doc) {
 					HandleColor: accent, HandleActiveColor: accent, HandleBg: p.Panel,
 				}}).Body(func() {
 					zoom := float64(d.Zoom)
-					if ui.Slider(c, &zoom, workspace.MinZoom, workspace.MaxZoom).Step(workspace.ZoomStep).
+					if ui.Slider(c, &zoom, float64(d.MinZoom()), workspace.MaxZoom).Step(workspace.ZoomStep).
 						A11yLabel(i18n.T("ribbon.toolbar.zoom2")).Layout(layout.Size(100, 20), layout.Margin(geom.VH(0, 4))).Changed() {
 						s.ws.SetZoom(d.ID, int(zoom))
 					}

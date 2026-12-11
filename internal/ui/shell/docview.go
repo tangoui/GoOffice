@@ -48,6 +48,14 @@ var wordViewCommands = i18n.ByLocale(func() map[string]string {
 })
 
 func (s *Shell) registerWordViews(add func(command.Command)) {
+	add(command.Command{ID: "d:zoom", Label: i18n.T("ribbon.toolbar.zoom"), Enabled: s.wordReady, Run: func(string) { s.activeDocument().zoomOpen = true }})
+	add(command.Command{ID: "d:one-page", Label: i18n.T("ribbon.toolbar.onePage"), Enabled: s.wordReady, Run: func(string) {
+		v := s.activeDocument()
+		s.setWordView(v, wordPage)
+		v.wordViewFlags.twoPages = false
+		v.jump, v.jumpPage = true, v.page
+		s.ws.SetZoom(s.ws.Active().ID, 100)
+	}})
 	for _, key := range sortedWordKeys(wordViewCommands()) {
 		add(command.Command{ID: key, Label: wordViewCommands()[key], Enabled: s.wordReady, Checked: func() bool {
 			v := s.activeDocument()

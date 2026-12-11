@@ -253,9 +253,16 @@ func (w *Workspace) Docs() []*Doc {
 	return slices.Clone(w.docs)
 }
 
+func (d *Doc) MinZoom() int {
+	if d.Kind == kind.PPT {
+		return 25
+	}
+	return MinZoom
+}
+
 func (w *Workspace) SetZoom(id string, v int) {
 	if d := w.find(id); d != nil {
-		d.Zoom = max(MinZoom, min(MaxZoom, v))
+		d.Zoom = max(d.MinZoom(), min(MaxZoom, v))
 	}
 }
 

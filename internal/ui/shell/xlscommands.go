@@ -37,7 +37,7 @@ func (s *Shell) registerXLSCommands(add func(command.Command)) {
 		}
 		add(command.Command{
 			ID: action, Label: labels[action], Shortcut: prototypeTips()[labels[action]][0],
-			Enabled: s.xlsReady, Checked: func() bool {
+			Enabled: func() bool { return s.xlsCommandEnabled(action) }, Checked: func() bool {
 				x := s.activeXLS()
 				return x != nil && x.book != nil && x.commandChecked(action)
 			},
@@ -48,6 +48,22 @@ func (s *Shell) registerXLSCommands(add func(command.Command)) {
 			},
 		})
 	}
+}
+
+func (s *Shell) xlsCommandEnabled(action string) bool {
+	if !s.xlsReady() {
+		return false
+	}
+	x := s.activeXLS()
+	switch action {
+	case "x:evaluate-formula":
+		ws, view := x.current()
+		at := view.Active()
+		return !x.calculating && ws.Cell(at.Row, at.Col).Formula != ""
+	case "x:slicer":
+		return !x.calculating && len(x.book.SlicerTargets()) > 0
+	}
+	return true
 }
 
 func (x *xlsDocument) commandChecked(action string) bool {

@@ -45,7 +45,11 @@ func (s *Shell) xlsRibbonState(it ribbon.Item, enabled, checked bool, stage stri
 		return false, checked, ""
 	case i18n.T("sheet.parity.aiAnalysis"):
 		return true, checked, ""
-	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"), i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
+	case i18n.T("sheet.parity.expand"), i18n.T("sheet.parity.collapse"):
+		ws, _ := x.current()
+		hasGroups := len(ws.OutlineGroups(true)) != 0 || len(ws.OutlineGroups(false)) != 0
+		return !x.calculating && hasGroups, checked, ""
+	case i18n.T("sheet.parity.group"), i18n.T("sheet.parity.ungroup"):
 		return true, checked, ""
 	case i18n.T("ribbon.toolbar.paste"), i18n.T("ribbon.toolbar.copy"), i18n.T("ribbon.toolbar.cut"), i18n.T("ribbon.toolbar.tableStyles"), i18n.T("ribbon.toolbar.insert"), i18n.T("ribbon.toolbar.delete"), i18n.T("ribbon.toolbar.format"), i18n.T("ribbon.toolbar.fill"),
 		i18n.T("word.view.pageSetup"), i18n.T("ribbon.toolbar.margins"), i18n.T("ribbon.toolbar.orientation"), i18n.T("ribbon.toolbar.size2"), i18n.T("ribbon.toolbar.printArea"), i18n.T("ribbon.toolbar.pageBreak"),

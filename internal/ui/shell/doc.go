@@ -62,6 +62,7 @@ type wordDocument struct {
 	pageSetup         wordPageSettings
 	pageExtras        wordPageExtras
 	selectionOpen     bool
+	zoomOpen          bool
 	parityDialog      string
 	wordViewFlags     wordViewFlags
 	outlineOnRight    bool
@@ -284,6 +285,7 @@ func (s *Shell) drawWordDocument(c *ui.Context, tab *workspace.Doc, view *wordDo
 		s.drawWordMailMerge(c, view)
 		s.drawWordTranslation(c, view)
 		s.drawWordPageSettings(c, view)
+		s.drawWordZoom(c, view)
 	}
 }
 

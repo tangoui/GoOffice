@@ -29,10 +29,7 @@ func (s *Shell) wordExtraReviewMenu(c *ui.Context, action string) []widget.MenuI
 		command("doc.parity.taskPane", "d:task-pane")
 		items = append(items, widget.MenuItem{Separator: true})
 		items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.onePage"), Run: func() {
-			if v.wordViewFlags.twoPages {
-				s.run(c, "d:two-pages")
-			}
-			s.run(c, "zoomto:100")
+			s.run(c, "d:one-page")
 		}})
 		items = append(items, widget.MenuItem{Label: i18n.T("ribbon.toolbar.twoPages"), Run: func() {
 			if !v.wordViewFlags.twoPages {

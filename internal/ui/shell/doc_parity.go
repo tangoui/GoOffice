@@ -258,6 +258,9 @@ func (s *Shell) wordParityMenu(c *ui.Context, bounds geom.Rect, item ribbon.Item
 	case "flag:docSide":
 		widget.OpenMenu(c, item.Label, s.wordNavigationMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
+	case "d:zoom":
+		widget.OpenMenu(c, item.Label, s.wordZoomMenu(c), geom.Pt(bounds.X, bounds.Bottom()+3))
+		return true
 	case "d:arrange-windows":
 		widget.OpenMenu(c, item.Label, s.wordArrangeWindowMenu(), geom.Pt(bounds.X, bounds.Bottom()+3))
 		return true
