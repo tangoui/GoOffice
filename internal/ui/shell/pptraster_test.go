@@ -54,7 +54,7 @@ func TestPPTImageRasterMatchesUncached(t *testing.T) {
 	src := image.NewRGBA(image.Rect(0, 0, 300, 180))
 	for y := range 180 {
 		for x := range 300 {
-			src.SetRGBA(x, y, color.RGBA{R: byte(x), G: byte(y), B: byte(x + y), A: 255})
+			src.SetRGBA(x, y, color.RGBA{R: byte(x*y + y), G: byte(y*23 + x), B: byte(x*x + y*y), A: 255})
 		}
 	}
 	for _, scale := range []float32{1, 2} {
@@ -64,7 +64,7 @@ func TestPPTImageRasterMatchesUncached(t *testing.T) {
 		base.Pop()
 		cached := base
 		var cache pptImageRaster
-		cache.replace(&cached, 0, scale, nil)
+		cache.replace(&cached, 0, scale)
 		if len(cached.Ops) == len(base.Ops) {
 			t.Fatal("image did not use cached raster")
 		}
@@ -79,5 +79,31 @@ func TestPPTImageRasterMatchesUncached(t *testing.T) {
 		if !bytes.Equal(a.Image().Pix, b.Image().Pix) {
 			t.Fatalf("cached raster changed pixels at %.1f scale", scale)
 		}
+	}
+}
+
+func TestPPTImageRasterReusesPreviousZoom(t *testing.T) {
+	src := image.NewRGBA(image.Rect(0, 0, 300, 180))
+	for i := 3; i < len(src.Pix); i += 4 {
+		src.Pix[i] = 255
+	}
+	var cache pptImageRaster
+	rasterAt := func(width float32) image.Image {
+		t.Helper()
+		var list paint.List
+		list.DrawImage(src, geom.R(13.25, 23.5, width, 112.5), geom.Rad(0))
+		cache.replace(&list, 0, 1)
+		for _, op := range list.Ops {
+			if img, ok := op.(paint.Image); ok && img.Img != src {
+				return img.Img
+			}
+		}
+		t.Fatal("picture did not use a cached raster")
+		return nil
+	}
+	first := rasterAt(167.25)
+	rasterAt(197.75)
+	if got := rasterAt(167.25); got != first {
+		t.Fatal("returning to the previous zoom resampled the picture")
 	}
 }
