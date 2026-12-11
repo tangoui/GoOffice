@@ -5,6 +5,7 @@ import (
 	"maps"
 	"math"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"testing"
@@ -229,9 +230,13 @@ func semanticMenuPath(t *testing.T, d *ui.Driver, trigger *a11y.Node, path []str
 	for index, label := range path {
 		var target *a11y.Node
 		var labels []string
+		var pattern *regexp.Regexp
+		if strings.HasPrefix(label, "pattern:") {
+			pattern = regexp.MustCompile(strings.TrimPrefix(label, "pattern:"))
+		}
 		for _, node := range nodes {
 			labels = append(labels, node.Name)
-			if node.Name == label && target == nil {
+			if target == nil && (node.Name == label || pattern != nil && pattern.MatchString(node.Name)) {
 				target = node
 			}
 		}

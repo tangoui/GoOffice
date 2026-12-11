@@ -170,5 +170,49 @@ func xlsSemanticStyles() []ribbonSemanticCase {
 		}
 		cases = append(cases, tc)
 	}
+	for _, item := range []struct {
+		group, label, field, value string
+		expected                   [3]bool
+	}{
+		{"突出显示单元格规则", "文本包含…", "sheet.advanced.values", "Apple", [3]bool{true, false, true}},
+		{"突出显示单元格规则", "重复值", "", "", [3]bool{true, false, true}},
+		{"项目选取规则", "前 10 项…", "sheet.condition.numberOfItems", "1", [3]bool{false, false, true}},
+		{"项目选取规则", "前 10%…", "ribbon.toolbar.percentage", "25", [3]bool{false, false, true}},
+		{"项目选取规则", "后 10 项…", "sheet.condition.numberOfItems", "1", [3]bool{true, false, false}},
+		{"项目选取规则", "后 10%…", "ribbon.toolbar.percentage", "25", [3]bool{true, false, false}},
+		{"", "新建规则…", "sheet.advanced.values", "30", [3]bool{false, true, true}},
+	} {
+		tc := semanticCase("home", "条件格式", item.label)
+		if item.group != "" {
+			tc.path = []string{item.group, item.label}
+		}
+		col := 4
+		if item.group == "突出显示单元格规则" {
+			col = 0
+		}
+		tc.setup = func(t *testing.T, s *Shell) {
+			if col == 0 {
+				xlsSemanticSelect(t, s, "A2:A4")
+				return
+			}
+			values := [][]sheet.Cell{{{Value: sheet.Value{Kind: sheet.Number, Num: 20}}}, {{Value: sheet.Value{Kind: sheet.Number, Num: 50}}}, {{Value: sheet.Value{Kind: sheet.Number, Num: 70}}}}
+			xlsSemanticSelect(t, s, "E2:E4", sheet.SetCells{Sheet: "Sheet1", At: sheet.Ref{Row: 1, Col: 4}, Cells: values})
+		}
+		tc.fill = func(t *testing.T, d *ui.Driver) {
+			if item.field != "" {
+				semanticType(t, d, i18n.T(item.field), item.value)
+			}
+		}
+		tc.check = func(t *testing.T, m ribbonSemanticModel) {
+			ws := m.book.ActiveSheet()
+			semanticEqual(t, "one conditional rule", len(ws.ConditionalRanges()), 1)
+			for i, want := range item.expected {
+				_, _, got := ws.CondStyle(i+1, col)
+				semanticEqual(t, "rule match", got, want)
+			}
+		}
+		cases = append(cases, tc)
+	}
+
 	return cases
 }

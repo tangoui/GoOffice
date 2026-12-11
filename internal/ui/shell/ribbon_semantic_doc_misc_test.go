@@ -161,5 +161,21 @@ func wordSemanticMiscCases() []ribbonSemanticCase {
 		}
 	}
 	cases = append(cases, table)
+	for _, item := range []struct{ label, pattern, layout string }{
+		{"日期", `^\d{4}/\d{2}/\d{2}$`, "2006/01/02"},
+		{"时间", `^\d{2}:\d{2}$`, "15:04"},
+		{"日期和时间", `^\d{4}/\d{2}/\d{2} \d{2}:\d{2}$`, "2006/01/02 15:04"},
+	} {
+		tc := semanticCase("insert", "文档部件", "日期和时间", "pattern:"+item.pattern)
+		tc.check = func(t *testing.T, m ribbonSemanticModel) {
+			text := m.word.BodyText()
+			now := time.Now()
+			if !strings.Contains(text, now.Format(item.layout)) && !strings.Contains(text, now.Add(-time.Minute).Format(item.layout)) {
+				t.Errorf("%s missing from %q", item.label, text)
+			}
+		}
+		cases = append(cases, tc)
+	}
+
 	return cases
 }
