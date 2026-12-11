@@ -38,3 +38,18 @@ func TestCacheRevInvalidates(t *testing.T) {
 		t.Error("different revision matched")
 	}
 }
+
+func TestCacheResizePreservesRecentBitmap(t *testing.T) {
+	cache := New(32)
+	first, second := Key{Page: 1}, Key{Page: 2}
+	bitmap := image.NewRGBA(image.Rect(0, 0, 2, 2))
+	cache.Put(first, bitmap)
+	cache.Put(second, bitmap)
+	cache.Resize(16)
+	if cache.Bytes() != 16 {
+		t.Fatalf("cache retains %d bytes, want 16", cache.Bytes())
+	}
+	if img, ok := cache.Get(second); !ok || img != bitmap {
+		t.Fatal("recent bitmap was evicted")
+	}
+}

@@ -14,6 +14,7 @@ type Key struct {
 	Annotations       bool
 	Background        color.NRGBA
 	Width, Height     int
+	Clip              image.Rectangle
 }
 
 type entry struct {
@@ -37,6 +38,16 @@ func (c *Cache) Bytes() int64 {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	return c.used
+}
+
+// Resize changes the byte limit and evicts least recently used images first.
+func (c *Cache) Resize(maxBytes int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.maxBytes = max(0, maxBytes)
+	for c.used > c.maxBytes {
+		c.remove(c.order.Back())
+	}
 }
 
 func (c *Cache) Get(key Key) (*image.RGBA, bool) {

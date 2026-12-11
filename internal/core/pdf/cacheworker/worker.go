@@ -1,7 +1,6 @@
 package cacheworker
 
 import (
-	"context"
 	"os"
 	"os/exec"
 	"runtime"
@@ -17,12 +16,14 @@ func Run(dir string) error {
 	return engine.WarmCompilationCache(dir)
 }
 
-func Start(ctx context.Context, dir string) error {
+// Start runs the low-priority worker independently of the UI session.
+// A normal app exit can leave the worker publishing the cache for relaunch.
+func Start(dir string) error {
 	executable, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	cmd := exec.CommandContext(ctx, executable, Argument, dir)
+	cmd := exec.Command(executable, Argument, dir)
 	configure(cmd)
 	return cmd.Run()
 }
