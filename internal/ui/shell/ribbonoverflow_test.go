@@ -37,7 +37,12 @@ func TestJapaneseSheetRibbonOverflowKeyboard(t *testing.T) {
 	}
 	d.Click(center(freeze.Bounds))
 	d.Settle()
-	if _, ok := d.A11yFind(a11y.RoleMenuItem, i18n.T("sheet.menus.freezeTopRow")); !ok {
+	topRow := i18n.T("sheet.menus.freezeTopRow")
+	if n, ok := d.A11yFind(a11y.RoleMenuItemRadio, topRow); ok {
+		if n.States.Has(a11y.Disabled) {
+			t.Fatal("the current freeze preset should remain enabled in the overflow menu")
+		}
+	} else if _, ok := d.A11yFind(a11y.RoleMenuItem, topRow); !ok {
 		t.Fatal("overflow command did not open its existing menu")
 	}
 	d.Key(input.KeyEscape, 0)
