@@ -509,6 +509,12 @@ func (a *ribbonAudit) prepareContext(s *Shell, tab string, control ribbonAuditCo
 		}
 	case kind.PPT:
 		v := s.activePPT()
+		if control.action == "p:color" && len(path) == 0 && len(v.view().Selected) == 1 {
+			if shape, ok := v.view().Shape(v.view().Selected[0]).(*pptx.SpShape); ok &&
+				shape.Text != nil && len(shape.Text.Paras) > 0 && len(shape.Text.Paras[0].Runs) > 0 {
+				shape.Text.Paras[0].Runs[0].Color = pptRGB("AB0255")
+			}
+		}
 		switch label {
 		case "组合", "横向分布", "纵向分布", "相对于最后选中的对象":
 			v.view().SelectAll()

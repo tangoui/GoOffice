@@ -122,9 +122,13 @@ func exerciseRibbonSemantic(t *testing.T, k kind.Kind, tc ribbonSemanticCase, ap
 	if trigger == nil || trigger.States.Has(a11y.Disabled) {
 		t.Fatalf("ribbon button %q unavailable", tc.button)
 	}
-	before, err := a.snapshot(s)
-	if err != nil {
-		t.Fatal(err)
+	var before map[string]uint32
+	var err error
+	if !apply || tc.check == nil {
+		before, err = a.snapshot(s)
+		if err != nil {
+			t.Fatal(err)
+		}
 	}
 	semanticMenuPath(t, d, trigger, tc.path)
 
