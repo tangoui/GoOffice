@@ -17,6 +17,7 @@ import (
 	"onepage-office/internal/core/pdf/cache"
 	"onepage-office/internal/core/pdf/engine"
 	"onepage-office/internal/core/pdf/perftrace"
+	"onepage-office/internal/ui/pdfview"
 )
 
 const pdfMaxPixels = 6_000_000
@@ -86,12 +87,12 @@ type pdfRenderer struct {
 
 func pdfImageDelay(previous, zoom int) time.Duration {
 	if previous != zoom {
-		return 12 * time.Millisecond
+		return 0
 	}
 	return 45 * time.Millisecond
 }
 
-func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32) {
+func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32, desk bool) {
 	if s.pdf.post == nil {
 		return
 	}
@@ -99,15 +100,46 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 	for _, page := range pages {
 		p := d.Layout.Pages[page]
 		scale := float64(p.W*pixelScale) / d.Sizes[page][0]
-		keys = append(keys, cache.Key{DocID: d.id, Page: page, ScaleQ: max(1, int(math.Round(scale*1000))), Rev: d.Revision, Annotations: !d.HideAnnots, Width: pdfPixel(p.W, pixelScale), Height: pdfPixel(p.H, pixelScale)})
+		key := cache.Key{DocID: d.id, Page: page, ScaleQ: max(1, int(math.Round(scale*1000))), Rev: d.Revision,
+			Annotations: !d.HideAnnots, Width: pdfPixel(p.W, pixelScale), Height: pdfPixel(p.H, pixelScale)}
+		if desk && d.fixed == nil && (pixelScale == 1 || pixelScale == 2) {
+			key.Clip = pdfPageClip(d, p, pixelScale, image.Pt(key.Width, key.Height))
+		}
+		keys = append(keys, key)
 	}
 	if slices.Equal(keys, d.renderer.lastKeys) {
-		return
+		evicted := false
+		for _, key := range keys {
+			if d.renderer.previous[key.Page] == key {
+				if _, ok := s.pdf.images.Get(key); !ok {
+					evicted = true
+					break
+				}
+			}
+		}
+		if !evicted {
+			return
+		}
 	}
 	delay := pdfImageDelay(d.renderer.zoom, d.Zoom)
 	if len(d.renderer.lastKeys) == 0 {
 		delay = 0
 	}
+	// Keep current and recent viewport rasters plus adjacent pages and
+	// thumbnails. A single large raster still needs space up to its cap.
+	viewBytes := int64(math.Ceil(float64(d.ViewportW*pixelScale))) *
+		int64(math.Ceil(float64(d.ViewportH*pixelScale))) * 4
+	budget := max(12<<20, viewBytes*3)
+	var requestedBytes int64
+	for _, key := range keys {
+		pixels := min(int64(pdfMaxPixels), int64(key.Width)*int64(key.Height))
+		if !key.Clip.Empty() {
+			pixels = int64(key.Clip.Dx()) * int64(key.Clip.Dy())
+		}
+		budget = max(budget, pixels*8)
+		requestedBytes += pixels * 4
+	}
+	s.pdf.images.Resize(min(144<<20, max(budget, requestedBytes)))
 	d.renderer.lastKeys = keys
 	d.renderer.zoom = d.Zoom
 	for page := range d.renderer.bitmaps {
@@ -146,7 +178,7 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 		render := perftrace.Start(ctx, "pdf.render_with_session")
 		err := d.Session.WithDoc(func(doc engine.Doc) error {
 			var err error
-			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels, PixelSize: image.Pt(key.Width, key.Height), SkipCache: true})
+			img, err = doc.Render(ctx, key.Page, float64(key.ScaleQ)/1000, engine.RenderOpt{Annotations: key.Annotations, MaxPixels: pdfMaxPixels, PixelSize: image.Pt(key.Width, key.Height), PixelClip: key.Clip, SkipCache: true})
 			return err
 		})
 		render()
@@ -172,13 +204,48 @@ func (s *Shell) requestPDFImages(d *pdfDocument, pages []int, pixelScale float32
 	})
 }
 
+// Round the region out to blocks so small scrolls can use the same bitmap.
+func pdfPageClip(d *pdfDocument, page pdfview.PageBox, scale float32, size image.Point) image.Rectangle {
+	const block = 128
+	// The full-page pixel limit already bounds unusually large pages.
+	if size.X <= 0 || size.Y <= 0 || size.X > pdfMaxPixels/size.Y {
+		return image.Rectangle{}
+	}
+	// Pages close to viewport size keep one exact raster as they pass
+	// through the viewport. Only large pages benefit from clipped keys.
+	if size.X <= pdfPixel(d.ViewportW, scale)+2*block && size.Y <= pdfPixel(d.ViewportH, scale)+2*block {
+		return image.Rectangle{}
+	}
+	x, y := d.ScrollX-page.X, d.ScrollY-page.Y
+	visible := image.Rect(
+		int(math.Floor(float64(x*scale)))-2, int(math.Floor(float64(y*scale)))-2,
+		int(math.Ceil(float64((x+d.ViewportW)*scale)))+2, int(math.Ceil(float64((y+d.ViewportH)*scale)))+2,
+	).Intersect(image.Rectangle{Max: size})
+	if visible.Empty() {
+		return image.Rectangle{} // Prefetch pages just outside the viewport.
+	}
+	region := image.Rect(
+		max(0, (visible.Min.X/block-1)*block), max(0, (visible.Min.Y/block-1)*block),
+		min(size.X, (visible.Max.X+block-1)/block*block+block), min(size.Y, (visible.Max.Y+block-1)/block*block+block),
+	)
+	if region.Dx()*region.Dy()*4 >= size.X*size.Y*3 {
+		return image.Rectangle{}
+	}
+	return region
+}
+
 func (s *Shell) pdfImage(d *pdfDocument, page int) *image.RGBA {
+	img, _ := s.pdfRaster(d, page)
+	return img
+}
+
+func (s *Shell) pdfRaster(d *pdfDocument, page int) (*image.RGBA, cache.Key) {
 	key, ok := d.renderer.previous[page]
 	if !ok || key.Annotations != !d.HideAnnots {
-		return nil
+		return nil, cache.Key{}
 	}
 	img, _ := s.pdf.images.Get(key)
-	return img
+	return img, key
 }
 
 func (s *Shell) readPDFGeometry(d *pdfDocument) {
@@ -189,6 +256,7 @@ func (s *Shell) readPDFGeometry(d *pdfDocument) {
 	ctx, cancel := context.WithCancel(context.Background())
 	d.geometryCancel = cancel
 	count, post := len(d.Sizes), s.pdf.post
+	firstSize := d.Sizes[0]
 	go func() {
 		for start := 1; start < count; start += 12 {
 			if ctx.Err() != nil {
@@ -209,6 +277,16 @@ func (s *Shell) readPDFGeometry(d *pdfDocument) {
 			})
 			if err != nil {
 				return
+			}
+			matchesFirst := true
+			for i, size := range sizes {
+				if size != firstSize || rotations[i] != 0 {
+					matchesFirst = false
+					break
+				}
+			}
+			if matchesFirst {
+				continue
 			}
 			post(func() {
 				if d.closed || ctx.Err() != nil {

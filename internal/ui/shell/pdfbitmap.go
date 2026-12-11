@@ -7,6 +7,8 @@ import (
 
 	"github.com/tangoui/tango/ui/geom"
 	"github.com/tangoui/tango/ui/paint"
+
+	"onepage-office/internal/core/pdf/cache"
 )
 
 type pdfBitmapStrip struct {
@@ -92,4 +94,21 @@ func (s *Shell) drawPDFPageBitmap(l *paint.List, view *pdfDocument, page int, im
 		view.renderer.bitmaps[page] = bitmap
 	}
 	drawPDFBitmapStrips(l, img, bitmap.strips, r, scale)
+}
+
+func pdfRasterRect(r geom.Rect, key cache.Key, scale float32) geom.Rect {
+	if key.Clip.Empty() {
+		return r
+	}
+	if key.Width == pdfPixel(r.W, scale) && key.Height == pdfPixel(r.H, scale) {
+		// Keep the same pixel origin the full-page bitmap would use.
+		return geom.R(
+			float32(pdfPixel(r.X, scale)+key.Clip.Min.X)/scale,
+			float32(pdfPixel(r.Y, scale)+key.Clip.Min.Y)/scale,
+			float32(key.Clip.Dx())/scale, float32(key.Clip.Dy())/scale,
+		)
+	}
+	sx, sy := r.W/float32(key.Width), r.H/float32(key.Height)
+	return geom.R(r.X+float32(key.Clip.Min.X)*sx, r.Y+float32(key.Clip.Min.Y)*sy,
+		float32(key.Clip.Dx())*sx, float32(key.Clip.Dy())*sy)
 }

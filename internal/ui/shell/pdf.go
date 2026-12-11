@@ -519,7 +519,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 	}
 	pages := view.Layout.Visible(view.ScrollY, height, 1)
 	pixelScale := c.PixelScale()
-	s.requestPDFImages(view, pages, pixelScale)
+	s.requestPDFImages(view, pages, pixelScale, true)
 	if c.A11yEnabled() && view.Session != nil {
 		s.requestPDFAccessibleText(view)
 	}
@@ -528,7 +528,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 			ui.StackBox(c, func() {
 				for _, i := range pages {
 					pb := view.Layout.Pages[i]
-					img := s.pdfImage(view, i)
+					img, key := s.pdfRaster(view, i)
 					ui.Key(c, i, func() {
 						box := ui.StackBox(c, func() {
 							if c.A11yEnabled() && view.Session != nil {
@@ -544,7 +544,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							paintPDFPaperEdge(l, r)
 							if img != nil {
-								s.drawPDFPageBitmap(l, view, i, img, r, pixelScale)
+								s.drawPDFPageBitmap(l, view, i, img, pdfRasterRect(r, key, pixelScale), pixelScale)
 							}
 							view.reader.paintTint(l, r)
 							s.paintPDFText(l, view, pb, r)
