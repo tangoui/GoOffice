@@ -173,4 +173,6 @@ jobs:
           cp build/media-runtime/sources/onepage-office-media-source.tar.gz release/
           jq -e '(.manifest.platforms | keys) == ["darwin-amd64","darwin-arm64","linux-amd64","linux-arm64","windows-amd64","windows-arm64"]' release/latest.json
           cp build/release/*.dmg build/release/*.deb release/
-          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" release/* --verify-tag --generate-notes "${prerelease[@]}"
