@@ -59,6 +59,7 @@ type pptDocument struct {
 	thumbs            map[*pptx.Slide]image.Image
 	versions          map[*pptx.Slide]int
 	pending           map[*pptx.Slide]bool
+	thumbResults      chan pptThumbResult
 	selected          []int
 	focus, thumbFocus ui.ID
 	notesHeight       float32

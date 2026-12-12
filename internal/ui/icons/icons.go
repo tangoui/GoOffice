@@ -33,7 +33,9 @@ type layer struct {
 
 type drawable struct {
 	layer
-	outline *paint.Path
+	outline      *paint.Path
+	normalStroke func() *paint.Path
+	bigStroke    func() *paint.Path
 }
 
 var (
@@ -64,7 +66,14 @@ func iconDrawables(name string) []drawable {
 			}
 			d = ScalePath(d, gridScale)
 			p := paint.MustSVGPath(d)
-			result = append(result, drawable{layer: l, outline: p})
+			draw := drawable{layer: l, outline: p}
+			if l.stroke != 0 {
+				draw.normalStroke = strokeOutline(p, l.stroke, l.dash)
+				if l.stroke == 1.3 {
+					draw.bigStroke = strokeOutline(p, 1.15, l.dash)
+				}
+			}
+			result = append(result, draw)
 			ic.Parts = append(ic.Parts, icon.Part{
 				D: d, Stroke: l.stroke != 0, Secondary: l.tint || l.color.A != 0,
 			})
@@ -73,6 +82,12 @@ func iconDrawables(name string) []drawable {
 		return result
 	}))
 	return load.(func() []drawable)()
+}
+
+func strokeOutline(outline *paint.Path, width float32, dash []float32) func() *paint.Path {
+	return sync.OnceValue(func() *paint.Path {
+		return paint.StrokeToFill(outline, paint.StrokeStyle{Width: width * gridScale, Cap: paint.CapRound, Dash: dash})
+	})
 }
 
 // Draw paints the registered prototype icon with its original per-layer
@@ -100,15 +115,16 @@ func Draw(list *paint.List, name string, bounds geom.Rect, ink, tint, lastColor 
 			col = d.color
 			col.A = uint8((uint16(col.A)*uint16(ink.A) + 127) / 255)
 		}
-		if d.stroke == 0 {
-			list.Path(d.outline, col)
+		switch {
+		case col.A == 0:
 			continue
+		case big && d.bigStroke != nil:
+			list.Path(d.bigStroke(), col)
+		case d.normalStroke != nil:
+			list.Path(d.normalStroke(), col)
+		default:
+			list.Path(d.outline, col)
 		}
-		width := d.stroke
-		if big && width == 1.3 {
-			width = 1.15
-		}
-		list.StrokePath(d.outline, paint.StrokeStyle{Width: width * gridScale, Cap: paint.CapRound, Dash: d.dash}, col)
 	}
 }
 

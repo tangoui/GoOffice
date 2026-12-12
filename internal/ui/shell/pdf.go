@@ -2,14 +2,16 @@ package shell
 
 import (
 	"context"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"image/color"
-	"io/fs"
 	"log"
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"time"
@@ -100,27 +102,50 @@ func (s *Shell) warmPDFCache() {
 		if dir == "" || pdfCacheWarm(dir) {
 			return
 		}
-		time.AfterFunc(time.Second, func() {
+		go func() {
 			start := time.Now()
 			if err := warm(dir); err != nil {
 				log.Printf("PDFium compilation cache warmup: %v", err)
 				return
 			}
 			log.Printf("PDFium compilation cache warmup: %s", time.Since(start))
-		})
+		}()
 	})
 }
 
+// Wazero writes temporary files before publishing a 64-hex-digit cache
+// entry. Check the active version directory so an interrupted warmup or an
+// old wazero installation does not make the viewer compile on first open.
 func pdfCacheWarm(dir string) bool {
-	warm := false
-	filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
-		if err == nil && !d.IsDir() {
-			warm = true
-			return fs.SkipAll
+	entries, err := os.ReadDir(filepath.Join(dir, pdfCacheVersionDir()))
+	if err != nil {
+		return false
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		if len(name) != 64 || !entry.Type().IsRegular() {
+			continue
 		}
-		return nil
-	})
-	return warm
+		if _, err := hex.DecodeString(name); err == nil {
+			if info, err := entry.Info(); err == nil && info.Size() > 0 {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func pdfCacheVersionDir() string {
+	version := "dev"
+	if info, ok := debug.ReadBuildInfo(); ok {
+		for _, dep := range info.Deps {
+			if dep.Path == "github.com/tetratelabs/wazero" && dep.Version != "" && dep.Version != "(devel)" {
+				version = dep.Version
+				break
+			}
+		}
+	}
+	return "wazero-" + version + "-" + runtime.GOARCH + "-" + runtime.GOOS
 }
 
 type pdfShell struct {
@@ -519,7 +544,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 	}
 	pages := view.Layout.Visible(view.ScrollY, height, 1)
 	pixelScale := c.PixelScale()
-	s.requestPDFImages(view, pages, pixelScale)
+	s.requestPDFImages(view, pages, pixelScale, true)
 	if c.A11yEnabled() && view.Session != nil {
 		s.requestPDFAccessibleText(view)
 	}
@@ -528,7 +553,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 			ui.StackBox(c, func() {
 				for _, i := range pages {
 					pb := view.Layout.Pages[i]
-					img := s.pdfImage(view, i)
+					img, key := s.pdfRaster(view, i)
 					ui.Key(c, i, func() {
 						box := ui.StackBox(c, func() {
 							if c.A11yEnabled() && view.Session != nil {
@@ -544,7 +569,7 @@ func (s *Shell) drawPDFDesk(c *ui.Context, view *pdfDocument, width, height floa
 						box.Paint(func(l *paint.List, r geom.Rect) {
 							paintPDFPaperEdge(l, r)
 							if img != nil {
-								drawPDFBitmap(l, view.reader.viewBitmap(img), r, pixelScale)
+								s.drawPDFPageBitmap(l, view, i, img, pdfRasterRect(r, key, pixelScale), pixelScale)
 							}
 							view.reader.paintTint(l, r)
 							s.paintPDFText(l, view, pb, r)

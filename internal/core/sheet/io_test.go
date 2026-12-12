@@ -53,6 +53,58 @@ func TestOpenBasic(t *testing.T) {
 	}
 }
 
+func TestIndexedWorksheetRowsRemainEditable(t *testing.T) {
+	source := openFixture(t, "basic.xlsx")
+	ws := source.ActiveSheet()
+	parts := zipParts(t, "testdata/basic.xlsx", ws.part)
+	before, data, ok := bytes.Cut(parts[ws.part], []byte("<sheetData>"))
+	if !ok {
+		t.Fatal("fixture is missing sheetData")
+	}
+	_, after, ok := bytes.Cut(data, []byte("</sheetData>"))
+	if !ok {
+		t.Fatal("fixture is missing the end of sheetData")
+	}
+	data = bytes.Join([][]byte{
+		before,
+		[]byte(`<sheetData><row r="1"><c r="A1"><v>2.5</v></c><c r="C1" t="inlineStr"><is><t>text</t></is></c></row><row r="99999"><c r="A99999"><v>8</v></c></row><row r="100000" ht="21"><c r="A100000" t="inlineStr"><is><t>A&amp;B</t></is></c></row></sheetData>`),
+		bytes.Repeat([]byte(" "), 1<<20),
+		after,
+	}, nil)
+	source.file.Pkg.Store(ws.part, data)
+	book := reopenAdvancedWorkbook(t, source)
+	ws = book.ActiveSheet()
+	if len(ws.cells[0].xml) == 0 || len(ws.cells[99998].xml) == 0 || len(ws.cells[99999].xml) != 0 {
+		t.Fatal("expected indexed rows followed by a row decoded by the XML parser")
+	}
+	if _, loaded := book.file.Sheet.Load(ws.part); loaded {
+		t.Fatal("opening unexpectedly decoded the Excelize worksheet")
+	}
+	if row, col := ws.Bounds(); row != 100000 || col != 3 {
+		t.Fatalf("bounds = %d x %d", row, col)
+	}
+	if a, c := ws.Cell(0, 0), ws.Cell(0, 2); a != organizeNumber(2.5) || c != organizeText("text") {
+		t.Fatalf("first row = %+v, %+v", a, c)
+	}
+	if a := ws.Cell(99998, 0); a != organizeNumber(8) {
+		t.Fatalf("far row = %+v", a)
+	}
+	if a := ws.Cell(99999, 0); a != organizeText("A&B") || ws.RowHeight(99999) != 21 {
+		t.Fatalf("last row = %+v, height %v", a, ws.RowHeight(99999))
+	}
+	want := organizeText("edited")
+	if err := book.Do(SetCells{Sheet: ws.Name(), At: Ref{Col: 2}, Cells: [][]Cell{{want}}}); err != nil {
+		t.Fatal(err)
+	}
+	if !book.Undo() || ws.Cell(0, 2) != organizeText("text") || !book.Redo() || ws.Cell(0, 2) != want {
+		t.Fatal("undo/redo lost the original or edited value")
+	}
+	reopened := reopenAdvancedWorkbook(t, book).ActiveSheet()
+	if reopened.Cell(0, 0) != organizeNumber(2.5) || reopened.Cell(0, 2) != want || reopened.Cell(99998, 0) != organizeNumber(8) {
+		t.Fatal("round trip lost worksheet cells")
+	}
+}
+
 func TestSaveRoundTrip(t *testing.T) {
 	w := openFixture(t, "basic.xlsx")
 	s := w.Sheet("Sheet1")

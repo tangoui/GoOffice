@@ -46,7 +46,15 @@ func (d *pdfDoc) Render(ctx context.Context, i int, scale float64, opt RenderOpt
 		cap = min(cap, opt.MaxPixels)
 	}
 	w, h, scaleQ := renderSize(g.width, g.height, scale, cap)
-	if px := opt.PixelSize; px.X > 0 && px.Y > 0 && px.X <= cap/px.Y {
+	clip := opt.PixelClip
+	if clip != (image.Rectangle{}) {
+		px := opt.PixelSize
+		page := image.Rectangle{Max: px}
+		if px.X > math.MaxInt32 || px.Y > math.MaxInt32 || clip.Empty() || !clip.In(page) || clip.Dx() > cap/clip.Dy() {
+			return nil, errors.New("pdf: invalid pixel clip")
+		}
+		w, h = px.X, px.Y
+	} else if px := opt.PixelSize; px.X > 0 && px.Y > 0 && px.X <= cap/px.Y {
 		w, h = px.X, px.Y
 	}
 	bg := opt.Background
@@ -54,13 +62,16 @@ func (d *pdfDoc) Render(ctx context.Context, i int, scale float64, opt RenderOpt
 		bg = color.NRGBA{255, 255, 255, 255}
 	}
 	key := cache.Key{DocID: string(d.ref), Page: i, ScaleQ: scaleQ, Rev: d.revision,
-		Width: w, Height: h, Background: bg, Annotations: opt.Annotations}
+		Width: w, Height: h, Background: bg, Annotations: opt.Annotations, Clip: clip}
 	if !opt.SkipCache {
 		if img, ok := d.engine.images.Get(key); ok {
 			return copyRGBA(img), ctx.Err()
 		}
 	}
-	img, err := d.renderBitmap(ctx, i, w, h, bg, opt.Annotations)
+	if clip == (image.Rectangle{}) {
+		clip = image.Rect(0, 0, w, h)
+	}
+	img, err := d.renderBitmap(ctx, i, image.Pt(w, h), clip, bg, opt.Annotations)
 	if err != nil {
 		return nil, err
 	}
@@ -93,10 +104,11 @@ func copyRGBA(img *image.RGBA) *image.RGBA {
 	return &image.RGBA{Pix: bytes.Clone(img.Pix), Rect: img.Rect, Stride: img.Stride}
 }
 
-func (d *pdfDoc) renderBitmap(ctx context.Context, i, w, h int, bg color.NRGBA, annotations bool) (*image.RGBA, error) {
+func (d *pdfDoc) renderBitmap(ctx context.Context, i int, size image.Point, clip image.Rectangle, bg color.NRGBA, annotations bool) (*image.RGBA, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
+	w, h := clip.Dx(), clip.Dy()
 	bm, err := d.worker.FPDFBitmap_Create(&requests.FPDFBitmap_Create{Width: w, Height: h, Alpha: 1})
 	if err != nil {
 		return nil, err
@@ -119,14 +131,14 @@ func (d *pdfDoc) renderBitmap(ctx context.Context, i, w, h int, bg color.NRGBA, 
 	}
 	raster := perftrace.Start(ctx, "pdfium.raster")
 	_, err = d.worker.FPDF_RenderPageBitmap(&requests.FPDF_RenderPageBitmap{
-		Bitmap: bm.Bitmap, Page: d.page(i), SizeX: w, SizeY: h, Flags: flags,
+		Bitmap: bm.Bitmap, Page: d.page(i), StartX: -clip.Min.X, StartY: -clip.Min.Y, SizeX: size.X, SizeY: size.Y, Flags: flags,
 	})
 	raster()
 	if err != nil {
 		return nil, err
 	}
 	if annotations {
-		if err := d.renderWidgets(i, bm.Bitmap, w, h, flags); err != nil {
+		if err := d.renderWidgets(i, bm.Bitmap, size, clip.Min, flags); err != nil {
 			return nil, err
 		}
 	}
@@ -150,7 +162,7 @@ func (d *pdfDoc) renderBitmap(ctx context.Context, i, w, h int, bg color.NRGBA, 
 	return out, ctx.Err()
 }
 
-func (d *pdfDoc) renderWidgets(i int, bitmap references.FPDF_BITMAP, w, h int, flags enums.FPDF_RENDER_FLAG) error {
+func (d *pdfDoc) renderWidgets(i int, bitmap references.FPDF_BITMAP, size, origin image.Point, flags enums.FPDF_RENDER_FLAG) error {
 	formType, err := d.worker.FPDF_GetFormType(&requests.FPDF_GetFormType{Document: d.ref})
 	if err != nil || formType.FormType != enums.FPDF_FORMTYPE_ACRO_FORM {
 		return err
@@ -185,6 +197,6 @@ func (d *pdfDoc) renderWidgets(i int, bitmap references.FPDF_BITMAP, w, h int, f
 		return err
 	}
 	defer d.worker.FORM_OnBeforeClosePage(&requests.FORM_OnBeforeClosePage{Page: page, FormHandle: form.FormHandle})
-	_, err = d.worker.FPDF_FFLDraw(&requests.FPDF_FFLDraw{Page: page, FormHandle: form.FormHandle, Bitmap: bitmap, SizeX: w, SizeY: h, Flags: flags})
+	_, err = d.worker.FPDF_FFLDraw(&requests.FPDF_FFLDraw{Page: page, FormHandle: form.FormHandle, Bitmap: bitmap, StartX: -origin.X, StartY: -origin.Y, SizeX: size.X, SizeY: size.Y, Flags: flags})
 	return err
 }

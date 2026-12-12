@@ -28,6 +28,7 @@ type xlsDocument struct {
 	doc                 *workspace.Doc
 	book                *sheet.Workbook
 	openError           error
+	symbols             map[xlsSymbolKey][]paint.Op
 	views               map[string]*xlsSheetView
 	aggregate           string
 	gridID              ui.ID

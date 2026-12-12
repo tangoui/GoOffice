@@ -181,7 +181,7 @@ func (s *Shell) drawPDFPlayback(c *ui.Context, v *pdfDocument) {
 	scale = max(.01, scale)
 	v.Place(width, height, max(1, int(math.Floor(float64(scale)*100))), false)
 	pixelScale := c.PixelScale()
-	s.requestPDFImages(v, []int{page}, pixelScale)
+	s.requestPDFImages(v, []int{page}, pixelScale, false)
 	w, h := float32(size[0])*scale, float32(size[1])*scale
 	p := s.palette()
 	ui.StackBox(c, func() {

@@ -324,13 +324,37 @@ func (p wordPainter) spellingUnderline(box layout.ParaBox, line layout.Line, x, 
 		left := x + float32(linePosition(line, start))*p.scale
 		right := x + float32(linePosition(line, end))*p.scale
 		top := y + float32(line.Ascent+1)*p.scale
-		edge := geom.Pt(left, top)
-		ink := color.NRGBA{R: 220, G: 47, B: 55, A: 255}
-		for next, dip := min(left+2, right), float32(1); edge.X < right; next, dip = min(next+2, right), -dip {
-			point := geom.Pt(next, top+dip)
-			p.list.Line(edge, point, 1, ink)
-			edge = point
+		paintSpellingWave(p.list, left, right, top, color.NRGBA{R: 220, G: 47, B: 55, A: 255})
+	}
+}
+
+func paintSpellingWave(list *paint.List, left, right, top float32, ink color.NRGBA) {
+	// Keep each segment as its own fill so the antialiasing at the tips
+	// matches separate butt-capped strokes. Share their backing storage.
+	count := int(math.Ceil(float64(right-left) / 2))
+	paths := make([]paint.Path, count)
+	segments := make([]paint.Seg, count*5)
+	edge := geom.Pt(left, top)
+	for i, dip := 0, float32(1); edge.X < right && i < count; i, dip = i+1, -dip {
+		point := geom.Pt(min(edge.X+2, right), top+dip)
+		dx, dy := point.X-edge.X, point.Y-edge.Y
+		length := float32(math.Sqrt(float64(dx*dx + dy*dy)))
+		if point.X == edge.X || point.Y == edge.Y {
+			list.Line(edge, point, 1, ink)
+		} else if length >= 1e-4 {
+			nx, ny := -(dy/length)*.5, (dx/length)*.5
+			a := edge.Add(geom.Pt(nx, ny))
+			b := point.Add(geom.Pt(nx, ny))
+			c := point.Sub(geom.Pt(nx, ny))
+			d := edge.Sub(geom.Pt(nx, ny))
+			paths[i].Segs = segments[i*5 : i*5 : (i+1)*5]
+			paths[i].MoveTo(d.X, d.Y).LineTo(c.X, c.Y).LineTo(b.X, b.Y).LineTo(a.X, a.Y).Close()
+			list.Path(&paths[i], ink)
 		}
+		if point.X <= edge.X {
+			break
+		}
+		edge = point
 	}
 }
 

@@ -72,8 +72,9 @@ type RenderOpt struct {
 	Annotations bool
 	Background  color.NRGBA
 	MaxPixels   int
-	PixelSize   image.Point // Optional exact raster size, subject to the pixel limit.
-	SkipCache   bool        // Caller retains the raster in its own cache.
+	PixelSize   image.Point     // Optional exact raster size, subject to the pixel limit.
+	PixelClip   image.Rectangle // Optional device-pixel region within PixelSize.
+	SkipCache   bool            // Caller retains the raster in its own cache.
 }
 
 type PageText struct {

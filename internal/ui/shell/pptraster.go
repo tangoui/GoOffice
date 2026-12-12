@@ -17,9 +17,10 @@ type pptRasterKey struct {
 }
 
 type pptImageRaster struct {
-	key     pptRasterKey
-	img     *image.RGBA
-	pending bool
+	recent [3]struct {
+		key pptRasterKey
+		img *image.RGBA
+	}
 }
 
 type pptThumbKey struct {
@@ -94,7 +95,7 @@ func paintPPTImageInterior(l *paint.List, source image.Image, r geom.Rect, radii
 
 // replace reuses the opaque interior of a translated picture at the same
 // device geometry. The renderer still blends the picture's fractional edges.
-func (r *pptImageRaster) replace(list *paint.List, start int, scale float32, post func(func())) {
+func (r *pptImageRaster) replace(list *paint.List, start int, scale float32) {
 	if scale != 1 && scale != 2 {
 		return
 	}
@@ -139,36 +140,48 @@ func (r *pptImageRaster) replace(list *paint.List, start int, scale float32, pos
 			if rect.Dx() < 96 || rect.Dy() < 96 || int64(rect.Dx())*int64(rect.Dy()) > 1_500_000 {
 				continue
 			}
-			key := pptRasterKey{op.Img, device}
-			if r.key != key && !r.pending {
-				r.pending = true
-				sample := func() {
-					img := samplePPTImage(key, rect)
-					done := func() { r.key, r.img, r.pending = key, img, false }
-					if post == nil {
-						done()
-					} else {
-						post(done)
-					}
-				}
-				if post == nil {
-					sample()
-				} else {
-					go sample()
-				}
-			}
-			if r.key != key || r.img == nil {
+			img := r.sample(pptRasterKey{op.Img, device}, rect)
+			if img == nil {
 				continue
 			}
 			out := paint.List{Ops: append(make([]paint.Op, 0, len(list.Ops)+15), list.Ops[:i]...)}
 			out.Transform(geom.Translate(-transform.E, -transform.F))
 			inner := geom.R(float32(rect.Min.X)/scale, float32(rect.Min.Y)/scale, float32(rect.Dx())/scale, float32(rect.Dy())/scale)
-			paintPPTImageInterior(&out, op.Img, bounds, geom.Rad(0), inner, r.img)
+			paintPPTImageInterior(&out, op.Img, bounds, geom.Rad(0), inner, img)
 			out.Pop()
 			list.Ops = append(out.Ops, list.Ops[i+1:]...)
 			return
 		}
 	}
+}
+
+func (r *pptImageRaster) sample(key pptRasterKey, rect image.Rectangle) *image.RGBA {
+	for i, entry := range r.recent {
+		if key == entry.key {
+			copy(r.recent[1:i+1], r.recent[:i])
+			r.recent[0] = entry
+			return entry.img
+		}
+	}
+	img := samplePPTImage(key, rect)
+	copy(r.recent[1:], r.recent[:])
+	r.recent[0].key, r.recent[0].img = key, img
+	return img
+}
+
+type pptImageTaps struct {
+	index   [4]int
+	weights [4]float32
+}
+
+func pptImageAxis(pixel, sourceSize int, origin, extent float32) pptImageTaps {
+	position := ((float32(pixel)+0.5-origin)/extent)*float32(sourceSize) - 0.5
+	base := int(math.Floor(float64(position)))
+	taps := pptImageTaps{weights: paint.CatmullRomWeights(position - float32(base))}
+	for i := range taps.index {
+		taps.index[i] = max(0, min(sourceSize-1, base-1+i))
+	}
+	return taps
 }
 
 func samplePPTImage(key pptRasterKey, rect image.Rectangle) *image.RGBA {
@@ -179,12 +192,49 @@ func samplePPTImage(key pptRasterKey, rect image.Rectangle) *image.RGBA {
 	w, h := paint.ImageReduction(key.source.Bounds(), key.device.W, key.device.H)
 	source := paint.PrepareImage(key.source, w, h)
 	out := image.NewRGBA(image.Rect(0, 0, rect.Dx(), rect.Dy()))
+	xTaps := make([]pptImageTaps, rect.Dx())
+	for x := range xTaps {
+		xTaps[x] = pptImageAxis(x+rect.Min.X, source.Rect.Dx(), key.device.X, key.device.W)
+	}
+	// Use Tango's horizontal-then-vertical evaluation order. Each horizontal
+	// row can contribute to several output rows without filtering it again.
+	rowPixels := make([][4]float32, 4*rect.Dx())
+	rowIndex := [4]int{-1, -1, -1, -1}
 	for y := range rect.Dy() {
-		v := (float32(y+rect.Min.Y) + 0.5 - key.device.Y) / key.device.H
-		for x := range rect.Dx() {
-			u := (float32(x+rect.Min.X) + 0.5 - key.device.X) / key.device.W
-			out.SetRGBA(x, y, paint.SampleCatmullRom(source, u, v))
+		taps := pptImageAxis(y+rect.Min.Y, source.Rect.Dy(), key.device.Y, key.device.H)
+		var rows [4][][4]float32
+		for i, sy := range taps.index {
+			slot := sy % len(rowIndex)
+			row := rowPixels[slot*rect.Dx() : (slot+1)*rect.Dx()]
+			if rowIndex[slot] != sy {
+				rowIndex[slot] = sy
+				src := source.Pix[sy*source.Stride : sy*source.Stride+4*source.Rect.Dx()]
+				for x, horizontal := range xTaps {
+					a, b := 4*horizontal.index[0], 4*horizontal.index[1]
+					c, d := 4*horizontal.index[2], 4*horizontal.index[3]
+					for channel := range row[x] {
+						row[x][channel] = pptImageFilter(
+							float32(src[a+channel])/255, float32(src[b+channel])/255,
+							float32(src[c+channel])/255, float32(src[d+channel])/255, horizontal.weights)
+					}
+				}
+			}
+			rows[i] = row
+		}
+		dst := out.Pix[y*out.Stride : (y+1)*out.Stride]
+		for x := range xTaps {
+			a, b, c, d := rows[0][x], rows[1][x], rows[2][x], rows[3][x]
+			alpha := max(0, min(1, pptImageFilter(a[3], b[3], c[3], d[3], taps.weights)))
+			for channel := range 3 {
+				value := pptImageFilter(a[channel], b[channel], c[channel], d[channel], taps.weights)
+				dst[4*x+channel] = uint8(max(0, min(alpha, value))*255 + 0.5)
+			}
+			dst[4*x+3] = uint8(alpha*255 + 0.5)
 		}
 	}
 	return out
+}
+
+func pptImageFilter(a, b, c, d float32, weights [4]float32) float32 {
+	return float32(a*weights[0]) + float32(b*weights[1]) + float32(c*weights[2]) + float32(d*weights[3])
 }

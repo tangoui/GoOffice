@@ -5,6 +5,7 @@ import (
 	"sort"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"onepage-office/internal/core/ooxml/docx"
 )
@@ -191,8 +192,13 @@ func layoutPara(p Para, width float64, sh Shaper, area lineArea) ParaBox {
 }
 
 func newParagraphLayout(p Para, sh Shaper) paragraphLayout {
+	runeCount := 0
+	for _, run := range p.Runs {
+		runeCount += utf8.RuneCountInString(run.Text)
+	}
 	work := paragraphLayout{
 		props: p.Props, runs: p.Runs, metrics: make([]runMetrics, max(1, len(p.Runs))),
+		text: make([]rune, 0, runeCount), clusters: make([]cluster, 0, runeCount),
 	}
 	_, work.shapedInk = sh.(inkShaper)
 	work.shapedInk = work.shapedInk && p.Props.containInk
@@ -428,11 +434,15 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 		m = p.metrics[p.clusters[start].run]
 	}
 	line.Ascent, line.Descent = m.ascent, m.descent
-	gaps := 0
+	gaps, glyphCount, spanCount := 0, 0, 0
 	var inkAscent, inkDescent float64
 	for i := start; i < end; i++ {
 		c := p.clusters[i]
 		m := p.metrics[c.run]
+		glyphCount += max(1, len(c.glyphs))
+		if i == start || p.clusters[i-1].run != c.run {
+			spanCount++
+		}
 		line.Width += c.used
 		line.Ascent, line.Descent = max(line.Ascent, m.ascent), max(line.Descent, m.descent)
 		if p.props.containInk {
@@ -473,6 +483,11 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 		}
 	}
 	line.carets = make([]float64, line.End-line.Start+1)
+	var glyphs []Glyph
+	if spanCount != 0 {
+		line.Spans = make([]Span, 0, spanCount)
+		glyphs = make([]Glyph, 0, glyphCount)
+	}
 	x := line.X
 	for i := start; i < end; i++ {
 		c := p.clusters[i]
@@ -490,15 +505,17 @@ func (p *paragraphLayout) makeLine(start, end, offset int, left, available float
 			line.carets[j-offset] = x + width*float64(j-c.start)/float64(c.end-c.start)
 		}
 		span := &line.Spans[len(line.Spans)-1]
-		count := len(span.Glyphs)
-		span.Glyphs = append(span.Glyphs, c.glyphs...)
-		for j := count; j < len(span.Glyphs); j++ {
-			span.Glyphs[j].Cluster = c.start
+		at := len(glyphs)
+		first := at - len(span.Glyphs)
+		glyphs = append(glyphs, c.glyphs...)
+		for j := at; j < len(glyphs); j++ {
+			glyphs[j].Cluster = c.start
 		}
 		if len(c.glyphs) == 0 {
-			span.Glyphs = append(span.Glyphs, Glyph{Rune: p.text[c.start], Cluster: c.start})
+			glyphs = append(glyphs, Glyph{Rune: p.text[c.start], Cluster: c.start})
 		}
-		span.Glyphs[count].Advance += width - c.width
+		glyphs[at].Advance += width - c.width
+		span.Glyphs = glyphs[first:len(glyphs):len(glyphs)]
 		span.End = c.end
 		x += width
 		span.Width = x - span.X

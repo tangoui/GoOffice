@@ -135,7 +135,15 @@ func (s *Shell) armPDFColorSample(v *pdfDocument, apply func(color.NRGBA)) {
 }
 
 func (s *Shell) samplePDFColor(v *pdfDocument, page int, x, y float32) {
-	bitmap := s.pdfImage(v, page)
+	bitmap, key := s.pdfRaster(v, page)
+	if bitmap != nil && !key.Clip.Empty() {
+		point := image.Pt(int(x*float32(key.Width)), int(y*float32(key.Height)))
+		if point.In(key.Clip) {
+			s.finishPDFColorSample(v, bitmap.At(point.X-key.Clip.Min.X, point.Y-key.Clip.Min.Y))
+			return
+		}
+		bitmap = nil
+	}
 	if bitmap == nil {
 		if err := v.Session.WithDoc(func(doc engine.Doc) error {
 			var err error
@@ -149,10 +157,14 @@ func (s *Shell) samplePDFColor(v *pdfDocument, page int, x, y float32) {
 	b := bitmap.Bounds()
 	p := image.Pt(b.Min.X+int(x*float32(b.Dx())), b.Min.Y+int(y*float32(b.Dy())))
 	if p.In(b) {
-		apply := v.colorSample
-		v.colorSample = nil
-		apply(color.NRGBAModel.Convert(bitmap.At(p.X, p.Y)).(color.NRGBA))
+		s.finishPDFColorSample(v, bitmap.At(p.X, p.Y))
 	}
+}
+
+func (s *Shell) finishPDFColorSample(v *pdfDocument, c color.Color) {
+	apply := v.colorSample
+	v.colorSample = nil
+	apply(color.NRGBAModel.Convert(c).(color.NRGBA))
 }
 
 func (s *Shell) finishPDFFieldSelection(v *pdfDocument, g *pdfGesture) bool {

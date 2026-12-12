@@ -217,7 +217,7 @@ func (s *Shell) drawPPTStage(c *ui.Context, tab *workspace.Doc, v *pptDocument, 
 		start := len(l.Ops)
 		paintPPTTransition(l, v.p, v.current(), area, scale, opt, kind, phase)
 		if s.pptCPU && s.pdf.post != nil && phase >= 1 && !activePreview && v.drag.mode == "" {
-			v.raster.replace(l, start, c.PixelScale(), s.pdf.post)
+			v.raster.replace(l, start, c.PixelScale())
 		}
 		if v.flags["ruler"] {
 			s.drawPPTRulers(l, area, scale)
